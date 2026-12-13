@@ -1,12 +1,13 @@
 # Spec: First-person hands and third-person characters ("from toy to grounded")
 
-Status: ready for builders · Author: spec thread (Opus) · Date: 2026-12-13 · Base: `main` at `f0017a9`
+Spec 09 · Status: ready for builders · Author: spec thread (Opus) · Date: 2026-12-13 · Base: `main` at `5f04769`
 Builders follow this spec and **report deviations back instead of guessing**.
 
 Sibling specs: weapon meshes/materials belong to the weapon-models spec (written in parallel);
 the interior look belongs to [visual-art-pass.md](visual-art-pass.md). This spec owns: viewmodel
 FOV and framing, arm meshes and their rig, glove/sleeve looks, hand poses, first-person animation
-layering, third-person hero bodies, the third-person held weapon pose, and training dummies' bodies.
+layering, third-person hero bodies, the third-person held weapon pose, and training the skinned body option for training dummies (the dummies themselves belong to
+[firing-range.md](firing-range.md) FR-B).
 
 ---
 
@@ -38,7 +39,7 @@ Build order (each task is its own PR, merge when CI is green):
 | C2 | Runtime: `HeroBody` (skinned body path in `HeroArmor`, preview, fallback) | Sonnet | C1 | no |
 | C3 | Standard Driftline body (fixed R15 proportions for every player) | Sonnet | **decision D1** | no |
 | C4 | Third-person held weapon + rifle-hold upper body (IK) for every character | Sonnet | C2 (works with fallback bodies too) | no |
-| C5 | Training dummies use the hero body in "training frame" paint | Sonnet | C2 | no |
+| C5 | Skinned hero body inside firing-range FR-B's `TrainingFrame` | Sonnet | C2, FR-B | no |
 
 Parallel lanes: **H0 ∥ H1** first; then **H2 ∥ C1**; then **H3 → H4** and **C2 → C4/C5** in
 parallel; **C3** any time after D1. H1, H2, C1 are flagged **Opus** (per project rule, ask the
@@ -85,7 +86,7 @@ Kestrel stays Kestrel: navy/graphite, gold-yellow accents, cyan energy, left for
 | Hand colour is pure black, gun is saturated royal blue + bright yellow | `HeroVisuals.Kestrel.looks.Glove = #2B2F36` on a near-black mesh; gun looks owned by the weapons spec | Glove/sleeve values (section 5.3); gun look in the weapons spec |
 | Reload/inspect are pose tracks on rigid groups | `Viewmodel.luau` actions move `LeftArm`/`Mag` groups by offsets; no finger motion | Clip system with finger bones (H4) |
 | Enemies are default Roblox avatars, hold nothing | `HeroArmor` only dresses when `DriftlineAssets.Characters.<Hero>` is imported and uses rigid welded plates on the player's own avatar; no third-person weapon exists anywhere in `src` | Skinned hero bodies (C1, C2), held weapon (C4) |
-| Dummies are default avatars | `FiringRange.makeDummy`, `TestRange`, `Match/Dummies` use `CreateHumanoidModelFromDescription` | C5 (supersedes the body part of art-pass T4) |
+| Dummies are default avatars | `FiringRange.makeDummy`, `TestRange`, `Match/Dummies` use `CreateHumanoidModelFromDescription` | firing-range FR-B (TrainingFrame), then C5 adds the skinned body |
 | Bodies stretch differently per player, hitboxes differ per avatar | `Hitboxes.luau` sizes hitboxes from each limb (`limb.Size * padding`) and players keep their own avatar scales | D1 standard body (C3) |
 
 ---
@@ -442,11 +443,12 @@ the avatar and the builder adds a per-axis warning.
 
 ### 7.4 Dummies (C5)
 
-`TrainingFrame.dress(model)` (the helper art-pass T4 defines) uses `HeroBody` with Kestrel meshes
-recoloured: suit `#2A2C30`, armour `#5A5D63`, accents and visor **orange `#C8611A`** as target
-markings, energy off. Fallback without imports: T4's grey/orange block dressing. If T4 is not built
-yet, C5 builds the helper itself (same API) and art-pass T4 is closed as superseded.
-Dummies never hold weapons (firing-range look).
+The firing-range spec (`firing-range.md` 7.2, task FR-B) owns `TrainingFrame.dress(model, tier)` /
+`setTier` and its palette (frame grey armour, dark suit, **tier colour** on visor and chest plate,
+tier 0 = hazard orange) and already absorbed art-pass T4. C5 only **adds a skinned path** to that
+helper: if `DriftlineAssets.Characters.Kestrel` contains `Body_*` skinned meshes, dress with
+`HeroBody` and recolour with FR-B's palette (`SurfaceAppearance.Color` tint, energy off); otherwise
+FR-B's behaviour is untouched. C5 waits for FR-B and C2. Dummies never hold weapons.
 
 ---
 
@@ -543,7 +545,7 @@ Screenshots taken by the person (or the Studio import thread) with `PhotoCams` w
    default-avatar part visible, holds the AR with both hands, aims up/down with the player;
    sprinting lowers the gun.
 9. **Silhouette**: a 64 px tall crop of Kestrel is identifiable (person's judgement).
-10. **Dummies** in the firing range show the training-frame body with orange markings; damage,
+10. **Dummies** in the firing range show the skinned training-frame body in FR-B's tier colours; damage,
     health bars, TTK readout unchanged.
 11. **Fallbacks**: removing `DriftlineAssets.Arms.Kestrel` or `.Characters.Kestrel` brings back the
     previous look with no errors in the output window.
@@ -667,10 +669,11 @@ Common header for every prompt:
 > Motor6D.Transform, sprint and downed handling, range/count limits. Update
 > `docs/COMBAT_TEST_MATRIX.md` with a hit-registration check while holding.
 
-**C5, training frame (Sonnet).**
-> Implement 7.4 (`TrainingFrame.dress` with HeroBody, palette, fallback), wire into
-> `FiringRange.makeDummy`, `TestRange`, `Match/Dummies`. Tests: dressing changes no body part size,
-> CFrame, CanCollide, CanQuery. If art-pass T4 already merged, extend its helper instead.
+**C5, skinned training frame (Sonnet, after FR-B and C2).**
+> Implement 7.4: add the HeroBody path to `src/shared/Characters/TrainingFrame.luau` (built by
+> firing-range FR-B) keeping its API (`dress(model, tier)`, `setTier`) and palette; FR-B's path stays
+> the fallback. Tests: dressing changes no body part size, CFrame, CanCollide, CanQuery; setTier only
+> recolours.
 
 Phase 2 (not now, spec on request): **C6** custom third-person locomotion clips (rifle idle, walk,
 run, sprint, crouch walk, slide, jump/fall/land) via `ClipPlayer` on Motor6D.Transform; **H5/C7**
