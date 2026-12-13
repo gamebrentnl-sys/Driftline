@@ -1,4 +1,4 @@
-# 08 · Weapon models at reference quality (Kestrel AR, Wisp SMG, Breaker SG)
+# 09 · Weapon models at reference quality (Kestrel AR, Wisp SMG, Breaker SG)
 
 Status: **Ready to build** · Spec thread "Spec Apex-quality weapon models" · Written 2026-12-13
 from `main` at `f0017a9` · Depends on: nothing (W0 first) · Supersedes visual-art-pass **T7**
@@ -259,7 +259,7 @@ Renders have a transparent background, so the gun mask is exact (alpha). Values 
 | `src/client/Gunplay/ImportedViewmodel.luau`, `ViewmodelLooks.luau` | Accept the `Emit` emissive mask on SurfaceAppearance, drive `EmissiveTint` from the weapon glow colour (amber on low ammo, same rule as Glow) | W4 |
 | `tools/roblox/upload_textures.py` (new), `tools/roblox/wire_surface_appearance.luau` (new) | Open Cloud upload + Studio MCP wiring | W4 |
 | `docs/ASSET_IMPORT.md` | Steps G/H rewritten for v3 | W1-W4 |
-| `docs/specs/visual-art-pass.md` | Mark T7 "superseded by spec 08" | this PR |
+| `docs/specs/visual-art-pass.md` | Mark T7 "superseded by spec 09" | this PR |
 
 ### 5.2 What must not change (gameplay and code contracts)
 
@@ -667,7 +667,7 @@ Shared preamble for every prompt:
 > step the person needs in `docs/ASSET_IMPORT.md`.
 
 **W0 – Hard-surface pipeline v2 (recommend Opus)**
-> Implement spec 08 §6 and §9: `tools/blender/hardsurface.py`, `bake_maps.py`,
+> Implement spec 09 §6 and §9: `tools/blender/hardsurface.py`, `bake_maps.py`,
 > `texture_composer.py` (pure numpy), `weapon_materials.py`, `export_weapon_v2` in
 > `weapon_kit.py`, review v2 in `weapon_preview.py` (config-driven framing, 3 rigs, transparent
 > film, silhouette + contact sheets), `tools/art/weapon_metrics.py` (§4.3-4.6), and
@@ -676,7 +676,7 @@ Shared preamble for every prompt:
 > scripts except to keep them working. Report bake times and any bpy 5 API differences you hit.
 
 **W1 – Kestrel AR v3**
-> Rebuild `tools/blender/build_kestrel.py` on the v2 pipeline per spec 08 §7.2 and §8.1. Start
+> Rebuild `tools/blender/build_kestrel.py` on the v2 pipeline per spec 09 §7.2 and §8.1. Start
 > with the blockout sheet (`docs/weapons/sheets/Kestrel.md`, `Kestrel_sheet.png`) and check
 > silhouette + markers before detailing. Then HIGH/LOW, bakes, composer, export, renders, metrics.
 > Meet §11 items 1-5 and paste the report and metrics into the PR. Update `ARSENAL.md` (Kestrel
@@ -694,14 +694,14 @@ Shared preamble for every prompt:
 > that no weapon uses any more (props keep `driftline_kit`/`prop_baker`).
 
 **W5 – World LODs**
-> Implement spec 08 §10b for Kestrel, Wisp and Breaker after W1-W3 are merged: `lod="world"` in
+> Implement spec 09 §10b for Kestrel, Wisp and Breaker after W1-W3 are merged: `lod="world"` in
 > `hardsurface.py`, `<Weapon>_World.fbx` ≤ 3k triangles with the listed markers, one 1024² set
 > baked from each gun's HIGH, silhouette IoU check, renders `<Weapon>_World_3q.jpg`, an
 > ASSET_IMPORT step for `DriftlineAssets.WorldWeapons.<Weapon>` (confirm the folder name with the
 > hands thread via the coordinator before writing it).
 
 **W4 – Studio route + emissive masks**
-> Implement spec 08 §10: `tools/roblox/upload_textures.py` (Open Cloud Assets API, key from env
+> Implement spec 09 §10: `tools/roblox/upload_textures.py` (Open Cloud Assets API, key from env
 > `ROBLOX_OPEN_CLOUD_KEY`, never logged; dry-run flag; writes `<Weapon>_assets.json`),
 > `tools/roblox/wire_surface_appearance.luau` (Studio MCP / command bar), and the
 > `ViewmodelLooks`/`ImportedViewmodel` emissive tint support with a Lune test. Rewrite ASSET_IMPORT
