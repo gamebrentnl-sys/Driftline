@@ -249,3 +249,21 @@ relax passes. Body_Armor is 19,374 tris (limit 20k; 14x14 grids were 21.8k, so t
   one, not the stance at the shot's timestamp; the slide's backward lean and a crouch's forward hunch are not
   modelled in the boxes (only the drop). Turn off with `StanceHitboxes.Enabled = false` and
   `FullBodyStances = false`.
+
+## Bone frames and facing in the FBX (v3b)
+
+Studio showed (PR 160): facing fixed by the runtime turn, but knees bent backward and elbows forward,
+because the bone local frames stay as imported (the turn only moves meshes). `_roblox_axes()` in
+`build_kestrel_body.py` therefore changes the exported data (and restores it afterwards for the
+renders): body turned 180 degrees about the vertical axis, all bones with the armature's own frame
+(point along +Y, roll 0, tail 0.05 from the head, not connected). The script asserts the bone frames and
+the visor side before exporting. This follows from how Blender's FBX axis conversion and the Roblox
+importer behave as measured in Studio; confirm with the command-bar check in ASSET_IMPORT step I.
+
+## Open: third-person gun while sprinting
+
+Reported in Studio: while sprinting, the held gun sits at the back of the shoulder, pointing backward.
+Not reproduced in maths (the sprint pose is a pitch of -35 and a yaw of 25 degrees about the right hand;
+the Lune test only covers lengths and pole side). To diagnose, in the command bar while sprinting, with
+a character selected: print `RightHand.CFrame` relative to `UpperTorso`, and the same for `RightLowerArm`
+and `RightUpperArm`, plus the `DriftlineHeldWeapon` first part's look vector relative to `UpperTorso`.

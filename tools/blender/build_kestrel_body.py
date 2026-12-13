@@ -1267,8 +1267,76 @@ def report_lines(body, finals, helmet):
     return lines
 
 
+def _roblox_axes(rig, meshes):
+    """Scoped change of the data for the Roblox importer, undone by the returned
+    function (the review renders and the stride pose still use design axes):
+
+    1. Facing. The design faces Blender +Y; Roblox's importer shows an FBX made
+       from that facing backwards (Studio test of PR 157/160: visor behind the
+       spine axis), so the whole body is turned 180 degrees about the vertical axis.
+    2. Bone frames. Every bone points along +Y with roll 0, so its rest frame is
+       exactly the armature's axes (X right, Y forward, Z up in Blender) instead of
+       following the limb direction. R15 animations rotate about the part's own
+       axes; with limb-aligned bone frames the bend directions did not match
+       (knees backward, elbows forward in Studio).
+    Bone head positions (the R15 joints) stay where they are, apart from the turn.
+    """
+    assert rig.matrix_world == Matrix.Identity(4), "rig object transform must be identity"
+    turn = Matrix.Rotation(math.pi, 4, "Z")
+    saved_meshes = []
+    for obj in meshes:
+        saved_meshes.append((obj, [v.co.copy() for v in obj.data.vertices]))
+        obj.data.transform(turn)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    saved_bones = {}
+    for eb in rig.data.edit_bones:
+        saved_bones[eb.name] = (eb.head.copy(), eb.tail.copy(), eb.roll, eb.use_connect)
+    for eb in rig.data.edit_bones:
+        eb.use_connect = False
+    for eb in rig.data.edit_bones:
+        head = turn @ saved_bones[eb.name][0]
+        eb.head = head
+        eb.tail = head + Vector((0.0, 0.05, 0.0))
+        eb.roll = 0.0
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # Self-check: every bone frame is the armature's own frame, the visor is on the -Y
+    # (Blender front) side of the spine, and the head joint sits above the root.
+    for bone in rig.data.bones:
+        rot = bone.matrix_local.to_3x3()
+        assert all(
+            abs(rot[i][j] - (1.0 if i == j else 0.0)) < 1e-5 for i in range(3) for j in range(3)
+        ), f"bone {bone.name} frame is not identity"
+    visor = next((o for o in meshes if o.name == "Body_Visor"), None)
+    if visor is not None:
+        ys = [v.co.y for v in visor.data.vertices]
+        assert sum(ys) / len(ys) < -0.2, "visor must end up on the -Y (Blender front) side"
+
+    def undo():
+        for obj, coords in saved_meshes:
+            for v, co in zip(obj.data.vertices, coords):
+                v.co = co
+            obj.data.update()
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="EDIT")
+        for eb in rig.data.edit_bones:
+            eb.use_connect = False
+        for eb in rig.data.edit_bones:
+            head, tail, roll, _ = saved_bones[eb.name]
+            eb.head, eb.tail, eb.roll = head, tail, roll
+        for eb in rig.data.edit_bones:
+            eb.use_connect = saved_bones[eb.name][3]
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    return undo
+
+
 def export(body, finals, path):
-    return hb.export_skinned_fbx(path, finals, body.rig)
+    undo = _roblox_axes(body.rig, finals)
+    try:
+        return hb.export_skinned_fbx(path, finals, body.rig)
+    finally:
+        undo()
 
 
 def _tinted_accent(finals):

@@ -250,6 +250,29 @@ named like the R15 parts. It replaces the rigid v2 set once the C2 runtime is me
    origin (for example `Body_Suit` at 0.46, 2.99, 0.80). For that layout each clone is placed at
    `HumanoidRootPart * RootPart^-1 * mesh` and the bone tree is copied into every mesh, so nothing
    needs to be moved by hand. Keep `RootPart` in the model; do not delete it.
+
+   **v3b re-export (2026-12-13, after the Studio test of PR 160).** The first FBX imported facing
+   backwards and its bone frames bent knees backward and elbows forward. `build_kestrel_body.py` now
+   exports with the body turned 180 degrees about the vertical axis (Blender's own "front" is -Y, the
+   design faces +Y) and with every bone's rest frame equal to the armature axes (bones point along +Y
+   with roll 0) instead of along the limb. After re-importing check, in the command bar with the model
+   selected (the numbers tell the thread what the importer did):
+   ```lua
+   local m = game.Selection:Get()[1]
+   local root = m:FindFirstChild("RootPart")
+   print("RootPart look", root.CFrame.LookVector, "up", root.CFrame.UpVector)
+   for _, d in root:GetDescendants() do
+       if d:IsA("Bone") and (d.Name == "LeftLowerLeg" or d.Name == "RightLowerArm" or d.Name == "Head") then
+           local rel = root.CFrame:ToObjectSpace(d.TransformedWorldCFrame)
+           print(d.Name, "look", rel.LookVector, "up", rel.UpVector, "pos", rel.Position)
+       end
+   end
+   local visor = m:FindFirstChild("Body_Visor")
+   print("visor in RootPart space", root.CFrame:ToObjectSpace(visor.CFrame).Position)
+   ```
+   Wanted: every bone `look` = (0, 0, -1) and `up` = (0, 1, 0) in RootPart space, and the visor at
+   negative Z (in front). Anything else: send the output. `HeroBody` turns the body by itself when
+   the visor ends up behind the spine axis, so a correct export needs no turn.
 4. `Body_Suit`, `Body_Armor` and `Body_Accent` must each have a **SurfaceAppearance** with four
    maps. `Body_Accent` looks light grey on purpose (the game tints it gold).
 5. **Move it into place** (the game uses it automatically, nothing else to switch): move the old
