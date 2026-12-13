@@ -94,7 +94,8 @@ function LootScanner.start(player: Player)
 	local swapOffer: number? = nil -- floor id the server said needs a hold to swap
 
 	local function blocked(): boolean
-		return loot.inventoryOpen or player:GetAttribute("DL_MenuOpen") == true
+		-- while a heal runs, the use bar owns the centre spot
+		return loot.inventoryOpen or player:GetAttribute("DL_MenuOpen") == true or loot:using() ~= nil
 	end
 
 	local function choose(): any
@@ -246,7 +247,7 @@ function LootScanner.start(player: Player)
 				for _, beam in CollectionService:GetTagged("DriftlineLootBeam") do
 					if beam:IsA("BasePart") then
 						local near = (beam.Position - origin).Magnitude <= LootConfig.Beams.Distance
-						beam.Transparency = if near then 0.55 else 1
+						beam.Transparency = if near then 0.78 else 1
 					end
 				end
 			end
