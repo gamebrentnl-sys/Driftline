@@ -170,4 +170,6 @@ Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` invento
 | E7 | Armor | Pick up two armors, then a worse one | Better one swaps in, old one lands on the floor; a worse one says "better armor equipped", hold `F` swaps anyway | UNTESTED |
 | E8 | Inventory screen | `Tab`, click an item, Drop / Use / Equip | Mouse free, list matches what you carry, drop puts the item at your feet, Tab closes | UNTESTED |
 | E9 | Full inventory | Fill all slots with ammo, try one more item | "Inventory full" toast, item stays on the floor | UNTESTED |
+| E11 | Death box | Die (ring or a dummy squad) with items | A glowing box lies where you fell, colour = best item; another player looks at it, presses `F`, list opens, clicking takes an item, "Take all" takes what fits, box disappears when empty | UNTESTED |
+| E12 | Leave | Leave the match with items (Studio: second client) | One box drops, nothing duplicated | UNTESTED |
 | E10 | Feel | Play a whole debug match | Is there too much or too little loot? Are the numbers fun? Report back | UNTESTED |

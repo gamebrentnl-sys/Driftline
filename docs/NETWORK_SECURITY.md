@@ -122,8 +122,11 @@ Every client → server remote, what the server checks, and the limit.
 ### DriftlineLoot.EquipSlot(slot)
 - `slot` must be 0, 1 or 2. 1 and 2 only work when that weapon slot holds a weapon. Rate limit 6/s, burst 8.
 
-### DriftlineLoot.BoxTake(boxId, entry)
-- Types checked (integers, entry 1 to 32), rate limit 8/s. Death boxes arrive in part E; the handler does nothing else yet.
+### DriftlineLoot.BoxTake(boxId, entry, force?)
+- Types: `boxId` integer 1 to 2^31, `entry` integer 0 to 32 (0 = take everything that fits, a small extension of the spec's 1-32), `force` optional boolean.
+- State as for Pickup (active inventory, alive, not in the ship, not using an item). The box must exist, and the player's root must be within 10 studs of it. The entry leaves the box before the taker's inventory changes, with no yield in between, so two players cannot both get it. A full inventory keeps the entry in the box.
+- Rate limit 8/s, burst 10. `Pickup` refuses box ids (boxes only open with `BoxTake`).
+- Dropping: the box is created by the server from its own inventory table once per life (`Inventory.takeAll` flag), when the player is out of the match or leaves it; clients never send box contents.
 
 Ammo is not a remote: the AmmoLedger on the server is the only source of magazine and reserve numbers, and the client only displays what `AmmoCorrected` and the inventory snapshot tell it. Reloads take rounds from the inventory's reserve, so a client cannot invent ammo.
 

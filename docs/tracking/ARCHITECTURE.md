@@ -62,7 +62,7 @@ modules (below) or `WaitForChild`, never through globals.
 | Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
 | HUD + menu | — | `Hud/HudStyle`, `Minimap`, `MapZones`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`, `Prompts`; `Menu/Menu`, `MenuKit`, `Settings`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
-| Loot + inventory | `Loot/Inventory`, `LootRegistry`, `LootSpawner`, `UseItems`, `LootService`, `TestRoom`, `LootMain.server` | (part D) | `Loot/ItemCatalog`, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, `LedgerSync` | loot |
+| Loot + inventory | `Loot/Inventory`, `LootRegistry`, `LootSpawner`, `DeathBox`, `UseItems`, `LootService`, `TestRoom`, `LootMain.server` | (part D) | `Loot/ItemCatalog`, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, `LedgerSync`, `LootBox` | loot |
 | Security | `Security/RemoteGuard`, `SecurityConfig`, `MovementMonitor`, `MovementCheck`, `SelfTest`; `Gunplay/HitValidation` | `SecurityProbe` (Studio only) | — | net |
 | Materials | — | — | `Graphics/MaterialLibrary` (uses MaterialVariants if imported, else built-in materials) | gfx |
 

@@ -56,6 +56,10 @@ function LootClient:_init()
 	local slotSelected = Instance.new("BindableEvent")
 	self.slotSelected = slotSelected.Event
 	self._slotSelectedFire = slotSelected
+	-- Fired when the player presses the pickup key at a death box; the inventory screen opens it.
+	local boxRequested = Instance.new("BindableEvent")
+	self.boxRequested = boxRequested.Event
+	self._boxRequestedFire = boxRequested
 	self._remotes = LootNet.get()
 
 	self._remotes.InventorySnapshot.OnClientEvent:Connect(function(inv, active)
@@ -131,6 +135,24 @@ end
 
 function LootClient:selectSlot(slot: number)
 	self._slotSelectedFire:Fire(slot)
+end
+
+function LootClient:openBox(boxId: number)
+	self._boxRequestedFire:Fire(boxId)
+end
+
+function LootClient:requestBoxTake(boxId: number, entry: number, force: boolean?)
+	self._remotes.BoxTake:FireServer(boxId, entry, force == true)
+end
+
+-- The nearby-list entry for one floor id (a box carries its `entries`).
+function LootClient:nearEntry(id: number): any?
+	for _, entry in self._near do
+		if entry.id == id then
+			return entry
+		end
+	end
+	return nil
 end
 
 function LootClient:requestPickup(id: number, force: boolean?)

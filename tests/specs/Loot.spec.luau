@@ -372,6 +372,80 @@ return function(t, place)
 		t.ok(plan.scale > 0.7, "scale " .. plan.scale)
 	end)
 
+	-- ── Death box ───────────────────────────────────────────────────────────
+	local Box = shared("Loot.LootBox")
+	local function packed()
+		local inv = Inv.new()
+		Inv.add(inv, { id = "Backpack3", count = 1 })
+		Inv.add(inv, { id = "Kestrel", count = 1, mag = 12 })
+		Inv.add(inv, { id = "Wisp", count = 1, mag = 7 })
+		Inv.add(inv, { id = "Armor4", count = 1, fraction = 0.5 })
+		Inv.add(inv, { id = "AmmoLight", count = 130 })
+		Inv.add(inv, { id = "AmmoShell", count = 25 })
+		Inv.add(inv, { id = "Patch", count = 4 })
+		Inv.add(inv, { id = "Battery", count = 2 })
+		return inv
+	end
+	t.test("box: colour follows the best item; compact merges stackables only", function()
+		local inv = packed()
+		local held = Inv.contents(inv)
+		t.eq(Box.bestRarity(held), 4) -- gold armor
+		t.eq(Box.bestRarity({}), 1)
+		local entries = Box.compact(held, 32)
+		local lightEntries = 0
+		for _, e in entries do
+			if e.id == "AmmoLight" then
+				lightEntries += 1
+				t.eq(e.count, 130)
+			end
+		end
+		t.eq(lightEntries, 1)
+		t.eq(#Box.split(entries, 3), math.ceil(#entries / 3))
+	end)
+	t.test("box: everything in a box can be taken again with nothing lost or duplicated", function()
+		local before = Inv.totals(packed())
+		local entries = Box.compact(Inv.contents(packed()), 32)
+		local taker = Inv.new()
+		-- repeatedly take the first entry (backpack comes before the stacks, so room grows first)
+		while #entries > 0 do
+			local r = Box.take(entries, 1, taker)
+			t.ok(r ~= nil and r.taken > 0)
+		end
+		ok(taker)
+		t.eq(#entries, 0)
+		local after = Inv.totals(taker)
+		for id, n in before do
+			t.eq(after[id], n, id)
+		end
+		-- armor and weapons kept their state
+		t.near(taker.armorFraction, 0.5)
+		t.eq(taker.weapons[1].mag, 12)
+	end)
+	t.test("box: a full taker leaves the rest in the box; a second taker gets it", function()
+		local entries = Box.compact({ { id = "AmmoShell", count = 40 }, { id = "Patch", count = 3 } }, 32)
+		local full = Inv.new()
+		for _ = 1, 10 do
+			Inv.add(full, { id = "AmmoLight", count = 60 })
+		end
+		local r = Box.take(entries, 1, full)
+		t.eq(r.taken, 0)
+		t.eq(r.reason, "InventoryFull")
+		t.eq(#entries, 2)
+		local other = Inv.new()
+		Box.take(entries, 1, other)
+		Box.take(entries, 1, other)
+		t.eq(#entries, 0)
+		t.eq(Inv.countOf(other, "AmmoShell"), 40)
+		t.eq(Box.take(entries, 1, other), nil) -- gone: a second take of the same entry finds nothing
+	end)
+	t.test("box: clear + contents + clear again cannot dupe (leave after death)", function()
+		local inv = packed()
+		local first = Inv.clear(inv)
+		local second = Inv.clear(inv)
+		t.ok(#first > 0)
+		t.eq(#second, 0)
+	end)
+
 	-- ── Wire format ─────────────────────────────────────────────────────────
 	t.test("diff + applyDiff reproduces the new inventory", function()
 		local rng = Random.new(9)

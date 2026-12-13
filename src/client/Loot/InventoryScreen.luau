@@ -34,9 +34,19 @@ function InventoryScreen.new(player: Player)
 	self._loot = LootClient.get()
 	self._selection = nil :: Selection
 	self:_build()
+	self._boxId = nil :: number?
 	self._loot.changed:Connect(function()
 		if self._gui.Enabled then
 			self:_refresh()
+		end
+	end)
+	-- The box list arrives with LootNear (also right after every BoxTake), twice a second.
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if self._gui.Enabled and self._boxId then
+				self:_refreshBox()
+			end
 		end
 	end)
 	return self
@@ -180,7 +190,42 @@ function InventoryScreen:_build()
 	self._dropAllButton.Activated:Connect(function()
 		self:_act("dropAll")
 	end)
-	HudStyle.text(right, {
+	-- Death box list (shown instead of the help text while a box is open).
+	local box = HudStyle.frame(right, {
+		Name = "Box",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 350),
+		Size = UDim2.fromOffset(520, 180),
+		Visible = false,
+	})
+	self._boxPanel = box
+	self._boxHeader = HudStyle.text(box, {
+		Size = UDim2.fromOffset(300, 22),
+		TextSize = 18,
+		TextColor3 = COLORS.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "BOX",
+	})
+	self._takeAll = MenuKit.button(box, "Take all", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(130, 30),
+	})
+	self._takeAll.Activated:Connect(function()
+		self:_takeAllFromBox()
+	end)
+	local boxList = Instance.new("ScrollingFrame")
+	boxList.BackgroundTransparency = 1
+	boxList.BorderSizePixel = 0
+	boxList.Position = UDim2.fromOffset(0, 34)
+	boxList.Size = UDim2.fromOffset(520, 146)
+	boxList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	boxList.CanvasSize = UDim2.fromOffset(0, 0)
+	boxList.ScrollBarThickness = 4
+	boxList.Parent = box
+	MenuKit.list(boxList, 3)
+	self._boxList = boxList
+	self._helpText = HudStyle.text(right, {
 		Position = UDim2.fromOffset(0, 360),
 		Size = UDim2.fromOffset(520, 80),
 		TextSize = 15,
@@ -190,6 +235,58 @@ function InventoryScreen:_build()
 		TextWrapped = true,
 		Text = "F picks up the item you look at (hold to swap armor). Keys 4-7 use Patch, Field kit, Cell, Battery. 1 and 2 switch weapon, 3 fists.",
 	})
+end
+
+-- The open death box, if it is still around (it expires or empties).
+function InventoryScreen:_openBoxEntry(): any?
+	if not self._boxId then
+		return nil
+	end
+	local entry = self._loot:nearEntry(self._boxId)
+	if not entry or entry.kind ~= "Box" then
+		return nil
+	end
+	return entry
+end
+
+function InventoryScreen:_takeAllFromBox()
+	local boxId = self._boxId
+	local entry = self:_openBoxEntry()
+	if not boxId or not entry then
+		return
+	end
+	self._loot:requestBoxTake(boxId, 0, false) -- entry 0 = take everything that fits
+end
+
+function InventoryScreen:_refreshBox()
+	local entry = self:_openBoxEntry()
+	self._boxPanel.Visible = entry ~= nil
+	self._helpText.Visible = entry == nil
+	for _, child in self._boxList:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	if not entry then
+		self._boxId = nil
+		return
+	end
+	self._boxHeader.Text = string.upper(tostring(entry.owner or "Fallen")) .. "'S BOX"
+	for index, item in entry.entries do
+		local def = ItemCatalog.get(item.id)
+		if def then
+			local label = if item.count > 1 then string.format("%s   x%d", def.Name, item.count) else def.Name
+			local row = MenuKit.button(
+				self._boxList,
+				label,
+				{ Size = UDim2.fromOffset(510, 30), LayoutOrder = index }
+			)
+			MenuKit.setButtonAccent(row, ItemCatalog.rarityColor(def.Rarity))
+			row.Activated:Connect(function()
+				self._loot:requestBoxTake(self._boxId, index, false)
+			end)
+		end
+	end
 end
 
 function InventoryScreen:_select(kind: string, index: number)
@@ -330,6 +427,7 @@ function InventoryScreen:_refresh()
 		self._selection = nil
 	end
 	local kind = if self._selection then self._selection.kind else nil
+	self:_refreshBox()
 	self._useButton.Visible = id ~= nil and ItemCatalog.Items[id].Usable
 	self._equipButton.Visible = kind == "weapon"
 	self._dropOneButton.Visible = id ~= nil and count > 1
@@ -360,6 +458,7 @@ function InventoryScreen:close()
 		return
 	end
 	self._gui.Enabled = false
+	self._boxId = nil
 	self._loot.inventoryOpen = false
 	self._player:SetAttribute("DL_MenuOpen", false)
 	self._player:SetAttribute("DL_InventoryOpen", false)
@@ -385,6 +484,14 @@ function InventoryScreen:start()
 			else
 				self:open()
 			end
+		end
+	end)
+	self._loot.boxRequested:Connect(function(boxId)
+		self._boxId = boxId
+		if self._gui.Enabled then
+			self:_refresh()
+		else
+			self:open()
 		end
 	end)
 	-- Match over (or loot switched off) while open: close.

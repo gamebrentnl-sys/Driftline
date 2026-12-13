@@ -179,7 +179,9 @@ function InventoryHud.start(player: Player)
 	loot.feedback:Connect(function(kind, a, b)
 		if kind == "Pickup" then
 			local def = ItemCatalog.get(a)
-			if def then
+			if a == "Box" then
+				pushFeed("+ Box contents", COLORS.Text)
+			elseif def then
 				local count = if type(b) == "number" and b > 1 then string.format("+%d ", b) else "+"
 				pushFeed(count .. def.Name, ItemCatalog.rarityColor(def.Rarity))
 			end

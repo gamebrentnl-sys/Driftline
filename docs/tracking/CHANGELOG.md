@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Loot and inventory, part E: death box and balance (spec 02)
+- `DeathBox` + `LootRegistry.spawnBox` + `LootBox` (pure): a player out of the match (or leaving) leaves a lootable box with
+  everything they carried; `BoxTake` remote (entry 0 = take all), box list in the Tab screen, `F` opens it. Studio action `box`.
+- LootSim numbers recorded in `docs/LOOT.md`. Spec 01's `onDeathBox` hook is not needed (the `MatchAlive` attribute covers it).
+
 ## Loot and inventory, part D: UI, loot ON in matches (spec 02)
 - Client `Loot/`: `LootClient` (server mirror), `LootScanner` (F pickup prompt, hold to swap, beam fade),
   `InventoryHud` (consumable bar keys 4-7, use progress, pickup feed, toasts), `InventoryScreen` (Tab).

@@ -115,6 +115,14 @@ function LootScanner.start(player: Player)
 			panel.Visible = false
 			return
 		end
+		if candidate.kind == "Box" then
+			panel.Visible = true
+			stripe.BackgroundColor3 = ItemCatalog.rarityColor(candidate.rarity)
+			nameText.Text = string.upper(tostring(candidate.owner or "Fallen")) .. "'S BOX"
+			nameText.TextColor3 = ItemCatalog.rarityColor(candidate.rarity)
+			subText.Text = string.format("%d ITEMS  -  OPEN", candidate.count)
+			return
+		end
 		local def = ItemCatalog.get(candidate.itemId)
 		if not def then
 			panel.Visible = false
@@ -193,7 +201,9 @@ function LootScanner.start(player: Player)
 		if input.KeyCode == KEY or input.KeyCode == PAD_KEY then
 			holding = true
 			holdStart = os.clock()
-			if candidate and swapOffer ~= candidate.id then
+			if candidate and candidate.kind == "Box" then
+				loot:openBox(candidate.id)
+			elseif candidate and swapOffer ~= candidate.id then
 				loot:requestPickup(candidate.id, false)
 			end
 		end

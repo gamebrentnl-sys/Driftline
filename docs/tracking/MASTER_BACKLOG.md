@@ -239,7 +239,7 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | L-02 | Server inventory, pickup/drop/use/equip remotes, armor, match start state, test room (PR B) | loot | P0 | L-01 | L/M | Integrated (match use gated off until D); needs Studio | unit (`LedgerSync`) + Studio loot room | Spec 02 section 10 criteria 1, 3-7 |
 | L-03 | World loot: spawner, zones, hot zone, bins, `LootNear` stream (PR C) | loot | P0 | L-02 | L/M | Integrated (off in matches; bins deferred to the map spec); needs Studio | unit (`planSpots`) + Studio | Arena loot under the part budget |
 | L-04 | Loot UI: scanner prompt, inventory screen, HUD, audio events (PR D) | loot | P0 | L-02 | L/M | Integrated (loot ON in matches; loot sounds reuse menu sounds); needs Studio | unit + Studio | Spec 02 section 9 |
-| L-05 | Death box and balance pass (PR E) | loot | P1 | L-03 | M/M | Planned | unit + Studio | Spec 02 criterion 8 |
+| L-05 | Death box and balance pass (PR E) | loot | P1 | L-03 | M/M | Integrated; needs Studio | unit (`LootBox`) + Studio | Spec 02 criterion 8 |
 
 ## E13 · Downed, revive, banners, respawn (spec 01, `docs/DOWNED.md`)
 

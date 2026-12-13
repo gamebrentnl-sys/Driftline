@@ -30,7 +30,10 @@ export type Floor = {
 	part: BasePart,
 	position: Vector3,
 	cell: string,
-	kind: string, -- "Item" (more kinds, e.g. "Box", come with the death box)
+	kind: string, -- "Item" or "Box" (death box: `entries` instead of `item`)
+	entries: { InventoryMath.Item }?,
+	ownerUserId: number?,
+	ownerName: string?,
 }
 
 local LootRegistry = {}
@@ -140,6 +143,60 @@ function LootRegistry.spawn(item: InventoryMath.Item, position: Vector3): number
 	if def.Rarity >= LootConfig.Beams.MinRarity then
 		buildBeam(floor.part, def.Rarity)
 	end
+	byId[id] = floor
+	cells[floor.cell] = cells[floor.cell] or {}
+	cells[floor.cell][id] = true
+	total += 1
+	return id
+end
+
+-- A death box: a lootable container with a list of entries. Colour and beam follow its best item.
+function LootRegistry.spawnBox(
+	entries: { InventoryMath.Item },
+	position: Vector3,
+	owner: { userId: number, name: string }?,
+	rarity: number
+): number
+	local id = nextId
+	nextId += 1
+	local floor = {
+		id = id,
+		item = { id = "Box", count = 1 },
+		entries = entries,
+		position = position,
+		cell = cellKey(position),
+		kind = "Box",
+		ownerUserId = owner and owner.userId,
+		ownerName = owner and owner.name,
+	} :: any
+	local part = Instance.new("Part")
+	part.Name = "DeathBox"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = true
+	part.CastShadow = false
+	part.Size = Vector3.new(2.6, 1.4, 1.8)
+	part.Material = Enum.Material.Neon
+	part.Color = ItemCatalog.rarityColor(rarity)
+	part.CFrame = CFrame.new(position)
+	pcall(function()
+		part.CollisionGroup = GunplayNet.CollisionGroups.Effects
+	end)
+	part:SetAttribute("LootId", id)
+	part:SetAttribute("Rarity", rarity)
+	part:SetAttribute("PingKind", "DeathBox")
+	part:SetAttribute("PingLabel", (if owner then owner.name else "Unknown") .. "'s box")
+	part:SetAttribute("PingRarity", rarity)
+	if owner then
+		part:SetAttribute("PingOwnerUserId", owner.userId)
+	end
+	CollectionService:AddTag(part, "DriftlineLoot")
+	CollectionService:AddTag(part, "DriftlineDeathBox")
+	CollectionService:AddTag(part, "DriftlinePingable")
+	part.Parent = getFolder()
+	floor.part = part
+	buildBeam(part, math.max(rarity, LootConfig.Beams.MinRarity))
 	byId[id] = floor
 	cells[floor.cell] = cells[floor.cell] or {}
 	cells[floor.cell][id] = true
