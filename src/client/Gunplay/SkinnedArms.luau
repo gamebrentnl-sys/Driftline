@@ -25,6 +25,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local ArmIK = require(ReplicatedStorage.Shared.Gunplay.ArmIK)
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
@@ -97,15 +98,23 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		return false
 	end
 
+	-- Two import layouts are accepted:
+	--   baked:  every Arms_* MeshPart holds its own copy of the bone tree (what the tester builds by hand)
+	--   raw:    the importer's layout, one bone tree under a separate holder part ("RootPart") and
+	--           Motor6Ds on the MeshParts. The tree is grafted into every mesh below, so a plain
+	--           re-import works without manual work (docs/ASSET_IMPORT.md step J).
 	local markers: { [string]: Vector3 } = {}
 	local meshes: { BasePart } = {}
+	local holder: BasePart? = nil
 	for _, descendant in source:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			local markerName = string.match(descendant.Name, "^Marker_(%w+)")
 			if markerName then
 				markers[markerName] = descendant.Position
-			elseif descendant:FindFirstChildWhichIsA("Bone", true) then
+			elseif descendant:IsA("MeshPart") and descendant.Name ~= "RootPart" then
 				table.insert(meshes, descendant)
+			elseif not holder and descendant:FindFirstChildWhichIsA("Bone", true) then
+				holder = descendant
 			end
 		end
 	end
@@ -183,6 +192,17 @@ function SkinnedArms.apply(built, player: Player?): boolean
 				child:Destroy()
 			end
 		end
+		if holder and not part:FindFirstChildWhichIsA("Bone") then
+			-- Raw import: copy the shared tree into this mesh, re-expressing the top bones
+			-- relative to the mesh (children keep their parent-relative CFrames).
+			for _, top in holder:GetChildren() do
+				if top:IsA("Bone") then
+					local copy = top:Clone()
+					copy.CFrame = sourcePart.CFrame:ToObjectSpace(holder.CFrame * top.CFrame)
+					copy.Parent = part
+				end
+			end
+		end
 		local relative = frame:ToObjectSpace(sourcePart.CFrame)
 		local offset = CFrame.new(relative.Position * scale) * relative.Rotation
 		part.Anchored = true
@@ -239,6 +259,7 @@ function SkinnedArms.apply(built, player: Player?): boolean
 	end
 
 	self.leftPose = "Handguard"
+	self.fist = false
 	self.last = {}
 	self.base = {} -- last IK / finger-pose Transform per bone name (what a clip blends from)
 	self.clipBones = {} -- bone names currently overridden by a clip
@@ -336,6 +357,20 @@ function SkinnedArms:update(
 	solveSide(self, "l", wristTarget, leftChain.Rotation * self.leftFrame)
 
 	-- Fingers: recompute only when the quantised inputs changed.
+	-- Dev switch (Workspace attribute DL_ArmsFist): both hands in the Fist pose through the real
+	-- finger path, to check the bone axes in Play without a command-bar script.
+	local fist = Workspace:GetAttribute("DL_ArmsFist") == true
+	if fist ~= self.fist then
+		self.fist = fist
+		self.fingerKey.r, self.fingerKey.l = nil, nil
+	end
+	if fist then
+		writeFingers(self, "r", { Fist = 1 })
+		writeFingers(self, "l", { Fist = 1 })
+		self.fingerKey.r, self.fingerKey.l = -1, -1
+		self:_applyClip(clipBones, clipWeight or 0)
+		return
+	end
 	local qPull = math.floor(math.clamp(triggerPull, 0, 1) * 20 + 0.5)
 	if self.fingerKey.r ~= qPull then
 		self.fingerKey.r = qPull
