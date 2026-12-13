@@ -73,3 +73,17 @@ binds P / gamepad Select; L and D-pad up still open LEGENDS through the ability 
   true. Settings last for the session; they are not saved between visits yet.
 - When the frontend's `Frontend/Stage` module exists, browsing a legend shows it on
   the 3D stage and ARSENAL gets an Inspect button.
+
+## U0 quick wins (spec 12)
+
+- Scale is `clamp(min(x / 1920, y / 1080), 0.80, 2.0)` (`HudStyle.scaleFor`, `HudConfig.MinScale/MaxScale`).
+- `Ui/CoreUi` switches off the Roblox player list, health, backpack, emotes, self view, capture buttons and
+  avatar switcher (chat stays), retrying until the core scripts are ready.
+- The top-left column (minimap, status panel, area label) starts below the Roblox top bar
+  (`GuiService.TopbarInset`), see `MatchHud.columnTop`.
+- Counters (squads left / alive) show only in a match once the server has published the numbers.
+- The permanent hint line in `AbilityHud` is gone (context hints in `MatchHud` stay).
+- World text: the server no longer makes BillboardGuis for Lookdev, InteriorPoi or MapSlice POIs. It tags
+  anchors `DriftlineWorldSign` (attr `WorldSignText`) or `DriftlineDebugLabel` (attrs `DebugLabelText`,
+  `DebugLabelRange`); `Ui/WorldText` draws them. Debug labels are off by default; F4 (Studio, place owner or
+  `DriftlineDeveloper`) toggles `DL_DebugLabels`. FiringRange, TestRange and Greybox still own their labels (spec 08).

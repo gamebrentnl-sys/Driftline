@@ -15,6 +15,7 @@
 	minimap and match counters appear once a match runs.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -43,6 +44,7 @@ local RING_COLOR = Color3.fromRGB(190, 140, 255)
 local FEED_LINES = 6
 local FEED_LIFETIME = 8
 local ARENA_NAME = "DriftlineArena"
+local TOPBAR_GAP = 12
 
 local MatchHud = {}
 MatchHud.__index = MatchHud
@@ -50,6 +52,18 @@ MatchHud.__index = MatchHud
 local function clock(seconds: number): string
 	seconds = math.max(math.ceil(seconds), 0)
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+-- Top of the top-left column in canvas pixels: below Roblox's top bar buttons
+-- (GuiService.TopbarInset, screen pixels) with a gap, never above the margin.
+function MatchHud.columnTop(topbarBottomPx: number, scale: number): number
+	return math.max(MARGIN, topbarBottomPx / math.max(scale, 0.01) + TOPBAR_GAP)
+end
+
+function MatchHud:_topLeftY(): number
+	local scale = self._uiScale
+	local factor = if scale then scale.Scale else 1
+	return MatchHud.columnTop(GuiService.TopbarInset.Max.Y, factor)
 end
 
 function MatchHud.new(folder: Folder, ring: any, drop: any, skydive: any)
@@ -101,6 +115,7 @@ function MatchHud:_build()
 
 	-- Top left: minimap and ring panel.
 	self._minimap = Minimap.new(gui)
+	self._uiScale = gui:FindFirstChildOfClass("UIScale")
 
 	local status = HudStyle.panel(gui, {
 		Name = "Status",
@@ -639,13 +654,20 @@ function MatchHud:_step()
 	self._status.Text = status
 	self._substatus.Text = substatus
 	self._statusPanel.Visible = status ~= ""
-	self._statusPanel.Position = UDim2.fromOffset(MARGIN, if mapShown then MARGIN + MAP_SIZE + 8 else MARGIN)
+	local top = self:_topLeftY()
+	self._minimap.frame.Position = UDim2.fromOffset(MARGIN, top)
+	self._statusPanel.Position = UDim2.fromOffset(MARGIN, if mapShown then top + MAP_SIZE + 8 else top)
+	self._areaLabel.Position = UDim2.fromOffset(MARGIN, top + MAP_SIZE + 62)
 	self._statusAccent.BackgroundColor3 = if folder:GetAttribute("RingActive") == true
 		then RING_COLOR
 		else COLORS.Accent
 	self._areaLabel.Visible = mapShown
 
-	self._counters.Visible = inMatch
+	-- Counters only in a match and only once the server has published the numbers
+	-- (empty boxes with just a caption looked broken in the lobby).
+	local squadsLeft = folder:GetAttribute("SquadsLeft")
+	local playersLeft = folder:GetAttribute("PlayersLeft")
+	self._counters.Visible = inMatch and type(squadsLeft) == "number" and type(playersLeft) == "number"
 	self._squadsNumber.Text = tostring(folder:GetAttribute("SquadsLeft") or 0)
 	self._playersNumber.Text = tostring(folder:GetAttribute("PlayersLeft") or 0)
 

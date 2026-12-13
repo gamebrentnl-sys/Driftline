@@ -112,21 +112,11 @@ local function makeLabel(parent: Instance, text: string, position: Vector3, maxD
 	anchor.CFrame = CFrame.new(position)
 	anchor.Parent = parent
 
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(180, 30)
-	billboard.MaxDistance = maxDistance or 90
-	billboard.LightInfluence = 0
-	billboard.Parent = anchor
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	label.Parent = billboard
+	-- No server BillboardGui: the client (Ui/WorldText) draws this only while
+	-- developer debug labels (F4) are on.
+	anchor:SetAttribute("DebugLabelText", text)
+	anchor:SetAttribute("DebugLabelRange", maxDistance or 90)
+	anchor:AddTag("DriftlineDebugLabel")
 end
 
 -- Reference spheres: white, mid grey, black, chrome, glass.

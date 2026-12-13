@@ -30,22 +30,9 @@ local function pad(parent: Instance, name: string, position: Vector3, text: stri
 	p.CanTouch = true
 	p.CastShadow = false
 
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(260, 44)
-	billboard.StudsOffset = Vector3.new(0, 5, 0)
-	billboard.MaxDistance = 150
-	billboard.LightInfluence = 0
-	billboard.AlwaysOnTop = true
-	billboard.Parent = p
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Font = Enum.Font.GothamBlack
-	label.TextScaled = true
-	label.Parent = billboard
+	-- Wayfinding sign: drawn by the client (Ui/WorldText), 60 studs range.
+	p:SetAttribute("WorldSignText", text)
+	p:AddTag("DriftlineWorldSign")
 
 	local cooldown: { [Player]: number } = {}
 	p.Touched:Connect(function(hit)

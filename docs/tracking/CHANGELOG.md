@@ -209,3 +209,6 @@
 
 ## Ping system
 - Contextual ping (tap/double-tap/hold wheel), server validated and squad-only, markers with edge arrows, comms feed, minimap/compass marks, settings. docs/PING.md.
+
+## HUD U0 quick wins (spec 12)
+- HUD scale floor 0.80 with min(x, y) scaling; Roblox core UI off; top-left column below the top bar; lobby counters hidden; hint line removed; world debug labels moved to client (F4).
