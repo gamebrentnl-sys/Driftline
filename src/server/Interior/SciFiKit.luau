@@ -27,21 +27,32 @@ local PropLibrary = require(script.Parent.PropLibrary)
 
 local SciFiKit = {}
 
+-- Palette (docs/specs/visual-art-pass.md section 5): painted steel and concrete,
+-- near-neutral. About 85 % of surfaces have chroma < 10; colour lives in light and
+-- in a few accents (Band only on door walls, Hazard at the reactor, Glow for energy).
 SciFiKit.Colors = {
-	Panel = Color3.fromRGB(196, 204, 216), -- light wall panels
-	PanelInset = Color3.fromRGB(150, 160, 178),
-	Steel = Color3.fromRGB(88, 100, 122), -- structure, pilasters
-	Navy = Color3.fromRGB(34, 42, 66), -- floors, dark trims
-	Floor = Color3.fromRGB(58, 66, 92),
-	FloorAlt = Color3.fromRGB(66, 76, 104),
-	Dark = Color3.fromRGB(24, 27, 34),
-	Band = Color3.fromRGB(196, 58, 48), -- red/orange base band
-	Orange = Color3.fromRGB(255, 132, 36),
-	Hazard = Color3.fromRGB(255, 196, 30),
-	Glow = Color3.fromRGB(110, 190, 255), -- energy blue
-	LampWhite = Color3.fromRGB(220, 236, 255),
-	Duct = Color3.fromRGB(70, 96, 190), -- insulated duct, saturated blue
-	Glass = Color3.fromRGB(150, 200, 255),
+	-- Structure neutrals
+	Panel = Color3.fromRGB(100, 104, 110), -- main wall panels
+	PanelInset = Color3.fromRGB(76, 79, 84), -- insets, upper panels, ceiling backing
+	Steel = Color3.fromRGB(60, 63, 68), -- structure, pilasters, legs
+	Navy = Color3.fromRGB(40, 42, 46), -- beams, dark trims (key name kept)
+	Floor = Color3.fromRGB(52, 53, 55),
+	FloorAlt = Color3.fromRGB(56, 57, 58), -- near-identical: no checkerboard
+	Dark = Color3.fromRGB(30, 31, 33), -- seams, skirting, fixture housings
+	Concrete = Color3.fromRGB(118, 115, 108), -- apron, structural concrete
+	OffWhite = Color3.fromRGB(160, 158, 150), -- signage panels only, <= 3 %
+	-- Secondary
+	Duct = Color3.fromRGB(70, 74, 70), -- insulated duct
+	DuctAccent = Color3.fromRGB(56, 86, 92), -- one duct run per room, muted teal
+	Rust = Color3.fromRGB(104, 72, 52), -- flanges, old pipes, grime tint
+	Grime = Color3.fromRGB(38, 34, 29), -- contact strips, soot
+	Glass = Color3.fromRGB(110, 128, 136),
+	-- Accents (<= 5-8 % of a frame combined)
+	Band = Color3.fromRGB(150, 74, 42), -- kick-plate band: door wall of a room only
+	Orange = Color3.fromRGB(206, 112, 44), -- door trims, warm lamp housings
+	Hazard = Color3.fromRGB(190, 156, 58), -- hazard stripes, keep-clear boxes
+	Glow = Color3.fromRGB(70, 170, 225), -- energy neon
+	LampWhite = Color3.fromRGB(236, 238, 240), -- lamp tubes (neutral, not blue)
 }
 local C = SciFiKit.Colors
 
@@ -263,7 +274,7 @@ function SciFiKit.wallPanel(
 		"Band",
 		Vector3.new(width, bandHeight, 0.3),
 		base * CFrame.new(0, bandHeight / 2, -0.15),
-		opts.bandColor or C.Band
+		opts.bandColor or C.Steel -- the loud band only goes on a room's door wall (opts.bandColor)
 	)
 	detail(m, "BandTrim", Vector3.new(width, 0.25, 0.4), base * CFrame.new(0, bandHeight, -0.2), C.Dark)
 	-- Contact strip: a thin dark skirting where wall meets floor, so the wall
@@ -380,7 +391,14 @@ function SciFiKit.wall(
 end
 
 -- Floor of tiles in two tones with dark seams. base = floor center at its top surface.
-function SciFiKit.floor(parent: Instance, base: CFrame, width: number, depth: number, tile: number?)
+function SciFiKit.floor(
+	parent: Instance,
+	base: CFrame,
+	width: number,
+	depth: number,
+	tile: number?,
+	options: { tone: string? }?
+)
 	local m = model(parent, "Floor")
 	local t = tile or 8
 	part(m, "Slab", Vector3.new(width, 1, depth), base * CFrame.new(0, -0.55, 0), C.Dark)
@@ -389,7 +407,9 @@ function SciFiKit.floor(parent: Instance, base: CFrame, width: number, depth: nu
 		for iz = 1, nz do
 			local x = -width / 2 + t * (ix - 0.5)
 			local z = -depth / 2 + t * (iz - 0.5)
-			local color = if (ix + iz) % 2 == 0 then C.Floor else C.FloorAlt
+			local color = if (ix + iz) % 2 == 0 or (options and options.tone == "plain")
+				then C.Floor
+				else C.FloorAlt
 			local tileModel = part(
 				m,
 				"Tile",
@@ -517,14 +537,15 @@ end
 	Insulated flexible duct along a path of points (runs under the ceiling):
 	ribbed segments with clamps, saturated blue like the reference.
 ]]
-function SciFiKit.duct(parent: Instance, points: { Vector3 }, diameter: number?)
+function SciFiKit.duct(parent: Instance, points: { Vector3 }, diameter: number?, color: Color3?)
 	local m = model(parent, "Duct")
+	local ductColor = color or C.Duct
 	local d = diameter or 2.4
 	for i = 1, #points - 1 do
 		local a, b = points[i], points[i + 1]
 		local length = (b - a).Magnitude
 		local dir = (b - a).Unit
-		cylinderBetween(m, "Duct", a, b, d, C.Duct, Enum.Material.Fabric, true)
+		cylinderBetween(m, "Duct", a, b, d, ductColor, Enum.Material.Fabric, true)
 		local ribs = math.floor(length / 1.2)
 		for r = 1, ribs - 1 do
 			local p = a + dir * (r * length / ribs)
@@ -534,7 +555,7 @@ function SciFiKit.duct(parent: Instance, points: { Vector3 }, diameter: number?)
 				p - dir * 0.12,
 				p + dir * 0.12,
 				d + 0.18,
-				C.Duct:Lerp(C.Navy, 0.35),
+				ductColor:Lerp(C.Navy, 0.35),
 				Enum.Material.Fabric,
 				"decor"
 			)

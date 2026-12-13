@@ -1,5 +1,12 @@
 # Changelog (main)
 
+## Visual art pass T3: palette pass
+- `SciFiKit.Colors` moved to the spec palette (near-neutral painted steel, near-identical floor tones, muted
+  accents) with new keys Concrete, OffWhite, DuctAccent, Rust, Grime. Kick-plate band is `Steel` unless a room's
+  door wall passes `bandColor`. `floor` option `tone = "plain"`, `duct` takes a colour. Coil Station: keep-clear box
+  only around the reactor, walk lane OffWhite at 60 % width, middle pipe Rust, apron Concrete, one DuctAccent duct.
+  Other locations inherit the new colours.
+
 ## Loot and inventory, part E: death box and balance (spec 02)
 - `DeathBox` + `LootRegistry.spawnBox` + `LootBox` (pure): a player out of the match (or leaving) leaves a lootable box with
   everything they carried; `BoxTake` remote (entry 0 = take all), box list in the Tab screen, `F` opens it. Studio action `box`.
