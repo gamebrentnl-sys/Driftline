@@ -537,7 +537,15 @@ function GunplayHud:onRejected(reason: string, count: number)
 		return
 	end
 	self._rejectText.Text = string.format("server refused %d × %s", count, reason)
-	self._rejectUntil = os.clock() + 1.5
+	local until_ = os.clock() + 1.5
+	self._rejectUntil = until_
+	-- update() only runs with a weapon in hand; make sure the note cannot get stuck.
+	self._rejectText.Visible = true
+	task.delay(1.55, function()
+		if self._rejectUntil == until_ then
+			self._rejectText.Visible = false
+		end
+	end)
 end
 
 function GunplayHud:onDamageTaken(_amount: number, from: Vector3)
