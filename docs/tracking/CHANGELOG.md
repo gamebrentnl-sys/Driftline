@@ -1,5 +1,15 @@
 # Changelog (main)
 
+## PR 21 — Benchmark interior, smoke tests, review renders, preset picker
+- Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
+  cable tray), animated sliding doors on every opening (leaves never collide), hero reactor
+  replacing the front coil, observation windows from the control room, dark skirting strips.
+- Shadow-casting lights cut from 60 to 32 (fills no longer cast shadows).
+- Two layout bugs fixed (negative part sizes over the control room door and corridor end).
+- Luau smoke test on a Roblox API mock (tools/luau-smoke) and Blender review renders of the
+  interior (tools/blender/render_interior.py, docs/renders/coil_station/).
+- Graphics preset picker in the settings menu: GraphicsQuality.SupportsPlayerChoice.
+
 ## PR 15 — PBR material library
 - 12 procedural tileable PBR sets, swatch FBX, Studio command-bar script for MaterialVariants, MaterialLibrary module (falls back to built-in materials until imported), SciFiKit uses it, asset registry.
 

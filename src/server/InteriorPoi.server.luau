@@ -80,4 +80,5 @@ local _, arrival = CoilStation.build(folder, ORIGIN)
 pad(folder, "PadToCoilStation", Vector3.new(-18, 0.2, -24), "TO COIL STATION", arrival)
 pad(folder, "PadBackToCourse", arrival + Vector3.new(14, -3.8, 0), "BACK TO COURSE", COURSE_RETURN)
 folder.Parent = Workspace
+SciFiKit.runDoors(14)
 print(string.format("[Interior] Coil Station built in %.2f s", os.clock() - started))
