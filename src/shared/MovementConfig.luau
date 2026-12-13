@@ -58,8 +58,13 @@ MovementConfig.SlideFrictionPerSpeed = 0.5 -- extra studs/s² lost per stud/s of
 MovementConfig.SlideEarlyFrictionScale = 0.5 -- friction multiplier at the start of a slide
 MovementConfig.SlideEarlyFrictionTime = 0.35 -- seconds the reduced friction lasts
 MovementConfig.SlideEndSpeed = 9 -- slide ends (becomes crouch) below this speed
-MovementConfig.SlideSlopeGravityScale = 1 -- 1 = full gravity along the slope
-MovementConfig.SlideMaxSpeed = 50 -- hard cap (about 650 hu/s, a very long steep slide)
+-- Gravity used for slope acceleration while sliding (studs/s²). Kept separate from
+-- world gravity: Apex's gravity scaled to our units is ~58, world gravity (125)
+-- made downhill slides hit top speed far too fast. 80 sits between the two so
+-- 10° slopes hold your speed, 15° builds it over a few seconds, 20°+ is fast.
+MovementConfig.SlideSlopeGravity = 80
+MovementConfig.SlideSlopeGravityScale = 1 -- multiplier on top, for quick tuning
+MovementConfig.SlideMaxSpeed = 42 -- hard cap (about 550 hu/s)
 MovementConfig.SlideSteerRate = 1.4 -- radians/s you can steer while sliding
 MovementConfig.SlideBrake = 10 -- extra studs/s² when holding against the slide direction
 MovementConfig.SlideSlopeMinAngle = 2 -- degrees; flatter than this counts as flat ground
@@ -88,9 +93,49 @@ MovementConfig.MantleReach = 4.2 -- a ledge this far above your feet gets vaulte
 MovementConfig.WallClimbMaxHeight = 21 -- max ledge height above the ground you jumped from (about 6 m)
 MovementConfig.WallClimbSpeed = 19 -- studs/s upward while climbing
 MovementConfig.WallClimbMaxTime = 1.3 -- seconds before you give up and fall
+MovementConfig.WallClimbSpeedFade = 0.45 -- climb speed drops by this share toward the end
+MovementConfig.WallClimbMaxFallSpeed = 25 -- studs/s; falling faster than this, you can only vault, not climb
+-- You get ONE wall climb per jump; it resets when you land.
 MovementConfig.MantleVaultTime = 0.22 -- seconds for the final pull-up over the ledge
 MovementConfig.MantleExitSpeed = 10 -- forward speed after a vault
 MovementConfig.MantleMinForwardInput = 0.5 -- must be holding forward to climb
+
+-- ─── Movement tech ──────────────────────────────────────────────────────────
+-- Apex doesn't publish these numbers; they're tuned to match how the techs feel.
+
+-- Jump fatigue: chaining jumps quickly makes each one a bit lower.
+-- Resets after JumpFatigueWindow without jumping, on a wall bounce or mantle,
+-- and coyote jumps are always full height (as in Apex).
+MovementConfig.JumpFatigueWindow = 1.2 -- seconds between jumps that count as a chain
+MovementConfig.JumpFatiguePerJump = 0.12 -- height lost per chained jump (12%)
+MovementConfig.JumpFatigueMin = 0.6 -- never lower than 60% of a full jump
+
+-- Wall bounce: in the air, jump just as you touch a wall (without holding
+-- forward into it, which climbs instead) to kick off it.
+MovementConfig.WallBounceWindow = 0.2 -- seconds after touching the wall that jump still works
+MovementConfig.WallBounceCheckDistance = 1.8 -- studs from your root to count as touching
+MovementConfig.WallBounceRestitution = 0.45 -- how much of the into-wall speed bounces back
+MovementConfig.WallBouncePush = 7 -- extra studs/s away from the wall
+MovementConfig.WallBounceJumpScale = 0.95 -- vertical kick as a share of a full jump
+
+-- Lurch: right after a jump, changing your movement input bends your path
+-- sharply once (this is what's left of tap-strafing in Apex).
+MovementConfig.LurchWindow = 0.2 -- seconds after a jump
+MovementConfig.LurchStrength = 0.55 -- 0..1, how far toward the new direction
+MovementConfig.LurchSpeedLoss = 0.1 -- share of speed lost by a lurch
+
+-- Superglide: at the end of a mantle, press jump and then crouch almost at the
+-- same time to launch forward. Mantle jump: just jump at the end of a mantle.
+MovementConfig.SuperglideInputWindow = 0.05 -- max seconds between jump and crouch (~3 frames at 60 FPS)
+MovementConfig.SuperglideSpeed = 37 -- studs/s forward (Apex: 10.3 m/s)
+MovementConfig.SuperglideHop = 12 -- studs/s upward
+
+-- Fall stun: big drops slow you on landing (Apex: starts at 7.6 m, max 1 s at 20 m).
+-- Landing into a slide on a downhill slope avoids it.
+MovementConfig.FallStunMinHeight = 27 -- studs
+MovementConfig.FallStunMaxHeight = 72 -- studs
+MovementConfig.FallStunMaxTime = 1 -- seconds
+MovementConfig.FallStunSpeedMultiplier = 0.45 -- move speed while stunned
 
 -- ─── Camera ─────────────────────────────────────────────────────────────────
 -- Roblox FieldOfView is vertical. 80 vertical is roughly 110 horizontal on 16:9.

@@ -16,9 +16,16 @@ A first-person **movement prototype** and a **greybox test course**:
 | Slide | Press **Left Ctrl** or **C** (gamepad: **B**) while sprinting. Hold it to keep sliding |
 | Downhill slide | Slide down a slope: you speed up instead of slowing down |
 | Slide-jump | Jump during a slide: you keep the slide's speed in the air |
-| Coyote jump | You can still jump for 0.2 s after running off an edge |
 | Air strafing | Hold A or D in the air to bend your path a little |
 | Mantle / wall climb | Jump at a wall and hold **W**: you climb (up to ~21 studs) and vault onto the ledge |
+| Coyote jump | You can still jump for 0.2 s after running off an edge |
+| Jump fatigue | Chaining jumps quickly makes each one a bit lower; touching a wall resets it |
+| Wall bounce | In the air, press jump right as you touch a wall (don't hold W into it) |
+| Lurch | Change direction (e.g. tap A or D) right after jumping for one sharp turn |
+| Mantle jump | Press jump at the end of a mantle to hop up and over |
+| Superglide | At the end of a mantle press jump, then crouch almost immediately: you launch forward |
+| Slide cancel / slide-hop | Release crouch or jump out of a slide to keep its speed; land holding crouch to slide again |
+| Fall stun | Drops over ~27 studs slow you briefly; slide onto a downhill slope to avoid it |
 | Camera feel | FOV widens with speed, camera tilts during slides, head bob, landing dip |
 
 A small readout in the top-left shows your state and speed (studs/s and m/s).
@@ -32,6 +39,7 @@ Studio. You spawn facing five lanes:
 - **Walls** (left): 3 to 24 studs high. The 24 stud wall is over the climb cap on purpose.
 - **Gaps** (far left): 10 to 35 stud gaps for slide-jumps.
 - **Tower** (far right): climb the steps, then slide down a long 15° slope.
+- **Bounce alley** (furthest left): two tall walls 12 studs apart for wall bounces.
 
 ## Tuning the feel
 
@@ -167,5 +175,10 @@ controller's state machine into a simulation step once the feel is right.
 
 ## Not built yet
 
-Crouch hitbox (only the camera lowers for now), custom animations, wall bounce,
-ziplines, superglide, and fall-height tuning for the skydive. These come next.
+Crouch hitbox (only the camera lowers for now), custom animations, ziplines and
+skydiving. These come with the map and character work.
+
+Left out on purpose: tap-strafing (Respawn has tried to remove or weaken it for being
+unfair to controller players; the lurch covers what is left of it), Apex's
+frame-rate bugs (FPS-dependent slide-hops), and the exact 350 hu/s /
+0.24 s "dead slide" rule, which mostly punishes players for timing.

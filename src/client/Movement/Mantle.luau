@@ -34,6 +34,16 @@ function Mantle:isActive(): boolean
 	return self.phase ~= nil
 end
 
+-- True during the final pull-up over the ledge (where superglides and mantle jumps happen).
+-- True while climbing up a wall (not yet vaulting over the top).
+function Mantle:isClimbing(): boolean
+	return self.phase == "Climb"
+end
+
+function Mantle:isVaulting(): boolean
+	return self.phase == "VaultUp" or self.phase == "VaultOver"
+end
+
 function Mantle:cancel()
 	self.phase = nil
 	self._ledge = nil
@@ -90,7 +100,9 @@ end
 --[[
 	Tries to start a mantle. ctx fields:
 	  rootPosition, look (flat unit), feetY, groundY (feet height when you left the ground),
-	  params (RaycastParams that exclude the character)
+	  params (RaycastParams that exclude the character),
+	  canClimb (false once you've used your one wall climb for this jump),
+	  verticalVelocity
 ]]
 function Mantle:tryStart(ctx): boolean
 	local config = self._config
@@ -117,7 +129,12 @@ function Mantle:tryStart(ctx): boolean
 	end
 
 	-- No ledge within reach yet: climb if there is height budget left.
-	if reachLeft > config.MantleReach then
+	-- Like Apex: one climb per jump, and not when you're already falling fast.
+	if
+		ctx.canClimb
+		and reachLeft > config.MantleReach
+		and ctx.verticalVelocity > -config.WallClimbMaxFallSpeed
+	then
 		self.phase = "Climb"
 		return true
 	end
@@ -148,9 +165,10 @@ function Mantle:update(dt: number, ctx): (Vector3, boolean, Vector3)
 			or self._phaseTimer > config.WallClimbMaxTime
 			or climbedSoFar > config.WallClimbMaxHeight - config.MantleReach + 0.5
 		then
-			-- Lost the wall, let go, or ran out of climb: drop off.
+			-- Lost the wall, let go, or ran out of climb: drop off, pushed slightly away.
+			local away = self._wallNormal * 3
 			self:cancel()
-			return Vector3.zero, true, Vector3.new(0, math.min(ctx.velocity.Y, 4), 0)
+			return Vector3.zero, true, Vector3.new(away.X, math.min(ctx.velocity.Y, 2), away.Z)
 		end
 		self._wallNormal = MovementMath.flatten(wall.Normal).Unit
 
@@ -162,7 +180,10 @@ function Mantle:update(dt: number, ctx): (Vector3, boolean, Vector3)
 			self._phaseTimer = 0
 		else
 			-- Keep climbing, pressed lightly into the wall.
-			local velocity = Vector3.yAxis * config.WallClimbSpeed - self._wallNormal * 2
+			-- Climb speed fades toward the end, like Apex's climb.
+			local fade = 1
+				- config.WallClimbSpeedFade * math.clamp(self._phaseTimer / config.WallClimbMaxTime, 0, 1)
+			local velocity = Vector3.yAxis * config.WallClimbSpeed * fade - self._wallNormal * 2
 			return velocity, false, Vector3.zero
 		end
 	end
