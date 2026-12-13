@@ -101,6 +101,31 @@ function Dummies.spawn(count: number, squadSize: number, rng: Random): { { Model
 	return squads
 end
 
+-- Dummy squadmates for the knockdown test mode: `count` dummies in a short row at `position`.
+function Dummies.spawnNear(position: Vector3, count: number, color: Color3): { Model }
+	local models = {}
+	for index = 1, count do
+		local offset = Vector3.new((index - (count + 1) / 2) * 5, 0, -8)
+		local name = string.format("Squadmate %d", index)
+		table.insert(models, makeDummy(name, groundAt(position + offset), color))
+	end
+	return models
+end
+
+-- A dead Humanoid never comes back, so respawning a dummy swaps in a fresh one.
+function Dummies.freshHumanoid(model: Model): Humanoid
+	local old = model:FindFirstChildOfClass("Humanoid")
+	if old then
+		old:Destroy()
+	end
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RequiresNeck = false
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Subject
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
+	humanoid.Parent = model
+	return humanoid
+end
+
 function Dummies.clear()
 	local existing = Workspace:FindFirstChild(FOLDER_NAME)
 	if existing then

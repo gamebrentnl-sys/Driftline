@@ -139,3 +139,18 @@ print(#workspace:GetDescendants(), #game:GetService("Lighting"):GetDescendants()
 | H9 | Minimap zones | Pad to Coil Station, walk inside | Minimap shows the station floor plan zoomed in, no roof; hidden on the lobby course | UNTESTED |
 | H10 | Menu | L, P, gamepad Select / B | LEGENDS / ARSENAL / SETTINGS tabs, mouse free, Play switches legend, Close works | UNTESTED |
 | H11 | Settings | Change HUD size, FOV, minimap rotation, compass, reduce camera motion | Each takes effect immediately | UNTESTED |
+
+## 9. Downed, revive, banners, beacons (spec 01; see docs/DOWNED.md for the setup)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| D1 | Test mode | Set Workspace attribute `DriftlineDownedTest` = true (and `DriftlineDownedBleedout` = 15), Play, finish the drop | Two blue dummy squadmates stand next to you | UNTESTED |
+| D2 | Down + revive a dummy | Command bar on the server: `workspace:SetAttribute("DriftlineDownTestAction","down")`; walk up, hold E 5 s | Dummy gets "Revive" prompt, marker with seconds over it; after 5 s it stands with 20 health; let go early = nothing | UNTESTED |
+| D3 | Bleedout, banner, beacon | Action `kill`, then take the banner (hold E 1 s), action `spawnbeacon`, hold E at the beacon 5 s | Banner + countdown marker, banner disappears when taken, beacon marker shows, dummy is back at the beacon | UNTESTED |
+| D4 | You go down | Attribute `DriftlineDownTestTarget` = "self", action `down` | You crawl slowly, lower camera, red edge pulse, bleed bar with seconds, gun lowered, Q/Z do nothing, cannot jump/slide/sprint | UNTESTED |
+| D5 | Real downing (2 players) | Test tab > 2 players, shoot your friend to 0 | They crawl instead of dying; you cannot hit them for shield damage; 100 shots of pool | UNTESTED |
+| D6 | Real revive + pod | Friend revives you (hold E 5 s); let one die, carry banner to a beacon | 20 health after revive; pod falls with a trail, lands, invulnerable ~9 s | UNTESTED |
+| D7 | Wipe | Down/kill everyone on a squad | Squad placement banner shows, end screen correct, banners vanish | UNTESTED |
+| D8 | Spectate | Die while a squadmate lives | Camera follows a squadmate, arrows switch, banner timer shown, you do not respawn in the lobby | UNTESTED |
+| D9 | Numbers | Play the above | Report crawl speed, revive range, pod time that feel wrong | UNTESTED |
+

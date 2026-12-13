@@ -118,7 +118,10 @@ end
 -- Firing is off while riding the drop ship or skydiving (match loop flags).
 local function inNoFireState(character: Model): boolean
 	local flags = MatchShared.CharacterAttributes
-	return character:GetAttribute(flags.InShip) == true or character:GetAttribute(flags.Skydiving) == true
+	return character:GetAttribute(flags.InShip) == true
+		or character:GetAttribute(flags.Skydiving) == true
+		or character:GetAttribute("DriftlineDowned") == true
+		or character:GetAttribute("DriftlineReviving") == true
 end
 
 local function correctAmmo(player: Player, state: PlayerState, weaponId: string)
@@ -131,6 +134,9 @@ local function onEquip(player: Player, weaponId: any)
 	if not state or type(weaponId) ~= "string" then
 		return
 	end
+	if player.Character and inNoFireState(player.Character) then
+		return
+	end
 	-- Swapping cancels a reload that hasn't reached MagIn, like Apex.
 	state.ledger:equip(weaponId, now(), ping(player))
 end
@@ -138,6 +144,9 @@ end
 local function onReload(player: Player, weaponId: any)
 	local state = states[player]
 	if not state or type(weaponId) ~= "string" then
+		return
+	end
+	if player.Character and inNoFireState(player.Character) then
 		return
 	end
 	-- Twice, with a full mag, or for a weapon not in hand: ignored.

@@ -10,12 +10,27 @@
 	sprintBlocked    true while you can't sprint: aiming, firing, or the moment
 	                 after you press fire while sprinting.
 
+	lock          nil, or a table written by the knockdown client (DownedClient) while you are
+	              downed, reviving or otherwise rooted:
+	                speedMultiplier  multiplies walk speed (0.3 crawl, 0 = stuck in place)
+	                jumpBlocked / slideBlocked / crouchBlocked / sprintBlocked  booleans
+	              Gunplay overwrites speedMultiplier every frame, so the lock is separate.
+
 	Only the client that owns the character uses this.
 ]]
+
+export type Lock = {
+	speedMultiplier: number,
+	jumpBlocked: boolean,
+	slideBlocked: boolean,
+	crouchBlocked: boolean,
+	sprintBlocked: boolean,
+}
 
 local MovementModifiers = {
 	speedMultiplier = 1,
 	sprintBlocked = false,
+	lock = nil :: Lock?,
 }
 
 return MovementModifiers

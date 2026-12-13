@@ -43,6 +43,7 @@ this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 | `FrontendMain.client` / `Frontend.server` | both | Loading screen (ReplicatedFirst), hangar main menu, Stage camera director, match intro, end screen; server builds the hangar and match stats |
 | `CharactersMain.server` + `Characters/CharacterPresentation` | both | Dresses players in hero armor when imported; procedural third-person poses (`PoseRelay`) |
 | `World/WorldAnimation.client` | client | Cosmetic machinery animation in authored locations |
+| `DownedMain.client` | client | Crawl lock + camera, downed HUD, spectator view (the server side starts inside `MatchService`) |
 | `SecurityMain.server` | server | Movement monitor, per-player security state cleanup, security self-test (Studio + attribute only) |
 | `SecurityProbe.client` | client | Sends bad requests to our own remotes; runs **only** in Studio with `Workspace.DriftlineSecurityTests = true` |
 
@@ -57,6 +58,7 @@ modules (below) or `WaitForChild`, never through globals.
 | Gunplay | `Gunplay/GunplayServer`, `Combat`, `Hitboxes`, `LagCompensation`, `FiringRange` | `Gunplay/GunplayController`, `Viewmodel`, `ImportedViewmodel`, `WeaponModels`, `Projectiles`, `WeaponEffects`, `GunplayHud` | `Gunplay/GunplayConfig`, `Ballistics`, `GunplayNet`, `Spring` | gun, weap, gfx (effects) |
 | Abilities | `Abilities/AbilityService`, `Deployables`, `Reveal`, `TestRange`, `Kits/*` | `Abilities/AbilityController`, `AbilityInput`, `AbilityHud`, `AbilityEffects`, `LegendSelect`, `Kits/*` | `Abilities/Legends`, `Classes`, `AbilityConfig`, `AbilityState`, `Ballistics`, `Placement`, `Targets`, `KitModels`, `AbilityRemotes` | abilities (done) |
 | Match loop | `Match/MatchService`, `Ring`, `DropShip`, `Roster`, `Arena`, `Dummies`, `DamageInterface` | `Match/DropClient`, `SkydiveClient`, `RingClient`, `OrbitCamera`, `MatchHud` | `Match/MatchConfig`, `MatchShared`, `RingMath`, `MovementHandoff` | match (done) |
+| Downed / revive / respawn | `Downed/DownedService`, `Banners`, `Beacons`, `Pod`, `Holds`, `TestMode` | `Downed/DownedClient`, `DownedHud`, `Spectate` | `Downed/DownedConfig`, `DownedMath`, `DownedShared` | downed |
 | Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
 | HUD + menu | — | `Hud/HudStyle`, `Minimap`, `MapZones`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`, `Prompts`; `Menu/Menu`, `MenuKit`, `Settings`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
@@ -71,6 +73,9 @@ modules (below) or `WaitForChild`, never through globals.
 | `Shared.MovementModifiers` | gunplay → movement | `speedMultiplier` (ADS slow), `sprintBlocked` |
 | `Shared.MovementLink` | abilities → movement | impulses (Tailwind dash, gate launch) and slows (Anchor Post) |
 | `Shared.Match.MovementHandoff` | match → movement | pause/resume the controller during drop ship and skydive |
+| `Shared.MovementModifiers.lock` | downed client → movement | `{ speedMultiplier, jumpBlocked, slideBlocked, crouchBlocked, sprintBlocked }` while downed/reviving |
+| Character attribute `DriftlineDowned` (+ `DriftlineDownEndsAt`, `DriftlineReviveProgress`, `DriftlineReviving`, `DriftlineInvulnerable`) | DownedService → HUD, gunplay, abilities, ping | downed flag and timers |
+| `Combat.setLethalInterceptor`, `Combat.Downed` | DownedService ↔ Combat | lethal damage downs instead of kills when a squadmate stands |
 | `controller.state` / `.sprinting` / `.crouching` | movement → gunplay, abilities | public fields; names must not change |
 | `Combat.applyDamage(character, amount, {attacker, bypassShield, source})` | ring, abilities → gunplay | the only place health and shields change |
 | `Inventory.get(player)`, `Inventory.give`, `Inventory.takeAll`, player attributes `AmmoReserve<Type>` | loot → HUD, death box | inventory snapshot copy; give/take through `Inventory` only |

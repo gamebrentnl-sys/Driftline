@@ -15,6 +15,13 @@
 
 	Combat.Died fires (victimCharacter, killerPlayer?, weaponId?) when damage
 	from applyDamage brings health to 0.
+
+	Knockdowns: DownedService registers a lethal interceptor (setLethalInterceptor).
+	When damage would kill a character and the interceptor says "down instead", health
+	is set to the downed pool, the shield is cleared, Combat.Downed fires
+	(victimCharacter, killerPlayer?, weaponId?) and the result has downed = true.
+	A downed character takes damage on its pool (shield bypassed); 0 is a normal death.
+	Characters with the attribute DriftlineInvulnerable take no damage.
 ]]
 
 local Players = game:GetService("Players")
@@ -23,6 +30,8 @@ local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local Ballistics = require(ReplicatedStorage.Shared.Gunplay.Ballistics)
+local DownedConfig = require(ReplicatedStorage.Shared.Downed.DownedConfig)
+local DownedShared = require(ReplicatedStorage.Shared.Downed.DownedShared)
 
 local Combat = {}
 
@@ -32,6 +41,18 @@ Combat.Died = diedEvent.Event
 -- dealt damage. Used for match statistics (Match/MatchStats.luau).
 local damagedEvent = Instance.new("BindableEvent")
 Combat.Damaged = damagedEvent.Event
+-- Fires (victimCharacter, attackerPlayer?, weaponId?) when lethal damage downed a character instead.
+local downedEvent = Instance.new("BindableEvent")
+Combat.Downed = downedEvent.Event
+
+-- Decides whether lethal damage downs a character (true) or kills it (false).
+-- Set by DownedService; nil means every lethal hit kills, like before.
+type LethalInterceptor = (character: Model, info: DamageInfo) -> boolean
+local lethalInterceptor: LethalInterceptor? = nil
+
+function Combat.setLethalInterceptor(interceptor: LethalInterceptor?)
+	lethalInterceptor = interceptor
+end
 
 export type DamageInfo = {
 	attacker: Player?,
@@ -48,6 +69,7 @@ export type DamageResult = {
 	healthDamage: number,
 	shieldBroken: boolean,
 	killed: boolean,
+	downed: boolean?,
 	tierBefore: number,
 	shieldLeft: number,
 	healthLeft: number,
@@ -130,6 +152,9 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 		return nil
 	end
 	info = info or {}
+	if character:GetAttribute(DownedShared.CharacterAttributes.Invulnerable) == true then
+		return nil
+	end
 	local victimPlayer = Players:GetPlayerFromCharacter(character)
 	if sameSquad(info.attacker, victimPlayer) then
 		return nil
@@ -144,13 +169,25 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 		end
 	end
 
+	local isDowned = character:GetAttribute(DownedShared.CharacterAttributes.Downed) == true
 	local shield, _, tier = Combat.getShield(character)
 	local newShield, newHealth, shieldDamage, healthDamage =
-		Ballistics.applyToPool(shield, humanoid.Health, amount, info.bypassShield)
+		Ballistics.applyToPool(shield, humanoid.Health, amount, info.bypassShield or isDowned)
+
+	-- Lethal damage on a standing character may knock it down instead of killing it.
+	local downed = false
+	if newHealth <= 0 and not isDowned and lethalInterceptor and lethalInterceptor(character, info) then
+		downed = true
+		newHealth = DownedConfig.HealthPool
+		newShield = 0
+	end
 
 	character:SetAttribute("Shield", newShield)
 	character:SetAttribute("LastDamaged", Workspace:GetServerTimeNow())
 	humanoid.Health = newHealth
+	if downed then
+		downedEvent:Fire(character, info.attacker, info.weaponId)
+	end
 
 	local dealt = shieldDamage + healthDamage
 	if dealt > 0 then
@@ -168,6 +205,7 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 		healthDamage = healthDamage,
 		shieldBroken = shield > 0 and newShield <= 0,
 		killed = killed,
+		downed = downed,
 		tierBefore = if shield > 0 then tier else 0,
 		shieldLeft = newShield,
 		healthLeft = newHealth,

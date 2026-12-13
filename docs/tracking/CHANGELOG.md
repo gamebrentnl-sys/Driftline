@@ -24,6 +24,16 @@
   Weapons in `GunplayConfig` now carry an `AmmoType`. Nothing is wired into a match yet (parts B-E).
 - 41 new Lune tests (`tests/specs/Loot.spec.luau`).
 
+## Downed, revive, banners, respawn beacons (spec 01)
+- Lethal damage downs a character when a squadmate stands (crawl at 30%, bleedout 90/60/30/15 s,
+  no gun or abilities), a squadmate revives with a 5 s hold, a dead member leaves a 90 s banner,
+  a carried banner at a beacon drops its owner back in a pod, a squad with nobody standing is
+  wiped. `CharacterAutoLoads` is off during a match; dead players spectate. No new remotes.
+- New: `shared/Downed/*`, `server/Downed/*`, `client/Downed/*`, `docs/DOWNED.md`, Lune spec
+  `Downed.spec`. Small hooks in `Combat`, `Roster`, `MatchService`, `GunplayServer`,
+  `AbilityService`, `GunplayController`, `MovementController` / `MovementModifiers`, `Dummies`.
+- Untested in Studio. Studio test mode: `docs/DOWNED.md` and checklist section 9.
+
 ## Tidewall machinery meshes
 - Sluice gate leaf (21 and 11 wide), gantry hoist drum (pedestals, gear, motor, brake), handwheel
   valve and 45-degree flanged pipe elbow as baked-PBR props, via new WorldKit builders

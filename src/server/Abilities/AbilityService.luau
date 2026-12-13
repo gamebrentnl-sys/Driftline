@@ -297,6 +297,13 @@ local function onRequest(player: Player, slot: any, requestId: any, payload: any
 		reply(false, "Dead")
 		return
 	end
+	if
+		character:GetAttribute("DriftlineDowned") == true
+		or character:GetAttribute("DriftlineReviving") == true
+	then
+		reply(false, "Can't do that now")
+		return
+	end
 
 	-- Aim sanity: the client sends where it aims from and to.
 	local origin, direction, move = payload.origin, payload.direction, payload.move

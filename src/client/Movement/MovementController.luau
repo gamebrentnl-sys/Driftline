@@ -367,6 +367,17 @@ function MovementController:_step(dt: number)
 	local crouchPressed = input:consumeCrouchPressed()
 	local jumpPressed = input:consumeJumpPressed()
 	local wantsCrouch = input:wantsCrouch()
+	-- Downed or reviving (DownedClient): no jump, slide, crouch or sprint, slower or no walking.
+	local lock = if MovementModifiers then MovementModifiers.lock else nil
+	if lock then
+		if lock.crouchBlocked or lock.slideBlocked then
+			crouchPressed = false
+			wantsCrouch = false
+		end
+		if lock.jumpBlocked then
+			jumpPressed = false
+		end
+	end
 
 	-- ── Read physics state ──────────────────────────────────────────────────
 	local velocity = root.AssemblyLinearVelocity
@@ -708,7 +719,7 @@ function MovementController:_step(dt: number)
 	-- Jump fatigue: the next jump is lower if it chains onto the last one.
 	local fatigue = self:_nextJumpFatigue(now)
 	local jumpScale = math.max(config.JumpFatigueMin, 1 - config.JumpFatiguePerJump * fatigue)
-	humanoid.JumpHeight = config.JumpHeight * jumpScale
+	humanoid.JumpHeight = if lock and lock.jumpBlocked then 0 else config.JumpHeight * jumpScale
 
 	local speed = horizontal.Magnitude
 	if crouchPressed and not stunned and speed >= config.SlideMinStartSpeed then
@@ -722,7 +733,8 @@ function MovementController:_step(dt: number)
 	local canSprint = not self.crouching
 		and inputAmount > 0.1
 		and forwardAmount >= config.SprintMinForwardInput
-	local sprintBlocked = MovementModifiers ~= nil and MovementModifiers.sprintBlocked == true
+	local sprintBlocked = (MovementModifiers ~= nil and MovementModifiers.sprintBlocked == true)
+		or (lock ~= nil and lock.sprintBlocked)
 	self.sprinting = canSprint and not stunned and not sprintBlocked and input:wantsSprint()
 	if inputAmount <= 0.1 or sprintBlocked then
 		input:cancelSprintToggle()
@@ -744,6 +756,9 @@ function MovementController:_step(dt: number)
 	end
 	if MovementModifiers and type(MovementModifiers.speedMultiplier) == "number" then
 		targetSpeed *= MovementModifiers.speedMultiplier
+	end
+	if lock then
+		targetSpeed *= lock.speedMultiplier
 	end
 	if MovementLink then
 		targetSpeed *= MovementLink.getSpeedMultiplier() -- ability slows (e.g. Anchor Post)
