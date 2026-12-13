@@ -44,7 +44,8 @@ Anchors are found after the arena is built; a pair missing one anchor logs a war
 
 ## Server rules
 
-- Attach: root within 8 studs of the cable point at the client's `t` (+0.15 s of the server-measured
+- Range is measured from the reach point, root + 2.5 studs (head height), on client (6) and server (8).
+- Attach: reach point within 8 studs of the cable point at the client's `t` (+0.15 s of the server-measured
   speed for lag), not downed / skydiving / in a pod / suspended, at most 3 grabs per airtime.
 - Riding: checked every 0.25 s; two checks in a row more than 10 studs from the cable detach you
   and log `zipline off cable` (movement monitor reason, Observe mode).
@@ -61,4 +62,16 @@ Anchors are found after the arena is built; a pair missing one anchor logs a war
 3. Long lines: command bar `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(1040, 140, 7740))`
    (Relay Ridge, Z1 start). Z1 takes about 18 s.
 4. Balloon U6 (near Glasshouse): `...:PivotTo(CFrame.new(250, 20, 9300))`, E at the yellow ring.
-5. Output should list `[Traversal] N ziplines, 6 balloons (...)`; warnings are explained in the PR.
+5. Without a keyboard (Studio MCP, server command bar):
+   ```lua
+   local T = require(game.ServerScriptService.Server.Traversal.TestRig)
+   T.list()               -- every cable id
+   T.command("tower")     -- teleport to the test tower foot and grab (ride up, pushed onto the roof)
+   T.command("line")      -- roof line start, grab
+   T.command("Z1")        -- any cable id: teleport to its high end and grab
+   T.command("balloon U6")-- balloon ring, grab: rise, then skydive
+   T.command("grab")      -- grab the nearest cable where you stand
+   T.command("jump")      -- or "crouch" / "detach" while riding
+   ```
+   The client prints `[Traversal] ...` lines (grab refused and why, server refusals, E with nothing in reach and the nearest cable's distance).
+6. Output should list `[Traversal] N ziplines, 6 balloons (...)`; warnings are explained in the PR.

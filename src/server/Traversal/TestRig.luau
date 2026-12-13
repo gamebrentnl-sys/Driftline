@@ -9,8 +9,13 @@
 	ZiplineAnchor contract location builders use, so it also proves that path.
 ]]
 
-local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Cable = require(ReplicatedStorage.Shared.Traversal.Cable)
+local Balloons = require(script.Parent.Balloons)
+local Ziplines = require(script.Parent.Ziplines)
 
 local TraversalConfig = require(ReplicatedStorage.Shared.Traversal.TraversalConfig)
 
@@ -163,6 +168,111 @@ function TestRig.build(): Folder?
 	local _ = deck
 	folder.Parent = Workspace
 	return folder
+end
+
+--[[
+	Studio test commands without a keyboard (server command bar):
+
+	  local T = require(game.ServerScriptService.Server.Traversal.TestRig)
+	  T.command("tower")        -- teleport to the test tower foot and grab its vertical line
+	  T.command("line")         -- teleport to the roof line start and grab
+	  T.command("Z1")           -- any cable id: teleport to its start and grab (Z1-Z6, Z1AV, ...)
+	  T.command("balloon U6")   -- teleport to a balloon ring and grab (rise + skydive)
+	  T.command("grab")         -- grab the nearest cable where you stand, whatever you aim at
+	  T.command("jump" | "crouch" | "detach")   -- leave the cable like Space / C / E
+	  T.list()                  -- print every cable id
+
+	player defaults to the first player. The client prints what happened ([Traversal] lines).
+]]
+local counter = 0
+
+local function send(player: Player, command: string)
+	counter += 1
+	player:SetAttribute("DriftlineTraversalTest", command .. "#" .. counter)
+end
+
+-- Puts the player so their reach point is just under the cable at parameter t.
+local function placeAt(player: Player, cable: Cable.Cable, t: number): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not root or not root:IsA("BasePart") then
+		return false
+	end
+	local point = Cable.point(cable, t)
+	local target = point - Vector3.new(0, ZIP.ReachHeight + 1, 0)
+	-- Never inside the ground: stand on it if the spot is underground.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local hit = Workspace:Raycast(point, Vector3.new(0, -20, 0), params)
+	if hit and target.Y < hit.Position.Y + 3 then
+		target = Vector3.new(target.X, hit.Position.Y + 3, target.Z)
+	end
+	root.AssemblyLinearVelocity = Vector3.zero
+	character:PivotTo(CFrame.new(target))
+	return true
+end
+
+function TestRig.list()
+	local ids = {}
+	for id in Ziplines.all() do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	print("[Traversal] cables:", table.concat(ids, ", "))
+end
+
+function TestRig.command(what: string, player: Player?): boolean
+	if not RunService:IsStudio() then
+		warn("[Traversal] TestRig.command only works in Studio")
+		return false
+	end
+	local target = player or game:GetService("Players"):GetPlayers()[1]
+	if not target then
+		warn("[Traversal] no player")
+		return false
+	end
+	if what == "grab" or what == "jump" or what == "crouch" or what == "detach" then
+		send(target, what)
+		return true
+	end
+
+	local balloonId = string.match(what, "^balloon%s+(%S+)$")
+	if balloonId then
+		local balloon = Balloons.get(balloonId)
+		if not balloon then
+			warn("[Traversal] no balloon " .. balloonId)
+			return false
+		end
+		local character = target.Character
+		if not character then
+			return false
+		end
+		character:PivotTo(CFrame.new(balloon.ring + Vector3.new(2, 3, 0)))
+		task.delay(0.3, send, target, "grab")
+		return true
+	end
+
+	local cableId = if what == "tower"
+		then "Test.SliceTower"
+		elseif what == "line" then "Test.SliceLine"
+		else what
+	local entry = Ziplines.get(cableId)
+	if not entry then
+		warn("[Traversal] no cable " .. cableId .. " (TestRig.list() prints them)")
+		return false
+	end
+	-- Start at the high end of sloped lines (that's where you ride from), the bottom of vertical ones.
+	local cable = entry.cable
+	local t = if cable.vertical
+		then (if cable.a.Y <= cable.b.Y then 0.01 else 0.99)
+		elseif cable.a.Y >= cable.b.Y then 0.02
+		else 0.98
+	if not placeAt(target, cable, t) then
+		return false
+	end
+	task.delay(0.25, send, target, "grab")
+	return true
 end
 
 return TestRig

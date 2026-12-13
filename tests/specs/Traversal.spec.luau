@@ -224,6 +224,19 @@ return function(t, place)
 		)
 		-- Vertical: any aim.
 		t.eq((ZiplineRider.findCandidate(Vector3.new(501, 3, 1), Vector3.new(0, 0, 1), false)), "tower")
+		-- Standing next to a foot pole (3.5 studs behind the cable end): reach is from head height.
+		local root = Vector3.new(504, 3, 0)
+		t.eq(
+			(ZiplineRider.findCandidate(root, Vector3.new(0, 0, 1), false)),
+			nil,
+			"from the root it is out of reach"
+		)
+		local reach = root + Vector3.new(0, Config.Zipline.ReachHeight, 0)
+		t.eq(
+			(ZiplineRider.findCandidate(reach, Vector3.new(0, 0, 1), false)),
+			"tower",
+			"from head height it is in reach"
+		)
 		-- Balloon: only at the bottom.
 		t.eq((ZiplineRider.findCandidate(Vector3.new(801, 3, 0), Vector3.new(0, 0, 1), false)), "Balloon_U9")
 		t.eq((ZiplineRider.findCandidate(Vector3.new(801, 200, 0), Vector3.new(0, 0, 1), true)), nil)

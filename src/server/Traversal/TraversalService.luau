@@ -92,7 +92,7 @@ end
 -- ─── Pure rules (tested in Lune) ────────────────────────────────────────────
 
 export type AttachContext = {
-	rootPosition: Vector3,
+	rootPosition: Vector3, -- the reach point: root + ReachHeight
 	t: any, -- what the client sent
 	observedSpeed: number?, -- server-measured speed (MovementMonitor)
 	blocked: string?, -- downed / skydiving / suspended / dead, or nil
@@ -262,7 +262,7 @@ local function onAttach(player: Player, cableId: any, t: any)
 		return
 	end
 	local ok, reason = TraversalService.checkAttach(entry.cable, {
-		rootPosition = root.Position,
+		rootPosition = root.Position + Vector3.new(0, ZIP.ReachHeight, 0),
 		t = t,
 		observedSpeed = MovementMonitor.observedSpeed(player),
 		blocked = blockedReason(character),
