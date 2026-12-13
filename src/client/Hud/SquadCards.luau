@@ -324,7 +324,7 @@ function SquadCards:_setShield(card: Card, shield: number, maxShield: number, ti
 				BackgroundColor3 = UiTheme.Color.Track,
 				BackgroundTransparency = 0.35,
 			})
-			local fill = HudStyle.frame(cell, { Name = "Fill", Size = UDim2.fromScale(0, 1) })
+			HudStyle.frame(cell, { Name = "Fill", Size = UDim2.fromScale(0, 1) })
 			local outline = Instance.new("UIStroke")
 			outline.Thickness = 1
 			outline.Transparency = 0.6

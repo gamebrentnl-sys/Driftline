@@ -308,7 +308,7 @@ function AbilityHud:_place()
 	end
 	HudRects.place(self._portrait, portrait)
 	HudRects.place(self._nameRow, nameRow)
-	self._classTag.Position = UDim2.new(0, 0, 0, 2) -- re-anchored after the name is measured in update
+	self._classTag.Position = UDim2.fromOffset(0, 2) -- re-anchored after the name is measured in update
 	self._tactical.plate.Position = UDim2.fromOffset(tactical.x, tactical.y)
 	self._tactical.plate.Size = UDim2.fromOffset(tactical.w, tactical.h)
 	self._ultimate.plate.Position = UDim2.fromOffset(ultimate.x, ultimate.y)
