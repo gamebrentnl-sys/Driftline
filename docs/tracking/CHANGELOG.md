@@ -1,6 +1,6 @@
 # Changelog (main)
 
-## PR 21 — Benchmark interior, smoke tests, review renders, preset picker
+## PR 25 — Benchmark interior, smoke tests, review renders, preset picker
 - Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
   cable tray), animated sliding doors on every opening (leaves never collide), hero reactor
   replacing the front coil, observation windows from the control room, dark skirting strips.

@@ -131,7 +131,7 @@ Step on the blue **TO COIL STATION** pad behind the spawn to go there.
 - Combat information (muzzle flash, tracers, hit sparks on players, shields) is the same on
   every preset.
 
-## Benchmark interior and review renders (PR 21)
+## Benchmark interior and review renders (PR 25)
 
 Coil Station now has an entry corridor (ceiling 10 vs the hall's 24), sliding doors on every
 opening, a hero reactor at the front of the hall and observation windows from the control
