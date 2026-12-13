@@ -124,3 +124,18 @@ jobs:
 
       - name: Run the Proving Yard smoke test
         run: tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_range.luau
+
+  weapon-pipeline:
+    name: Weapon pipeline v2 self-test (numpy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Composer unit tests (tools/blender/selftest.py)
+        run: |
+          python -m pip install numpy pillow
+          python tools/blender/selftest.py
