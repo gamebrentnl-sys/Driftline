@@ -30,6 +30,7 @@ local A = MatchShared.PlayerAttributes
 local NamePlates = {}
 NamePlates.__index = NamePlates
 
+local PLATE_HEIGHT = 112 -- the visible part of a plate; its frame is 120 high, anchored at the bottom
 local PLATE_WIDTH = 330
 local NAME_MAX = 18
 
@@ -308,8 +309,9 @@ function NamePlates:_setBadge(plate: Plate, state: string)
 end
 
 -- slots: Stage.lobbySlots(). scale: the UIScale on the parent. root: the GuiObject whose
--- AbsolutePosition is the origin of the plate coordinates.
-function NamePlates:update(slots: { any }, scale: number, root: GuiObject)
+-- AbsolutePosition is the origin of the plate coordinates. minY (design px): the plates never
+-- reach higher than this, so they stay clear of the tab bar.
+function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY: number?)
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
@@ -345,6 +347,9 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject)
 		plate.frame.Visible = true
 		local x = math.round((screen.X - origin.X) / scale)
 		local y = math.round((screen.Y - origin.Y) / scale)
+		if minY then
+			y = math.max(y, minY + PLATE_HEIGHT)
+		end
 		if who then
 			plate.frame.Position = UDim2.fromOffset(x, y - 8)
 		else

@@ -202,7 +202,7 @@ local function weaponShot(): Shot
 		focus = focus,
 		height = length * 0.62 * zoom,
 		width = length * 1.25 * zoom,
-		screenX = 0.6,
+		screenX = 0.47, -- between the weapon list and the detail panel
 		yaw = 0,
 		pitch = 10,
 		fov = 30,
@@ -216,7 +216,7 @@ local function lobbyShot(): Shot
 	local cfg = LobbyConfig.Lineup
 	local share = (cfg.CentreHeightShare[1] + cfg.CentreHeightShare[2]) / 2
 	local rigHeight = if lobby then lobby:centreHeight() else 5.5
-	local fit = LineupMath.fit(rigHeight, share, 0.93)
+	local fit = LineupMath.fit(rigHeight, share, 0.88)
 	local centre = HangarLayout.Points.LobbySlots.Centre
 	return {
 		focus = HangarLayout.world(Vector3.new(0, fit.focusY, centre.Z)),

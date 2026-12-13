@@ -97,7 +97,11 @@ local function statusText(): string
 	return text
 end
 
-local function showStatus(seconds: number?)
+-- Hidden unless the F3 debug labels are on, photo mode is on, or a test key forced it.
+local function showStatus(seconds: number?, forced: boolean?)
+	if not forced and player:GetAttribute("DL_DebugLabels") ~= true and not PhotoMode.active() then
+		return
+	end
 	statusToken += 1
 	local token = statusToken
 	statusLabel.Text = statusText()
@@ -220,12 +224,12 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		local index = table.find(order, currentPreset) or 0
 		currentPreset = order[index % #order + 1]
 		applyCurrent()
-		showStatus()
+		showStatus(nil, true)
 	elseif input.KeyCode == Enum.KeyCode.LeftBracket then
 		manualTier = true
 		currentTier = GraphicsQuality.next(currentTier)
 		applyCurrent()
-		showStatus()
+		showStatus(nil, true)
 	end
 end)
 

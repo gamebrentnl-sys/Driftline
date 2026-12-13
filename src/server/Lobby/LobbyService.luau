@@ -274,6 +274,13 @@ function LobbyService:matchStarted(players: { Player })
 	self._queue:consume(ids)
 end
 
+-- The start list the match took from the lobby; whoever it did not take is dequeued.
+function LobbyService:dropStart(ids: { number }?)
+	if ids then
+		self._queue:dequeue(ids)
+	end
+end
+
 function LobbyService:matchEnded()
 	self._queue:matchEnded(now())
 	self._running = false

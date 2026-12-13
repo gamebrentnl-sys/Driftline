@@ -445,7 +445,9 @@ function Lobby:_step(dt: number)
 	end
 	self._playPanel:step(dt)
 	if self._tab == "PLAY" then
-		self._plates:update(Stage.lobbySlots(), self._scale.Scale, self._root)
+		local bar = self._layout_ and self._layout_.tabBar
+		local minY = if bar then bar.y + bar.h + 8 else nil
+		self._plates:update(Stage.lobbySlots(), self._scale.Scale, self._root, minY)
 	end
 end
 
@@ -472,7 +474,6 @@ function Lobby:setOpen(on: boolean)
 			KEYS.Play[1],
 			KEYS.Panel,
 			KEYS.Chat[1],
-			KEYS.Chat[2],
 			KEYS.Gamepad.Panel,
 			Enum.KeyCode.One,
 			Enum.KeyCode.Two,
@@ -485,7 +486,21 @@ function Lobby:setOpen(on: boolean)
 		self._connection = RunService.RenderStepped:Connect(function(dt)
 			self:_step(dt)
 		end)
+		-- "/" is taken by Roblox's own chat before ContextActionService sees it: listen directly.
+		self._slashConnection = UserInputService.InputBegan:Connect(function(input)
+			if
+				input.KeyCode == Enum.KeyCode.Slash
+				and self._tab == "PLAY"
+				and not UserInputService:GetFocusedTextBox()
+			then
+				self._chat:focus()
+			end
+		end)
 	else
+		if self._slashConnection then
+			self._slashConnection:Disconnect()
+			self._slashConnection = nil
+		end
 		ContextActionService:UnbindAction(KEY_ACTION)
 		if self._connection then
 			self._connection:Disconnect()

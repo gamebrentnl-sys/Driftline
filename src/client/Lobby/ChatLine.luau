@@ -22,6 +22,15 @@ local LobbyStyle = require(script.Parent.LobbyStyle)
 local Color = LobbyStyle.Color
 local Type = LobbyStyle.Type
 
+-- PrefixText arrives as rich text ("<font ...>name:</font>"); the message body is plain text and
+-- must be escaped before it is shown with RichText on.
+local function formatMessage(body: string, prefix: string): string
+	local safe = string.gsub(body, "&", "&amp;")
+	safe = string.gsub(safe, "<", "&lt;")
+	safe = string.gsub(safe, ">", "&gt;")
+	return prefix .. " " .. safe
+end
+
 local ChatLine = {}
 ChatLine.__index = ChatLine
 
@@ -72,7 +81,7 @@ function ChatLine.new(parent: Instance)
 	pcall(function()
 		TextChatService.MessageReceived:Connect(function(message)
 			if self._open then
-				self:_add((message.PrefixText or "") .. " " .. (message.Text or ""))
+				self:_add(formatMessage(message.Text or "", message.PrefixText or ""))
 			end
 		end)
 	end)
@@ -147,6 +156,7 @@ function ChatLine:_redraw()
 				LayoutOrder = index,
 				TextTruncate = Enum.TextTruncate.AtEnd,
 				TextStrokeTransparency = 0.5,
+				RichText = true,
 			}
 		)
 	end

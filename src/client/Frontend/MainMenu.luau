@@ -215,7 +215,7 @@ function MainMenu:_buildArsenalPage(root: Frame)
 		end
 	end
 
-	local detail = UiKit.panel(page, "Detail", UDim2.fromOffset(400, 520), UDim2.new(1, -460, 0, 150))
+	local detail = UiKit.panel(page, "Detail", UDim2.new(0, 400, 1, -230), UDim2.new(1, -460, 0, 150))
 	Brand.padding(detail, 22, 20)
 	local content =
 		Brand.frame(detail, "Content", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
@@ -225,9 +225,9 @@ function MainMenu:_buildArsenalPage(root: Frame)
 	-- Close-up buttons and view reset along the bottom.
 	local bar = Brand.frame(page, "Focus", {
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.6, 0, 1, -40),
-		Size = UDim2.fromOffset(640, 48),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 380, 1, -40),
+		Size = UDim2.fromOffset(520, 48),
 	})
 	Brand.list(bar, 8, true)
 	for index, spec in
@@ -238,7 +238,7 @@ function MainMenu:_buildArsenalPage(root: Frame)
 			{ "Sights", "Sights" },
 		}
 	do
-		local button = UiKit.navButton(bar, spec[1], nil, index, 150)
+		local button = UiKit.navButton(bar, spec[1], nil, index, 124)
 		button.Activated:Connect(function()
 			local preview = Stage.weaponPreview()
 			if preview then
@@ -255,9 +255,9 @@ function MainMenu:_buildArsenalPage(root: Frame)
 		13,
 		C.Muted,
 		{
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.6, 0, 1, -96),
-			Size = UDim2.fromOffset(640, 18),
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 380, 1, -96),
+			Size = UDim2.fromOffset(520, 18),
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}
 	)

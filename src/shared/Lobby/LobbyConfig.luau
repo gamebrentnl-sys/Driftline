@@ -35,7 +35,7 @@ LobbyConfig.Modes = {
 }
 
 LobbyConfig.Lineup = {
-	CentreHeightShare = { 0.72, 0.76 },
+	CentreHeightShare = { 0.66, 0.70 }, -- leaves feet room at 1485x781 with the panel open
 	ScreenXPanelOpen = 0.47,
 	Fov = 34,
 	Pitch = 3,
@@ -75,10 +75,10 @@ LobbyConfig.Voice = { ShowMic = true, SpeakingPulse = false }
 LobbyConfig.Keys = {
 	TabPrev = Enum.KeyCode.Q,
 	TabNext = Enum.KeyCode.E,
-	Mode = Enum.KeyCode.G,
+	Mode = Enum.KeyCode.V, -- not G: ping owns G
 	Panel = Enum.KeyCode.J,
 	Play = { Enum.KeyCode.Space },
-	Chat = { Enum.KeyCode.Return, Enum.KeyCode.Slash },
+	Chat = { Enum.KeyCode.Return, Enum.KeyCode.Slash }, -- Slash is also handled by UserInputService (Roblox chat eats it)
 	Cancel = Enum.KeyCode.Backspace,
 	Gamepad = {
 		TabPrev = Enum.KeyCode.ButtonL1,
