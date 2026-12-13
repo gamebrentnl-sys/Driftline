@@ -232,3 +232,10 @@ back.
 All game audio (25 files in `assets\audio\upload\`) is imported through Studio's Asset
 Manager into a `ReplicatedStorage → DriftlineAudio` folder. Step-by-step instructions and a
 command-bar check are in [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes).
+
+## Skinning spike (task H0, hands and characters spec)
+
+Dev-only test, safe to skip. Import `assets/models/spikes/SkinTestArms.fbx` and `SkinTestBody.fbx`
+into `ReplicatedStorage.DriftlineAssets.Spikes` (names `SkinTestArms`, `SkinTestBody`), set Workspace
+attribute `DL_SkinSpike = true`, press Play. Full steps and the results table:
+`docs/specs/hands-and-characters.md` section 14.
