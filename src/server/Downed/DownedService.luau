@@ -202,7 +202,10 @@ function DownedService:_onDowned(character: Model, attacker: Player?, _weaponId:
 
 	local attackerCombatant = attacker and roster:get(attacker)
 	if attacker and attackerCombatant and attacker ~= combatant.player then
-		attacker:SetAttribute(PlayerAttributes.Knocks, (attacker:GetAttribute(PlayerAttributes.Knocks) or 0) + 1)
+		attacker:SetAttribute(
+			PlayerAttributes.Knocks,
+			(attacker:GetAttribute(PlayerAttributes.Knocks) or 0) + 1
+		)
 		self:feed(attacker.DisplayName .. " knocked " .. combatant.name)
 	else
 		self:feed(combatant.name .. " is down")
@@ -351,7 +354,14 @@ function DownedService:_completeRevive(target, player: Player, heldFor: number)
 		RemoteGuard.reject(player, "DownedRevive", block)
 		return
 	end
-	if not DownedMath.holdComplete(0, heldFor, DownedConfig.Revive.HoldSeconds, DownedConfig.Revive.EarlyTolerance) then
+	if
+		not DownedMath.holdComplete(
+			0,
+			heldFor,
+			DownedConfig.Revive.HoldSeconds,
+			DownedConfig.Revive.EarlyTolerance
+		)
+	then
 		RemoteGuard.reject(player, "DownedRevive", "completed too early")
 		self:_cancelRevive(target, false)
 		return
@@ -550,7 +560,10 @@ function DownedService:_tick(elapsed: number)
 				-- Bleedout is paused while someone revives.
 				local endsAt = character:GetAttribute(CharacterAttributes.DownEndsAt)
 				if type(endsAt) == "number" then
-					character:SetAttribute(CharacterAttributes.DownEndsAt, DownedMath.extendEnd(endsAt, elapsed))
+					character:SetAttribute(
+						CharacterAttributes.DownEndsAt,
+						DownedMath.extendEnd(endsAt, elapsed)
+					)
 				end
 				local progress =
 					DownedMath.holdProgress(state.reviveStart, os.clock(), DownedConfig.Revive.HoldSeconds)

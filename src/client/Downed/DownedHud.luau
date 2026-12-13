@@ -120,7 +120,8 @@ function DownedHud:_build()
 		Size = UDim2.new(1, -20, 0, 6),
 		BackgroundColor3 = COLORS.Empty,
 	})
-	self.reviveFill = HudStyle.frame(reviveTrack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.Accent })
+	self.reviveFill =
+		HudStyle.frame(reviveTrack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.Accent })
 
 	-- Dead player's banner window, top centre.
 	self.deadLine = HudStyle.text(gui, {

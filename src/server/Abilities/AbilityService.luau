@@ -297,7 +297,10 @@ local function onRequest(player: Player, slot: any, requestId: any, payload: any
 		reply(false, "Dead")
 		return
 	end
-	if character:GetAttribute("DriftlineDowned") == true or character:GetAttribute("DriftlineReviving") == true then
+	if
+		character:GetAttribute("DriftlineDowned") == true
+		or character:GetAttribute("DriftlineReviving") == true
+	then
 		reply(false, "Can't do that now")
 		return
 	end

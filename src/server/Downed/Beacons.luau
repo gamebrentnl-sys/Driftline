@@ -59,7 +59,14 @@ local function groundAt(position: Vector3): Vector3
 	return if hit then hit.Position else position
 end
 
-local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material, parent: Instance)
+local function part(
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	parent: Instance
+)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
@@ -78,9 +85,17 @@ function Beacons:_build(origin: CFrame): Beacon
 	local model = Instance.new("Model")
 	model.Name = "RespawnBeacon"
 	local dark = Color3.fromRGB(45, 52, 60)
-	local base = part("Base", Vector3.new(7, 1, 7), origin * CFrame.new(0, 0.5, 0), dark, Enum.Material.Metal, model)
+	local base =
+		part("Base", Vector3.new(7, 1, 7), origin * CFrame.new(0, 0.5, 0), dark, Enum.Material.Metal, model)
 	part("Mast", Vector3.new(1.4, 9, 1.4), origin * CFrame.new(0, 5.5, 0), dark, Enum.Material.Metal, model)
-	local cap = part("Cap", Vector3.new(2.6, 2.6, 2.6), origin * CFrame.new(0, 11.3, 0), BEACON_COLOR, Enum.Material.Neon, model)
+	local cap = part(
+		"Cap",
+		Vector3.new(2.6, 2.6, 2.6),
+		origin * CFrame.new(0, 11.3, 0),
+		BEACON_COLOR,
+		Enum.Material.Neon,
+		model
+	)
 	local light = Instance.new("PointLight")
 	light.Color = BEACON_COLOR
 	light.Range = 30
@@ -104,7 +119,8 @@ function Beacons:_build(origin: CFrame): Beacon
 	CollectionService:AddTag(base, DownedShared.PingableTag)
 	model.Parent = folder()
 
-	local beacon: Beacon = { model = model, base = base, prompt = prompt, position = origin.Position, readyAt = 0 }
+	local beacon: Beacon =
+		{ model = model, base = base, prompt = prompt, position = origin.Position, readyAt = 0 }
 	Holds.bind(prompt, {
 		began = function(player)
 			self.service:onBusy(player, true)

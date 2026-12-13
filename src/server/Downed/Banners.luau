@@ -271,7 +271,10 @@ function Banners:tick(now: number): { any }
 	local expired = {}
 	for index = #self.list, 1, -1 do
 		local banner = self.list[index]
-		if banner.state == "created" and DownedMath.bannerExpired(banner.diedAt, now, DownedConfig.Banner.WindowSeconds) then
+		if
+			banner.state == "created"
+			and DownedMath.bannerExpired(banner.diedAt, now, DownedConfig.Banner.WindowSeconds)
+		then
 			if banner.expiresAt ~= math.huge then
 				banner.state = "expired"
 				destroyBanner(banner)

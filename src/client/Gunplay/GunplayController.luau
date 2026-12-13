@@ -568,7 +568,10 @@ function GunplayController:_aimStep(dt: number)
 	local presenting = PresentationGate.active
 	-- Downed (crawling) or busy reviving: gun lowered, no firing, no ADS.
 	local rooted = character ~= nil
-		and (character:GetAttribute("DriftlineDowned") == true or character:GetAttribute("DriftlineReviving") == true)
+		and (
+			character:GetAttribute("DriftlineDowned") == true
+			or character:GetAttribute("DriftlineReviving") == true
+		)
 	presenting = presenting or rooted
 	if presenting or not camera or not character or not humanoid or humanoid.Health <= 0 then
 		-- Dead: no firing, no reload, no ADS until the next life (a new life gets
