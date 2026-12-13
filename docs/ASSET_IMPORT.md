@@ -311,7 +311,11 @@ magazine; without it the old rigid arms stay (`HeroArms`).
       viewmodel only exists in the client's camera, so those writes never reached it. In Edit mode
       the same script works (it shows the bone axes survived the import):
       `for _, d in workspace.CurrentCamera:GetDescendants() do if d:IsA("Bone") and string.find(d.Name, "_0[123]_r$") then d.Transform = CFrame.Angles(math.rad(70), 0, 0) end end`
-      If the fingers bend the wrong way, tell the coordinator: `HandPoses` needs a one-line axis fix.
+      Since PR 160 the finger curls are remapped at runtime into each bone's own frame (curl axis
+      across the palm, towards the palm, derived from the bone positions; config
+      `Viewmodel.Ik.FingerAutoAxis`), so import bone axes no longer matter. Fist deltas are relative to the
+      rest hold, so the left hand only closes about 30 degrees further and the right hand mostly the index.
+      If the fingers still bend the wrong way, tell the coordinator: `HandPoses` needs a one-line axis fix.
 
 ## Import the sounds
 
