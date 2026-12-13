@@ -6,7 +6,7 @@
 
 	  Name      the area name used in Arena's AREAS list
 	  Radius    random greybox hills/rocks are not placed within this distance
-	  build(structure, detail, origin) -> label height
+	  build(structure, detail, origin)
 	  probes    validation routes (see Validator.luau)
 
 	`structure` is the arena's persistent model (silhouettes the drop ship

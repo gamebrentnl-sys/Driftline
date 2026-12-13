@@ -15,6 +15,7 @@ local realGame = Instance.new("DataModel")
 local workspace = realGame:GetService("Workspace")
 
 -- Random shim (Lune has no Random datatype).
+local Font = { new = function() return nil end, fromEnum = function() return { Family = "" } end }
 local Random = {}
 Random.__index = Random
 function Random.new(seed)
@@ -104,6 +105,8 @@ local function loadFile(path, node)
 		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 		NumberRange = roblox.NumberRange,
 		Random = Random,
+		Font = roblox.Font or Font,
+		UDim = roblox.UDim,
 		RaycastParams = {},
 		OverlapParams = {},
 		typeof = typeof,

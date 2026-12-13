@@ -1304,14 +1304,12 @@ end
 
 --[[
 	Builds Tidewall. `structure` should be a persistent model (big shapes
-	the drop ship must see), `detail` a streamed one. Returns the label height.
+	the drop ship must see), `detail` a streamed one.
 ]]
 function Tidewall.build(structure: Instance, detail: Instance, origin: CFrame): number
 	local s = WorldKit.model(structure, "Tidewall")
 	local d = WorldKit.model(detail, "Tidewall")
-	-- Read by the ambience system (one soundscape per location).
-	s:SetAttribute("DriftlinePoi", "Tidewall")
-	s:SetAttribute("DriftlinePoiPosition", (origin * CFrame.new(40, 0, 0)).Position)
+	-- The area folder (Arena) carries DriftlinePoi for the HUD and ambience.
 	local ctx: Ctx = { origin = origin, structure = s, detail = d }
 	buildSeawall(ctx)
 	buildGallery(ctx)

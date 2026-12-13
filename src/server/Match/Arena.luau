@@ -177,8 +177,8 @@ local function buildArea(
 	local towerHeight = rng:NextNumber(90, 140)
 	if location then
 		local started = os.clock()
-		local labelHeight = location.build(areaFolder, detailFolder, CFrame.new(origin))
-		makeLabel(areaFolder, name, origin + Vector3.new(0, labelHeight, 0))
+		-- Authored locations carry their own signage and landmark lettering.
+		location.build(areaFolder, detailFolder, CFrame.new(origin))
 		print(string.format("[World] %s built in %.2f s", name, os.clock() - started))
 		if RunService:IsStudio() and location.probes then
 			local detailModel = detailFolder:FindFirstChild(location.Name)
