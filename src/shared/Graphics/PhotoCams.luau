@@ -63,9 +63,9 @@ PhotoCams.Sets = {
 			-- From bay 3 at eye height, looking down the lanes.
 			{ name = "yard_firing_line", eye = Vector3.new(-10, 5.6, 3), target = Vector3.new(0, 7, -200) },
 			-- Inside the shed, looking at the weapon racks.
-			{ name = "yard_shed", eye = Vector3.new(-22, 5.6, 8), target = Vector3.new(-30, 4.2, 38) },
+			{ name = "yard_shed", eye = Vector3.new(-30, 5.4, 20), target = Vector3.new(-30, 4.2, 38) },
 			-- Approach road, gate arch and shed behind it.
-			{ name = "yard_gate", eye = Vector3.new(0, 5.6, 130), target = Vector3.new(0, 9, 44) },
+			{ name = "yard_gate", eye = Vector3.new(0, 5.6, 130), target = Vector3.new(0, 3, 44) },
 			-- From the height tower over the lanes.
 			{ name = "yard_overview", eye = Vector3.new(-96, 27, -6), target = Vector3.new(20, 6, -260) },
 		},

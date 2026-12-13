@@ -379,10 +379,10 @@ local function buildArmory(yard: Model)
 	-- Lamps: four warm over the racks and shelves, two cool floods at the firing line.
 	local sodium = RangeKit.Light.Sodium
 	for _, x in { -38, -18, 21, 42 } do
-		RangeKit.hangingLamp(m, Vector3.new(x, 11, -210), sodium, 48, 3.6, 4)
+		RangeKit.hangingLamp(m, Vector3.new(x, 11, -210), sodium, 48, 2.6, 4)
 	end
 	for _, x in { -30, 30 } do
-		RangeKit.hangingLamp(m, Vector3.new(x, 12, -236), RangeKit.Light.Flood, 60, 4, 3)
+		RangeKit.hangingLamp(m, Vector3.new(x, 12, -236), RangeKit.Light.Flood, 60, 3, 3)
 	end
 
 	-- Contact strips along the base of the wall are in wallSegment; scuff band at the firing line.
