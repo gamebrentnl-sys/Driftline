@@ -20,6 +20,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | K2 | **Calibration board**: import `assets/models/calibration/CalibrationBoard.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K2](#step-k2-calibration-board) | ~3 min | to do |
 | K3 | **Hero wall module**: import `assets/models/hero/WallHero.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K3](#step-k3-hero-wall-module) | ~3 min | to do |
 | K4 | **Hero Kestrel AR** (hand-modelled, 4K): import `assets/models/hero/KestrelHero.fbx` as the `Kestrel` viewmodel, see [Step K4](#step-k4-hero-kestrel-ar) | ~5 min | to do |
+| K5 | **Hero gloves** (Kestrel FP arms with moulded knuckle plate, finger pads, wrist strap; 2K): import `assets/models/hero/GloveHero.fbx` as `Arms.Kestrel`, see [Step K5](#step-k5-hero-gloves) | ~5 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -455,3 +456,17 @@ attribute `DL_SkinSpike = true`, press Play. Full steps and the results table:
 4. Play, equip the Kestrel. Shoot hip fire, ADS and an inspect (T) at graphics 10, plus the calibration room.
    Quality gate: docs/benchmark/HERO_ASSETS.md. To go back: delete `Kestrel`, rename `Kestrel_W1` to `Kestrel`.
 
+## Step K5: Hero gloves
+
+Same rig, bone names, markers and hand poses as step J (v3), so `SkinnedArms` needs no change.
+
+1. Keep the current arms as a backup: rename `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` to
+   `Kestrel_V3` (the game only loads the model named `Kestrel`).
+2. **Home → Import 3D** → `assets\models\hero\GloveHero.fbx` → **Rig Type: Custom**, **Merge Meshes OFF**,
+   **Import Only As Model ON** → **Import**. Do not delete the bones.
+3. Name it `Kestrel` and move it into `Arms`. Check: `Arms_Glove`, `Arms_Sleeve`, `Arms_Armor` with a
+   SurfaceAppearance each (one shared 2048 set), `Arms_Energy` without.
+4. Play with the Kestrel (K4) equipped, `DL_ViewmodelDebug = true`: expect no `miss Marker_` / `bone missing`
+   warnings, support hand x 60-72 / y 64-72 %. Screenshots: hip, ADS, reload, inspect (T), and a close
+   look at the right hand. Quality gate: docs/benchmark/HERO_ASSETS.md.
+   To go back: delete `Kestrel`, rename `Kestrel_V3` to `Kestrel`.
