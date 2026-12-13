@@ -105,6 +105,28 @@ Every client → server remote, what the server checks, and the limit.
 - Jump: must be a passenger, doors open. HandOff: must be jumpmaster. BreakOff: not jumpmaster.
 - **New:** `Landed` only counts when there is ground within 30 studs below the root (finding M1, fixed). The server still ends skydives by itself once the diver settles.
 
+### DriftlineLoot.Pickup(itemId, force?)
+- Types: `itemId` integer 1 to 2^31 (server counter), `force` optional boolean (hold-to-swap armor and backpack).
+- State: inventory active (match or Studio loot room), character alive, not in the ship or skydiving, not using an item.
+- The floor item must still exist and be within 10 studs of the player's root (`LootConfig.Pickup.MaxDistance`). The server takes it with no yield between check and removal, so a second request for the same id finds nothing.
+- Rate limit: token bucket 8/s, burst 12 (`SecurityConfig.RateLimits.LootPickup`).
+
+### DriftlineLoot.Drop(slot, count)
+- Types: `slot` integer 1 to 201 (1-16 stack slots, 101-102 weapon slots, 201 armor), `count` integer 1 to 999. The server clamps `count` to what the stack holds and derives everything else from its own table.
+- Rate limit: 6/s, burst 8.
+
+### DriftlineLoot.Use(itemId | nil)
+- `itemId` must be a consumable id from the catalog (`Patch`, `FieldKit`, `Cell`, `Battery`) or nil to cancel. Server checks the count at start and again when the effect applies, one use at a time, and cancels on weapon switch, firing, death, ship or skydive. Nothing is spent when health or shield is already full.
+- Rate limit: 4/s, burst 6.
+
+### DriftlineLoot.EquipSlot(slot)
+- `slot` must be 0, 1 or 2. 1 and 2 only work when that weapon slot holds a weapon. Rate limit 6/s, burst 8.
+
+### DriftlineLoot.BoxTake(boxId, entry)
+- Types checked (integers, entry 1 to 32), rate limit 8/s. Death boxes arrive in part E; the handler does nothing else yet.
+
+Ammo is not a remote: the AmmoLedger on the server is the only source of magazine and reserve numbers, and the client only displays what `AmmoCorrected` and the inventory snapshot tell it. Reloads take rounds from the inventory's reserve, so a client cannot invent ammo.
+
 ### Server → client remotes (no client input forwarded)
 | Remote | To | Payload origin |
 |---|---|---|

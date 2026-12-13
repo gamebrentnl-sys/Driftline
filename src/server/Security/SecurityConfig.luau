@@ -26,6 +26,11 @@ SecurityConfig.Log = {
 SecurityConfig.RateLimits = {
 	MatchRequest = { rate = 5, burst = 5 }, -- Jump, HandOff, BreakOff, Landed
 	AbilityDebug = { rate = 2, burst = 4 }, -- legend select menu and Studio cheats
+	LootPickup = { rate = 8, burst = 12 }, -- Pickup(itemId)
+	LootDrop = { rate = 6, burst = 8 }, -- Drop(slot, count)
+	LootUse = { rate = 4, burst = 6 }, -- Use(itemId | nil)
+	LootEquip = { rate = 6, burst = 8 }, -- EquipSlot(slot)
+	LootBox = { rate = 8, burst = 10 }, -- BoxTake(boxId, entry)
 }
 
 -- ─── Movement monitor ───────────────────────────────────────────────────────

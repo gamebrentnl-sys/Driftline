@@ -15,6 +15,9 @@
 	  { "armor", tier, fraction }
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
 local InventoryMath = require(script.Parent.InventoryMath)
 local LootConfig = require(script.Parent.LootConfig)
 
@@ -45,6 +48,33 @@ LootNet.Reasons = {
 	"Busy",
 	"NotAllowed",
 }
+
+-- Returns the remotes table (name -> RemoteEvent). The server creates them, clients wait.
+function LootNet.get(): { [string]: RemoteEvent }
+	local folder
+	if RunService:IsServer() then
+		folder = ReplicatedStorage:FindFirstChild(LootNet.Folder)
+		if not folder then
+			folder = Instance.new("Folder")
+			folder.Name = LootNet.Folder
+			folder.Parent = ReplicatedStorage
+		end
+		for _, name in LootNet.Remotes do
+			if not folder:FindFirstChild(name) then
+				local remote = Instance.new("RemoteEvent")
+				remote.Name = name
+				remote.Parent = folder
+			end
+		end
+	else
+		folder = ReplicatedStorage:WaitForChild(LootNet.Folder)
+	end
+	local remotes = {}
+	for _, name in LootNet.Remotes do
+		remotes[name] = folder:WaitForChild(name) :: RemoteEvent
+	end
+	return remotes
+end
 
 function LootNet.snapshot(inv: InventoryMath.Inventory): InventoryMath.Inventory
 	return InventoryMath.clone(inv)

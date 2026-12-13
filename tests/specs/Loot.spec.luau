@@ -485,4 +485,105 @@ return function(t, place)
 		t.eq(m:ammoOf("Kestrel"), 18)
 		t.eq(m:reserveOf("Light"), 0)
 	end)
+
+	-- ── LedgerSync (inventory <-> ammo ledger) ──────────────────────────────
+	local Sync = shared("Loot.LedgerSync")
+	local function session()
+		local inv = Inv.new()
+		local l = AmmoLedger.new(stats, {}, 0, 1)
+		l.equipped = nil
+		Inv.add(inv, { id = "Kestrel", count = 1, mag = 10 })
+		Inv.add(inv, { id = "AmmoLight", count = 40 })
+		Sync.push(inv, l, 0, 0)
+		return inv, l
+	end
+	t.test("sync: push makes the ledger match the inventory", function()
+		local inv, l = session()
+		t.eq(l.infiniteReserve, false)
+		t.eq(l.equipped, "Kestrel")
+		t.eq(l.ammo.Kestrel, 10)
+		t.eq(l:reserveOf("Light"), 40)
+	end)
+	t.test("sync: a reload spends reserve and pull writes it back to the inventory", function()
+		local inv, l = session()
+		t.ok(l:reload("Kestrel", 100, 0))
+		Sync.pull(inv, l, 200)
+		t.eq(inv.weapons[1].mag, Gun.Weapons.Kestrel.MagSize)
+		t.eq(Inv.reserveOf(inv, "Light"), 40 - (Gun.Weapons.Kestrel.MagSize - 10))
+	end)
+	t.test("sync: firing lowers the stored magazine; a dropped weapon keeps it", function()
+		local inv, l = session()
+		t.ok(l:fire("Kestrel", 10))
+		t.ok(l:fire("Kestrel", 10.2))
+		Sync.pull(inv, l, 11)
+		local dropped = Inv.dropWeapon(inv, 1)
+		t.eq(dropped.mag, 8)
+		Sync.push(inv, l, 11, 0)
+		t.eq(l.equipped, nil)
+		t.eq(l:equip("Kestrel", 12, 0), false) -- cannot equip what is not held
+	end)
+	t.test("sync: ammo picked up while a reload is running is neither lost nor doubled", function()
+		local inv, l = session()
+		t.ok(l:reload("Kestrel", 100, 0))
+		-- pickup happens after MagIn but before anything settled the reload
+		Sync.pull(inv, l, 200)
+		Inv.add(inv, { id = "AmmoLight", count = 20 })
+		Sync.push(inv, l, 200, 0)
+		local spent = Gun.Weapons.Kestrel.MagSize - 10
+		t.eq(l:reserveOf("Light"), 40 - spent + 20)
+		t.eq(Inv.reserveOf(inv, "Light"), 40 - spent + 20)
+	end)
+	t.test("sync: dropping ammo shrinks the reserve the ledger can reload from", function()
+		local inv, l = session()
+		Inv.dropSlot(inv, 1, 40)
+		Sync.push(inv, l, 0, 0)
+		l.ammo.Kestrel = 3
+		t.eq(l:reload("Kestrel", 1, 0), false)
+	end)
+	t.test("sync: weapon swap changes the equipped weapon and keeps magazines", function()
+		local inv, l = session()
+		Inv.add(inv, { id = "Wisp", count = 1, mag = 5 })
+		Sync.push(inv, l, 1, 0)
+		t.eq(l.ammo.Wisp, 5)
+		Inv.equip(inv, 2)
+		Sync.push(inv, l, 2, 0)
+		t.eq(l.equipped, "Wisp")
+		t.eq(l.ammo.Kestrel, 10)
+	end)
+	t.test("sync: the ledger can never hand out more ammo than the inventory holds", function()
+		local rng = Random.new(31)
+		local inv, l = session()
+		local made = 40
+		local fired = 0
+		for step = 1, 600 do
+			local now = step * 5
+			local r = rng:NextInteger(1, 5)
+			if r == 1 then
+				local n = rng:NextInteger(1, 30)
+				Sync.pull(inv, l, now)
+				made += Inv.add(inv, { id = "AmmoLight", count = n }).taken
+				Sync.push(inv, l, now, 0)
+			elseif r == 2 then
+				l:reload("Kestrel", now, 0)
+			elseif r == 3 then
+				if l:fire("Kestrel", now + 3) then
+					fired += 1
+				end
+			elseif r == 4 then
+				Sync.pull(inv, l, now + 4)
+				local item = Inv.dropSlot(inv, 1, rng:NextInteger(1, 20))
+				if item then
+					made -= item.count
+				end
+				Sync.push(inv, l, now + 4, 0)
+			else
+				Sync.pull(inv, l, now + 4)
+			end
+			ok(inv)
+		end
+		Sync.pull(inv, l, 100000)
+		local inMag = inv.weapons[1].mag
+		-- rounds ever made = 10 at start + reserve added; they are either shot, in the mag or in reserve
+		t.eq(inMag + Inv.reserveOf(inv, "Light") + fired, 10 + made)
+	end)
 end

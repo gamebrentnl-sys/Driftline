@@ -554,6 +554,21 @@ function GunplayServer.registerCharacter(character: Model, shieldTier: number)
 	Combat.setupCharacter(character, shieldTier)
 end
 
+-- The player's AmmoLedger (nil before their first spawn). The loot Inventory reads and
+-- writes it; never keep the result across respawns, a new life builds a new ledger.
+function GunplayServer.getLedger(player: Player): any?
+	local state = states[player]
+	return if state then state.ledger else nil
+end
+
+-- Tells the client the server's magazine count for a weapon.
+function GunplayServer.sendAmmo(player: Player, weaponId: string)
+	local state = states[player]
+	if state and remotes and state.ledger.ammo[weaponId] ~= nil then
+		correctAmmo(player, state, weaponId)
+	end
+end
+
 function GunplayServer.start()
 	Hitboxes.setupCollisionGroups()
 	LagCompensation.start(GunplayConfig)
