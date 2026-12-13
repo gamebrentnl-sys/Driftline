@@ -14,8 +14,11 @@ local HudConfig = {}
 
 -- The HUD is designed at this screen height and scaled to the real one.
 HudConfig.ReferenceHeight = 1080
-HudConfig.MinScale = 0.55
-HudConfig.MaxScale = 1.5
+-- scale = clamp(min(x / 1920, y / 1080), MinScale, MaxScale). The 0.80 floor keeps
+-- 15 px captions at 12 px or more in a small Studio window.
+HudConfig.ReferenceWidth = 1920
+HudConfig.MinScale = 0.80
+HudConfig.MaxScale = 2.0
 
 -- Calmer screen feedback: no pulsing low-health edge, softer flashes.
 HudConfig.ReducedEffects = false

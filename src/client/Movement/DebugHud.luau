@@ -119,7 +119,8 @@ function DebugHud:update(stateLabel: string, horizontalSpeed: number, verticalSp
 	self._label.Text = string.format(
 		"DEV OVERLAY  [%s]\n"
 			.. "State: %s\nSpeed: %5.1f studs/s (%4.1f m/s)\nPeak:  %5.1f   Vertical: %5.1f\n"
-			.. "FPS:   %5.1f   Frame: %4.1f ms\nWorst: %4.1f ms   Ping: %s\nQuality: %s",
+			.. "FPS:   %5.1f   Frame: %4.1f ms\nWorst: %4.1f ms   Ping: %s\nQuality: %s\n"
+			.. "F4 debug labels: %s",
 		HudConfig.Debug.ToggleKey.Name,
 		stateLabel,
 		horizontalSpeed,
@@ -130,7 +131,8 @@ function DebugHud:update(stateLabel: string, horizontalSpeed: number, verticalSp
 		self._frameTime,
 		self._lastWorst or 0,
 		if ok then string.format("%d ms", ping) else "n/a",
-		tostring(quality)
+		tostring(quality),
+		if player:GetAttribute("DL_DebugLabels") == true then "ON" else "off"
 	)
 end
 

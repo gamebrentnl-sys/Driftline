@@ -231,18 +231,6 @@ function AbilityHud.new(player: Player)
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 
-	self._hint = HudStyle.text(gui, {
-		Name = "Hint",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.fromOffset(420, 14),
-		TextSize = 11,
-		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
-		TextColor3 = COLORS.TextDim,
-		TextTransparency = 0.25,
-		Text = "Q TACTICAL   ·   Z ULTIMATE   ·   E PICK UP   ·   L LEGENDS",
-	})
-
 	local toast = HudStyle.panel(gui, {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 1),

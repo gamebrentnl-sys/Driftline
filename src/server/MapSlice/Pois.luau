@@ -44,22 +44,10 @@ local function label(parent: Instance, text: string, position: Vector3, maxDista
 	anchor.CanQuery = false
 	anchor.CastShadow = false
 
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(260, 44)
-	billboard.MaxDistance = maxDistance
-	billboard.LightInfluence = 0
-	billboard.AlwaysOnTop = true
-	billboard.Parent = anchor
-
-	local text_ = Instance.new("TextLabel")
-	text_.Size = UDim2.fromScale(1, 1)
-	text_.BackgroundTransparency = 1
-	text_.Text = text
-	text_.TextColor3 = Color3.new(1, 1, 1)
-	text_.TextStrokeTransparency = 0.3
-	text_.Font = Enum.Font.GothamBlack
-	text_.TextScaled = true
-	text_.Parent = billboard
+	-- Area sign: drawn by the client (Ui/WorldText); maxDistance is capped at 60 studs there.
+	local _ = maxDistance
+	anchor:SetAttribute("WorldSignText", text)
+	anchor:AddTag("DriftlineWorldSign")
 end
 Pois.label = label
 

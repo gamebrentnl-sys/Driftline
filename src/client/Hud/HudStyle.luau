@@ -180,7 +180,8 @@ end
 -- ─── Screen scaling ─────────────────────────────────────────────────────────
 
 function HudStyle.scaleFor(viewport: Vector2): number
-	return math.clamp(viewport.Y / HudConfig.ReferenceHeight, HudConfig.MinScale, HudConfig.MaxScale)
+	local base = math.min(viewport.X / HudConfig.ReferenceWidth, viewport.Y / HudConfig.ReferenceHeight)
+	return math.clamp(base, HudConfig.MinScale, HudConfig.MaxScale)
 end
 
 -- A ScreenGui for the HUD. scaled = true adds a UIScale that follows the
