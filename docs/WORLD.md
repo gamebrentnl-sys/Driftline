@@ -138,17 +138,10 @@ whether fights are fun, whether the slide and mantle *feel* right on these surfa
 | --- | --- |
 | Tidewall | Built (benchmark). Not yet tested in Studio by a person. |
 | Glasshouse | Built (section 6). Not yet tested in Studio by a person. |
-| Old Observatory | Concept only (below). Still the greybox block cluster in the arena. |
+| Old Observatory | Built (section 7). Not yet tested in Studio by a person. |
 | Saltworks, Relay Ridge, Cinder Yard, Pumpline | Greybox block clusters, untouched. |
 | Distant scenery | Not built. |
 
-
-### Old Observatory (concept)
-Halden Trust survey-era observatory on high ground, partly taken over by later users.
-Landmark: the main stone dome with its original brass telescope, the dome slit open.
-Survey-era stone and brass core; Authority-era concrete annex with a data room; a newer
-composite antenna farm bolted on. Maintenance tunnels under the plateau, observation
-balconies, abandoned equipment.
 
 ### Further location concepts (not built)
 Energy plant (Corvane tidal hall), Coast Guard forward operations post, underground
@@ -178,7 +171,30 @@ Storytelling: line 7 samples are on quarantine hold (notice and a sealed red cas
 bench); crop bays are labelled for drought and salt tolerance, which is why Verdance is
 on a surge coast.
 
-## 7. Performance approach
+## 7. Old Observatory (built)
+
+The Halden Astronomical Trust's survey station on a 12-high rock plateau in the north of the
+arena, taken over twice. Three construction periods side by side: **survey-era** limestone
+drum, copper dome, brass and timber (2030s); **Authority-era** concrete data annex and a
+service tunnel cut through the plateau (2050s); **corporate** antenna farm, white uplink
+cabin and a red-and-white lattice mast (2070s). Landmarks: the copper dome with its open
+slit and the brass telescope pointing out of it; the 50-stud mast with red beacons.
+
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Plateau top** | Site grounds | West ramp, south road ramp, north ramp, trench ramp from the tunnel; 12-high cliffs are climbable all round | Drop into the trench or off the cliffs | Dome, mast | Basalt rock, grass, gravel path | Flood masts (warm and cool) | Dishes on plinths, uplink cabin, viewer | Survey station road sign, uplink lease | Plinths, cabin and storehouse as cover; long views west from the balcony |
+| **Dome floor** | Telescope hall | South door, east door | Ramp to the gallery ring | Brass telescope on its stone pier | Limestone, timber floor, copper, brass | Brass sconces, sky through the slit, interior zone | Telescope, chart table with star catalogue, plate cabinets, crates, tarp | Dedication plaque, dome-drive fault tag | Pier is hard cover in the middle; windows are glazed slots |
+| **Gallery ring** (y 20) | Observing gallery | Ramp | Drop to the floor | View of the telescope | Timber, brass brackets | Sconces | none | none | Height over the dome floor |
+| **Data annex** (2 floors) | MHA seismic and tide relay | Front, left (towards the dome), back | Standard kit ramp to floor 2 and roof | none | Board-marked concrete, teal trim | Interior | Server cabinets, tide-gauge screen, cable runs | MHA data annex | Kit windows (sill 3.5, vaultable) |
+| **Service tunnel** (ground level, through the plateau) | Cable and access tunnel | Portals east and west, trench ramp up | Trench ramp to the plateau top | Concrete portals | Concrete ribs, rock | Warm tunnel lamps, interior zone | Cabinets, generator, water main, cables, uplink-queue screen | Service Tunnel T-1 | Long straight corridor: one fast but exposed route |
+| **Storehouse** (1 floor) | Survey-era store | Front, right | Kit ramp to roof | none | Cobblestone, brass trim | Interior | Crates | none | Small close-range building |
+| **West balcony** | Panoramic edge | Along the west cliff | West ramp | none | Stone balustrade | Warm flood mast | Brass viewer, anemometer | none | Balustrade is 3-high cover |
+
+Storytelling: the dome drive has failed and the telescope sits under a tarp; the Authority
+patched concrete where its annex meets the old stone; the corporate dishes run their cables
+across the grass to a leased cabin.
+
+## 8. Performance approach
 - The arena model is persistent (the drop ship must see it); location **detail** goes into
   a separate streamed model (`DriftlineWorldDetail`), so a phone only loads detail near it.
 - Small detail is tagged `DriftlineDecor` and hidden on the Low preset.
@@ -187,7 +203,7 @@ on a surge coast.
   short ranges.
 - Animation runs on the client, only within 320 studs (140 on Low), screens only within 90.
 
-## 8. Required external assets (not made, not uploaded)
+## 9. Required external assets (not made, not uploaded)
 - PBR texture sets (concrete board-marked, painted steel, galvanised, diamond plate, glass
   grime) as SurfaceAppearance / MaterialVariant: need Studio import + upload by the owner.
 - Ambient audio is handled by the sound thread (`DriftlinePoi`, `DriftlineAudioSource` hooks
