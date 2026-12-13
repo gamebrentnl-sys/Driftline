@@ -30,6 +30,9 @@ local Legends = require(Shared.Legends)
 local Targets = require(Shared.Targets)
 
 local Deployables = require(script.Parent.Deployables)
+local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
+local MovementMonitor = require(script.Parent.Parent.Security.MovementMonitor)
+local SecurityConfig = require(script.Parent.Parent.Security.SecurityConfig)
 
 local Attr = AbilityConfig.Attr
 local TOLERANCE = AbilityConfig.ServerTimeTolerance
@@ -39,12 +42,22 @@ local AbilityService = {}
 
 local kits: { [string]: any } = {}
 local requestBudget: { [Player]: { tokens: number, last: number } } = {}
+local debugLimiter = RemoteGuard.newLimiter(
+	SecurityConfig.RateLimits.AbilityDebug.rate,
+	SecurityConfig.RateLimits.AbilityDebug.burst
+)
+local VALID_SLOTS = { Tactical = true, Ultimate = true, Pickup = true }
 
 local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
 local function cheatsAllowed(): boolean
+	-- Workspace attribute DriftlineDisableCheats = true makes Studio behave like a
+	-- live server, so the production checks can be tested in Studio.
+	if workspace:GetAttribute("DriftlineDisableCheats") == true then
+		return false
+	end
 	return RunService:IsStudio() or AbilityConfig.AllowDebugCheatsOutsideStudio
 end
 
@@ -135,8 +148,15 @@ local function tickPassives(dt: number)
 			local _, _, root = aliveCharacter(player)
 			local nextAt = player:GetAttribute(Attr.TacNextAt)
 			if root and type(nextAt) == "number" and nextAt > 0 then
-				local v = root.AssemblyLinearVelocity
-				local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+				-- Use the speed the server measured from positions: the owning
+				-- client reports AssemblyLinearVelocity and could fake it. Fall
+				-- back to the reported velocity only while the monitor has no
+				-- fresh sample (just spawned or teleported).
+				local speed = MovementMonitor.observedSpeed(player)
+				if speed == nil then
+					local v = root.AssemblyLinearVelocity
+					speed = Vector3.new(v.X, 0, v.Z).Magnitude
+				end
 				local params = legend.passive.params
 				if speed > params.speedThreshold then
 					-- Pull the next charge closer: recharging at `rechargeRate` x speed.
@@ -236,7 +256,12 @@ local function handlePickup(player: Player, legend, payload): (boolean, string?)
 end
 
 local function onRequest(player: Player, slot: any, requestId: any, payload: any)
-	if type(requestId) ~= "number" or type(slot) ~= "string" or type(payload) ~= "table" then
+	if not RemoteGuard.isFiniteNumber(requestId) or not RemoteGuard.isOneOf(slot, VALID_SLOTS) then
+		RemoteGuard.reject(player, "Ability.Request", "malformed request")
+		return
+	end
+	if type(payload) ~= "table" then
+		RemoteGuard.reject(player, "Ability.Request", "malformed payload")
 		return
 	end
 	local remotes = AbilityRemotes.get()
@@ -244,6 +269,7 @@ local function onRequest(player: Player, slot: any, requestId: any, payload: any
 		remotes.Result:FireClient(player, requestId, ok, reason)
 	end
 	if not allowRequest(player) then
+		RemoteGuard.reject(player, "Ability.Request", "rate limit")
 		reply(false, "Too fast")
 		return
 	end
@@ -387,11 +413,28 @@ local function onRequest(player: Player, slot: any, requestId: any, payload: any
 end
 
 local function onDebug(player: Player, action: any, value: any)
-	if action == "SelectLegend" and type(value) == "string" then
+	if not debugLimiter:allow(player) then
+		RemoteGuard.reject(player, "Ability.Debug", "rate limit")
+		return
+	end
+	if action == "SelectLegend" and RemoteGuard.isShortString(value, 32) then
+		-- Picking a legend refills charges and resets the ultimate, so outside
+		-- Studio it's only allowed while you're not in a live match, and picking
+		-- the legend you already have does nothing (no free cooldown reset).
+		if not cheatsAllowed() then
+			if player:GetAttribute("MatchAlive") == true then
+				RemoteGuard.reject(player, "Ability.Debug", "legend change during a match")
+				return
+			end
+			if player:GetAttribute(Attr.Legend) == value then
+				return
+			end
+		end
 		AbilityService.setLegend(player, value)
 		return
 	end
 	if not cheatsAllowed() then
+		RemoteGuard.reject(player, "Ability.Debug", "cheat outside Studio")
 		return
 	end
 	local legend = Legends.get(player:GetAttribute(Attr.Legend))
@@ -448,6 +491,7 @@ function AbilityService.start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		requestBudget[player] = nil
+		debugLimiter:forget(player)
 	end)
 
 	local elapsed = 0
