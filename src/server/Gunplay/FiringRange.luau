@@ -108,13 +108,7 @@ local function setDowned(character: Model, downed: boolean)
 	end
 end
 
-local function makeDummy(
-	parent: Instance,
-	name: string,
-	position: Vector3,
-	facing: Vector3,
-	tier: number
-): Model
+local function makeDummy(parent: Instance, name: string, position: Vector3, facing: Vector3): Model
 	local description = Instance.new("HumanoidDescription")
 	description.HeadColor = Color3.fromRGB(200, 200, 205)
 	description.TorsoColor = Color3.fromRGB(90, 95, 110)
@@ -227,8 +221,7 @@ function FiringRange.build(registerCharacter: (Model, number) -> ())
 		folder,
 		"StrafeDummy",
 		Vector3.new(origin.X + 40, origin.Y + 0.05, strafeZ),
-		Vector3.new(0, 0, 1),
-		strafeTier
+		Vector3.new(0, 0, 1)
 	)
 	registerCharacter(strafer, strafeTier)
 	makeLabel(
