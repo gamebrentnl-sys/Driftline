@@ -55,6 +55,9 @@ BEVEL_ANGLE = 30.0
 # Hard edges between two sub-islands both larger than this (stud^2) are split
 # into separate UV islands (rule C2); smaller pieces stay attached.
 HARD_SPLIT_MIN_AREA = 0.02
+# UV packing (bpy.ops.uv.pack_islands): rotation mode and shape method.
+PACK_ROTATE_METHOD = "ANY"
+PACK_SHAPE_METHOD = "CONCAVE"
 
 _parts = []
 
@@ -788,16 +791,18 @@ def _bevel(obj, width, segments, profile, harden):
 # ---------------------------------------------------------------------------
 
 
-def build_all():
+def build_all(low_only=False):
     """Build HIGH and LOW for every recipe. LOW parts are joined per
     <Group>_<Look> (custom normals survive the join). Returns
-    (lows {name: obj}, highs {name: [objs]})."""
+    (lows {name: obj}, highs {name: [objs]}). low_only=True skips the HIGH
+    (blockout renders, silhouette checks): highs comes back empty."""
     lows, highs = {}, {}
     for part in _parts:
         key = f"{part.group}_{part.look}"
-        hi = part.build(HIGH)
-        highs.setdefault(key, []).append(hi)
-        highs[key].extend(part.build_floaters())
+        if not low_only:
+            hi = part.build(HIGH)
+            highs.setdefault(key, []).append(hi)
+            highs[key].extend(part.build_floaters())
         lo = part.build(LOW)
         lows.setdefault(key, []).append(lo)
     all_lows = [o for objs in lows.values() for o in objs]
@@ -1061,11 +1066,11 @@ def unwrap_and_pack(objects, size=4096, margin_px=16, hero_scale=1.25, angle=66.
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(
         rotate=True,
-        rotate_method="ANY",
+        rotate_method=PACK_ROTATE_METHOD,
         scale=True,
         margin_method="FRACTION",  # exact margin in final pixels
         margin=margin_px / size,
-        shape_method="CONCAVE",
+        shape_method=PACK_SHAPE_METHOD,
     )
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.select_all(action="DESELECT")

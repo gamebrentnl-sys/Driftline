@@ -102,6 +102,34 @@ Manager → Bulk Import**, insert a SurfaceAppearance into one `Gun_*` part, set
 copy it into every other textured part of that gun (`Gun_*`, `Guard_*`, `Mag_*`, `Bolt_*`,
 `Charge_*`, `Trigger_*`, `Pump_*` except Glow/Glass). Arms use `Kestrel_Arms_*` the same way.
 
+### Step G (W1): Kestrel AR v3 (4K, rebuilt on pipeline v2)
+
+The Kestrel FBX was rebuilt in spec 09 task W1. It has **no arms any more** (the hero arms come
+from `DriftlineAssets.Arms.Kestrel`, step J), 19 meshes, one 4096 Color/Normal + 2048
+Roughness/Metalness set in `assets\models\textures\Kestrel_Gun_*.png` and custom (weighted)
+normals. Untested in Studio. For the Remote Control session on the PC (about 5 minutes):
+
+1. Pull `main`, start Rojo, open `Driftline.rbxl`.
+2. Delete the old `ReplicatedStorage.DriftlineAssets.Viewmodels.Kestrel`.
+3. **Import 3D** `assets\models\Kestrel.fbx`, **Merge Meshes OFF**, **Anchored ON**. Wait for the
+   textures to upload (the FBX is about 9 MB with the maps embedded). Rename the model `Kestrel`
+   and put it in `DriftlineAssets.Viewmodels`.
+4. **Check S2 (smooth edges, spec 09 section 11):** select `Gun_Body` in the viewport, zoom to a
+   receiver edge. Edges must look rounded and smooth, not facetted. The FBX carries custom
+   normals (`mesh_smooth_type OFF`). If the edges look facetted, report it: the fallback is an
+   export with `mesh_smooth_type="FACE"` and 2 chamfer segments (not built yet).
+5. Check: every textured part (`Gun_*` except `Gun_Glow`, `Guard_*` except `Guard_Glow`,
+   `Mag_*` except `Mag_Glow`, `Bolt_*`, `Charge_*`, `Trigger_*`) has a **SurfaceAppearance** with
+   Color, Normal, Roughness and Metalness maps. `*_Glow` parts have none on purpose.
+6. **Markers:** `Marker_LeftHandFwd` and `Marker_LeftHandUp` exist (0.1 stud from
+   `Marker_LeftHand`, gun axes: forward -Z, up +Y); the support hand must sit under the handguard
+   exactly as before (the hands code reads them, `SkinnedArms.leftFrame` stays identity).
+7. Play the training range at noon. Take screenshots: hip, ADS, inspect (T). Then
+   `python tools/art/screenshot_metrics.py shot.png --region=weapon` on the hip shot
+   (S3: mean C* <= 14 and loud % <= 6; baseline 19.7 and 19.3). Press Shift+F5 (S4) and note the
+   FPS with the Kestrel on screen against the old one (no drop above 3 %).
+8. Save the place.
+
 ### Step F: Coil Station props (reactor, crate, console, door frame, light fixture, vent)
 
 These are Blender meshes with baked textures (wear and contact shadows painted in). Without

@@ -59,29 +59,24 @@ the mag.
 
 ## Built weapons
 
-### Kestrel AR — Vanta Arms KR-7 · assault rifle · **Built**
-- **Silhouette:** mid-length rifle with a deep magwell, octagonal handguard with three coil
-  windows, short skeleton stock, tall front sight tower.
-- **Mechanical language:** two-layer yellow side plates with a chevron notch, recessed hex screws,
-  vent row above the plates, flared magwell, fluted barrel, three-port brake.
-- **Palette / materials:** deep blue painted steel (Body), signal yellow (Accent), gunmetal
-  (Dark), polymer lower and stock, brushed barrel and heat-sink fins, knurled rubber grip, cyan
-  coil rings.
-- **First person:** left side faces the camera: engraving `KESTREL KR-7 / VANTA ARMS DL-0427`,
-  charging handle, live ammo screen at the rear of the receiver, glowing mag window.
-- **Sights:** original flip aperture with protective wings + hooded front post with a cyan dot;
-  thin cyan ring around the peep for fast acquisition.
-- **Attachments:** OpticMount (top rail), MuzzleMount, MagMount, StockMount.
-- **Animations:** reload tilts the gun toward the support hand, mag drops with a small rotation,
-  new mag seats with a knock; empty reload adds a charging-handle pull and the bolt is locked back
-  until then. Equip rises with overshoot. Inspect shows the left side, flips to the right, taps
-  the mag. Fire: bolt cycles, trigger pulls, coil heats.
-- **Muzzle flash / tracer:** short cyan-white star flash, thin cyan tracer.
-- **Audio needs:** punchy mid transient with an electric "zip" layer, bolt clack, mag out/in,
-  charging handle, coil whine on sustained fire, empty click. 1P, 3P and distant variants.
-- **Skins:** paint (Body/Accent swap), wear level, coil color, engraving text.
-- **Files:** `tools/blender/build_kestrel.py`, `assets/models/Kestrel.fbx`,
-  `assets/models/textures/Kestrel_*`, `assets/models/Kestrel_report.md`.
+### Kestrel AR — Vanta Arms KR-7 · assault rifle · **Built (v3, spec 09 W1)**
+- **Silhouette:** mid-length rifle with a deep magwell, octagonal flux-coil shroud (0.356 wide at
+  the support hand, narrowing 8 %), skeleton stock with cheek riser, tall hooded front tower.
+- **Mechanical language:** bolted navy side plates with raised lips and hex screws, four angled
+  slits per side showing one cyan coil band, step in the receiver top, T-rail with teeth, flared
+  magwell, three-port brake, gold selector lever and charging-handle tip.
+- **Palette / materials:** `GunmetalAnodised` receiver and shroud, `VantaNavy` plates, BlackPolymer
+  lower/stock/mag, DarkSteel rails/barrel, Rubber grip and pad, BareSteel bolt/trigger/crown,
+  `VantaGold` signal (mag floor plate, selector, chevrons), stencil off-white text.
+  4K Color/Normal, 2K Roughness/Metalness, medium wear.
+- **First person:** left side faces the camera: stencils `KR-7`, `KESTREL`, `VANTA ARMS · DL-0427`,
+  charging slot, live ammo screen at the rear, cyan sight insert.
+- **Sights:** flip-style aperture with wings (`Aim` marker unchanged), hooded front post with a
+  cyan insert.
+- **Attachments, animations, flash, audio, skins:** unchanged from v2 (gunplay owns them).
+- **Files:** `tools/blender/build_kestrel.py`, `assets/models/Kestrel.fbx` (no arms),
+  `assets/models/textures/Kestrel_Gun_*`, `assets/models/Kestrel_report.md`,
+  `docs/weapons/sheets/Kestrel.md`, renders `assets/renders/weapons/Kestrel_*.jpg`.
 
 ### Wisp SMG — Halcyon Dynamics SM-3 · submachine gun · **Built**
 - **Silhouette:** short boxy receiver, straight vertical mag, round vented barrel shroud, folding
