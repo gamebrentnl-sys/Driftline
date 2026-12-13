@@ -244,9 +244,12 @@ named like the R15 parts. It replaces the rigid v2 set once the C2 runtime is me
    end
    print("model size", m:GetExtentsSize(), "(want about 3.4 x 6 x 2 studs, 6 tall)")
    ```
-   `HeroBody` handles both layouts (a Bone copy per mesh, or Bones in one mesh only: it copies
-   them into the others). The body is expected at the Model's origin (HumanoidRootPart centre);
-   if the printed `pos` of the meshes is not near (0, 0, 0), tell the thread.
+   `HeroBody` handles three layouts: Bones in every mesh, Bones in one mesh only (copied into the
+   others), and the layout the real KestrelBody import gives (checked in Studio 2026-12-13): all 16
+   Bones under a separate Part `RootPart` (2 x 2 x 1), the five meshes without Bones and not at the
+   origin (for example `Body_Suit` at 0.46, 2.99, 0.80). For that layout each clone is placed at
+   `HumanoidRootPart * RootPart^-1 * mesh` and the bone tree is copied into every mesh, so nothing
+   needs to be moved by hand. Keep `RootPart` in the model; do not delete it.
 4. `Body_Suit`, `Body_Armor` and `Body_Accent` must each have a **SurfaceAppearance** with four
    maps. `Body_Accent` looks light grey on purpose (the game tints it gold).
 5. **Move it into place** (the game uses it automatically, nothing else to switch): move the old

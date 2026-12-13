@@ -143,6 +143,71 @@ return function(t, place)
 		t.eq(HeroBody.apply(character, "BodyTestC"), true)
 	end)
 
+	-- The real KestrelBody import: a Part "RootPart" holds the bone tree, the meshes
+	-- have no bones and sit away from the origin.
+	local function importRootPartHero(name: string)
+		local model = Instance.new("Model")
+		model.Name = name
+		local rootPart = Instance.new("Part")
+		rootPart.Name = "RootPart"
+		rootPart.Size = Vector3.new(2, 2, 1)
+		rootPart.CFrame = CFrame.new(0.2, 3.0, 0.8)
+		local top = Instance.new("Bone")
+		top.Name = "HumanoidRootPart"
+		top.CFrame = CFrame.new(0, 0.1, 0)
+		top.Parent = rootPart
+		local child = Instance.new("Bone")
+		child.Name = "LowerTorso"
+		child.CFrame = CFrame.new(0, -0.2, 0)
+		child.Parent = top
+		rootPart.Parent = model
+		for index, meshName in { "Body_Suit", "Body_Visor" } do
+			local mesh = Instance.new("MeshPart")
+			mesh.Name = meshName
+			mesh.CFrame = CFrame.new(0.46 * index, 2.99 + index, 0.8)
+			mesh.Parent = model
+		end
+		model.Parent = charactersFolder()
+		return model
+	end
+
+	t.test(
+		"bones under a separate RootPart: meshes are placed by the root offset and get the bone tree",
+		function()
+			local source = importRootPartHero("BodyTestE")
+			local rootPart = source:FindFirstChild("RootPart")
+			local character = makeCharacter()
+			local root = character:FindFirstChild("HumanoidRootPart")
+			t.eq(HeroBody.apply(character, "BodyTestE"), true)
+			for _, meshName in { "Body_Suit", "Body_Visor" } do
+				local srcMesh = source:FindFirstChild(meshName)
+				local clone = character:FindFirstChild(meshName)
+				t.ok(clone ~= nil, meshName .. " cloned")
+				local want = root.CFrame * rootPart.CFrame:Inverse() * srcMesh.CFrame
+				t.near((clone.CFrame.Position - want.Position).Magnitude, 0, 1e-4)
+				-- Same bone tree in every mesh, top bone kept at its model-space place.
+				t.eq(bonesIn(clone), 1, "one top bone")
+				local top = clone:FindFirstChildOfClass("Bone")
+				t.eq(top.Name, "HumanoidRootPart")
+				t.eq(#top:GetChildren(), 1, "child bones come along")
+				local topSrc = rootPart:FindFirstChildOfClass("Bone")
+				local expected = srcMesh.CFrame:ToObjectSpace(rootPart.CFrame * topSrc.CFrame)
+				t.near((top.CFrame.Position - expected.Position).Magnitude, 0, 1e-4)
+			end
+			-- The source stays untouched.
+			t.eq(bonesIn(source:FindFirstChild("Body_Suit")), 0)
+			t.eq(bonesIn(rootPart), 1)
+			-- World position of the top bone equals its place on the character: unchanged by the move.
+			local clone = character:FindFirstChild("Body_Suit")
+			local worldTop = clone.CFrame * clone:FindFirstChildOfClass("Bone").CFrame
+			local want = root.CFrame
+				* rootPart.CFrame:Inverse()
+				* (rootPart.CFrame * rootPart:FindFirstChildOfClass("Bone").CFrame)
+			t.near((worldTop.Position - want.Position).Magnitude, 0, 1e-4)
+			source:Destroy()
+		end
+	)
+
 	t.test("remove deletes only the body meshes", function()
 		local character = makeCharacter()
 		local count = #character:GetChildren()
