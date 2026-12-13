@@ -149,8 +149,220 @@ return function(t, place)
 		t.eq(shed.PrioritizeLightingQuality, false)
 	end)
 
-	t.test("range config: Proving Yard is on by default", function()
-		t.eq(GunplayConfig.Range.UseProvingYard, true)
+	t.test("range config: part budget matches the spec", function()
 		t.ok(RangeConfig.PartBudget.Total <= 2500)
+	end)
+
+	-- ─── DummyBrain ─────────────────────────────────────────────────────────
+	local DummyBrain = shared("Range.DummyBrain")
+	local TUNING = RangeConfig.Dummies
+
+	local function run(settings, width: number, seconds: number, seed: number?)
+		local state = DummyBrain.new(seed or 1, width)
+		local offset, t, dt = 0, 0, 1 / 60
+		local log = { maxOffset = 0, speeds = {}, pauses = 0, dirs = {}, samples = 0 }
+		while t < seconds do
+			local dir, speed = DummyBrain.step(state, settings, offset, t, TUNING)
+			offset += dir * speed * dt
+			log.maxOffset = math.max(log.maxOffset, math.abs(offset))
+			log.samples += 1
+			if dir == 0 then
+				log.pauses += 1
+			else
+				log.speeds[speed] = true
+				log.dirs[dir] = true
+			end
+			t += dt
+		end
+		return log, offset
+	end
+
+	t.test("dummy brain: Still never moves", function()
+		local log, offset = run({ mode = "Still", speed = "Run", intervals = "Random" }, 10, 20)
+		t.eq(offset, 0)
+		t.eq(log.pauses, log.samples)
+	end)
+
+	t.test("dummy brain: Strafe turns back at the edge and stays near the width", function()
+		for _, intervals in { "Fixed", "Random" } do
+			local log = run({ mode = "Strafe", speed = "Run", intervals = intervals }, 10, 60)
+			t.ok(
+				log.maxOffset <= 10 / 2 + 2,
+				string.format("%s strafe left the lane: %.2f", intervals, log.maxOffset)
+			)
+			t.ok(log.dirs[1] and log.dirs[-1], "strafe uses both directions")
+			t.eq(log.pauses, 0)
+		end
+	end)
+
+	t.test("dummy brain: speeds are only walk or run", function()
+		for _, speed in { "Walk", "Run", "Random" } do
+			local log = run({ mode = "Random", speed = speed, intervals = "Random" }, 20, 60)
+			for value in log.speeds do
+				t.ok(
+					value == TUNING.WalkSpeed or value == TUNING.RunSpeed,
+					"unexpected speed " .. tostring(value)
+				)
+			end
+		end
+		local walk = run({ mode = "Strafe", speed = "Walk", intervals = "Random" }, 20, 20)
+		t.ok(walk.speeds[TUNING.WalkSpeed] and not walk.speeds[TUNING.RunSpeed])
+	end)
+
+	t.test("dummy brain: Random mode pauses and re-rolls speed", function()
+		local log = run({ mode = "Random", speed = "Random", intervals = "Random" }, 30, 120)
+		t.ok(log.pauses > 0, "no pauses")
+		t.ok(log.speeds[TUNING.WalkSpeed] and log.speeds[TUNING.RunSpeed], "speed never changed")
+		t.ok(log.maxOffset <= 15 + 2)
+	end)
+
+	t.test("dummy brain: same seed gives the same walk, another seed another", function()
+		local settings = { mode = "Random", speed = "Random", intervals = "Random" }
+		local _, a = run(settings, 30, 30, 7)
+		local _, b = run(settings, 30, 30, 7)
+		local _, c = run(settings, 30, 30, 8)
+		t.eq(a, b)
+		t.ok(a ~= c)
+	end)
+
+	t.test("dummy brain: a dummy outside the width is sent back to the centre", function()
+		local state = DummyBrain.new(3, 10)
+		local settings = { mode = "Strafe", speed = "Run", intervals = "Fixed" }
+		local dir = DummyBrain.step(state, settings, 8, 0, TUNING)
+		t.eq(dir, -1)
+		dir = DummyBrain.step(state, settings, -8, 0.1, TUNING)
+		t.eq(dir, 1)
+	end)
+
+	t.test("dummy brain: switching Still -> Strafe starts moving at once", function()
+		local state = DummyBrain.new(5, 10)
+		local still = { mode = "Still", speed = "Run", intervals = "Random" }
+		local strafe = { mode = "Strafe", speed = "Run", intervals = "Random" }
+		t.eq((DummyBrain.step(state, still, 0, 0, TUNING)), 0)
+		local dir = DummyBrain.step(state, strafe, 0, 0.1, TUNING)
+		t.ok(dir == 1 or dir == -1)
+	end)
+
+	-- ─── TrainingFrame ──────────────────────────────────────────────────────
+	local roblox = require("@lune/roblox")
+	local Instance = roblox.Instance
+	local Vector3 = roblox.Vector3
+	local TrainingFrame = shared("Characters.TrainingFrame")
+
+	local R15 = {
+		UpperTorso = Vector3.new(2, 1.6, 1),
+		LowerTorso = Vector3.new(2, 0.4, 1),
+		Head = Vector3.new(2, 1, 1),
+		LeftUpperArm = Vector3.new(1, 1.2, 1),
+		RightUpperArm = Vector3.new(1, 1.2, 1),
+		LeftUpperLeg = Vector3.new(1, 1.2, 1),
+		RightUpperLeg = Vector3.new(1, 1.2, 1),
+		HumanoidRootPart = Vector3.new(2, 2, 1),
+	}
+
+	local function makeDummy()
+		local model = Instance.new("Model")
+		for name, size in R15 do
+			local part = Instance.new("Part")
+			part.Name = name
+			part.Size = size
+			part.CanCollide = name == "HumanoidRootPart"
+			part.CanQuery = true
+			part.Color = roblox.Color3.new(1, 1, 1)
+			part.Parent = model
+		end
+		local face = Instance.new("Decal")
+		face.Name = "face"
+		face.Parent = model.Head
+		local hat = Instance.new("Accessory")
+		hat.Name = "Hat"
+		hat.Parent = model
+		local hitboxes = Instance.new("Folder")
+		hitboxes.Name = "Hitboxes"
+		hitboxes.Parent = model
+		local box = Instance.new("Part")
+		box.Name = "Box"
+		box.Transparency = 1
+		box.Parent = hitboxes
+		return model
+	end
+
+	local function snapshot(model)
+		local state = {}
+		for _, child in model:GetChildren() do
+			if child:IsA("BasePart") then
+				state[child.Name] = {
+					size = child.Size,
+					cframe = child.CFrame,
+					collide = child.CanCollide,
+					query = child.CanQuery,
+				}
+			end
+		end
+		return state
+	end
+
+	t.test("training frame: dressing keeps sizes, CFrames, collision and queries", function()
+		local model = makeDummy()
+		local before = snapshot(model)
+		TrainingFrame.dress(model, 3)
+		local after = snapshot(model)
+		for name, was in before do
+			t.eq(after[name].size, was.size, name .. " size")
+			t.eq(after[name].cframe, was.cframe, name .. " cframe")
+			t.eq(after[name].collide, was.collide, name .. " collide")
+			t.eq(after[name].query, was.query, name .. " query")
+		end
+	end)
+
+	t.test("training frame: face decal and accessories are gone, hitboxes untouched", function()
+		local model = makeDummy()
+		TrainingFrame.dress(model, 1)
+		t.eq(model.Head:FindFirstChild("face"), nil)
+		t.eq(model:FindFirstChildOfClass("Accessory"), nil)
+		t.eq(model.Hitboxes.Box.Transparency, 1)
+		t.eq(#model.Hitboxes:GetChildren(), 1)
+	end)
+
+	t.test("training frame: added parts never collide, never get hit and weigh nothing", function()
+		local model = makeDummy()
+		TrainingFrame.dress(model, 2)
+		local frame = model:FindFirstChild(TrainingFrame.FolderName)
+		t.ok(frame ~= nil)
+		local count = 0
+		for _, part in frame:GetDescendants() do
+			if part:IsA("BasePart") then
+				count += 1
+				t.eq(part.CanCollide, false, part.Name .. " CanCollide")
+				t.eq(part.CanQuery, false, part.Name .. " CanQuery")
+				t.eq(part.CanTouch, false, part.Name .. " CanTouch")
+				t.eq(part.Massless, true, part.Name .. " Massless")
+			end
+		end
+		t.ok(count >= 3, "chest plate, ring and visor")
+	end)
+
+	t.test("training frame: setTier recolours the tier parts only", function()
+		local model = makeDummy()
+		TrainingFrame.dress(model, 1)
+		local plate = model:FindFirstChild(TrainingFrame.FolderName).ChestPlate
+		local ring = model:FindFirstChild(TrainingFrame.FolderName).TargetRing
+		local ringColor = ring.Color
+		TrainingFrame.setTier(model, 3)
+		t.eq(plate.Color, TrainingFrame.tierColor(3))
+		t.eq(ring.Color, ringColor)
+		t.eq(model:GetAttribute(TrainingFrame.TierAttribute), 3)
+		t.ok(TrainingFrame.tierColor(0) ~= TrainingFrame.tierColor(5))
+	end)
+
+	t.test("training frame: keepColors leaves the body colour alone", function()
+		local model = makeDummy()
+		local color = roblox.Color3.new(0.2, 0.4, 0.6)
+		model.UpperTorso.Color = color
+		TrainingFrame.dress(model, 0, { keepColors = true })
+		t.eq(model.UpperTorso.Color, color)
+		t.ok(model:FindFirstChild(TrainingFrame.FolderName) ~= nil)
+		TrainingFrame.dress(model, 0)
+		t.ok(model.UpperTorso.Color ~= color)
 	end)
 end

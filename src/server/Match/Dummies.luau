@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
+local TrainingFrame = require(ReplicatedStorage.Shared.Characters.TrainingFrame)
 
 local Dummies = {}
 
@@ -70,6 +71,9 @@ local function makeDummy(name: string, position: Vector3, color: Color3): Model
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Subject
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 	humanoid.Parent = model
+
+	-- Chest plate and visor in training-frame style; the squad colour stays.
+	TrainingFrame.dress(model, 0, { keepColors = true })
 
 	model.PrimaryPart = root
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent

@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local AbilityConfig = require(ReplicatedStorage.Shared.Abilities.AbilityConfig)
 local Targets = require(ReplicatedStorage.Shared.Abilities.Targets)
+local TrainingFrame = require(ReplicatedStorage.Shared.Characters.TrainingFrame)
 
 local Attr = AbilityConfig.Attr
 
@@ -92,6 +93,7 @@ local function spawnDummy(folder: Folder, name: string, from: Vector3, to: Vecto
 		return
 	end
 	model.Name = name
+	TrainingFrame.dress(model, 0)
 	model:SetAttribute(Attr.SquadId, "dummies")
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart

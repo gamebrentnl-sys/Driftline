@@ -103,6 +103,16 @@ function RangeLayout.laneDummyPosition(entry: { meters: number, x: number }): Ve
 	return Vector3.new(entry.x, RangeLayout.PadTop, RangeLayout.zAt(entry.meters))
 end
 
+-- World position a tower dummy stands on (the deck top) and the pit dummy on the pit floor.
+function RangeLayout.towerDummyPosition(tower: { meters: number, x: number, top: number }): Vector3
+	return Vector3.new(tower.x, tower.top, RangeLayout.zAt(tower.meters))
+end
+
+function RangeLayout.pitDummyPosition(): Vector3
+	local pit = RangeLayout.Pit
+	return Vector3.new(pit.dummyX, -pit.depth, RangeLayout.zAt(pit.meters))
+end
+
 -- World position of a yard pen's centre (dummy strafes along X around it).
 function RangeLayout.yardPenPosition(pen: { meters: number, x: number }): Vector3
 	return Vector3.new(pen.x, RangeLayout.PadTop, RangeLayout.zAt(pen.meters))
@@ -130,12 +140,12 @@ RangeLayout.YardPens = {
 
 -- Height towers (scaffold with a dummy on top) and the low pit.
 RangeLayout.Towers = {
-	{ meters = 25, x = -96, top = 12 },
-	{ meters = 50, x = -96, top = 24 },
-	{ meters = 100, x = -96, top = 36 },
+	{ meters = 25, x = -96, top = 12, tier = 1, strafeWidth = 3 },
+	{ meters = 50, x = -96, top = 24, tier = 2, strafeWidth = 3 },
+	{ meters = 100, x = -96, top = 36, tier = 3, strafeWidth = 3 },
 }
 RangeLayout.PlayerTower = { x = -96, z = -246, top = 24 }
-RangeLayout.Pit = { meters = 30, x = -96, size = 14, depth = 8, dummyX = -92 }
+RangeLayout.Pit = { meters = 30, x = -96, size = 14, depth = 8, dummyX = -92, tier = 2, strafeWidth = 6 }
 
 -- Long field berm platforms: z, half width of the platform, top y.
 RangeLayout.Berms = {

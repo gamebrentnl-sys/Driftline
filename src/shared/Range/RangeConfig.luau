@@ -10,6 +10,31 @@ local RangeConfig = {}
 
 RangeConfig.Enabled = true
 
+-- Dummy behaviour (docs/specs/firing-range.md 7.1, section 8). Respawn and
+-- regen times mirror GunplayConfig.Range.
+RangeConfig.Dummies = {
+	RespawnTime = 2,
+	RegenDelay = 3,
+	WalkSpeed = 12,
+	RunSpeed = 20,
+	LaneStrafeWidth = 10,
+	RandomSegment = { Min = 0.45, Max = 1.3 },
+	RandomPauseChance = 0.3,
+	RandomPause = { Min = 0.3, Max = 0.8 },
+	BarsShowSeconds = 4,
+	BarsMaxDistance = 300,
+	DownedTransparency = 0.75,
+}
+
+-- Shared dummy settings until FR-C adds the range console and leader.
+RangeConfig.DummyDefaults = {
+	LaneMode = "Still", -- Still, Strafe, Random
+	YardMode = "Strafe",
+	StrafeSpeed = "Run", -- Walk, Run, Random
+	Intervals = "Random", -- Fixed, Random
+	Respawn = "On",
+}
+
 -- Pad behind the lobby spawn that teleports to the range entry.
 RangeConfig.SpawnPad = {
 	Position = Vector3.new(0, 0.2, -24),
