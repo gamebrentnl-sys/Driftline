@@ -113,3 +113,16 @@ is only needed if the time budget is blown.
 opportunistic stream-out, improved model streaming, pause outside the loaded area). The arena
 model stays persistent for now so the drop ship sees every location; later packages move
 detail to streamed models.
+
+## Greybox, camps, rail and markers (P0-E)
+
+- Locations without an authored module get a deterministic block-out (`src/server/Map/Greybox.luau`): hollow
+  buildings with two 6 x 8 doors, floors every 12 studs and a 35 degree exterior ramp to the roof, plus a landmark
+  tower. The 12 camps (`DriftlineCamp = "C1"`...) get 2-4 huts or containers. A real module (`World.get(name)`) replaces
+  the greybox automatically.
+- Freight rail: `src/shared/Map/RailPath.luau` (geometry) and `src/server/Map/Rail.luau` (deck, piers, parapets,
+  stairs, 8 wagons). The Low Line tunnel is left to its own package; the deck passes over the saddle.
+- Markers (`src/server/Map/Markers.luau`): loot spots, respawn beacon / ring console / survey beacon sites and 12
+  care package sites, following the contract in `docs/specs/full-map.md` section 7. To see them in Studio set the
+  Workspace attribute `DriftlineShowMarkers = true` (Low grey, Mid blue, High purple, beacons green, consoles orange).
+  Built locations take their numbers from `src/server/World/Markers/<Location>.luau` (hand-placed `extra` spots go there).
