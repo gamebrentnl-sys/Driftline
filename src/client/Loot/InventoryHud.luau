@@ -20,16 +20,20 @@ local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local LootClient = require(script.Parent.LootClient)
+local HudRects = require(script.Parent.Parent.Ui.HudRects)
+local Icon = require(script.Parent.Parent.Ui.Icon)
+local Plate = require(script.Parent.Parent.Ui.Plate)
+local Toast = require(script.Parent.Parent.Ui.Toast)
 
 local COLORS = HudStyle.Colors
 
 local InventoryHud = {}
 
 local CONSUMABLES = {
-	{ id = "Patch", key = Enum.KeyCode.Four, label = "4" },
-	{ id = "FieldKit", key = Enum.KeyCode.Five, label = "5" },
-	{ id = "Cell", key = Enum.KeyCode.Six, label = "6" },
-	{ id = "Battery", key = Enum.KeyCode.Seven, label = "7" },
+	{ id = "Patch", key = Enum.KeyCode.Four, label = "4", icon = "heal_patch" },
+	{ id = "FieldKit", key = Enum.KeyCode.Five, label = "5", icon = "heal_fieldkit" },
+	{ id = "Cell", key = Enum.KeyCode.Six, label = "6", icon = "shield_cell" },
+	{ id = "Battery", key = Enum.KeyCode.Seven, label = "7", icon = "shield_battery" },
 }
 
 local REASONS = {
@@ -46,60 +50,72 @@ local REASONS = {
 function InventoryHud.start(player: Player)
 	local loot = LootClient.get()
 	local gui = HudStyle.screenGui(player, "LootHud", UiTheme.Layer.HudFront, true)
-	HudStyle.hideDuringPresentation(gui)
 
-	-- Consumable bar, bottom left above the vitals.
+	-- Consumables (keys 4-7), bottom right left of the weapon card: 4 x 48 px cells.
 	local bar = HudStyle.frame(gui, {
 		Name = "Consumables",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, HudStyle.Margin, 1, -HudStyle.Layout.VitalsBottom - 64),
-		Size = UDim2.fromOffset(HudStyle.Layout.VitalsWidth, 40),
 		Visible = false,
 	})
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
-	list.Padding = UDim.new(0, 6)
+	list.Padding = UDim.new(0, UiTheme.Space.S1)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = bar
 	local cells = {}
 	for i, entry in CONSUMABLES do
 		local def = ItemCatalog.Items[entry.id]
-		local cell = HudStyle.frame(bar, {
-			LayoutOrder = i,
-			Size = UDim2.fromOffset(78, 40),
-			BackgroundColor3 = COLORS.Panel,
-			BackgroundTransparency = 0.38,
+		local cell = Plate.new(bar, {
+			style = "Hud",
+			name = entry.id,
+			size = UDim2.fromOffset(48, 48),
+			edge = ItemCatalog.rarityColor(def.Rarity),
 		})
-		HudStyle.frame(cell, {
-			Size = UDim2.new(1, 0, 0, 3),
-			BackgroundColor3 = ItemCatalog.rarityColor(def.Rarity),
+		cell.LayoutOrder = i
+		local icon = Icon.new(cell, entry.icon, 28, UiTheme.Color.TextPrimary)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.ZIndex = 3
+		local chip = Plate.new(cell, {
+			style = "Chip",
+			name = "KeyChip",
+			position = UDim2.fromOffset(4, 3),
+			size = UDim2.fromOffset(16, 16),
+			zIndex = 5,
 		})
-		HudStyle.text(cell, {
-			Position = UDim2.fromOffset(6, 6),
-			Size = UDim2.fromOffset(16, 16),
-			TextSize = 14,
-			TextColor3 = COLORS.Amber,
-			Text = entry.label,
-		})
-		local name = HudStyle.text(cell, {
-			Position = UDim2.fromOffset(6, 22),
-			Size = UDim2.new(1, -10, 0, 16),
-			TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = COLORS.TextDim,
-			Text = string.upper(def.Name),
-		})
+		local chipLabel =
+			HudStyle.text(chip, { Size = UDim2.fromScale(1, 1), Text = entry.label, ZIndex = 6 })
+		UiTheme.applyType(chipLabel, "KeyCap")
+		chipLabel.TextSize = 13
 		local count = HudStyle.text(cell, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -6, 0, 4),
-			Size = UDim2.fromOffset(40, 20),
-			TextSize = 20,
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -4, 1, -2),
+			Size = UDim2.fromOffset(28, 20),
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Text = "0",
+			ZIndex = 5,
 		})
-		cells[entry.id] = { frame = cell, count = count, name = name }
+		UiTheme.applyType(count, "NumeralS")
+		cells[entry.id] = { frame = cell, count = count, icon = icon, chip = chip }
 	end
+
+	-- Ordnance (grenades): one plate left of the weapon card. No key is assigned to
+	-- grenades yet (G is ping), so it shows the count only.
+	local ordnance =
+		Plate.new(gui, { style = "Hud", name = "Ordnance", cut = true, size = UDim2.fromOffset(56, 56) })
+	ordnance.Visible = false
+	local ordnanceIcon = Icon.new(ordnance, "grenade_frag", 32, UiTheme.Color.TextPrimary)
+	ordnanceIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	ordnanceIcon.Position = UDim2.fromScale(0.5, 0.5)
+	ordnanceIcon.ZIndex = 3
+	local ordnanceCount = HudStyle.text(ordnance, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -4, 1, -2),
+		Size = UDim2.fromOffset(28, 20),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 5,
+	})
+	UiTheme.applyType(ordnanceCount, "NumeralS")
 
 	-- Use progress under the crosshair.
 	local useBack = HudStyle.frame(gui, {
@@ -121,23 +137,10 @@ function InventoryHud.start(player: Player)
 		Text = "",
 	})
 
-	-- Toast (center) and pickup feed (right side).
-	local toast = HudStyle.text(gui, {
-		Name = "Toast",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 130),
-		Size = UDim2.fromOffset(300, 24),
-		TextSize = 20,
-		TextColor3 = COLORS.Red,
-		Visible = false,
-	})
-	local toastUntil = 0
+	-- Pickup feed above the weapon tabs, right-aligned (3 lines of 24).
 	local feed = HudStyle.frame(gui, {
 		Name = "Feed",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -HudStyle.Margin, 1, -HudStyle.Layout.AbilityBottom - 130),
-		Size = UDim2.fromOffset(300, 100),
 	})
 	local feedList = Instance.new("UIListLayout")
 	feedList.VerticalAlignment = Enum.VerticalAlignment.Bottom
@@ -150,30 +153,56 @@ function InventoryHud.start(player: Player)
 		feedOrder += 1
 		local line = HudStyle.text(feed, {
 			LayoutOrder = feedOrder,
-			Size = UDim2.fromOffset(300, 20),
-			TextSize = 16,
+			Size = UDim2.new(1, 0, 0, 24),
 			TextXAlignment = Enum.TextXAlignment.Right,
 			TextColor3 = color,
-			Text = textValue,
+			Text = string.upper(textValue),
 		})
-		task.delay(3, function()
+		UiTheme.applyType(line, "Label")
+		line.TextStrokeTransparency = 0.35
+		task.delay(2.5, function()
 			line:Destroy()
 		end)
 		local lines = feed:GetChildren()
-		if #lines > 6 then
+		if #lines > 4 then
 			lines[1]:Destroy()
 		end
 	end
 
+	local function place()
+		local consumables, ordnanceRect, feedRect =
+			HudRects.get("Consumables"), HudRects.get("Ordnance"), HudRects.get("PickupFeed")
+		if consumables then
+			HudRects.place(bar, consumables)
+		end
+		if ordnanceRect then
+			HudRects.place(ordnance, ordnanceRect)
+		end
+		if feedRect then
+			HudRects.place(feed, feedRect)
+		end
+	end
+
 	local function refresh()
-		bar.Visible = loot:isActive()
+		local active = loot:isActive()
+		local frags = loot:countOf("Frag")
+		HudRects.setState({ hasConsumables = active, hasOrdnance = active and frags > 0 })
+		bar.Visible = active and HudRects.get("Consumables") ~= nil
+		ordnance.Visible = active and frags > 0 and HudRects.get("Ordnance") ~= nil
+		ordnanceCount.Text = tostring(frags)
 		for id, cell in cells do
 			local count = loot:countOf(id)
 			cell.count.Text = tostring(count)
-			cell.frame.BackgroundTransparency = if count > 0 then 0.38 else 0.7
-			cell.count.TextColor3 = if count > 0 then COLORS.Text else COLORS.TextDim
+			cell.count.TextColor3 = if count > 0 then COLORS.Text else UiTheme.Color.TextDisabled
+			Icon.setColor(
+				cell.icon,
+				if count > 0 then UiTheme.Color.TextPrimary else UiTheme.Color.TextDisabled
+			)
+			Icon.setTransparency(cell.icon, if count > 0 then 0 else 0.5)
 		end
+		place()
 	end
+	HudRects.Changed:Connect(refresh)
 	loot.changed:Connect(refresh)
 	refresh()
 
@@ -187,16 +216,11 @@ function InventoryHud.start(player: Player)
 				pushFeed(count .. def.Name, ItemCatalog.rarityColor(def.Rarity))
 			end
 		elseif kind == "Rejected" then
-			toast.Text = REASONS[a] or "CAN'T DO THAT"
-			toast.Visible = true
-			toastUntil = os.clock() + 1.6
+			Toast.show(REASONS[a] or "CAN'T DO THAT", "danger")
 		end
 	end)
 
 	RunService.RenderStepped:Connect(function()
-		if toast.Visible and os.clock() > toastUntil then
-			toast.Visible = false
-		end
 		local id, endsAt = loot:using()
 		if id and endsAt and loot:isActive() then
 			local def = ItemCatalog.Items[id]
@@ -222,9 +246,7 @@ function InventoryHud.start(player: Player)
 				elseif loot:countOf(entry.id) > 0 then
 					loot:requestUse(entry.id)
 				else
-					toast.Text = REASONS.Missing
-					toast.Visible = true
-					toastUntil = os.clock() + 1.2
+					Toast.show(REASONS.Missing, "danger")
 				end
 				return
 			end
