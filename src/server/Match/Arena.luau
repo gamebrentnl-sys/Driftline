@@ -32,6 +32,7 @@ local Network = require(script.Parent.Parent.Map.Network)
 local Greybox = require(script.Parent.Parent.Map.Greybox)
 local Markers = require(script.Parent.Parent.Map.Markers)
 local Rail = require(script.Parent.Parent.Map.Rail)
+local TraversalService = require(script.Parent.Parent.Traversal.TraversalService)
 local BuiltMarkers = {
 	Tidewall = require(script.Parent.Parent.World.Markers.Tidewall),
 	Glasshouse = require(script.Parent.Parent.World.Markers.Glasshouse),
@@ -500,6 +501,10 @@ function Arena.build(): Model
 	detailFolder.Parent = Workspace
 	structureFolder.Parent = Workspace
 	World.Backdrop.build(center, size)
+	-- Ziplines and balloons go last: they find the built locations (anchor pairs, roofs).
+	if map.UseTerrain then
+		TraversalService.buildAll()
+	end
 
 	Workspace:SetAttribute("DriftlineMapReady", true)
 	print(string.format("[Map] ready in %.1f s", os.clock() - started))

@@ -36,6 +36,7 @@ local OutOfBounds = require(script.Parent.OutOfBounds)
 local Roster = require(script.Parent.Roster)
 local Ring = require(script.Parent.Ring)
 local DropShip = require(script.Parent.DropShip)
+local Redeploy = require(script.Parent.Parent.Traversal.Redeploy)
 local Dummies = require(script.Parent.Dummies)
 local MatchStats = require(script.Parent.MatchStats)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
@@ -918,6 +919,15 @@ function MatchService:_onRequest(player: Player, request: unknown, arg: unknown)
 	-- Everything below is a ship request: no argument allowed.
 	if arg ~= nil or not SHIP_REQUESTS[request] then
 		RemoteGuard.reject(player, "MatchRemote", "unexpected argument")
+		return
+	end
+	-- Balloon redeploys (Traversal) skydive without a drop ship.
+	if request == Requests.Landed and Redeploy.isActive(player) then
+		if not nearGround(player) then
+			RemoteGuard.reject(player, "MatchRemote", "landed while still high up")
+			return
+		end
+		Redeploy.finish(player)
 		return
 	end
 	local ship = self.ship
