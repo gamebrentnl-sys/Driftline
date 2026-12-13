@@ -32,6 +32,9 @@ local Workspace = game:GetService("Workspace")
 local Spring = require(ReplicatedStorage.Shared.Gunplay.Spring)
 local PoseNet = require(ReplicatedStorage.Shared.Characters.PoseNet)
 local Config = require(ReplicatedStorage.Shared.Characters.PresentationConfig)
+local HoldConfig = require(ReplicatedStorage.Shared.Characters.WeaponHoldConfig)
+local HeroBody = require(ReplicatedStorage.Shared.Characters.HeroBody)
+local WeaponHold = require(script.Parent.WeaponHold)
 
 local rad = math.rad
 
@@ -45,6 +48,10 @@ local JOINTS = {
 	LeftKnee = "LeftLowerLeg",
 	RightShoulder = "RightUpperArm",
 	LeftShoulder = "LeftUpperArm",
+	RightElbow = "RightLowerArm",
+	LeftElbow = "LeftLowerArm",
+	RightWrist = "RightHand",
+	LeftWrist = "LeftHand",
 }
 
 type Rig = {
@@ -61,6 +68,7 @@ type Rig = {
 	lastVelocity: Vector3,
 	lastAirSpeed: number,
 	wasAir: boolean,
+	hold: any, -- WeaponHold.State
 }
 
 local CharacterPresentation = {}
@@ -96,6 +104,7 @@ local function buildRig(character: Model): Rig?
 		lastVelocity = Vector3.zero,
 		lastAirSpeed = 0,
 		wasAir = false,
+		hold = WeaponHold.newState(),
 	}
 end
 
@@ -190,6 +199,9 @@ local function step(rig: Rig, dt: number, isLocal: boolean)
 
 	local S, C, A = Config.Slide, Config.Crouch, Config.Air
 
+	-- Weapon hold (C4): targets for shoulder, elbow and wrist; nil = plain animation.
+	local hold, holdWeight = WeaponHold.update(rig, dt, pose, aim * Config.Aim.Neck, pose == "Mantle")
+
 	layer(rig, "Root", function(base)
 		local posed = base
 		if slideW > 0.001 then
@@ -236,11 +248,21 @@ local function step(rig: Rig, dt: number, isLocal: boolean)
 			return posed * CFrame.Angles(-rad(A.KneeTuck) * airW, 0, 0)
 		end)
 		layer(rig, side .. "Shoulder", function(base)
-			if mantleW <= 0.001 then
-				return base
+			local posed = base
+			if mantleW > 0.001 then
+				posed = blendTo(base, CFrame.Angles(rad(Config.Mantle.ShoulderReach), 0, 0), mantleW)
 			end
-			return blendTo(base, CFrame.Angles(rad(Config.Mantle.ShoulderReach), 0, 0), mantleW)
+			local target = hold and hold[side .. "Shoulder"]
+			return if target then blendTo(posed, target, holdWeight) else posed
 		end)
+		for _, joint in { "Elbow", "Wrist" } do
+			if hold then
+				layer(rig, side .. joint, function(base)
+					local target = hold[side .. joint]
+					return if target then blendTo(base, target, holdWeight) else base
+				end)
+			end
+		end
 	end
 end
 
@@ -255,6 +277,10 @@ local function track(character: Model)
 end
 
 local function untrack(character: Model)
+	local rig = rigs[character]
+	if rig then
+		WeaponHold.destroy(rig)
+	end
 	rigs[character] = nil
 end
 
@@ -310,17 +336,33 @@ function CharacterPresentation.start(controller: any?)
 		local armor = character and character:FindFirstChild("DriftlineArmor")
 		local head = character and character:FindFirstChild("Head")
 		local camera = Workspace.CurrentCamera
-		if not armor or not head or not camera then
+		if not character or not armor or not head or not camera then
 			armorHidden = nil
 			return
 		end
 		local hide = (camera.CFrame.Position - (head :: BasePart).Position).Magnitude < 2
-		if hide ~= armorHidden or armor:GetAttribute("LocalApplied") == nil then
+		local held = character:FindFirstChild(WeaponHold.ModelName)
+		local heldKey = if held then tostring(held:GetAttribute("Weapon")) else ""
+		if hide ~= armorHidden or armor:GetAttribute("LocalApplied") ~= heldKey then
 			armorHidden = hide
-			armor:SetAttribute("LocalApplied", true)
-			for _, part in armor:GetDescendants() do
-				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = if hide then 1 else 0
+			armor:SetAttribute("LocalApplied", heldKey)
+			-- The folder (rigid armour), skinned body meshes and the held gun.
+			local groups: { Instance } = { armor }
+			if held then
+				table.insert(groups, held)
+			end
+			for _, child in character:GetChildren() do
+				if child:GetAttribute(HeroBody.MeshAttr) ~= nil then
+					table.insert(groups, child)
+				end
+			end
+			for _, group in groups do
+				local parts = group:GetDescendants()
+				table.insert(parts, group)
+				for _, part in parts do
+					if part:IsA("BasePart") then
+						part.LocalTransparencyModifier = if hide then 1 else 0
+					end
 				end
 			end
 		end
@@ -329,9 +371,15 @@ function CharacterPresentation.start(controller: any?)
 	if not Config.Enabled then
 		return
 	end
+	local sinceRefresh = HoldConfig.RefreshInterval
 	RunService.PreSimulation:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
 		local cameraPos = camera and camera.CFrame.Position or Vector3.zero
+		sinceRefresh += dt
+		if sinceRefresh >= HoldConfig.RefreshInterval then
+			sinceRefresh = 0
+			WeaponHold.refreshAllowed(rigs, cameraPos)
+		end
 		for character, rig in rigs do
 			if not character.Parent or rig.humanoid.Health <= 0 then
 				continue

@@ -190,3 +190,16 @@ through.
 "Night Route" (black and cyan, crest becomes a cyan light blade), "Guild Gold" (bone armor, gold
 suit trim), "Storm Chaser" (weathered, taped repairs, orange accents), "Paper Plane" (folded
 origami panel pattern, white and red; legendary).
+
+## Third-person weapon hold (C4)
+
+- Server: `Characters/WeaponMirror` mirrors `ledger.equipped` onto the character attribute
+  `DLWeapon` (polled 5x per second instead of hooked into each equip path; empty while downed,
+  reviving, in the ship or skydiving).
+- Client: `Characters/WeaponHold` attaches the viewmodel's Gun/Guard/Mag blocks (scale 0.85) to
+  `RightHand` for the 24 nearest characters within 150 studs, and `CharacterPresentation` writes
+  two-bone IK targets (`Shared/Characters/ArmIK`) to shoulder, elbow and wrist. Tuning lives in
+  `Shared/Characters/WeaponHoldConfig` (first guess, tune in Studio). Sprint lowers the gun 35
+  degrees and turns it 25 degrees. The world LOD (`DriftlineAssets.WorldWeapons.<Weapon>`,
+  weapon-models W5) replaces the blocks later (`WeaponHold.findWorldModel`).
+- Hitboxes are untouched (cosmetic parts are non-queryable); matrix cases S21/S22.
