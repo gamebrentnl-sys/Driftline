@@ -50,6 +50,62 @@ Change a value, save, stop and press Play again. The comments explain each one.
 Units: 1 stud ≈ 0.28 m. Sprint is 20 studs/s ≈ 5.7 m/s, matching the reference speeds
 in the research doc.
 
+## Gunplay
+
+Turn around after spawning: behind you is a **firing range** with dummies at 10, 25, 50,
+75 and 100 m, each wearing a different shield (none, white, blue, purple, red), and one
+dummy at 30 m that strafes left and right at sprint speed. Dummies refill 3 s after the
+last hit and stand back up 2 s after being eliminated.
+
+| Action | Keyboard / mouse | Gamepad |
+| --- | --- | --- |
+| Fire (hold for automatic) | Left mouse | R2 |
+| Aim down sights (hold) | Right mouse | L2 |
+| Reload | R | X |
+| Switch weapon | 1, 2, 3 or mouse wheel | Y |
+| Fire mode (auto / single) | B | |
+
+Three original placeholder weapons:
+
+| Weapon | Role | Feel |
+| --- | --- | --- |
+| **Kestrel AR** (1) | Assault rifle, 780 RPM, 25 rounds | Kicks up and right, drifts left, then a slow weave |
+| **Wisp SMG** (2) | SMG, 1000 RPM, 22 rounds | Hard pull up-left, then a tight zig-zag; headshot bonus fades past ~38 m |
+| **Breaker SG** (3) | Pump shotgun, 8 pellets | Fixed pellet pattern that tightens while you aim |
+
+What makes it play like Apex:
+
+- **Real bullets.** Every shot is a projectile with travel time and drop, fired from the
+  screen center. Lead moving targets at range.
+- **Learnable recoil.** Each gun follows a fixed pattern that moves your aim. The view does
+  not snap back, so you pull down against it (the shotgun's pump kick settles by itself).
+- **Spread.** Hipfire spread depends on standing, walking, crouching/sliding or being in
+  the air, and blooms a little per shot. Aiming down sights is almost perfectly accurate.
+  The crosshair ticks show your real spread.
+- **Aiming.** ADS zooms the view (1.15x to 1.25x), slows you (rifle 50%, SMG 82.5%,
+  shotgun 90%) and scales mouse sensitivity by the zoom so aim feels the same.
+- **Sprint rules.** Firing or aiming stops sprinting; firing out of a sprint has a short
+  raise delay.
+- **Reloads.** Reloading with rounds left (tactical) is faster than an empty reload.
+  Switching weapons cancels a reload. Pulling the trigger on an empty mag reloads.
+- **Shields and health.** 100 health plus a shield (50 / 75 / 100 / 125). Damage hits the
+  shield first; the hit that breaks it carries over into health. Heads deal more, legs less.
+- **Hit feedback.** Hitmarkers (yellow for heads, shield-colored on a shield break, red on
+  an elimination) and Apex-style damage numbers colored by the shield you hit, stacking per
+  target. Your own shield (in 25-point cells) and health sit bottom-left, ammo bottom-right,
+  and a red marker points to whoever shoots you.
+
+Every gunplay number lives in [`src/shared/Gunplay/GunplayConfig.luau`](src/shared/Gunplay/GunplayConfig.luau):
+damage, fire rate, recoil patterns, spread, ADS zoom and speed, reload times, bullet speed and
+drop, shields, hit feedback, lag compensation and the range layout.
+
+**How hits are checked.** Your own client decides what your bullets hit, so what you see is
+what you hit. The server then checks every hit: the shot was really fired (ammo, fire rate,
+weapon), the bullet's path really passes the hit point, no wall is in the way, and the target
+was really there at the moment you saw it (lag compensation: the server keeps one second of
+position history and rewinds it by your ping, half the target's ping and Roblox's
+interpolation delay, at most 0.45 s). Refused hits are printed in Studio's Output window.
+
 ## One-time setup
 
 You need four things: Roblox Studio, VS Code, Rokit (installs our command-line tools) and
@@ -130,17 +186,35 @@ src/
   shared/   → ReplicatedStorage.Shared       code both sides use
     MovementConfig.luau     all movement tuning numbers
     MovementMath.luau       pure math: air strafing, slope gravity, acceleration
+    MovementModifiers.luau  gunplay -> movement hooks (ADS speed, sprint block)
+    Gunplay/
+      GunplayConfig.luau    all gunplay tuning numbers and the three weapons
+      Ballistics.luau       pure math: bullet paths, spread, recoil, damage, shields
+      GunplayNet.luau       remote events and collision groups
+      Spring.luau           spring used for gun kick
   server/   → ServerScriptService.Server
-    Main.server.luau        sets gravity, builds the course
+    Main.server.luau        sets gravity, builds the course and range, starts gunplay
     Greybox.luau            the test course
+    Gunplay/
+      GunplayServer.luau    ammo, fire rate, hit validation, damage
+      LagCompensation.luau  position history and rewind
+      Hitboxes.luau         head / body / leg hitboxes, collision groups
+      Combat.luau           health and shields (use this for all damage)
+      FiringRange.luau      the range and dummies
   client/   → StarterPlayerScripts.Client
-    Main.client.luau        starts the movement controller
+    Main.client.luau        starts movement and gunplay
     Movement/
       MovementController.luau   states: Ground, Slide, Air, Mantle
       MovementInput.luau        keys and gamepad buttons
       Mantle.luau               wall climb + ledge vault raycasts
       CameraEffects.luau        FOV, tilt, head bob, landing dip
       DebugHud.luau             speed/state readout
+    Gunplay/
+      GunplayController.luau    input, fire, ADS, recoil, spread, reload
+      Viewmodel.luau            first-person gun: ADS, sway, bob, kick, reload motion
+      WeaponModels.luau         placeholder guns and arms built from blocks
+      Projectiles.luau          bullet simulation, tracers, impacts
+      GunplayHud.luau           crosshair, hitmarkers, damage numbers, ammo, shields
 ```
 
 File names map to Roblox script types: `*.server.luau` is a Script, `*.client.luau` is a
@@ -177,6 +251,10 @@ controller's state machine into a simulation step once the feel is right.
 
 Crouch hitbox (only the camera lowers for now), custom animations, ziplines and
 skydiving. These come with the map and character work.
+
+Gunplay still needs: real gun models, hand-animated reloads and gun sounds (the
+placeholders are blocks and a stock ping), attachments and optics, ammo pickups,
+knockdowns, and more weapons.
 
 Left out on purpose: tap-strafing (Respawn has tried to remove or weaken it for being
 unfair to controller players; the lurch covers what is left of it), Apex's
