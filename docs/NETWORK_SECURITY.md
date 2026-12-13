@@ -132,9 +132,9 @@ Severity is for a live public server. "Owner" says which part of the code it liv
 | G1 | Medium | Gunplay | `flightTime = NaN` passes the range check and makes the path check and wall re-trace pass (NaN comparisons are false). Deployable hits have no rewind step, so one real shot per pellet can damage an enemy deployable anywhere, through walls. | Fixed in gunplay PR 21 (HitValidation, headless tests). |
 | G2 | Low | Gunplay | `fireTime = NaN` passes the fire-time window. Player hits for that shot then fail the rewind check, so no damage, but it should be refused up front. | Fixed in gunplay PR 21 (HitValidation, headless tests). |
 | G3 | Low | Gunplay | `shotId = NaN` errors (`table index is NaN`) after ammo is spent: only hurts the sender, but throws server errors on demand. | Fixed in gunplay PR 21 (HitValidation, headless tests). |
-| G4 | Medium | Gunplay | Muzzle tolerance grows with `root.AssemblyLinearVelocity`, which the client reports. Faking a huge velocity lets bullets start far from the player (around corners). | Fixed in gunplay PR 21 + follow-up (MovementMonitor.observedSpeed, fallback clamped to 100). |
+| G4 | Medium | Gunplay | Muzzle tolerance grows with `root.AssemblyLinearVelocity`, which the client reports. Faking a huge velocity lets bullets start far from the player (around corners). | Fixed in gunplay PR 29 (MovementMonitor.observedSpeed, fallback clamped to 100). |
 | G5 | Low | Gunplay | Firing is accepted while in the drop ship or skydiving. | Fixed in gunplay PR 21 (HitValidation, headless tests). |
-| G6 | Efficiency | Gunplay | `ShotFired` goes to every player with all pellet directions, reliable. | Fixed in gunplay PR 21 + follow-up (UnreliableRemoteEvent, 600 m filter). |
+| G6 | Efficiency | Gunplay | `ShotFired` goes to every player with all pellet directions, reliable. | Fixed in gunplay PR 29 (UnreliableRemoteEvent, 600 m filter). |
 | G7 | Low | Gunplay | A non-Instance `hitPart` makes `Deployables.fromPart` throw, dropping the rest of that batch (self-only). | Fixed in gunplay PR 21 (HitValidation, headless tests). |
 | I1 | Info | Shared | Enemy `Shield`/`ShieldTier` attributes replicate to every client. Apex shows shield colour on hit anyway; acceptable for now. | Accepted |
 | D1 | Info | Data | No persistent data exists. | n/a |
