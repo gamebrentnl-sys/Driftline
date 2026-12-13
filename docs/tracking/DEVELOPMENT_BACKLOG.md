@@ -15,7 +15,7 @@ implemented (on main, untested in Studio) / tested / blocked / completed.
 | 8 | Character models and third-person animations | characters thread | — | Handed off 2026-12-13 |
 | 9 | Environment: Tidewall, Old Observatory, Glasshouse + new location concepts | graphics | pending | Benchmark interior first. Coordinate Arena.luau with HUD thread |
 | 10 | Combat VFX (muzzle, tracers, impacts, casings) | graphics | implemented | PR 9 |
-| 10b | Shield hit / break effects | graphics | pending | |
+| 10b | Shield hit / break effects | graphics | implemented | PR 26: tier-colored glow + sparks per hit, ring/flash/shards on break. Untested in Studio |
 | 11 | Ability VFX | graphics | pending | |
 | 12 | HUD and menus | HUD thread | — | |
 | 13 | Audio integration | HUD thread | — | |

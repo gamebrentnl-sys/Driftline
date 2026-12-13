@@ -727,11 +727,8 @@ function GunplayController:start()
 		self._connections,
 		self._remotes.HitConfirmed.OnClientEvent:Connect(function(confirms)
 			self._hud:onHitsConfirmed(confirms)
-<<<<<<< Updated upstream
 			WeaponEvents.fire("HitConfirmed", { confirms = confirms })
-=======
 			self:_shieldEffects(confirms)
->>>>>>> Stashed changes
 		end)
 	)
 	table.insert(

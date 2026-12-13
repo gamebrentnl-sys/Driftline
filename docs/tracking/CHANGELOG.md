@@ -1,5 +1,11 @@
 # Changelog (main)
 
+## PR 26 — Shield hit and break effects
+- Shooter sees the target glow in its shield tier's color with colored sparks on every shield
+  hit, and a flash, expanding ring, shards and a light pulse when the shield breaks.
+  Tuning in GunplayConfig.Effects (ShieldFlashTime, ShieldFlashFill, ShieldHitSparks,
+  ShieldBreakShards, ShieldBreakTime).
+
 ## PR 25 — Benchmark interior, smoke tests, review renders, preset picker
 - Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
   cable tray), animated sliding doors on every opening (leaves never collide), hero reactor
