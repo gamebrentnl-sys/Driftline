@@ -60,7 +60,7 @@ modules (below) or `WaitForChild`, never through globals.
 | Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
 | HUD + menu | — | `Hud/HudStyle`, `Minimap`, `MapZones`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`, `Prompts`; `Menu/Menu`, `MenuKit`, `Settings`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
-| Loot + inventory | `Loot/Inventory`, `LootRegistry`, `UseItems`, `LootService`, `TestRoom`, `LootMain.server` | (part D) | `Loot/ItemCatalog`, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, `LedgerSync` | loot |
+| Loot + inventory | `Loot/Inventory`, `LootRegistry`, `LootSpawner`, `UseItems`, `LootService`, `TestRoom`, `LootMain.server` | (part D) | `Loot/ItemCatalog`, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, `LedgerSync` | loot |
 | Security | `Security/RemoteGuard`, `SecurityConfig`, `MovementMonitor`, `MovementCheck`, `SelfTest`; `Gunplay/HitValidation` | `SecurityProbe` (Studio only) | — | net |
 | Materials | — | — | `Graphics/MaterialLibrary` (uses MaterialVariants if imported, else built-in materials) | gfx |
 
@@ -79,7 +79,7 @@ modules (below) or `WaitForChild`, never through globals.
 | Player attributes `SquadId`, `PartyId` | match → abilities (`Targets`) | who is an enemy |
 | `ReplicatedStorage.DriftlineMatch` folder attributes | MatchService → match clients | `State`, `StateEndsAt`, ring phase (`RingPhase*`, `RingFrom*`, `RingTo*`), ship (`Ship*`), `PlayersLeft`, `SquadsLeft`, `Champion*`, `MapCenter` |
 | `ReplicatedStorage.DriftlineAssets.Viewmodels.<WeaponId>` | person's Studio import → `ImportedViewmodel` | Blender viewmodels; falls back to block placeholders if missing |
-| CollectionService tags | various | `DriftlineDeployable` (bullets damage it), `DriftlineTarget` (abilities treat as enemy), `DriftlineDecor` (hidden on low presets), `DriftlineLightingZone` (interior lighting box) |
+| CollectionService tags | various | `DriftlineLoot` (floor items), `DriftlineLootSpot` (map-placed loot points), `DriftlinePingable`, `DriftlineDeployable` (bullets damage it), `DriftlineTarget` (abilities treat as enemy), `DriftlineDecor` (hidden on low presets), `DriftlineLightingZone` (interior lighting box) |
 
 ## Remotes (all `RemoteEvent`, created by the server)
 
@@ -87,7 +87,7 @@ modules (below) or `WaitForChild`, never through globals.
 |---|---|---|
 | `ReplicatedStorage.GunplayRemotes` | `Equip`, `Reload`, `Fire`, `Hit` | `ShotFired`, `HitConfirmed`, `DamageTaken`, `AmmoCorrected` |
 | ability remotes (`AbilityRemotes`) | `Request`, `Debug` (legend select + test cheats) | `Result`, `Reveal`, `Effect` |
-| `ReplicatedStorage.DriftlineLoot` | `Pickup`, `Drop`, `Use`, `EquipSlot`, `BoxTake` | `InventorySnapshot`, `InventoryDiff`, `Feedback` (`LootNear` in part C) |
+| `ReplicatedStorage.DriftlineLoot` | `Pickup`, `Drop`, `Use`, `EquipSlot`, `BoxTake` | `InventorySnapshot`, `InventoryDiff`, `Feedback`, `LootNear` |
 | `ReplicatedStorage.DriftlineMatch.MatchRemote` | (see match-loop.md) | (see match-loop.md) |
 
 No `RemoteFunction`s. Every client→server remote goes through `Security/RemoteGuard` (argument

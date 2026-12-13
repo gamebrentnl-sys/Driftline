@@ -9,7 +9,7 @@ were decided. It grows with each of the five parts (A-E).
 |---|---|---|
 | A | Catalog, config, pure rules, tests, reserve ammo in the ledger and state machine | built (Lune tested) |
 | B | Server inventory, remotes, armor, match start state | built; Lune tests for the ledger sync; **Studio untested**; off in matches |
-| C | World loot spawner | planned |
+| C | World loot spawner | built (Lune tested planning); **Studio untested**; off in matches |
 | D | Inventory UI and prompts | planned |
 | E | Death box, balance | planned |
 
@@ -58,3 +58,23 @@ were decided. It grows with each of the five parts (A-E).
    Other actions: `fill`, `clear`, `hurt`, `off`. The attribute empties itself after each action.
 4. Without the UI (part D) you can only see the effects in the Explorer/Output: attributes `AmmoReserveLight` on your
    Player, `Shield`/`MaxShield` on your character, `DriftlineUsing` while an item is in use. Pickups need part D.
+
+## Part C: world loot (`LootSpawner`, `LootRegistry`)
+
+- When the match state becomes `Dropping` the spawner builds the floor loot (only while `LootConfig.EnabledInMatches`);
+  `Waiting` or `Ending` clears it. Hand-placed spots win: any part or attachment tagged `DriftlineLootSpot`
+  (attributes `LootKind`, `LootTier` Low/Mid/High, `Poi`) is used and its area gets no procedural points. Without
+  them, every `DriftlinePoi` area of `Workspace.DriftlineArena` gets points inside `Spawn.PoiRadius` (140 studs)
+  plus `Spawn.WildernessPoints` sparse Low points on the rest of the map.
+- Tiers come from `LootConfig.Spawn.PoiTiers` (Tidewall, Glasshouse, Old Observatory High; Saltworks, Cinder Yard,
+  Pumpline Mid; Relay Ridge Low). One random area per match is the hot zone (High tables, +2 rolls per point);
+  `Workspace.DriftlineLoot` carries the attribute `HotZone` for the UI.
+- The densities in the spec (`SquareStudsPerItem`) would give tens of thousands of items on a 4300-stud map, so the
+  count is planned per area and **scaled to `Budget.MaxFloorParts` (1500)** (`LootTables.planSpots`, tested). With
+  the shipped numbers nothing is scaled down (about 1350 items). Parts are created 60 per frame.
+- Supply bins: v1 drops the items straight on the floor (the spec allows it); the bin model comes with the map spec.
+- Epic and Legendary items get a thin `DriftlineLootBeam` part; the client hides it beyond `Beams.Distance` (part D).
+- `LootNear` (2 Hz): each active player is told about the 30 nearest floor items within 40 studs: id, item id, count,
+  rarity, position. The client uses it for the prompt (part D); pickups are still re-checked on the server.
+- Studio: test actions `worldloot` (spawn the arena loot without a match) and `clearloot` (remove all floor loot).
+  Items from `worldloot` lie in the arena at (0, 0, 9000); use the `teleport` action of the match debug or walk there.

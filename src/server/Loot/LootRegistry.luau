@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local InventoryMath = require(ReplicatedStorage.Shared.Loot.InventoryMath)
 local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
+local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 
 local CELL = 24
 
@@ -101,6 +102,25 @@ local function buildPart(floor: Floor, def: ItemCatalog.Item, position: Vector3)
 	return part
 end
 
+-- Tall thin light for Epic and Legendary items (the client fades it with distance).
+local function buildBeam(part: BasePart, rarity: number): BasePart
+	local beam = Instance.new("Part")
+	beam.Name = "Beam"
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanTouch = false
+	beam.CanQuery = false
+	beam.CastShadow = false
+	beam.Size = Vector3.new(0.35, LootConfig.Beams.Height, 0.35)
+	beam.Material = Enum.Material.Neon
+	beam.Color = ItemCatalog.rarityColor(rarity)
+	beam.Transparency = 0.55
+	beam.CFrame = CFrame.new(part.Position + Vector3.new(0, LootConfig.Beams.Height / 2, 0))
+	beam:AddTag("DriftlineLootBeam")
+	beam.Parent = part
+	return beam
+end
+
 -- Puts an item on the ground at `position` (the middle of the item). Returns its id.
 function LootRegistry.spawn(item: InventoryMath.Item, position: Vector3): number?
 	local def = ItemCatalog.get(item.id)
@@ -117,6 +137,9 @@ function LootRegistry.spawn(item: InventoryMath.Item, position: Vector3): number
 		kind = "Item",
 	} :: any
 	floor.part = buildPart(floor, def, position)
+	if def.Rarity >= LootConfig.Beams.MinRarity then
+		buildBeam(floor.part, def.Rarity)
+	end
 	byId[id] = floor
 	cells[floor.cell] = cells[floor.cell] or {}
 	cells[floor.cell][id] = true
@@ -218,6 +241,24 @@ function LootRegistry.groundBelow(origin: Vector3, ignore: { Instance }?): Vecto
 		return result.Position + Vector3.new(0, 0.5, 0)
 	end
 	return origin
+end
+
+-- Ground below a far-off point: casts down through the arena, ignoring loot and characters.
+function LootRegistry.surfaceAt(x: number, z: number, topY: number, depth: number): Vector3?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { getFolder() }
+	for _, player in game:GetService("Players"):GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	local result = Workspace:Raycast(Vector3.new(x, topY, z), Vector3.new(0, -depth, 0), params)
+	if result and result.Material ~= Enum.Material.Water then
+		return result.Position + Vector3.new(0, 0.6, 0)
+	end
+	return nil
 end
 
 -- Drops items around `origin` (the player's feet). Spread so they don't stack.
