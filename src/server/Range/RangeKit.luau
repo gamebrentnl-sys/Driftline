@@ -28,7 +28,7 @@ local C = WorldKit.Colors
 RangeKit.Colors = {
 	Slab = Color3.fromRGB(62, 62, 60),
 	Wear = Color3.fromRGB(92, 92, 88),
-	Floor = Color3.fromRGB(60, 60, 60),
+	Floor = Color3.fromRGB(82, 82, 80),
 	Number = Color3.fromRGB(150, 146, 138),
 	Apron = Color3.fromRGB(80, 80, 72),
 	Rock = Color3.fromRGB(92, 88, 82),
@@ -84,7 +84,8 @@ function RangeKit.signPlate(
 		gui.Face = face
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 36
-		gui.LightInfluence = 1
+		gui.LightInfluence = 0.25 -- mostly self-lit so signs stay readable in the shed
+		gui.Brightness = 1.6
 		gui.MaxDistance = 400
 		gui.Parent = plate
 		local label = Instance.new("TextLabel")
@@ -630,7 +631,7 @@ function RangeKit.rack(parent: Instance, base: CFrame, width: number, label: str
 		Vector2.new(math.max(width, 3.5), 1.4),
 		label,
 		K.SteelDark,
-		K.Amber
+		Color3.fromRGB(245, 232, 186)
 	)
 	return m
 end
@@ -743,8 +744,13 @@ function RangeKit.hangingLamp(
 		Enum.Material.Metal
 	)
 	detail(m, "Shade", Vector3.new(3.2, 0.5, 3.2), CFrame.new(position), K.SteelDark, Enum.Material.Metal)
-	local tube =
-		glow(m, "Tube", Vector3.new(2.6, 0.15, 2.6), CFrame.new(position - Vector3.new(0, 0.3, 0)), color)
+	local tube = glow(
+		m,
+		"Tube",
+		Vector3.new(1.8, 0.15, 1.8),
+		CFrame.new(position - Vector3.new(0, 0.3, 0)),
+		color:Lerp(Color3.fromRGB(120, 110, 100), 0.45)
+	)
 	local lamp = Instance.new("SpotLight")
 	lamp.Color = color
 	lamp.Range = range

@@ -161,8 +161,8 @@ RangeLayout.Armory = {
 	Height = 16,
 	EntranceHalfWidth = 9,
 	Racks = {
-		{ id = "Light", x = -43, z = -202, width = 14, label = "LIGHT" },
-		{ id = "Shell", x = -30, z = -202, width = 8, label = "SHELL" },
+		{ id = "Light", x = -43, z = -202, width = 14, label = "LIGHT", stocked = true },
+		{ id = "Shell", x = -30, z = -202, width = 8, label = "SHELL", stocked = true },
 		{ id = "Heavy", x = -22, z = -202, width = 4, label = "HEAVY" },
 		{ id = "Energy", x = -18, z = -202, width = 4, label = "ENERGY" },
 		{ id = "Long", x = -14, z = -202, width = 4, label = "LONG" },
