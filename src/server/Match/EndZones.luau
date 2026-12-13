@@ -22,7 +22,6 @@ local RingMath = require(ReplicatedStorage.Shared.Match.RingMath)
 local EndZones = {}
 
 local JITTER = 25 -- studs the final point may move from the zone
-local ROOF_CLEARANCE = 40
 
 -- Weighted pick of a zone index.
 function EndZones.pick(rng: Random, forced: number?): number
