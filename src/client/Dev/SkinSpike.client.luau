@@ -171,11 +171,9 @@ local function setupBody(character: Model)
 	local hrp = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	character:WaitForChild("LeftUpperLeg", 10)
-	local hidden: { BasePart } = {}
 	for _, d in character:GetChildren() do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			d.Transparency = 1
-			table.insert(hidden, d)
 		end
 	end
 	local clone = bodySrc:Clone()
