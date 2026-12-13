@@ -1,0 +1,50 @@
+# HUD and interface
+
+All HUD code lives in `src/client/Hud/` plus the three system HUDs that use it:
+`Gunplay/GunplayHud.luau`, `Abilities/AbilityHud.luau`, `Match/MatchHud.luau`.
+Tunables: `src/shared/Hud/HudConfig.luau`.
+
+## Layout (1080p design, scales with screen height)
+
+| Where | What | File |
+| --- | --- | --- |
+| Top left | Minimap (real map, turns with you), ring status, current area | `Hud/Minimap`, `Match/MatchHud` |
+| Top centre | Compass with heading, "entering <area>" banner | `Hud/Compass`, `Match/MatchHud` |
+| Top right | Squads left, players alive, feed | `Match/MatchHud` |
+| Bottom left | Legend name, class, passive; shield cells and health bar | `Abilities/AbilityHud`, `Hud/Vitals` |
+| Bottom centre | Tactical (Q) and ultimate (Z) with icons, charges, cooldowns | `Abilities/AbilityHud`, `Hud/Icons` |
+| Bottom right | Weapon slots, magazine / reserve, fire mode | `Hud/WeaponPanel` |
+| Centre | Crosshair, hitmarkers, damage arcs, reload, kill text | `Gunplay/GunplayHud` |
+| F3 | Developer overlay (movement, FPS, frame time, ping) | `Movement/DebugHud` |
+
+## How the minimap works
+
+The client reads every part inside `Workspace.DriftlineArena` once and draws its
+top-down footprint as a flat frame, shaded by height (ground dark, hills mid,
+buildings light). Each frame only the whole map layer is moved and turned, so it is
+cheap and copies nothing from the 3D scene. It rebuilds itself 2 s after parts are
+added or removed. Leave a part off the map with the attribute
+`DriftlineMinimapIgnore = true` or the CollectionService tag `DriftlineDecor`.
+
+Area names come from folders with the attributes `DriftlinePoi` (name) and
+`DriftlinePoiPosition` (Vector3), set by `server/Match/Arena.luau`.
+
+The minimap only shows what the old one did: you, your squad, the ring, the next ring
+and the drop ship. Enemies are never drawn.
+
+## Player settings (LocalPlayer attributes)
+
+| Attribute | Type | Effect |
+| --- | --- | --- |
+| `DL_UiScale` | number (0.7-1.3) | HUD size |
+| `DL_ReducedFlashes` | bool | calmer hit flashes, no low-health pulse, no ready pulse |
+| `DL_MinimapRotate` | bool | false = north-up minimap |
+| `DL_ShowCompass` | bool | false hides the compass |
+| `DL_FrontendEndScreen` | bool | set by the frontend while its own end screen shows |
+
+## Engine notes
+
+- Slanted bars and the turning minimap rely on Roblox clipping rotated descendants
+  (live since 2026, `StarterGui.ClipsDescendantsSupportsRotation`). If a place turns
+  that off, bars fall back to rectangles and the minimap stays north-up.
+- Icons are drawn from thin frames (no uploaded images), so no asset IDs are needed.
