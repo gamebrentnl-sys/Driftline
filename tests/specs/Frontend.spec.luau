@@ -79,6 +79,10 @@ return function(t, place)
 	t.test("hangar builds inside its own bounds with a sane part count", function()
 		local Hangar = place.require(place.find("ServerScriptService.Server.Frontend.Hangar"))
 		local folder = Hangar.build()
+		t.ok(
+			folder.ModelStreamingMode == roblox.Enum.ModelStreamingMode.Persistent,
+			"hangar is Persistent (it must never stream out)"
+		)
 		local parts, lights, screens = 0, 0, 0
 		for _, d in folder:GetDescendants() do
 			if d:IsA("BasePart") then

@@ -60,6 +60,8 @@ Safety rules it follows:
 
 ## The hangar
 
+The whole hangar is one `Model` with `ModelStreamingMode = Persistent`. The map turns StreamingEnabled on, and the hangar is 6000+ studs from the character, so as a normal folder it was streamed out after about a second (the menu then stood in open sky). Persistent means it is sent on join and never removed. If you add parts to the hangar, put them inside it; anything outside it can stream out.
+
 Built by the server (`src/server/Frontend/Hangar.luau`) from the sci-fi interior kit at
 (-6000, 400, -6000), far from everything else: hall with ribbed walls and columns, window
 wall over a coastal research/defence facility (blocks with lit windows, defence towers with
