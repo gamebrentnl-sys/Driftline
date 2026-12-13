@@ -17,6 +17,7 @@
 ]]
 
 local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
 
 local GraphicsQuality = require(script.Parent.GraphicsQuality)
 local LightingPresets = require(script.Parent.LightingPresets)
@@ -134,12 +135,41 @@ function LightingApplier.apply(presetName: string, tier: GraphicsQuality.Tier?)
 	trySet(grading, "TonemapperPreset", Enum.TonemapperPreset.Default)
 	grading.Enabled = true
 
+	-- Clouds live under Terrain, not Lighting.
+	local cloudSettings = preset.Clouds
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	if terrain then
+		local clouds = terrain:FindFirstChild("DriftlineClouds") :: Clouds?
+		if cloudSettings and tierSettings.Clouds then
+			if not clouds then
+				for _, other in terrain:GetChildren() do
+					if other:IsA("Clouds") then
+						other:Destroy()
+					end
+				end
+				local newClouds = Instance.new("Clouds")
+				newClouds.Name = "DriftlineClouds"
+				newClouds.Parent = terrain
+				clouds = newClouds
+			end
+			local c = clouds :: Clouds
+			c.Cover = cloudSettings.Cover
+			c.Density = cloudSettings.Density
+			c.Color = cloudSettings.Color
+			c.Enabled = true
+		elseif clouds then
+			clouds.Enabled = false
+		end
+	end
+
 	local post = preset.Post
+	-- Cinematic: a little more contrast and saturation, for screenshots.
+	local cinematic = tierSettings.CinematicPost
 
 	local colorCorrection: ColorCorrectionEffect = getOrCreate("ColorCorrectionEffect")
 	colorCorrection.Brightness = post.ColorCorrection.Brightness
-	colorCorrection.Contrast = post.ColorCorrection.Contrast
-	colorCorrection.Saturation = post.ColorCorrection.Saturation
+	colorCorrection.Contrast = post.ColorCorrection.Contrast + (if cinematic then 0.05 else 0)
+	colorCorrection.Saturation = post.ColorCorrection.Saturation + (if cinematic then 0.06 else 0)
 	colorCorrection.TintColor = post.ColorCorrection.TintColor
 	colorCorrection.Enabled = true
 

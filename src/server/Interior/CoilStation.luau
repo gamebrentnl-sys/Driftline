@@ -30,6 +30,9 @@
 	control room for contrast.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LightingZones = require(ReplicatedStorage.Shared.Graphics.LightingZones)
 local SciFiKit = require(script.Parent.SciFiKit)
 
 local C = SciFiKit.Colors
@@ -278,6 +281,23 @@ function CoilStation.build(parent: Instance, origin: CFrame): (Folder, Vector3)
 	)
 	hall(folder, origin)
 	controlRoom(folder, origin)
+
+	-- Interior light profile while the camera is inside.
+	local W, D, H = CoilStation.WIDTH, CoilStation.DEPTH, CoilStation.HEIGHT
+	LightingZones.makeZone(
+		folder,
+		"HallZone",
+		origin * CFrame.new(0, H / 2, 0),
+		Vector3.new(W - 1, H, D - 1),
+		"Interior"
+	)
+	LightingZones.makeZone(
+		folder,
+		"ControlZone",
+		origin * CFrame.new(-W / 2 - 11, 6.5, 0),
+		Vector3.new(20, 13, 30),
+		"Interior"
+	)
 
 	folder.Parent = parent
 	local arrival = (origin * CFrame.new(0, 4, -CoilStation.DEPTH / 2 - 14)).Position

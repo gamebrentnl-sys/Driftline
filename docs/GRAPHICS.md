@@ -108,3 +108,23 @@ the visible lamps; each has a real light next to it so bloom and lighting agree.
 third wall strip has a real light, to keep the light count reasonable.
 
 Step on the blue **TO COIL STATION** pad behind the spawn to go there.
+
+## Rendering foundation (overhaul phase 2)
+
+- **Frontier** is the new default preset (`LightingPresets.luau`). Compared with Canyon it lowers
+  the sky fill (OutdoorAmbient, EnvironmentDiffuseScale) and raises contrast, so lit and shaded
+  faces separate clearly instead of reading flat and pastel. Exposure sits just under 0 so white
+  panels keep their shape. Global light stays neutral; color comes from local lights.
+  It also adds a cloud layer (`Clouds` under Terrain).
+- **Lighting zones**: an invisible box tagged `DriftlineLightingZone` with a `Profile` attribute
+  (`Interior`, `BrightInterior`, see `LightingZones.luau`). While the camera is inside, the client
+  blends exposure, ambient, sky light, bloom and grade to the interior profile over 0.6 s
+  (`src/client/Rendering/ZoneLighting.luau`). Only that module touches those properties after the
+  preset is applied, so nothing fights over Lighting.
+- **Graphics presets**: Low, Medium, High, Ultra and Cinematic (`GraphicsQuality.luau`). They
+  scale only Driftline's own extras: bloom and sun rays, particle counts of combat effects, the
+  cloud layer, and decorative parts tagged `DriftlineDecor` (hidden on Low). Cinematic adds a
+  slightly stronger grade for screenshots. Roblox's own renderer settings are untouched; the
+  player's graphics slider picks the starting preset. `[` cycles presets in Play mode.
+- Combat information (muzzle flash, tracers, hit sparks on players, shields) is the same on
+  every preset.
