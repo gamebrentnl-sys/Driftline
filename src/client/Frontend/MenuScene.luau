@@ -320,10 +320,12 @@ function MenuScene.setActive(on: boolean)
 		buildScreens()
 		makeDust()
 		updateStatusScreen()
+		MenuScene.setLobbyLook(false)
 	else
 		restoreMovers()
 		clearScreens()
 		removeDust()
+		MenuScene.setLobbyLook(false)
 	end
 end
 
@@ -352,6 +354,35 @@ function MenuScene.setLegendLook(legendId: string?)
 	setLight("KeyLight", look.key)
 	setLight("RimLight", look.rim)
 	setLight("RimLight2", look.rim:Lerp(C.Cyan, 0.5))
+end
+
+-- The lobby shot: its lights on, the single-hero presentation lights off, and the lobby
+-- pedestals visible (they are hidden locally in every other shot).
+function MenuScene.setLobbyLook(on: boolean)
+	local hangar = folder()
+	if not hangar then
+		return
+	end
+	local rig = hangar:FindFirstChild(HangarLayout.LobbyRigName)
+	if rig then
+		for _, descendant in rig:GetDescendants() do
+			if descendant:IsA("Light") then
+				descendant.Enabled = on
+			elseif descendant:IsA("BasePart") and descendant:GetAttribute("LobbyOnly") == true then
+				descendant.LocalTransparencyModifier = if on then 0 else 1
+			end
+		end
+	end
+	local stage = hangar:FindFirstChild("HeroStage")
+	if stage then
+		for _, name in { "KeyLight", "FillLight", "RimLight", "RimLight2" } do
+			local holder = stage:FindFirstChild(name)
+			local light = holder and holder:FindFirstChildWhichIsA("Light")
+			if light then
+				light.Enabled = not on
+			end
+		end
+	end
 end
 
 function MenuScene.step(dt: number)

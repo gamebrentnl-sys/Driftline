@@ -9,6 +9,7 @@
 	  Stage.show("Legend", { legendId = id })   legend select framing + intro
 	  Stage.show("Weapon", { weaponId = id })   weapon inspect on the plinth
 	  Stage.show("Lineup", { players = {...}, pose = "Victory" | "Defeat" })
+	  Stage.show("Lobby", { panelOpen = false })  main lobby: you centre, lobby squadmates left/right
 	  Stage.hide()                              everything back to gameplay
 	  Stage.isActive(), Stage.current, Stage.Changed (fires the new name or nil)
 	  Stage.weaponPreview()                     the WeaponPreview (rotate/zoom/focus)
@@ -46,6 +47,9 @@ local PresentationGate = require(ReplicatedStorage.Shared.Frontend.PresentationG
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local FrontendSettings = require(script.Parent.FrontendSettings)
 local HeroPreview = require(script.Parent.HeroPreview)
+local LineupMath = require(ReplicatedStorage.Shared.Lobby.LineupMath)
+local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
+local LobbyLineup = require(script.Parent.LobbyLineup)
 local MenuScene = require(script.Parent.MenuScene)
 local WeaponPreview = require(script.Parent.WeaponPreview)
 local OrbitCamera = require(script.Parent.Parent.Match.OrbitCamera)
@@ -102,6 +106,9 @@ local scene: Folder? = nil
 local hero: any = nil
 local weapon: any = nil
 local lineup: { any } = {}
+local lobby: any = nil -- LobbyLineup while the "Lobby" shot is up
+local lobbyPanelOpen = false
+local lobbyTimer = 0
 local shot: Shot? = nil
 local camPos: Vector3? = nil
 local camLook: Vector3? = nil
@@ -204,6 +211,26 @@ local function weaponShot(): Shot
 	}
 end
 
+-- The main lobby: your rig fills 72-76 % of the screen height, the sides sit a little behind.
+local function lobbyShot(): Shot
+	local cfg = LobbyConfig.Lineup
+	local share = (cfg.CentreHeightShare[1] + cfg.CentreHeightShare[2]) / 2
+	local rigHeight = if lobby then lobby:centreHeight() else 5.5
+	local fit = LineupMath.fit(rigHeight, share, 0.93)
+	local centre = HangarLayout.Points.LobbySlots.Centre
+	return {
+		focus = HangarLayout.world(Vector3.new(0, fit.focusY, centre.Z)),
+		height = fit.height,
+		width = (cfg.SideOut + 1.8) * 2,
+		screenX = if lobbyPanelOpen then cfg.ScreenXPanelOpen else 0.5,
+		yaw = 0,
+		pitch = cfg.Pitch,
+		fov = cfg.Fov,
+		drift = 0.35,
+		dof = 4,
+	}
+end
+
 local function lineupShot(count: number): Shot
 	return {
 		focus = HangarLayout.world(Vector3.new(0, 3.3, 0.4)),
@@ -277,6 +304,14 @@ local function clearLineup()
 	lineup = {}
 end
 
+local function clearLobby()
+	if lobby then
+		lobby:destroy()
+		lobby = nil
+		MenuScene.setLobbyLook(false)
+	end
+end
+
 local function clearWeapon()
 	if weapon then
 		weapon:destroy()
@@ -302,6 +337,10 @@ local function updateDof(s: Shot?)
 		effect.Parent = camera
 		dof = effect
 	end
+	if dof then
+		-- The lobby softens the window wall less than the single-hero shots do.
+		dof.FarIntensity = if Stage.current == "Lobby" then 0.15 else 0.32
+	end
 end
 
 local function onRender(dt: number)
@@ -312,6 +351,13 @@ local function onRender(dt: number)
 	clock += dt
 	if Stage.current == "Weapon" then
 		shot = weaponShot()
+	elseif Stage.current == "Lobby" and lobby then
+		lobbyTimer -= dt
+		if lobbyTimer <= 0 then
+			lobbyTimer = 0.25
+			lobby:update()
+		end
+		shot = lobbyShot()
 	end
 	local s = shot :: Shot
 	local wantPos, wantLook = solve(s, clock)
@@ -351,6 +397,9 @@ local function onRender(dt: number)
 	end
 	for _, preview in lineup do
 		preview:step(dt)
+	end
+	if lobby then
+		lobby:step(dt)
 	end
 	if weapon then
 		weapon:step(dt)
@@ -495,6 +544,7 @@ local function deactivate()
 	end
 	clearWeapon()
 	clearLineup()
+	clearLobby()
 	if scene then
 		scene:Destroy()
 		scene = nil
@@ -531,7 +581,7 @@ function Stage.isReady(): boolean
 end
 
 function Stage.heroPreview()
-	return hero
+	return hero or (if lobby then lobby:centre() else nil)
 end
 
 function Stage.weaponPreview()
@@ -591,6 +641,9 @@ function Stage.show(name: string, args: { [string]: any }?)
 	if name ~= "Lineup" then
 		clearLineup()
 	end
+	if name ~= "Lobby" then
+		clearLobby()
+	end
 
 	if name == "Hangar" or name == "Legend" then
 		local legendId = (args :: any).legendId or selectedLegend or legendOf(player)
@@ -602,6 +655,21 @@ function Stage.show(name: string, args: { [string]: any }?)
 		end
 		MenuScene.setLegendLook(legendId)
 		shot = heroShot(legendId, name == "Legend")
+	elseif name == "Lobby" then
+		ensureScene()
+		if hero then
+			hero:destroy()
+			hero = nil
+		end
+		lobbyPanelOpen = (args :: any).panelOpen == true
+		if not lobby then
+			lobby = LobbyLineup.new(scene :: Folder)
+			lobbyTimer = 0
+			MenuScene.setLobbyLook(true)
+		end
+		lobby:update()
+		MenuScene.setLegendLook(selectedLegend or legendOf(player))
+		shot = lobbyShot()
 	elseif name == "Weapon" then
 		ensureScene()
 		local weaponId = (args :: any).weaponId

@@ -201,6 +201,82 @@ HeroPoses.Intros = {
 	},
 } :: { [string]: { Keyframe } }
 
+-- Lobby gestures: additive deltas on top of the base pose (spec 11, 6.4). Each starts and ends
+-- with an empty pose so the rig returns to where it was.
+HeroPoses.Gestures = {
+	-- Member readies up: fist to the chest, chin up.
+	ReadyOn = {
+		{ t = 0, pose = {} },
+		{
+			t = 0.28,
+			pose = {
+				Waist = V(2, 0, 0),
+				Neck = V(10, 0, 0),
+				RightShoulder = V(48, 0, -24),
+				RightElbow = V(105, 0, 0),
+			},
+		},
+		{
+			t = 0.55,
+			pose = {
+				Waist = V(2, 0, 0),
+				Neck = V(10, 0, 0),
+				RightShoulder = V(48, 0, -24),
+				RightElbow = V(105, 0, 0),
+			},
+		},
+		{ t = 0.8, pose = {} },
+	},
+	-- Member unreadies: drop the hand, a small shrug.
+	ReadyOff = {
+		{ t = 0, pose = {} },
+		{
+			t = 0.25,
+			pose = {
+				Waist = V(-3, 0, 0),
+				Neck = V(-6, 0, 0),
+				LeftShoulder = V(0, 0, -9),
+				RightShoulder = V(0, 0, 9),
+			},
+		},
+		{ t = 0.6, pose = {} },
+	},
+} :: { [string]: { Keyframe } }
+
+-- One fidget per legend (original moves): the delta is scaled by the fidget envelope (0..1..0).
+HeroPoses.Fidgets = {
+	-- Kestrel checks the left wrist emitter.
+	Kestrel = {
+		LeftShoulder = V(38, 0, 6),
+		LeftElbow = V(62, 0, 0),
+		LeftWrist = V(-24, 0, 0),
+		Neck = V(-10, 8, 0),
+	},
+	-- Lumen taps the wrist display (the tap wobble is added by HeroPreview).
+	Lumen = {
+		LeftElbow = V(14, 0, 0),
+		LeftWrist = V(-8, 0, 0),
+		Neck = V(-8, 0, 0),
+	},
+	-- Halden rolls the right shoulder.
+	Halden = {
+		RightShoulder = V(-22, 0, 14),
+		Waist = V(0, -4, 0),
+	},
+} :: { [string]: Pose }
+
+-- Adds a delta pose (scaled) onto a base pose. Returns a new pose.
+function HeroPoses.add(base: Pose, delta: Pose, scale: number): Pose
+	local out = table.clone(base)
+	if scale == 0 then
+		return out
+	end
+	for key, value in delta do
+		out[key] = (out[key] or Vector3.zero) + value * scale
+	end
+	return out
+end
+
 local function smooth(x: number): number
 	return x * x * (3 - 2 * x)
 end

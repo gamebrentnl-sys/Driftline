@@ -29,7 +29,21 @@ HangarLayout.Points = {
 	HeroFocus = Vector3.new(0, 2.9, 0), -- roughly chest height of a default avatar
 	Weapon = Vector3.new(15, 3.6, 4), -- centre of the inspected weapon
 	Lineup = { Vector3.new(-4.2, 0, 0.8), Vector3.new(0, 0, 0), Vector3.new(4.2, 0, 0.8) },
+	-- The main lobby's squad lineup (spec 11): you stand centre, mates left and right and a
+	-- little further back, turned slightly toward the camera.
+	LobbySlots = {
+		Centre = Vector3.new(0, 0, 1.2),
+		Left = Vector3.new(-4.6, 0, -1.4),
+		Right = Vector3.new(4.6, 0, -1.4),
+	},
+	LobbyFocus = Vector3.new(0, 2.7, 0),
 }
+
+-- Yaw (degrees) of each lobby slot, toward the camera (positive = turned toward the right).
+HangarLayout.LobbyYaw = { Centre = 0, Left = 14, Right = -14 }
+
+-- Name of the model that holds the lobby lights and pedestals (inside the hangar model).
+HangarLayout.LobbyRigName = "LobbyRig"
 
 -- Tag on hangar parts the client animates while the menu is open.
 -- Attributes: Motion = "Spin" | "Slide" | "Pulse", Axis (Vector3), Speed (number),

@@ -370,6 +370,74 @@ local function buildPlatform(folder: Instance, o: CFrame)
 	end
 end
 
+-- ─── Lobby lineup (lights and pedestals, spec 11) ──────────────────────────
+-- Lights start disabled; the client switches them on only while the Lobby shot is up (the way
+-- the hangar machinery only moves while a menu is open). 1 shadowed light only: the hangar
+-- already has the hero key light, and ~16 shadowed lights is where flicker starts.
+
+local function buildLobbyRig(folder: Instance, o: CFrame)
+	local rig = model(folder, HangarLayout.LobbyRigName)
+	local slots = HangarLayout.Points.LobbySlots
+	local focus = HangarLayout.Points.LobbyFocus
+	local centreBack = slots.Centre + Vector3.new(0, 3.2, 0)
+	local specs = {
+		{ "LobbyKey", Vector3.new(-6, 9, 9), focus, Color3.fromRGB(255, 222, 190), 3.5, 26, 70, true },
+		{ "LobbyFill", Vector3.new(7, 4, 10), focus, Color3.fromRGB(170, 200, 235), 0.8, 22, 90, false },
+		{ "LobbyRim_C", Vector3.new(0, 7, -5), centreBack, Color3.fromRGB(120, 210, 255), 4, 16, 45, false },
+		{
+			"LobbyRim_L",
+			Vector3.new(-7, 6, -6),
+			slots.Left + Vector3.new(0, 3, 0),
+			Color3.fromRGB(255, 170, 110),
+			3,
+			16,
+			45,
+			false,
+		},
+		{
+			"LobbyRim_R",
+			Vector3.new(7, 6, -6),
+			slots.Right + Vector3.new(0, 3, 0),
+			Color3.fromRGB(120, 210, 255),
+			3,
+			16,
+			45,
+			false,
+		},
+	}
+	for _, spec in specs do
+		local light = lightRig(rig, spec[1], o, spec[2], spec[3], spec[4], spec[5], spec[6], spec[7], spec[8])
+		light.Enabled = false
+	end
+	-- Empty-slot pedestals: a low disc with an emissive edge. The client shows them in the lobby only.
+	for _, key in { "Left", "Right" } do
+		local at = slots[key]
+		local base = cylinderY(
+			rig,
+			"LobbyPedestal_" .. key,
+			o * CFrame.new(at + Vector3.new(0, 0.1, 0)),
+			0.2,
+			3,
+			C.Floor,
+			Enum.Material.Metal,
+			true
+		)
+		local edge = cylinderY(
+			rig,
+			"LobbyPedestalEdge_" .. key,
+			o * CFrame.new(at + Vector3.new(0, 0.21, 0)),
+			0.04,
+			3.1,
+			Brand.Colors.Cyan,
+			Enum.Material.Neon,
+			true
+		)
+		edge.Transparency = 0.6
+		base:SetAttribute("LobbyOnly", true)
+		edge:SetAttribute("LobbyOnly", true)
+	end
+end
+
 -- ─── Weapon plinth ──────────────────────────────────────────────────────────
 
 local function buildPlinth(folder: Instance, o: CFrame)
@@ -941,6 +1009,7 @@ function Hangar.build(): Model
 
 	buildShell(folder, o)
 	buildPlatform(folder, o)
+	buildLobbyRig(folder, o)
 	buildPlinth(folder, o)
 	buildScreens(folder, o)
 	buildCatwalk(folder, o)

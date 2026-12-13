@@ -21,6 +21,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local LegendPresentation = require(ReplicatedStorage.Shared.Frontend.LegendPresentation)
+local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
+local LobbyIdle = require(ReplicatedStorage.Shared.Lobby.LobbyIdle)
 local HeroPoses = require(script.Parent.HeroPoses)
 local FrontendSettings = require(script.Parent.FrontendSettings)
 
@@ -107,9 +109,9 @@ end
 -- Builds the preview rig: a copy of the player's avatar, dressed in the
 -- legend's imported hero armour when it exists. Returns the rig and whether it
 -- is a stand-in (plain avatar, hero not imported yet).
-function HeroPreview.makeRig(legendId: string?, player: Player?): (Model?, boolean)
+function HeroPreview.makeRig(legendId: string?, player: Player?, source: Model?): (Model?, boolean)
 	local who = player or Players.LocalPlayer
-	local character = who and who.Character
+	local character = source or (who and who.Character)
 	if not character or not character:FindFirstChildOfClass("Humanoid") then
 		return nil, true
 	end
@@ -126,7 +128,29 @@ function HeroPreview.makeRig(legendId: string?, player: Player?): (Model?, boole
 	return rig, standIn
 end
 
-function HeroPreview.new(parent: Instance, feet: CFrame, legendId: string?, player: Player?)
+-- A neutral grey R15 rig for a squadmate whose character has not streamed in (yields).
+function HeroPreview.makeSilhouette(): Model?
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(
+			Instance.new("HumanoidDescription"),
+			Enum.HumanoidRigType.R15
+		)
+	end)
+	if not ok or not model then
+		return nil
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Color = Color3.fromRGB(96, 104, 116)
+			descendant.Material = Enum.Material.SmoothPlastic
+		elseif descendant:IsA("Decal") or descendant:IsA("Shirt") or descendant:IsA("Pants") then
+			descendant:Destroy()
+		end
+	end
+	return model
+end
+
+function HeroPreview.new(parent: Instance, feet: CFrame, legendId: string?, player: Player?, source: Model?)
 	local self = setmetatable({}, HeroPreview)
 	self._parent = parent
 	self._feet = feet
@@ -140,8 +164,61 @@ function HeroPreview.new(parent: Instance, feet: CFrame, legendId: string?, play
 	self.legendId = legendId
 	self.player = player
 	self.standIn = true
+	self._source = source
+	self._idle = nil :: any -- LobbyIdle when the lobby idle layer is on
+	self._gesture = nil :: { frames: { HeroPoses.Keyframe }, t: number }?
+	self._lock = 0 -- 0..1 blend toward "square up to the camera"
+	self._lockTarget = 0
 	self:_rebuild()
 	return self
+end
+
+-- Rebuilds the rig from the current character (or the source model).
+function HeroPreview:rebuild()
+	self:_rebuild()
+end
+
+-- Swaps the model the rig is copied from (nil = the player's own character).
+function HeroPreview:setSource(source: Model?)
+	self._source = source
+	self:_rebuild()
+end
+
+-- Turns the lobby idle layer on (breathing, weight shift, look-around, fidget). seed makes
+-- every rig move differently.
+function HeroPreview:setLobbyIdle(seed: number?)
+	self._idle = if seed then LobbyIdle.new(seed, LobbyConfig.Idle) else nil
+end
+
+-- "ReadyOn" | "ReadyOff" (HeroPoses.Gestures). Ignored with reduced motion.
+function HeroPreview:playGesture(name: string)
+	local frames = HeroPoses.Gestures[name]
+	if frames and not FrontendSettings.reducedMotion() then
+		self._gesture = { frames = frames, t = 0 }
+	end
+end
+
+-- Square up to the camera while the match is about to start.
+function HeroPreview:setLock(on: boolean)
+	self._lockTarget = if on then 1 else 0
+	if FrontendSettings.reducedMotion() then
+		self._lock = self._lockTarget
+	end
+end
+
+-- Height of the rig from feet to head top in studs (a default avatar when there is no rig).
+function HeroPreview:height(): number
+	local rig = self.rig
+	if not rig then
+		return 5.5
+	end
+	local _, size = rig:GetBoundingBox()
+	return size.Y
+end
+
+function HeroPreview:head(): BasePart?
+	local head = self.rig and self.rig:FindFirstChild("Head")
+	return if head and head:IsA("BasePart") then head else nil
 end
 
 function HeroPreview:_rebuild()
@@ -149,7 +226,7 @@ function HeroPreview:_rebuild()
 		self.rig:Destroy()
 		self.rig = nil
 	end
-	local rig, standIn = HeroPreview.makeRig(self.legendId, self.player)
+	local rig, standIn = HeroPreview.makeRig(self.legendId, self.player, self._source)
 	self.standIn = standIn
 	if not rig then
 		return
@@ -347,6 +424,56 @@ local function toCFrame(angles: Vector3?): CFrame
 	return CFrame.Angles(math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z))
 end
 
+local V = Vector3.new
+
+-- Base pose + lobby idle layer + gesture + lock-in (spec 11, 6.4). With reduced motion: base pose only.
+function HeroPreview:_lobbyPose(base: HeroPoses.Pose, dt: number, reduced: boolean): HeroPoses.Pose
+	if reduced then
+		return base
+	end
+	self._lock += math.clamp(self._lockTarget - self._lock, -dt / 0.6, dt / 0.6)
+	local lock = self._lock
+	local idle = self._idle:step(dt)
+	local calm = 1 - lock -- the weight shift and look-around settle while squaring up
+	local pose = table.clone(base)
+	local function add(joint: string, delta: Vector3)
+		pose[joint] = (pose[joint] or Vector3.zero) + delta
+	end
+	add("Waist", V(idle.breath, 0, 0))
+	add("Neck", V(-idle.breath * 0.5 + idle.lookPitch * calm, idle.lookYaw * calm, 0))
+	add("LeftShoulder", V(0, 0, -idle.shoulder))
+	add("RightShoulder", V(0, 0, idle.shoulder))
+	add("Root", V(0, 0, idle.roll * calm))
+	add("LeftKnee", V(-math.max(idle.knee, 0) * calm, 0, 0))
+	add("RightKnee", V(-math.max(-idle.knee, 0) * calm, 0, 0))
+	if idle.fidget > 0 then
+		local delta = HeroPoses.Fidgets[self.legendId or ""]
+		if delta then
+			local wobble = 1
+			if self.legendId == "Lumen" then
+				wobble = 0.6 + 0.4 * math.sin(idle.fidgetU * math.pi * 10)
+			end
+			pose = HeroPoses.add(pose, delta, idle.fidget * wobble)
+		end
+	end
+	local gesture = self._gesture
+	if gesture then
+		gesture.t += dt
+		local delta, done = HeroPoses.sample(gesture.frames, gesture.t)
+		pose = HeroPoses.add(pose, delta, 1)
+		if done then
+			self._gesture = nil
+		end
+	end
+	if lock > 0 then
+		-- Square up: turn the hips to the camera and centre the weight, chest up a touch.
+		local root = pose.Root or Vector3.zero
+		pose.Root = V(root.X, root.Y * calm, root.Z)
+		pose = HeroPoses.add(pose, { Waist = V(2, 0, 0), Neck = V(4, 0, 0) }, lock)
+	end
+	return pose
+end
+
 function HeroPreview:step(dt: number)
 	if not self.rig then
 		return
@@ -366,7 +493,11 @@ function HeroPreview:step(dt: number)
 			self._intro = nil
 		end
 	end
-	pose = HeroPoses.idle(pose, self._t, if reduced then 0 else 1)
+	if self._idle then
+		pose = self:_lobbyPose(pose, dt, reduced)
+	else
+		pose = HeroPoses.idle(pose, self._t, if reduced then 0 else 1)
+	end
 
 	for name, motor in self._motors do
 		local angles = pose[name]

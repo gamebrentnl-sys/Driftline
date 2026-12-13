@@ -1,6 +1,6 @@
 # Main lobby (spec: docs/specs/main-lobby.md)
 
-Status per task: **LB-A server queue: built (this file, server part)**. LB-B scene, LB-C UI shell,
+Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built.** LB-C UI shell,
 LB-D side panel/chat, LB-E flow/sound: not built yet (see the spec).
 
 ## LB-A: queue and ready (server)
@@ -47,6 +47,33 @@ by the server, so test party ready with the Lune tests, which cover it fully).
 
 Lune tests: `tests/specs/Lobby.spec.luau` (`lune run tests/run Driftline.rbxl Lobby`).
 
+## LB-B: lobby scene and squad lineup
+
+| File | What it does |
+|---|---|
+| `src/shared/Frontend/HangarLayout.luau` | `Points.LobbySlots` (Centre/Left/Right), `LobbyFocus`, `LobbyYaw`, `LobbyRigName` |
+| `src/server/Frontend/Hangar.luau` | `LobbyRig` model inside the Persistent hangar: LobbyKey (the only shadowed light), LobbyFill, LobbyRim_C/L/R (all disabled until the client turns them on) and two empty-slot pedestals |
+| `src/shared/Lobby/LineupMath.luau` | pure: who stands where (you centre, leader left), framing numbers (rig 72-76 % of the screen) |
+| `src/shared/Lobby/LobbyIdle.luau` | pure: breathing, weight shift, look-around every 6-10 s, fidget every 12-20 s, per-rig seed |
+| `src/client/Frontend/LobbyLineup.luau` | the three rigs (HeroPreview + HeroArmor), rebuilt only when member, legend or character changes; grey silhouette after 3 s without a character; ready gesture and lock-in |
+| `src/client/Frontend/Stage.luau` | new shot `Stage.show("Lobby", { panelOpen })`; `Stage.heroPreview()` returns your lineup rig |
+| `src/client/Frontend/HeroPreview.luau`, `HeroPoses.luau` | source model, `setLobbyIdle`, `playGesture("ReadyOn"/"ReadyOff")`, `setLock`, fidgets per legend |
+| `src/client/Frontend/MenuScene.luau` | `setLobbyLook`: lobby lights on, the old single-hero lights off, pedestals shown |
+| `src/server/Lobby/LobbyService.luau` | squadmates' characters are `PersistentPerPlayer` and `AddPersistentPlayer`'d for each other (removed when the squad changes) |
+| `src/client/Frontend/MainMenu.luau` | the Home page now shows the Lobby shot (until LB-C replaces the page) |
+
+### Studio checklist (A1 to A5)
+
+Use a 1920x1080 window and High graphics. Press Play (F5), wait for the menu.
+
+- **A1 solo:** your character stands in the middle, head top about a fifth from the top of the screen, feet near the bottom. Two empty pedestals with a cyan edge left and right. (The "+ INVITE" plates arrive with LB-C.)
+- **A2 three players:** Test > Clients and Servers, 3 players. In two clients open the squad panel (J) and invite/accept so all three are in one squad. Every client shows itself in the middle and the two mates left and right, a bit smaller and further back, in their legend's armour (or the plain avatar if the hero model is not imported).
+- **A3 brightness:** the characters are clearly lighter than the background, with a bright edge on the shoulders from the back lights.
+- **A4 motion:** watch 20 seconds. Breathing is visible, the three are never in sync, and every few seconds someone looks around. With Settings > Reduced motion nothing moves.
+- **A5 ready gesture:** the ready button arrives in LB-C. Until then you can test it from the Studio command bar on a client: `game.Players.LocalPlayer:SetAttribute("LobbyReady", true)` only affects your own copy, so the real test is LB-C.
+
+Lune tests: `LineupMath`, `LobbyIdle`, `HangarLayout.LobbySlots` in `tests/specs/Lobby.spec.luau`.
+
 ## Deviations
 
 - Squad requests (Invite, Accept, Decline, Kick, LeaveSquad) are allowed while a match runs when both
@@ -59,3 +86,12 @@ Lune tests: `tests/specs/Lobby.spec.luau` (`lune run tests/run Driftline.rbxl Lo
   `LobbyService.luau`).
 - Party "ready" for Roblox parties (`Player.PartyId`) is not used: only in-game lobby squads form a
   queue group; party members queue as solo players and are joined by `SquadBuilder` at match start.
+- LB-B: the spec says the lower `SquadSlot`/join order decides left and right. Lobby squads have no
+  slot yet, so the squad leader stands left, then lower user id (same on every client).
+- LB-B: empty-slot pedestals are round discs (no hex), no volumetric beam yet, and the "+ INVITE"
+  plate is part of LB-C's name plates.
+- LB-B: the window wall / background dim (`lobby` look, exposure -0.4) is not done: the lighting
+  zones own exposure. Instead the single-hero lights are switched off and the lobby rig is used, which
+  keeps the characters brighter than the hall. Revisit with the screenshot metric if A3 fails.
+- LB-B: the camera pitch of 3 degrees looks slightly down from the focus (the shot solver measures
+  pitch above the focus); the focus is lifted so the feet land at 93 % of the screen height.

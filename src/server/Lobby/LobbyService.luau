@@ -42,6 +42,8 @@ function LobbyService.new(match: any)
 	self._running = false -- a match is starting or running
 	self._startIds = nil :: { number }?
 	self._connections = {} :: { [Player]: { RBXScriptConnection } }
+	-- character -> set of mates it is persistent for (weak: characters go away on respawn)
+	self._persist = setmetatable({}, { __mode = "k" }) :: { [Model]: { [Player]: boolean } }
 	return self
 end
 
@@ -86,6 +88,11 @@ function LobbyService:_respawnLater(player: Player)
 end
 
 function LobbyService:_hookCharacter(player: Player, character: Model)
+	-- Squadmates need each other's characters on screen in the lobby even when far apart
+	-- (StreamingEnabled): persistent per player, and added for each mate in _syncPersistence.
+	pcall(function()
+		character.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	end)
 	local humanoid = character:WaitForChild("Humanoid", 5)
 	if not humanoid or not humanoid:IsA("Humanoid") then
 		return
@@ -147,6 +154,54 @@ function LobbyService:start()
 	end)
 end
 
+-- ─── Squadmate persistence (LB-B) ───────────────────────────────────────────
+
+-- Each lobby squadmate's character is persistent for the others in the squad, so the
+-- lineup can clone it from anywhere. Removed again when the squad changes.
+function LobbyService:_syncPersistence()
+	local wanted: { [Player]: { [Player]: boolean } } = {}
+	for _, group in self._match.lobbySquads:lobbyGroups() do
+		for _, userId in group.members do
+			local player = Players:GetPlayerByUserId(userId)
+			if player then
+				local mates = wanted[player] or {}
+				wanted[player] = mates
+				for _, otherId in group.members do
+					local other = Players:GetPlayerByUserId(otherId)
+					if other and other ~= player then
+						mates[other] = true
+					end
+				end
+			end
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if not character then
+			continue
+		end
+		local current = self._persist[character] or {}
+		self._persist[character] = current
+		local want = wanted[player] or {}
+		for mate in want do
+			if not current[mate] then
+				current[mate] = true
+				pcall(function()
+					character:AddPersistentPlayer(mate)
+				end)
+			end
+		end
+		for mate in current do
+			if not want[mate] then
+				current[mate] = nil
+				pcall(function()
+					character:RemovePersistentPlayer(mate)
+				end)
+			end
+		end
+	end
+end
+
 -- ─── Per-step update ────────────────────────────────────────────────────────
 
 function LobbyService:_context(): LobbyQueue.Context
@@ -189,6 +244,7 @@ function LobbyService:_step()
 	for _, player in Players:GetPlayers() do
 		self:_publishPlayer(player)
 	end
+	self:_syncPersistence()
 end
 
 -- ─── Match hand-over ────────────────────────────────────────────────────────
