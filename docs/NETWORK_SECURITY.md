@@ -129,13 +129,13 @@ Severity is for a live public server. "Owner" says which part of the code it liv
 | M1 | Low | Match | `Landed` accepted at any height: ends the skydive handoff early. | **Fixed** (ground within 30 studs) |
 | M2 | Info | Match | Unknown match requests silently ignored, no visibility. | **Fixed** (logged) |
 | MV1 | High | Movement | No server check of movement at all: speed hacks, teleports and fly hacks are invisible to the server. | **Mitigated**: MovementMonitor logs them (Observe mode); correction is available but off. Real fix is the Server Authority port. |
-| G1 | Medium | Gunplay | `flightTime = NaN` passes the range check and makes the path check and wall re-trace pass (NaN comparisons are false). Deployable hits have no rewind step, so one real shot per pellet can damage an enemy deployable anywhere, through walls. | **Routed** to the gunplay owner. Fix: `RemoteGuard.isNumberIn(flightTime, 0, ProjectileMaxLifetime)`. |
-| G2 | Low | Gunplay | `fireTime = NaN` passes the fire-time window. Player hits for that shot then fail the rewind check, so no damage, but it should be refused up front. | Routed. Fix: `isFiniteNumber`. |
-| G3 | Low | Gunplay | `shotId = NaN` errors (`table index is NaN`) after ammo is spent: only hurts the sender, but throws server errors on demand. | Routed. Fix: `isFiniteNumber` before use. |
+| G1 | Medium | Gunplay | `flightTime = NaN` passes the range check and makes the path check and wall re-trace pass (NaN comparisons are false). Deployable hits have no rewind step, so one real shot per pellet can damage an enemy deployable anywhere, through walls. | **Fixed** in PR 21 (`Gunplay/HitValidation`) |
+| G2 | Low | Gunplay | `fireTime = NaN` passes the fire-time window. Player hits for that shot then fail the rewind check, so no damage, but it should be refused up front. | **Fixed** in PR 21 (`Gunplay/HitValidation`) |
+| G3 | Low | Gunplay | `shotId = NaN` errors (`table index is NaN`) after ammo is spent: only hurts the sender, but throws server errors on demand. | **Fixed** in PR 21 (`Gunplay/HitValidation`) |
 | G4 | Medium | Gunplay | Muzzle tolerance grows with `root.AssemblyLinearVelocity`, which the client reports. Faking a huge velocity lets bullets start far from the player (around corners). | Routed. Fix: use `MovementMonitor.observedSpeed(player)`, clamp to 80 × 1.25. |
-| G5 | Low | Gunplay | Firing is accepted while in the drop ship or skydiving. | Routed. Fix: refuse when `DriftlineInShip`/`DriftlineSkydiving` is set. |
+| G5 | Low | Gunplay | Firing is accepted while in the drop ship or skydiving. | **Fixed** in PR 21 (`Gunplay/HitValidation`) |
 | G6 | Efficiency | Gunplay | `ShotFired` goes to every player with all pellet directions, reliable. | Routed. Suggest distance filter (e.g. 600 m) and an `UnreliableRemoteEvent` for tracers. |
-| G7 | Low | Gunplay | A non-Instance `hitPart` makes `Deployables.fromPart` throw, dropping the rest of that batch (self-only). | Routed. Fix: `typeof(hitPart) == "Instance"` first. |
+| G7 | Low | Gunplay | A non-Instance `hitPart` makes `Deployables.fromPart` throw, dropping the rest of that batch (self-only). | **Fixed** in PR 21 (`Gunplay/HitValidation`) |
 | I1 | Info | Shared | Enemy `Shield`/`ShieldTier` attributes replicate to every client. Apex shows shield colour on hit anyway; acceptable for now. | Accepted |
 | D1 | Info | Data | No persistent data exists. | n/a |
 
@@ -206,7 +206,7 @@ hack, fly-up and teleport are flagged). CI runs it on every PR.
    - `malformed requests answered: 0`
    - `NaN aim -> Bad aim`, `far aim -> Bad aim`
    - `flood of 30: about 22 Too fast, 8 handled`
-6. Server Output shows `[Security] refused ...` lines for Ability.Request, Ability.Debug and MatchRemote, and `[Gunplay] rejected ...` lines for the bad shots. No errors (red lines) should appear, except that G3/G7 can still throw until the gunplay fixes land.
+6. Server Output shows `[Security] refused ...` lines for Ability.Request, Ability.Debug and MatchRemote, and `[Gunplay] rejected ...` lines for the bad shots. No errors (red lines) should appear, (G3/G7 used to throw here; fixed in PR 21).
 7. Remove the attribute(s) afterwards.
 
 ### Movement tolerance test — untested in Studio
@@ -233,6 +233,6 @@ too tight: note the reason and the move, and raise the matching value in
 
 ## 9. Remaining risks
 - Movement is client-authoritative until the Server Authority port; the monitor only observes.
-- Gunplay findings G1–G7 wait for the gunplay owner.
+- Gunplay findings G4 (server-measured speed for the muzzle check) and G6 (tracer filtering) are being wired in by the gunplay owner; G1, G2, G3, G5 and G7 were fixed in PR 21.
 - Hitbox zones use the current limb pose relative to the rewound root; fine for now, revisit with crouch/slide hitboxes.
 - `Effect` and `ShotFired` go to everyone; bandwidth grows with player count (G6).
