@@ -196,6 +196,16 @@ CFrame.lookAt = function(at, target, up)
 	local up2 = right:Cross(look)
 	return CFrame.fromMatrix(at, right, up2, -look)
 end
+CFrame.fromAxisAngle = function(axis, angle)
+	local u = axis.Unit
+	local c, s, t = math.cos(angle), math.sin(angle), 1 - math.cos(angle)
+	local x, y, z = u.X, u.Y, u.Z
+	return mk(Vector3.zero, {
+		t * x * x + c, t * x * y - s * z, t * x * z + s * y,
+		t * x * y + s * z, t * y * y + c, t * y * z - s * x,
+		t * x * z - s * y, t * y * z + s * x, t * z * z + c,
+	})
+end
 CFrame.identity = CFrame.new()
 
 -- Color3, Enum, misc ---------------------------------------------------------

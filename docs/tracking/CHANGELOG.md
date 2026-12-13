@@ -6,6 +6,9 @@
   material library (tools/blender/prop_baker.py). FBX files in assets/models/props/.
 - PropLibrary swaps the Part version for the mesh once imported (Studio step C); collision and
   lights stay from the Part version. Smoke test with a fake import (tools/luau-smoke/smoke_props.luau).
+- Ability deployables get a finished look (KitModels): library materials, legend-colored emitters,
+  fins, collars, hazard marks and small shadowless lights. Details never collide or take
+  queries and stay inside the bounding box the server's hit check uses (smoke_kitmodels.luau).
 
 ## PR 29 — Gunplay security follow-up
 - G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.
