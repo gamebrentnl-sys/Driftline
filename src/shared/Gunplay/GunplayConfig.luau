@@ -224,6 +224,10 @@ GunplayConfig.Viewmodel = {
 	Ik = {
 		ClipBlend = 0.08,
 		ClipsEnabled = true,
+		-- Finger curls are re-expressed in each bone's own frame, derived from the bone positions
+		-- (curl axis across the palm, curling towards the palm), so they do not depend on the bone
+		-- axes the Studio importer produced. false = raw HandPoses quaternions.
+		FingerAutoAxis = true,
 		PoleRight = Vector3.new(0.6, -1, 0.3),
 		PoleLeft = Vector3.new(-0.6, -1, 0.2),
 	},

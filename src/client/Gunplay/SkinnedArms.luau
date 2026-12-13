@@ -80,6 +80,85 @@ local function bindRotations(part: BasePart): { [Bone]: CFrame }
 	return result
 end
 
+local FINGERS = { "thumb", "index", "middle", "ring", "pinky" }
+
+-- Full bind CFrame (part-local) of every bone of a part.
+local function bindFrames(part: BasePart): { [Bone]: CFrame }
+	local result: { [Bone]: CFrame } = {}
+	local function frameOf(bone: Bone): CFrame
+		local cached = result[bone]
+		if cached then
+			return cached
+		end
+		local frame = bone.CFrame
+		local parent = bone.Parent
+		if parent and parent:IsA("Bone") then
+			frame = frameOf(parent) * frame
+		end
+		result[bone] = frame
+		return frame
+	end
+	for _, descendant in part:GetDescendants() do
+		if descendant:IsA("Bone") then
+			frameOf(descendant)
+		end
+	end
+	return result
+end
+
+-- Per finger bone: C = A^-1 * E, where A is the bone's actual bind frame (design axes) and E the
+-- frame HandPoses assumes: Y along the bone, Z towards the palm, X = Y x Z (the curl axis, across
+-- the palm). The palm side follows from handedness (right: d x across, left: across x d), so no
+-- axis convention of the importer is needed. Transform = C * q * C^-1.
+local function fingerFrames(byName: { [string]: BoneInfo }, full: { [Bone]: CFrame }, relative: CFrame)
+	local result: { [string]: CFrame } = {}
+	local function position(name: string): Vector3?
+		local info = byName[name]
+		return info and (relative * full[info.bone]).Position
+	end
+	for _, side in { "l", "r" } do
+		local index, pinky = position("index_01_" .. side), position("pinky_01_" .. side)
+		if not (index and pinky) or (pinky - index).Magnitude < 1e-4 then
+			continue
+		end
+		local across = (pinky - index).Unit
+		for _, finger in FINGERS do
+			local previous: Vector3? = nil
+			local points = {}
+			for i = 1, 3 do
+				points[i] = position(string.format("%s_%02d_%s", finger, i, side))
+			end
+			for i = 1, 3 do
+				local here, nextPoint = points[i], points[i + 1]
+				local name = string.format("%s_%02d_%s", finger, i, side)
+				if not here then
+					continue
+				end
+				local direction: Vector3? = nil
+				if nextPoint then
+					direction = nextPoint - here
+				elseif points[i - 1] then
+					direction = here - points[i - 1]
+				end
+				if not direction or direction.Magnitude < 1e-4 then
+					direction = previous
+				end
+				if direction and direction.Magnitude > 1e-4 then
+					local d = direction.Unit
+					previous = d
+					local n = if side == "r" then d:Cross(across) else across:Cross(d)
+					if n.Magnitude > 1e-4 then
+						n = n.Unit
+						local expected = CFrame.fromMatrix(Vector3.zero, d:Cross(n), d, n)
+						result[name] = byName[name].bind:Inverse() * expected
+					end
+				end
+			end
+		end
+	end
+	return result
+end
+
 local function quatToCFrame(q): CFrame
 	return CFrame.new(0, 0, 0, q[1], q[2], q[3], q[4])
 end
@@ -229,7 +308,11 @@ function SkinnedArms.apply(built, player: Player?): boolean
 				bindInverse = design:Inverse(),
 			}
 		end
-		table.insert(self.parts, { part = part, bones = byName })
+		local entry = { part = part, bones = byName, conj = {} :: { [string]: CFrame } }
+		if GunplayConfig.Viewmodel.Ik.FingerAutoAxis then
+			entry.conj = fingerFrames(byName, bindFrames(part), relative.Rotation)
+		end
+		table.insert(self.parts, entry)
 
 		local lookName = string.match(sourcePart.Name, "_(%w+)$") or "Glove"
 		table.insert(built.parts, part)
@@ -322,13 +405,23 @@ local function solveSide(self, side: string, wristTarget: Vector3, handRotation:
 	writeArm(self, side, result)
 end
 
+-- Bone-local Transform for a HandPoses quaternion, remapped into this bone's own frame.
+local function fingerTransform(entry, bone: string, q): CFrame
+	local transform = quatToCFrame(q)
+	local conj = entry.conj[bone]
+	if conj then
+		transform = conj * transform * conj:Inverse()
+	end
+	return transform
+end
+
 local function writeFingers(self, side: string, weights: { [string]: number })
 	local blended = PoseBlend.blend(side, weights)
 	for _, entry in self.parts do
 		for bone, q in blended do
 			local info = entry.bones[bone]
 			if info then
-				local transform = quatToCFrame(q)
+				local transform = fingerTransform(entry, bone, q)
 				info.bone.Transform = transform
 				self.base[bone] = transform
 			end
@@ -394,11 +487,11 @@ function SkinnedArms:_applyClip(clipBones: { [string]: { number } }?, weight: nu
 	if clipBones and weight > 0 then
 		for name, q in clipBones do
 			local base = self.base[name] or IDENTITY
-			local target = quatToCFrame(q)
-			local final = if weight >= 1 then target else base:Lerp(target, weight)
 			for _, entry in self.parts do
 				local info = entry.bones[name]
 				if info then
+					local target = fingerTransform(entry, name, q)
+					local final = if weight >= 1 then target else base:Lerp(target, weight)
 					info.bone.Transform = final
 				end
 			end
