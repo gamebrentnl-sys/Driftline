@@ -536,6 +536,10 @@ function GunplayHud:onRejected(reason: string, count: number)
 	if not RunService:IsStudio() then
 		return
 	end
+	-- An empty magazine is the player's own doing, not something to flag.
+	if string.lower(tostring(reason)) == "empty" then
+		return
+	end
 	self._rejectText.Text = string.format("server refused %d × %s", count, reason)
 	local until_ = os.clock() + 1.5
 	self._rejectUntil = until_

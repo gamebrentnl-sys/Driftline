@@ -234,7 +234,7 @@ function AbilityHud.new(player: Player)
 	self._displayName.BackgroundTransparency = 1
 	self._displayName.AnchorPoint = Vector2.new(1, 0)
 	self._displayName.Position = UDim2.fromScale(1, 0)
-	self._displayName.Size = UDim2.fromOffset(110, 22)
+	self._displayName.Size = UDim2.fromOffset(100, 22)
 	self._displayName.TextXAlignment = Enum.TextXAlignment.Right
 	self._displayName.TextTruncate = Enum.TextTruncate.AtEnd
 	self._displayName.TextColor3 = UiTheme.Color.TextSecondary
@@ -406,8 +406,13 @@ function AbilityHud:update(view: View?)
 	self._classTag.BackgroundColor3 = view.classColor
 	self._portraitEdge.BackgroundColor3 = view.classColor
 	self._displayName.Text = self._player.DisplayName
-	local nameWidth = self._legendName.AbsoluteSize.X
+	-- TextBounds is valid at once (AbsoluteSize lags a frame behind AutomaticSize).
+	local nameWidth = math.max(self._legendName.AbsoluteSize.X, self._legendName.TextBounds.X)
 	self._classTag.Position = UDim2.fromOffset(nameWidth + 8, 2)
+	-- The player name only shows when there is room right of the class tag.
+	local tagWidth = self._className.TextBounds.X + 12
+	local rowWidth = self._nameRow.AbsoluteSize.X
+	self._displayName.Visible = nameWidth + 8 + tagWidth + 8 + 70 <= rowWidth
 	if self._passiveId ~= view.passiveId or not self._portraitIcon then
 		if self._portraitIcon then
 			self._portraitIcon:Destroy()
