@@ -260,7 +260,7 @@ local function buildPlateau(ctx: Ctx)
 	SciFiKit.vent(tunnel, at(-10, 2.2, -2.5), 1.8)
 	WorldKit.screen(tunnel, at(-40, 5, 3.9), Vector2.new(4, 2.2), "RELAY · UPLINK QUEUE")
 	SciFiKit.floorLine(tunnel, pt(-PX, 0.06, 0), pt(PX, 0.06, 0), 0.25, C.Safety)
-	LightingZones.makeZone(tunnel, "TunnelZone", at(0, 4.5, 0), Vector3.new(PX * 2, 9, 12), "Interior")
+	LightingZones.makeZone(tunnel, "TunnelZone", at(0, 4.5, 0), Vector3.new(PX * 2, 9, 12), "Corridor")
 
 	-- Ramp trench from the tunnel up to the plateau top (rises east).
 	WorldKit.ramp(tunnel, pt(12, 0, 8.5), pt(30, TOP, 8.5), 5, { railSides = { -1 } })

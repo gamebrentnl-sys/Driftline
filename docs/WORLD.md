@@ -140,7 +140,7 @@ whether fights are fun, whether the slide and mantle *feel* right on these surfa
 | Glasshouse | Built (section 6). Not yet tested in Studio by a person. |
 | Old Observatory | Built (section 7). Not yet tested in Studio by a person. |
 | Saltworks, Relay Ridge, Cinder Yard, Pumpline | Greybox block clusters, untouched. |
-| Distant scenery | Not built. |
+| Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
 
 ### Further location concepts (not built)
@@ -209,3 +209,21 @@ across the grass to a leased cabin.
 - Ambient audio is handled by the sound thread (`DriftlinePoi`, `DriftlineAudioSource` hooks
   are already set on Tidewall's model, pumps, rotors and fans).
 - A proper water shader/texture for the basin (currently a semi-transparent glass part).
+
+## 10. Distant scenery (built)
+`src/server/World/Backdrop.luau` builds the persistent model `DriftlineBackdrop` around the
+arena square (called at the end of `Arena.build`). Everything is far outside the playable
+square, with CanCollide, CanQuery and CastShadow off, so it cannot touch gameplay.
+
+- Land, beach and sea tiles beyond the arena edge (each tile at most 2048 studs).
+- Mountain ranges west and north: 45 degree ridges with a shoulder each, snow above
+  560 studs, colour fading to blue-grey with distance (aerial perspective).
+- Corvane hydro dam in a northern valley, a south-west city with lit window bands,
+  two villages, relay masts with red beacons, the coastal barrier continuing past Tidewall,
+  a tidal turbine array offshore and a freight bridge.
+- About 700 parts, all large. Untested in Studio: check it reads well with the Canyon,
+  Glacier and Coast presets and through the Atmosphere haze, and that it stays far enough
+  out that the drop ship never flies through it.
+
+Preview renders (Blender Cycles, from `tools/harness/world_export.luau`) are only a check of
+shapes and colours; they do not show Roblox lighting.

@@ -666,9 +666,16 @@ local function buildLabWing(ctx: Ctx)
 	LightingZones.makeZone(
 		lab,
 		"LabZone",
-		at(0, 12, zMid),
-		Vector3.new(LAB_X * 2, 24, LAB_Z1 - LAB_Z0),
+		at(0, 6, zMid),
+		Vector3.new(LAB_X * 2, 12, LAB_Z1 - LAB_Z0),
 		"Interior"
+	)
+	LightingZones.makeZone(
+		lab,
+		"LabControlZone",
+		at(0, 18, zMid),
+		Vector3.new(LAB_X * 2, 12, LAB_Z1 - LAB_Z0),
+		"ControlRoom"
 	)
 end
 
