@@ -251,6 +251,17 @@ terrain void). Pit props: dump trucks, armour units marked TIDEWALL S2, siren po
 barrier on bench 3. Vertical zipline `BasaltCut.Crusher` on the tower's west face; the long line Z5
 starts on the roof deck (high point, parapet 3).
 
+## 4g. Saltworks (Medium, Mid loot, built)
+
+A salt cooperative plant on a flat basin (local centre (-1180, -1070), pad y 4, radius 200). The
+landmark is the 140 stud banded smokestack (persistent) and three silos (30 high, catwalk rings at
+18). Spaces: the two-floor processing hall (4 doors, internal ramp, vats and a conveyor as cover,
+exterior roof stair, pipe rack to silo 1), the silo spiral ramp to the top of the middle silo (high
+point, parapet 3) plus the vertical zipline `Saltworks.Silo2`, six evaporation pools (low walls with
+gaps, one drained with a parked excavator), two climbable brine tanks, the office with a roof ramp
+(beacon and console), and the warehouse (mezzanine ramp, bagged-salt cover, loading dock).
+Storytelling: salt crust, harvest schedule board, load-shedding notice from Corvane Power.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -263,7 +274,8 @@ starts on the roof deck (high point, parapet 3).
 | Pumpline | Built (section 4d, `World/Pumpline.luau`, spec P2). Not yet tested in Studio by a person. |
 | Low Line Station | Built (section 4e, `World/LowLineStation.luau`, spec P4). Not yet tested in Studio by a person. |
 | Basalt Cut | Built (section 4f, `World/BasaltCut.luau`, spec P6). Not yet tested in Studio by a person. |
-| Saltworks, Relay Ridge | Greybox block clusters, untouched. |
+| Saltworks | Built (section 4g, `World/Saltworks.luau`, spec P5). Not yet tested in Studio by a person. |
+| Relay Ridge | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
 
