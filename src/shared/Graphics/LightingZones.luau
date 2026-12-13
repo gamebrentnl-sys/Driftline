@@ -106,7 +106,10 @@ LightingZones.Profiles = {
 		ExposureOffset = 0.35,
 		Ambient = Color3.fromRGB(36, 38, 42),
 		EnvironmentDiffuseScale = 0.22,
-		EnvironmentSpecularScale = 0.6,
+		-- 1 = full indoor reflections: Future lighting captures an indoor probe where the
+		-- light grid is sky-occluded (the benchmark's opaque black shell guarantees that),
+		-- so metals reflect the room instead of the outdoor sky.
+		EnvironmentSpecularScale = 1.0,
 		Bloom = { Intensity = 0.5, Size = 24, Threshold = 1.4 },
 		Contrast = 0.16,
 		Saturation = -0.04,

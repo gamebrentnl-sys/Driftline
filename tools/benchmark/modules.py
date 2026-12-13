@@ -731,6 +731,159 @@ def wall_upper_b():
     ek.box((-3.6, 11.5, -0.9), (3.6, 12.0, 0), "Graphite", bevel=0.05)
 
 
+def wall_d():
+    """Machinery wall: deep recessed housing with a horizontal pressure tank
+    on saddles (banded, hazard ring, gauge, feed pipe), angled hood above."""
+    wall_base(kick="PaintOrange")
+    fr = panel(-3.45, 1.75, 3.45, 8.25, -0.75, 0.75, "PaintWhite", corner=0.45)
+    ek.cut(fr, ek.cutter_box((-3.0, 2.2, -1.0), (3.0, 7.4, 0.2)))
+    ek.box((-3.02, 2.18, -0.6), (3.02, 7.42, 0.0), "Graphite", bevel=0.0)  # reveal
+    ek.box((-3.0, 2.2, -0.15), (3.0, 7.4, 0.0), "PaintNavy", bevel=0.0)  # recess back
+    for x in (-1.5, 0.0, 1.5):
+        ek.box((x - 0.04, 2.2, -0.2), (x + 0.04, 7.4, -0.14), "Graphite", bevel=0.0)
+    # tank along X
+    y, z, r = 4.2, -1.15, 1.05
+    ek.cyl((-2.2, y, z), (2.2, y, z), r, "PaintWhite", segments=32, bevel=0.05)
+    for sx in (-1, 1):
+        prof = [(0, 0), (r, 0), (r * 0.92, 0.35 * sx), (r * 0.6, 0.62 * sx), (0, 0.72 * sx)]
+        ek.lathe(prof, "PaintWhite", center=(sx * 2.2, y, z), segments=32, axis="x")
+    for x in (-1.6, 1.6):
+        ek.cyl((x - 0.1, y, z), (x + 0.1, y, z), r + 0.06, "Steel", segments=32, bevel=0.02)
+    ek.cyl((-0.35, y, z), (0.35, y, z), r + 0.02, "Hazard", segments=32, bevel=0.0)
+    for x in (-1.6, 1.6):  # saddles
+        ek.prism([(-0.9, 2.2), (0.9, 2.2), (0.9, 3.2), (0.5, 3.45), (-0.5, 3.45), (-0.9, 3.2)], "x", x - 0.18, x + 0.18, "Graphite", bevel=0.04)
+        obj = ek._parts[-1]["obj"]
+        from mathutils import Matrix
+        obj.data.transform(Matrix.Translation((0, 0, z)))
+    # feed pipe, valve and gauge
+    ek.cyl((1.2, y + r - 0.1, z), (1.2, 7.3, z), 0.16, "Steel", segments=12)
+    ek.cyl((1.2, 6.4, z), (1.2, 6.65, z), 0.26, "PaintRed", segments=12, bevel=0.03)
+    ek.tube([(1.2, 7.3, z), (1.2, 7.7, z + 0.2), (1.2, 8.0, -0.7)], 0.16, "Steel", sides=12)
+    ek.cyl((-1.0, y + r - 0.05, z), (-1.0, y + r + 0.25, z), 0.08, "Steel", segments=8)
+    ek.cyl((-1.0, y + r + 0.45, z - 0.15), (-1.0, y + r + 0.45, z + 0.15), 0.26, "Graphite", segments=20, bevel=0.03)
+    ek.cyl((-1.0, y + r + 0.45, z - 0.17), (-1.0, y + r + 0.45, z - 0.15), 0.2, "PaintWhite", segments=20, bevel=0.0)
+    ek.sign_plate((2.35, 5.9, -0.2), (0.9, 0.9, 0.04), "-z", signs.path("warn_pressure"), "PaintWhite")
+    # angled hood
+    ek.prism([(-0.8, 7.4), (0, 7.4), (0, 8.25), (-0.4, 8.25)], "x", -3.0, 3.0, "PaintBlueGrey", bevel=0.05)
+    ek.cbox((0, 7.6, -0.62), (5.0, 0.12, 0.3), "White", bevel=0.0, look="Glow")
+    ek.box((-3.6, 8.25, -1.0), (3.6, 8.75, 0), "Graphite", bevel=0.06)
+    band = panel(-3.45, 8.75, 3.45, 11.5, -0.5, 0.5, "PaintLightGrey", corner=0.3, notch=("tl", "tr"))
+    ek.cut(band, ek.cutter_box((-3.0, 9.3, -0.7), (3.0, 10.9, -0.25)))
+    ek.box((-3.0, 9.3, -0.3), (3.0, 10.9, -0.25), "Louver", bevel=0.0)
+    for i in range(6):
+        yy = 9.45 + i * 0.25
+        ek.box((-3.0, yy, -0.42), (3.0, yy + 0.06, -0.28), "Graphite", bevel=0.0, rot=(30, 0, 0))
+    ek.box((-3.6, 11.5, -0.9), (3.6, 12.0, 0), "Graphite", bevel=0.05)
+
+
+def wall_e():
+    """Side door: recessed sliding door (closed) in an orange reinforced
+    surround, vision slit, keypad, bay number; reads as depth in the wall."""
+    ek.low_density(ek.box((-4, 0, 0.8), (4, 12, 1.4), "Graphite", bevel=0.0), 25)
+    frame_posts(12)
+    # side panels
+    for sx in (-1, 1):
+        x0, x1 = (-3.45, -2.6) if sx < 0 else (2.6, 3.45)
+        ek.box((x0, 0, -0.75), (x1, 11.5, 0.8), "PaintWhite", bevel=0.05)
+    # door recess walls (thickness of the wall visible)
+    ek.box((-2.6, 0, -0.3), (-2.45, 9.0, 0.8), "Graphite", bevel=0.0)
+    ek.box((2.45, 0, -0.3), (2.6, 9.0, 0.8), "Graphite", bevel=0.0)
+    ek.box((-2.6, 8.85, -0.3), (2.6, 9.0, 0.8), "Graphite", bevel=0.0)
+    # surround: orange jambs + header with chamfered corners
+    for sx in (-1, 1):
+        ek.box((sx * 2.6 - (0.45 if sx > 0 else 0), 0, -0.95), (sx * 2.6 + (0.45 if sx < 0 else 0), 9.0, -0.3), "PaintOrange", bevel=0.05)
+    ek.prism([(-3.05, 9.0), (3.05, 9.0), (3.05, 9.5), (2.6, 9.95), (-2.6, 9.95), (-3.05, 9.5)], "z", -0.95, -0.3, "PaintOrange", bevel=0.05)
+    for sx in (-1, 1):
+        ek.prism([(sx * 2.15, 9.0), (sx * 2.15, 8.6), (sx * 1.75, 9.0)], "z", -0.85, -0.3, "PaintOrange", bevel=0.02)
+    ek.box((-3.6, 9.95, -0.95), (3.6, 11.5, 0.0), "PaintBlueGrey", bevel=0.06)
+    ek.sign_plate((0, 10.7, -0.98), (2.6, 1.0, 0.04), "-z", signs.path("mark_k9"), "PaintBlueGrey")
+    # door leaves (closed, recessed 0.6)
+    for sx in (-1, 1):
+        x0, x1 = (-2.45, 0.0) if sx < 0 else (0.0, 2.45)
+        ek.box((x0, 0.05, 0.2), (x1, 8.85, 0.5), "PaintLightGrey", bevel=0.04)
+        ek.box((x0 + 0.25, 1.0, 0.16), (x1 - 0.25, 2.2, 0.2), "Graphite", bevel=0.02)
+        ek.box((x0 + 0.25, 3.6, 0.16), (x1 - 0.25, 7.8, 0.2), "PaintWhite", bevel=0.02)
+    ek.box((-0.06, 0.05, 0.12), (0.06, 8.85, 0.2), "Hazard", bevel=0.0)
+    ek.box((-1.8, 5.4, 0.14), (-0.6, 7.6, 0.2), "Graphite", bevel=0.02)
+    ek.box((-1.7, 5.5, 0.12), (-0.7, 7.5, 0.14), "Cool", bevel=0.0, look="Glow")
+    # keypad on the right panel
+    ek.cbox((3.0, 4.6, -0.82), (0.6, 0.95, 0.14), "Graphite", bevel=0.03)
+    ek.cbox((3.0, 4.85, -0.9), (0.42, 0.28, 0.02), "Screen", bevel=0.0, look="Glow")
+    for j in range(2):
+        ek.cbox((3.0, 4.35 - j * 0.22, -0.9), (0.4, 0.14, 0.03), "Polymer", bevel=0.01)
+    ek.cbox((3.0, 5.4, -0.88), (0.16, 0.16, 0.04), "Red", bevel=0.0, look="Glow")
+    ek.box((-3.6, 11.5, -0.9), (3.6, 12.0, 0), "Graphite", bevel=0.05)
+    # threshold
+    ek.box((-2.45, 0.0, -0.3), (2.45, 0.06, 0.8), "Steel", bevel=0.02)
+
+
+def ceiling_glass():
+    """Deep lightbox coffer: beams, stepped double frame, glazed panel with a
+    cool light box behind, edge strips. Mount plane y = 0."""
+    for sx in (-1, 1):
+        ek.box((sx * 4 - (0.3 if sx > 0 else 0), -1.1, -4), (sx * 4 + (0.3 if sx < 0 else 0), 0, 4), "Graphite", bevel=0.05)
+        ek.box((-4, -1.1, sx * 4 - (0.3 if sx > 0 else 0)), (4, 0, sx * 4 + (0.3 if sx < 0 else 0)), "Graphite", bevel=0.05)
+    # first step frame
+    for sx in (-1, 1):
+        ek.box((sx * 3.7 - (0.6 if sx > 0 else 0), -0.6, -3.7), (sx * 3.7 + (0.6 if sx < 0 else 0), 0.0, 3.7), "PaintLightGrey", bevel=0.04)
+        ek.box((-3.1, -0.6, sx * 3.7 - (0.6 if sx > 0 else 0)), (3.1, 0.0, sx * 3.7 + (0.6 if sx < 0 else 0)), "PaintLightGrey", bevel=0.04)
+    # second step (deeper)
+    for sx in (-1, 1):
+        ek.box((sx * 3.1 - (0.35 if sx > 0 else 0), -0.15, -3.1), (sx * 3.1 + (0.35 if sx < 0 else 0), 0.8, 3.1), "Graphite", bevel=0.03)
+        ek.box((-2.75, -0.15, sx * 3.1 - (0.35 if sx > 0 else 0)), (2.75, 0.8, sx * 3.1 + (0.35 if sx < 0 else 0)), "Graphite", bevel=0.03)
+    ek.box((-2.75, 0.6, -2.75), (2.75, 0.64, 2.75), "Window", bevel=0.0, look="Glass")
+    ek.box((-2.7, 0.9, -2.7), (2.7, 0.95, 2.7), "Cool", bevel=0.0, look="Glow")
+    ek.low_density(ek.box((-3.5, 0.95, -3.5), (3.5, 1.2, 3.5), "Underlay", bevel=0.0), 20)
+    for x in (-0.06, ):
+        ek.box((x, 0.2, -2.75), (x + 0.12, 0.62, 2.75), "Graphite", bevel=0.0)
+        ek.box((-2.75, 0.2, x), (2.75, 0.62, x + 0.12), "Graphite", bevel=0.0)
+    for sx in (-1, 1):
+        ek.box((sx * 3.15 - 0.05, -0.64, -3.0), (sx * 3.15 + 0.05, -0.6, 3.0), "White", bevel=0.0, look="Glow")
+
+
+def floor_edge():
+    """Wall-base trim along X (front -Z): drainage channel with grate, steel
+    kick angle, conduit. Sits on top of the floor tiles at the wall."""
+    ek.box((-4, 0.0, -0.18), (4, 0.6, 0.0), "Steel", bevel=0.03)  # kick angle
+    ek.box((-4, 0.0, -1.0), (4, 0.05, -0.18), "Graphite", bevel=0.01)
+    ek.box((-4, 0.05, -0.95), (4, 0.07, -0.25), "Grate", bevel=0.0)
+    ek.cyl((-4, 0.32, -0.32), (4, 0.32, -0.32), 0.12, "Polymer", segments=10, bevel=0.0)
+    for x in (-3.0, 0.0, 3.0):
+        ek.box((x - 0.1, 0.18, -0.48), (x + 0.1, 0.5, -0.18), "Graphite", bevel=0.02)
+
+
+def capacitor_bank():
+    """Free-standing capacitor bank (6 wide x 4 deep): three banded white
+    capacitor cans with glowing collars on a graphite plinth, steel busbars,
+    louvered control cabinet behind, cable drops into the floor."""
+    ek.box((-3.0, 0, -2.0), (3.0, 0.8, 2.0), "Graphite", bevel=0.08)
+    ek.box((-3.02, 0.55, -2.02), (3.02, 0.8, 2.02), "Hazard", bevel=0.02)
+    for i, x in enumerate((-1.9, 0.0, 1.9)):
+        z = -0.6
+        ek.cyl((x, 0.8, z), (x, 1.2, z), 0.95, "Graphite", segments=32, bevel=0.04)
+        ek.cyl((x, 1.2, z), (x, 5.6, z), 0.8, "PaintWhite", segments=32, bevel=0.04)
+        for y in (2.2, 3.6):
+            ek.cyl((x, y, z), (x, y + 0.18, z), 0.84, "Graphite", segments=32, bevel=0.02)
+        ek.cyl((x, 4.6, z), (x, 4.85, z), 0.83, "Cool", segments=32, bevel=0.0, look="Glow")
+        ek.cyl((x, 5.6, z), (x, 6.0, z), 0.9, "Graphite", segments=32, bevel=0.04)
+        ek.cyl((x, 6.0, z), (x, 6.5, z), 0.25, "Steel", segments=12, bevel=0.03)
+        for k in range(3):
+            ek.cyl((x, 6.5 + k * 0.12, z), (x, 6.56 + k * 0.12, z), 0.38, "Polymer", segments=12, bevel=0.0)
+        ek.sign_plate((x, 3.0, z - 0.82), (0.7, 0.35, 0.03), "-z", signs.path("label_line"), "Graphite")
+    ek.box((-2.6, 6.75, -0.75), (2.6, 6.95, -0.45), "Steel", bevel=0.03)  # busbar
+    # cabinet behind
+    ek.box((-2.8, 0.8, 0.6), (2.8, 5.2, 1.9), "PaintBlueGrey", bevel=0.08)
+    ek.box((-2.5, 1.2, 0.56), (-0.2, 4.6, 0.6), "Louver", bevel=0.0)
+    for k in range(10):
+        y = 1.35 + k * 0.32
+        ek.box((-2.5, y, 0.42), (-0.2, y + 0.06, 0.56), "Graphite", bevel=0.0, rot=(30, 0, 0))
+    ek.box((0.2, 2.8, 0.5), (2.5, 4.6, 0.6), "PaintLightGrey", bevel=0.03)
+    ek.cbox((1.35, 4.0, 0.47), (1.8, 0.5, 0.04), "Screen", bevel=0.0, look="Glow")
+    ek.box((-2.9, 5.2, 0.5), (2.9, 5.5, 2.0), "Graphite", bevel=0.05)
+    for x in (-1.6, 0.0, 1.6):
+        ek.tube([(x, 6.9, -0.6), (x, 7.4, 0.2), (x, 6.6, 1.2), (x, 5.5, 1.3)], 0.12, "Polymer", sides=8)
+
+
 # --------------------------------------------------------------------------
 
 MODULES = {
@@ -755,6 +908,11 @@ MODULES = {
     "Console": (console, 512, FLOOR_OCC, "Operator console"),
     "Reactor": (reactor, 2048, FLOOR_OCC, "Flux reactor, 38 tall"),
     "HallPillar": (hall_pillar, 2048, FLOOR_OCC + [((-30, -1, 0), (30, 60, 1))], "38-tall structural pier for the hall walls"),
+    "WallD": (wall_d, 1024, FLOOR_OCC + [((-30, -1, 0), (30, 30, 1))], "Machinery wall with pressure tank"),
+    "WallE": (wall_e, 1024, FLOOR_OCC + [((-30, -1, 1.4), (30, 30, 2))], "Recessed sliding side door"),
+    "CeilingGlass": (ceiling_glass, 1024, [], "Deep glazed lightbox coffer"),
+    "FloorEdge": (floor_edge, 512, FLOOR_OCC + [((-30, -1, 0), (30, 30, 1))], "Wall-base drainage trim"),
+    "CapacitorBank": (capacitor_bank, 1024, FLOOR_OCC, "Free-standing capacitor bank for the hall floor"),
     "WallUpperB": (wall_upper_b, 1024, [((-30, -1, 0), (30, 30, 1))], "Upper hall wall with window band and bay number"),
     "MechDoor": (mech_door, 2048, FLOOR_OCC, "Heavy mechanical doorway 16 x 14 (opening 8 x 10)"),
 }
