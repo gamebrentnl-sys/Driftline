@@ -60,6 +60,7 @@ local ViewmodelLooks = require(script.Parent.ViewmodelLooks)
 local WeaponModels = require(script.Parent.WeaponModels)
 
 local Motion = require(ReplicatedStorage.Shared.Range.YardMotion)
+local YardCollection = require(script.Parent.YardCollection)
 local YardMeshes = require(script.Parent.YardMeshes)
 local YardFinish = require(script.Parent.YardFinish)
 local VM = GunplayConfig.Viewmodel
@@ -241,6 +242,7 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._built = WeaponModels.build(weaponId, weapon)
 	ViewmodelLooks.prepare(self._built, weapon, self._player, weaponId)
 	YardMeshes.start(self._built, weaponId)
+	YardCollection.start(self._built, weaponId)
 	self._built.model.Parent = Workspace.CurrentCamera
 	self._appliedScale = nil
 	self._baseSizes = {}
@@ -366,6 +368,9 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local built = self._built
 	if not built or dt <= 0 then
 		return
+	end
+	if built.pendingFinish and YardCollection.install(built) then
+		self._appliedScale = nil
 	end
 	if (built.waitForHands or built.waitForTrim) and YardMeshes.install(built) then
 		self._appliedScale = nil

@@ -64,3 +64,32 @@ blender -b --python tools/range/trimreview.py -- output
 ```
 
 Create the output directory first. GloveMotion shows 25 samples from the solver for an isolated left-hand gesture. YardModels shows the project FBXs with cosmetic relief, neutral review materials and blank display surfaces. Both are offline art reviews. The local bundle requires the original 0221333 base.
+
+## Full Yard finishes • 13 December 2026
+
+Driftline-Finishes.rbxl is the local Studio review build. F5, TRIOS, Proving Yard, ENTER. The Studio client builds the new surfaces on demand and shares templates between the first-person model and shelf decorations. Uploaded library art remains intact and visible if allocation fails. Original glass, light effects, counter, hands and animation channels remain separate. No combat tuning, new modes, uploads or live deployment.
+
+The existing project FBXs supply the base shapes. The new bilateral ornamental geometry, UV projection, labels and procedurally generated four-map 1024 squared sheet are local to this project. The display label font is rasterized Arial Bold from the local Windows installation. The asset bundle includes static FBX studies and the Blender scene. Keep existing Studio markers and animations when reviewing. The FBX studies are not import-ready replacements for the full interactive rig.
+
+| Finish | New client surface triangles including original base | Batches |
+| --- | ---: | ---: |
+| Kestrel Solar | 15,102 | 4 |
+| Wisp Tidal | 21,897 | 4 |
+| Breaker Oxide | 24,930 | 4 |
+
+Rebuild from the repo root. Create output, streams and samples directories first. The first atlas run generates textures for Blender. The second packages the final exported data. Python requires NumPy, Pillow and zstandard. Use the existing assembly instructions above after rebuilding the Rojo place.
+
+```sh
+python tools/finish/atlas.py
+blender -b --python tools/finish/build.py -- output
+python tools/finish/atlas.py
+blender -b --python tools/finish/roundtrip.py -- output
+lune run tools/finish/streams output/Driftline-Finishes.rbxl streams
+python tools/finish/check.py streams
+lune run tools/range/posecheck output/Driftline-Finishes.rbxl art finish samples
+blender -b output/Driftline-Finishes.blend --python tools/finish/camera.py -- samples output Kestrel 27
+```
+
+All four RGBA payloads and three geometry streams matched the packaged place byte for byte. All FBXs reopened with matching triangle counts and UV layers. 458 scripts/modules, 243 saved meshes, 78 surface sets and 12 material variants matched the two assembly inputs. Standard tests passed 529/529, security 16/16 and saved assets 517/529 with the same 12 known failures.
+
+geometry.log covers 6,144 frames on the final geometry using the original hands. animation.log covers 6,144 frames with deforming gloves before the final UV adjustment and extra Breaker enamel detail. These are geometry sink tests. Camera crops use the recorded poses and final geometry in Blender with simplified suit materials, blank display surfaces and review lighting. No screen access or Studio rendering was used. Studio mesh and image allocation, actual draw cost, clipping during movement and in-game appearance remain unverified. Shared image data alone is 16 MiB before engine overhead. The local Git bundle requires base 0221333.

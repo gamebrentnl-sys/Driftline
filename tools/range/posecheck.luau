@@ -11,6 +11,9 @@ local player = r.Instance.new("Player")
 player:SetAttribute("Legend", "Kestrel")
 player:SetAttribute("DL_InPractice", true)
 local withArt = require("@lune/process").args[2] == "art"
+local withFinish = require("@lune/process").args[3] == "finish"
+local finishes
+local snapshot = require("@lune/process").args[4]
 local frames = 0
 local defaultTrack = config.Viewmodel.Fov.TrackKick
 r.implementMethod("Workspace", "BulkMoveTo", function(_, parts, poses)
@@ -36,6 +39,10 @@ for _, tracking in { defaultTrack, true } do
 	end
 	local view = module("Viewmodel")
 	local meshes = module("YardMeshes")
+	local collection = module("YardCollection")
+	if withFinish and not finishes then
+		finishes = require("../finish/fixture")(collection)
+	end
 	local library = if withArt then require("./meshfixture")(place, meshes) else nil
 	view._connectEvents = function() end
 	local vm = view.new()
@@ -54,6 +61,21 @@ for _, tracking in { defaultTrack, true } do
 		if withArt then
 			built.waitForHands, built.waitForTrim = true, id
 			assert(meshes.install(built, library) and built.fingers, "hand replacement missing")
+		end
+		if withFinish then
+			built.pendingFinish = id
+			local oldCount = #built.parts
+			assert(not collection.install(built, {}) and #built.parts == oldCount, "not ready")
+			assert(collection.install(built, finishes), "missing finish")
+			assert(#built.parts == oldCount + #finishes[id], "missing display surfaces")
+			for i, part in built.parts do
+				if part.Name == "Gun_Body" then
+					assert(part.Transparency == 1, "old exterior still visible")
+				end
+				if built.looks[i] == "Screen" then
+					assert(part.Transparency ~= 1, "display hidden")
+				end
+			end
 		end
 		local pairsBySide = {}
 		for side, joint in built.joints do
@@ -87,6 +109,9 @@ for _, tracking in { defaultTrack, true } do
 						elseif i >= 165 and i <= 201 then (i - 165) / 120
 						else nil,
 				})
+				if snapshot and withArt and not tracking and fov == 85 and (i == 27 or i == 66) then
+					require("../finish/sample")(vm, library, snapshot .. "/" .. id .. tostring(i) .. ".json")
+				end
 				for _, pair in pairsBySide do
 					local function world(index)
 						local wrist = vm:_map(pair.joint.wrist)

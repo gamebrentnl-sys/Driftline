@@ -15,7 +15,7 @@ return function(place, meshes)
 			chunks[i] = place.require(chunk)
 		end
 		local data = serde.decode("json", table.concat(chunks))
-		local mesh = { rest = {}, writes = 0, peak = 0, faces = 0, colors = 0 }
+		local mesh = { rest = {}, posed = {}, writes = 0, peak = 0, faces = 0, colors = 0 }
 		function mesh:AddVertex(p)
 			table.insert(self.rest, p)
 			return #self.rest
@@ -40,6 +40,7 @@ return function(place, meshes)
 		end
 		mesh.SetFaceNormals = mesh.SetFaceColors
 		function mesh:SetPosition(i, p)
+			self.posed[i] = p
 			local d = (p - self.rest[i]).Magnitude
 			assert(d < 0.7, "out of range deformation")
 			self.peak = math.max(self.peak, d)

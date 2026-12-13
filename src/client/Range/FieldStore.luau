@@ -5,6 +5,7 @@ local Collection = game:GetService("CollectionService")
 local Catalog = require(Storage.Shared.Loot.ItemCatalog)
 local Config = require(Storage.Shared.Gunplay.GunplayConfig)
 local Imported = require(script.Parent.Parent.Gunplay.ImportedViewmodel)
+local Finishes = require(script.Parent.Parent.Gunplay.YardCollection)
 local Art = require(script.Parent.Parent.Rendering.LocalArt)
 local FieldStore = {}
 local types = { Heal = "Medic", Shield = "Flux", Armor = "ShellVest", Backpack = "Porter" }
@@ -16,14 +17,26 @@ local function passive(obj)
 	obj.CanTouch = false
 	obj.CastShadow = true
 end
-local function display(id)
+local function display(id, finished)
 	local built = Imported.build(id, Config.Weapons[id])
 	if not built then
 		return nil
 	end
 	local model = built.model
+	if finished then
+		built.pendingFinish = id
+		if not Finishes.install(built) then
+			model:Destroy()
+			return nil
+		end
+	end
 	for i, p in built.parts do
-		if string.find(built.groups[i], "Arm") then
+		local look = built.looks[i]
+		if
+			string.find(built.groups[i], "Arm")
+			or (built.groups[i] == "Pump" and (look == "Armor" or look == "Sleeve" or look == "Glove"))
+			or p.Transparency == 1
+		then
 			p:Destroy()
 		else
 			passive(p)
@@ -135,6 +148,32 @@ function FieldStore.start(active)
 		end)
 		for _, obj in Collection:GetTagged("DriftlineLoot") do
 			refresh(obj)
+		end
+		for _, id in Catalog.idsOfKind("Weapon") do
+			if not templates[id] then
+				continue
+			end
+			Finishes.shelf(id, function()
+				local upgraded = display(id, true)
+				if not upgraded then
+					return
+				end
+				templates[id]:Destroy()
+				templates[id] = upgraded
+				for _, obj in Collection:GetTagged("DriftlineLoot") do
+					if
+						obj:IsA("BasePart")
+						and obj:GetAttribute("RangeDisplay")
+						and obj:GetAttribute("ItemId") == id
+					then
+						local old = obj:FindFirstChild("Display")
+						attach(obj)
+						if old then
+							old:Destroy()
+						end
+					end
+				end
+			end)
 		end
 	end)
 end
