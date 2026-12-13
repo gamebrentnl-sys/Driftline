@@ -497,7 +497,7 @@ function MatchService:_runLegendSelect(shipSquads: { any }, settings: any, rng: 
 		local now = Workspace:GetServerTimeNow()
 		for squadId, pick in self._picks do
 			for _, made in pick:tick(now) do
-				self:_applyPick(squadId, pick, made.userId, made.legend, pickedBy)
+				self:_applyPick(pick, made.userId, made.legend, pickedBy)
 			end
 		end
 		task.wait(SELECT_STEP)
@@ -523,13 +523,7 @@ function MatchService:_runLegendSelect(shipSquads: { any }, settings: any, rng: 
 end
 
 -- Records a locked pick: sets the legend, hands the turn on, names the jumpmaster.
-function MatchService:_applyPick(
-	squadId: number,
-	pick: any,
-	userId: number,
-	legend: string,
-	pickedBy: { [number]: Player }
-)
+function MatchService:_applyPick(pick: any, userId: number, legend: string, pickedBy: { [number]: Player })
 	local player = pickedBy[userId]
 	if player and player.Parent == Players then
 		AbilityService.setLegend(player, legend)
@@ -890,7 +884,7 @@ function MatchService:_onPickRequest(player: Player, arg: unknown)
 		RemoteGuard.reject(player, "MatchRemote", "pick refused: " .. tostring(reason))
 		return
 	end
-	self:_applyPick(squadId :: number, pick, player.UserId, arg :: string, self._pickedBy)
+	self:_applyPick(pick, player.UserId, arg :: string, self._pickedBy)
 end
 
 return MatchService
