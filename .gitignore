@@ -38,3 +38,6 @@ __pycache__/
 /tools/blender/.cache/
 build/
 /assets/models/benchmark/textures/
+
+/assets/models/lock/geometry.json
+/assets/models/lock/*.blend1
