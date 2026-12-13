@@ -925,13 +925,18 @@ end
 
 -- ─── Entry point ────────────────────────────────────────────────────────────
 
-function Hangar.build(): Folder
+function Hangar.build(): Model
 	local existing = Workspace:FindFirstChild(HangarLayout.FolderName)
 	if existing then
 		existing:Destroy()
 	end
-	local folder = Instance.new("Folder")
+	-- A Persistent model: with StreamingEnabled on, everything in it is sent when a
+	-- player joins and never streamed out, even though the hangar is thousands of
+	-- studs from the character. (As a plain Folder it streamed out about a second
+	-- after the menu opened, and the menu stood in open sky.)
+	local folder = Instance.new("Model")
 	folder.Name = HangarLayout.FolderName
+	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	local o = HangarLayout.Origin
 
 	buildShell(folder, o)
