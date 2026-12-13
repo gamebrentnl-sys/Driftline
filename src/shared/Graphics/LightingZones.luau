@@ -111,13 +111,14 @@ LightingZones.Profiles = {
 	-- Armory shed of the Proving Yard (docs/specs/firing-range.md 6.5): open on
 	-- one side, so it only softens the outdoor light; the lamps do the rest.
 	Shed = {
-		ExposureOffset = 0.15,
-		Ambient = Color3.fromRGB(70, 72, 76),
-		EnvironmentDiffuseScale = 0.55,
+		-- Studio screenshot: median L* 7.7, 78 % dark. Much more base light and exposure.
+		ExposureOffset = 0.7,
+		Ambient = Color3.fromRGB(135, 138, 144),
+		EnvironmentDiffuseScale = 0.85,
 		EnvironmentSpecularScale = 0.7,
 		Bloom = { Intensity = 0.35, Size = 20, Threshold = 1.6 },
-		Contrast = 0.12,
-		Saturation = -0.05,
+		Contrast = 0.1,
+		Saturation = -0.1,
 		TintColor = Color3.fromRGB(252, 250, 246),
 		PrioritizeLightingQuality = false,
 	},

@@ -61,8 +61,10 @@ function DebugControls:start()
 	end
 	self:_refresh()
 
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or self._folder:GetAttribute("DebugControls") ~= true then
+	-- gameProcessed is ignored on purpose: during legend select and in the ship another GUI
+	-- sinks the key, and F6/F7 are Studio-only keys the server validates anyway.
+	UserInputService.InputBegan:Connect(function(input)
+		if self._folder:GetAttribute("DebugControls") ~= true then
 			return
 		end
 		local keys = MatchConfig.DebugControls

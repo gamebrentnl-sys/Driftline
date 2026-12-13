@@ -38,6 +38,7 @@ function RangeStatsStrip.new(isActive: () -> boolean)
 
 	local gui = HudStyle.screenGui(self._player, "DriftlineRangeStats", 9, true)
 	self._gui = gui
+	HudStyle.hideDuringPresentation(gui) -- no strip over the lobby menu, loading or photo mode
 	local panel = HudStyle.panel(gui, {
 		Name = "Strip",
 		AnchorPoint = Vector2.new(1, 0),
@@ -84,7 +85,10 @@ function RangeStatsStrip:start()
 	end)
 	RunService.RenderStepped:Connect(function()
 		local enabled = self._player:GetAttribute(RangeSettings.personalAttribute("DynamicStats")) ~= "Off"
-		local visible = enabled and self._isActive()
+		local visible = enabled
+			and self._isActive()
+			and self._player:GetAttribute("DL_MenuOpen") ~= true
+			and not HudStyle.presentationActive()
 		self._panel.Visible = visible
 		if not visible then
 			return

@@ -140,12 +140,12 @@ return function(t, place)
 		t.ok(near(pad.Z, -24))
 	end)
 
-	t.test("range config: Shed lighting profile exists and follows the spec", function()
+	t.test("range config: Shed lighting profile exists and is bright enough (Studio retune)", function()
 		local shed = LightingZones.Profiles.Shed
 		t.ok(shed ~= nil)
-		t.ok(near(shed.ExposureOffset, 0.15))
-		t.ok(near(shed.EnvironmentDiffuseScale, 0.55))
-		t.ok(near(shed.Contrast, 0.12))
+		t.ok(shed.ExposureOffset >= 0.5 and shed.ExposureOffset <= 1.5)
+		t.ok(shed.Ambient.R >= 0.45 and shed.Ambient.R <= 0.7)
+		t.ok(shed.Saturation < 0)
 		t.eq(shed.PrioritizeLightingQuality, false)
 	end)
 

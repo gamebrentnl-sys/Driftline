@@ -22,6 +22,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
@@ -352,8 +353,16 @@ function RangeConsole:setOpen(open: boolean)
 	self._open = allowed
 	self._panel.Visible = allowed
 	self._actions.setInputBlocked(allowed)
+	-- The Modal button is not always enough in first person: hold the mouse free every
+	-- frame, after the camera script, while the console is open.
 	if allowed then
+		RunService:BindToRenderStep("DriftlineRangeConsoleMouse", Enum.RenderPriority.Last.Value, function()
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		end)
 		self:refresh()
+	else
+		pcall(RunService.UnbindFromRenderStep, RunService, "DriftlineRangeConsoleMouse")
 	end
 end
 

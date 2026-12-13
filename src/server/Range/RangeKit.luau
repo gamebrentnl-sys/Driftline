@@ -26,7 +26,7 @@ local RangeKit = {}
 local C = WorldKit.Colors
 
 RangeKit.Colors = {
-	Slab = Color3.fromRGB(96, 96, 94),
+	Slab = Color3.fromRGB(84, 84, 82),
 	Wear = Color3.fromRGB(120, 120, 116),
 	Floor = Color3.fromRGB(88, 88, 86),
 	Number = Color3.fromRGB(150, 146, 138),
@@ -35,13 +35,13 @@ RangeKit.Colors = {
 	RockDark = Color3.fromRGB(70, 68, 64),
 	Galv = Color3.fromRGB(150, 156, 162),
 	SteelDark = Color3.fromRGB(50, 54, 60),
-	Sandbag = Color3.fromRGB(138, 128, 102),
-	Olive = Color3.fromRGB(85, 92, 70),
+	Sandbag = Color3.fromRGB(132, 126, 108),
+	Olive = Color3.fromRGB(84, 90, 74),
 	Stencil = Color3.fromRGB(24, 26, 24),
-	Hazard = Color3.fromRGB(206, 112, 44),
-	Rust = Color3.fromRGB(128, 76, 50),
+	Hazard = Color3.fromRGB(190, 120, 70),
+	Rust = Color3.fromRGB(118, 82, 62),
 	Contact = Color3.fromRGB(40, 40, 40),
-	Amber = Color3.fromRGB(226, 160, 50),
+	Amber = Color3.fromRGB(210, 165, 80),
 }
 local K = RangeKit.Colors
 

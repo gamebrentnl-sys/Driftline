@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Proving Yard fixes after the first Studio test
+- F6/F7 now ignore `gameProcessed` (legend select and the ship swallowed F7). The "server refused" note can no longer stick (it hid only while a weapon was held). The range stats strip hides during presentation, menus and photo mode. The K console holds the mouse free every frame. Shed much brighter (profile and lamps), range palette slightly less saturated and a darker lane slab, to meet the photo-cam metrics; needs a new screenshot round to confirm.
+
 ## Hands and characters H2: Kestrel first-person arms v3 + hand poses
 - New `tools/blender/build_kestrel_arms_v3.py` (on `human_base.py`): both forearms and hands of the CC0 base fitted onto the Kestrel AR (right hand on the shared pistol grip, left under the handguard at `Marker_LeftHand`), pruned to the 39-bone rig of spec 6.1, gloves/sleeves/armour/energy layers, one baked 1024 PBR set, markers, report and review renders (`assets/renders/hands/kestrel_v3_*`).
 - `assets/models/KestrelArmsV3.fbx` + `KestrelArmsV3_report.txt` (15.9k tris, 4 influences, colour checks per panel and on the hip view, framing proposal for H3).
