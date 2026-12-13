@@ -35,12 +35,12 @@ return {
 	Mantle = { ShoulderReach = 150, Frequency = 7, Damping = 1 },
 
 	--[[
-		Crouch and slide body poses. OFF by default on purpose: hitboxes stay in
-		the standing pose while crouching or sliding (gameplay unchanged), and a
-		low visible body over a standing hitbox would make shots at the visible
-		head miss. Turn this on only together with stance-matched hitboxes.
+		Crouch and slide body poses. ON: the visible body lowers and the server lowers the
+		head, torso and arm hitboxes with it (Shared.Characters.StanceHitboxes, server
+		Characters.StanceService), so what you see is what you can hit. Set to false to go
+		back to a standing visible body (the hitbox side then also needs StanceHitboxes.Enabled).
 	]]
-	FullBodyStances = false,
+	FullBodyStances = true,
 	Slide = {
 		RootDrop = 1.7,
 		RootLeanBack = 24,

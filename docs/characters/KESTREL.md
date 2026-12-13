@@ -232,6 +232,20 @@ relax passes. Body_Armor is 19,374 tris (limit 20k; 14x14 grids were 21.8k, so t
   own Motor6Ds drive the body).
 - `WeaponHold` no longer builds the viewmodel's `LeftArm_*`/`RightArm_*` parts (white tubes) on the
   third-person gun.
-- Crouch shows no body change on purpose: `PresentationConfig.FullBodyStances = false` (hitboxes stay
-  standing; a visible crouch needs stance-matched hitboxes, a gameplay decision for the person).
-  Knee and elbow bending come from the character's animations through the Bones; check after the flip.
+- Crouch and slide: `PresentationConfig.FullBodyStances` is now true and the server lowers the head, torso
+  and arm hitboxes with the visible body (see below). Knee and elbow bending come from the character's
+  animations through the Bones; check after the flip.
+
+## Crouch and slide hitboxes (Apex feel)
+
+- Visible crouch/slide poses are on (`PresentationConfig.FullBodyStances = true`).
+- `Shared/Characters/StanceHitboxes.dropFor(pose, speed)`: Crouch lowers head, torso and arm hitboxes by
+  `Crouch.RootDrop` (0.9 studs), Slide by `Slide.RootDrop` (1.7). Legs stay. The pose is the client-reported
+  `DLPose`, believed only at a fitting speed (crouch <= 1.4 x crouch speed, slide >= 0.6 x slide end speed),
+  so a fake "Crouch" while sprinting does nothing.
+- `server/Characters/StanceService` applies it 10 times a second through `Hitboxes.setStance` (hitboxes are
+  now `Weld`s with a `C0` offset, was `WeldConstraint`). Lag compensation (`Hitboxes.zoneBounds`) reads the
+  boxes' current place, so validation uses the same crouched boxes. Limits: the stance used is the current
+  one, not the stance at the shot's timestamp; the slide's backward lean and a crouch's forward hunch are not
+  modelled in the boxes (only the drop). Turn off with `StanceHitboxes.Enabled = false` and
+  `FullBodyStances = false`.

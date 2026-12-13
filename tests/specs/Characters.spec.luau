@@ -56,7 +56,7 @@ return function(t, place)
 		end
 	end)
 
-	t.test("full-body stances stay off (hitboxes are standing)", function()
-		t.eq(Presentation.FullBodyStances, false)
+	t.test("full-body stances are on together with the stance hitboxes", function()
+		t.eq(Presentation.FullBodyStances, true)
 	end)
 end
