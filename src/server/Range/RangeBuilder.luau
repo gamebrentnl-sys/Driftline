@@ -108,8 +108,20 @@ local function buildRoad(yard: Model)
 		kerb.CanCollide = false -- a lip you could catch a slide on, cosmetic only
 		kerb.CanQuery = false
 	end
+	-- Bright painted accents: centre dashes and edge lines (the road read flat and low in highlights).
+	local paint = Color3.fromRGB(228, 226, 214)
 	for z = road.maxZ - 6, road.minZ + 8, -14 do
-		RangeKit.strip(yard, "RoadDash", Vector3.new(0.5, 0.05, 6), CFrame.new(0, 0.09, z), K.Wear, 0.35)
+		RangeKit.strip(yard, "RoadDash", Vector3.new(0.7, 0.05, 6), CFrame.new(0, 0.09, z), paint, 0.08)
+	end
+	for _, side in { -1, 1 } do
+		RangeKit.strip(
+			yard,
+			"RoadEdge",
+			Vector3.new(0.5, 0.05, road.maxZ - road.minZ),
+			CFrame.new(side * 12.6, 0.09, (road.maxZ + road.minZ) / 2),
+			paint,
+			0.12
+		)
 	end
 	-- Floodmasts along the road.
 	for _, z in { -90, -160 } do

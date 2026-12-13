@@ -125,7 +125,7 @@ LightingZones.Profiles = {
 	-- Proving Yard outdoors: the sky-lit scene read flat and bright (median L* 70, 4-7 %
 	-- dark). Lower exposure, more contrast, less colour; the shed has its own zone.
 	Yard = {
-		ExposureOffset = -0.55,
+		ExposureOffset = -0.4, -- round 4: highlights were low (p95 63-77)
 		Ambient = Color3.fromRGB(40, 44, 52),
 		EnvironmentDiffuseScale = 0.55,
 		EnvironmentSpecularScale = 0.8,

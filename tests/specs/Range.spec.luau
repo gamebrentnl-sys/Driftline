@@ -377,6 +377,10 @@ return function(t, place)
 
 	-- ─── RangeSettings ──────────────────────────────────────────────────────
 	local RangeSettings = shared("Range.RangeSettings")
+
+	t.test("settings: infinite ammo is personal (the server learns it through RangeAction)", function()
+		t.eq(RangeSettings.isShared("InfiniteAmmo"), false)
+	end)
 	local RangeLeader = shared("Range.RangeLeader")
 	local RangeStats = shared("Range.RangeStats")
 
@@ -418,7 +422,6 @@ return function(t, place)
 				"YardTier",
 				"Respawn",
 				"TargetSpeed",
-				"InfiniteAmmo",
 			}
 		do
 			t.eq(RangeSettings.isShared(key), true, key)

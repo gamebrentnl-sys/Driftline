@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Proving Yard tuning round 4
+- Infinite ammo was still flagged shared, so the console clicks never reached the action: now personal (`shared = false`). Yard exposure -0.4 (highlights), bright painted road dashes and edge lines, overview cam above the tower railing, range loot items are plastic instead of neon (harsh white blocks on the racks).
+
 ## Proving Yard tuning round 3
 - Retest after PR 131: outdoors was still flat and bright (the sky preset dominates, surface colours barely matter), the shed swung to dark walls and glaring lamps. New lighting zone profile `Yard` (exposure -0.55, contrast 0.32, saturation -0.16) in four non-overlapping zones around the shed; shed ambient back up, contrast 0.06, bloom threshold 2.2, dimmer lamp tubes and lamps, lighter floor. Heavy, Energy and Long racks are no longer built (flag `stocked` in `RangeLayout`). Rack and sign text is mostly self-lit and the rack label is warm white. The graphics status label never shows in photo mode.
 
