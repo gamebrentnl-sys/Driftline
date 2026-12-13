@@ -1,5 +1,17 @@
 # Changelog (main)
 
+## PR 29 — Gunplay security follow-up
+- G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.
+- No weapon input while the in-game menu or the training bench is open.
+
+## PR 21 — Combat systems
+- Weapon state machine (draw, fire, reload markers, inspect on T, disabled on death), shared and unit-tested;
+  WeaponEvents bus for viewmodel, HUD and audio.
+- Server AmmoLedger and HitValidation (pure, tested): fixes B5, G1, G2, G3, G5, G7.
+- Data-driven attachments (optics, barrels, mags, stocks, modules), server-checked, outside live matches only.
+- Training: moving dummies at 15/30/60 m, TTK readout, bench on N (attachments, accuracy, debug),
+  shielded dummies inside the Coil Station. Test matrix: docs/COMBAT_TEST_MATRIX.md.
+
 ## PR 24 — Kestrel hero character, third-person animation layers, roster
 - Kestrel third-person body + hard-surface armor on the R15 rig (Blender FBX, 65 meshes), welded at runtime by HeroArmor; R15 parts only made transparent, hitboxes unchanged.
 - Kestrel first-person hands/forearms FBX for the per-hero arms convention.

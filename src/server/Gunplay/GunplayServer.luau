@@ -31,11 +31,13 @@ local Combat = require(script.Parent.Combat)
 local Hitboxes = require(script.Parent.Hitboxes)
 local LagCompensation = require(script.Parent.LagCompensation)
 local HitValidation = require(script.Parent.HitValidation)
+local MovementMonitor = require(script.Parent.Parent.Security.MovementMonitor)
 local Deployables = require(script.Parent.Parent.Abilities.Deployables)
 local Targets = require(ReplicatedStorage.Shared.Abilities.Targets)
 
 local LAG = GunplayConfig.LagCompensation
 local MAX_HITS_PER_BATCH = 48
+local TRACER_RANGE_METERS = 600 -- players farther away don't get tracer messages
 local WALL_STEP = 1 / 60 -- seconds per segment when re-tracing a bullet for the wall check
 
 type ShotRecord = {
@@ -232,7 +234,10 @@ local function onFire(player: Player, weaponId: any, shotId: any, fireTime: any,
 	if inNoFireState(character :: Model) then
 		return reject(player, "fired in the ship or while skydiving", "invalid", weaponId)
 	end
-	local speed = (root :: BasePart).AssemblyLinearVelocity.Magnitude
+	-- Speed measured by the server (G4); the client's own velocity only as a
+	-- clamped fallback right after a spawn or teleport.
+	local speed = MovementMonitor.observedSpeed(player)
+		or math.min((root :: BasePart).AssemblyLinearVelocity.Magnitude, 100)
 	local allowedOffset = HitValidation.muzzleAllowance(LAG.MuzzleTolerance, speed, playerPing)
 	if (origin - (head :: BasePart).Position).Magnitude > allowedOffset then
 		return reject(player, "muzzle too far from the player", "position", weaponId)
@@ -256,10 +261,15 @@ local function onFire(player: Player, weaponId: any, shotId: any, fireTime: any,
 		usedPellets = {},
 	}
 
-	-- Other players draw the tracers.
+	-- Other players nearby draw the tracers (G6: unreliable, distance-filtered).
+	local tracerRange = TRACER_RANGE_METERS * GunplayConfig.Units.Meter
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
-			remotes.ShotFired:FireClient(other, player, weaponId, origin, directions)
+			local otherRoot = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			local near = not otherRoot or ((otherRoot :: BasePart).Position - origin).Magnitude <= tracerRange
+			if near then
+				remotes.ShotFired:FireClient(other, player, weaponId, origin, directions)
+			end
 		end
 	end
 end
