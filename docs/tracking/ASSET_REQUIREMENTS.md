@@ -8,6 +8,8 @@ Step-by-step instructions for every Studio step are in [../ASSET_IMPORT.md](../A
 | Asset | Made by | File | Studio step | Status |
 |---|---|---|---|---|
 | Kestrel AR viewmodel + gloved arms | tools/blender/build_kestrel.py | assets/models/Kestrel.fbx | Import 3D into ReplicatedStorage.DriftlineAssets.Viewmodels | imported (confirmed by screenshot) |
+| Kestrel character (suit + armor, third person) | tools/blender/build_kestrel_character.py | assets/models/KestrelCharacter.fbx | Import into ReplicatedStorage.DriftlineAssets.Characters, rename to Kestrel | exported, not imported |
+| Kestrel first-person arms (hands + forearms) | tools/blender/build_kestrel_arms.py | assets/models/KestrelArms.fbx | Import into ReplicatedStorage.DriftlineAssets.Arms, rename to Kestrel | exported, not imported; viewmodel code doesn't read it yet |
 | PBR material library (12 sets) | tools/textures/generate_materials.py + tools/blender/build_material_swatches.py | assets/models/MaterialSwatches.fbx | Step B in ASSET_IMPORT.md: import swatch FBX, run tools/studio/CreateMaterialVariants.lua | exported, not imported |
 
 ## Built in code (no import)
