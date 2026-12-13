@@ -95,6 +95,8 @@ function Menu:_build()
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(6, 9, 14),
 		BackgroundTransparency = 0.35,
+		-- Active: clicks on the backdrop count as UI input, so they don't fire the gun.
+		Active = true,
 	})
 	local shade = Instance.new("UIGradient")
 	shade.Transparency = NumberSequence.new({
