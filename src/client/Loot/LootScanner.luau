@@ -25,59 +25,68 @@ local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
+local HudRects = require(script.Parent.Parent.Ui.HudRects)
+local Icon = require(script.Parent.Parent.Ui.Icon)
+local Prompt = require(script.Parent.Parent.Ui.Prompt)
 local MenuKit = require(script.Parent.Parent.Menu.MenuKit)
 local LootClient = require(script.Parent.LootClient)
 
-local COLORS = HudStyle.Colors
 local KEY = Enum.KeyCode.F
 local PAD_KEY = Enum.KeyCode.DPadRight
 
 local LootScanner = {}
+
+local KIND_ICONS = {
+	Armor = "armor",
+	Backpack = "backpack",
+	Grenade = "grenade_frag",
+	Attachment = "tier_pip",
+}
+
+-- Atlas icon for a catalog item (unknown ids fall back to a neutral glyph).
+local function iconFor(def: any): string
+	if def.Kind == "Weapon" then
+		return Icon.weapon(def.Id)
+	elseif def.Kind == "Ammo" then
+		return "ammo_" .. string.lower(tostring(def.AmmoType or "light"))
+	elseif def.Kind == "Heal" then
+		return if def.Id == "Patch" then "heal_patch" else "heal_fieldkit"
+	elseif def.Kind == "Shield" then
+		return if def.Id == "Cell" then "shield_cell" else "shield_battery"
+	end
+	return KIND_ICONS[def.Kind] or "ability_unknown"
+end
 
 function LootScanner.start(player: Player)
 	local loot = LootClient.get()
 	local gui = HudStyle.screenGui(player, "LootPrompt", UiTheme.Layer.Prompts, true)
 	HudStyle.hideDuringPresentation(gui)
 
-	local panel = HudStyle.panel(gui, {
-		Name = "Prompt",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0.5, 70, 0.5, 40),
-		Size = UDim2.fromOffset(250, 52),
-		Visible = false,
-	})
-	local stripe = HudStyle.frame(panel, { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = COLORS.Text })
-	local chip = HudStyle.frame(panel, {
-		Position = UDim2.fromOffset(14, 12),
-		Size = UDim2.fromOffset(28, 28),
-		BackgroundColor3 = COLORS.PanelLight,
-	})
-	local chipText = HudStyle.text(chip, { Size = UDim2.fromScale(1, 1), TextSize = 18, Text = "F" })
-	local nameText = HudStyle.text(panel, {
-		Position = UDim2.fromOffset(54, 6),
-		Size = UDim2.new(1, -62, 0, 22),
-		TextSize = 18,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "",
-	})
-	local subText = HudStyle.text(panel, {
-		Position = UDim2.fromOffset(54, 28),
-		Size = UDim2.new(1, -62, 0, 18),
-		TextSize = 14,
-		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
-		TextColor3 = COLORS.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "",
-	})
-	local holdBack = HudStyle.frame(panel, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 3),
-		BackgroundColor3 = COLORS.Empty,
-		Visible = false,
-	})
-	local holdFill =
-		HudStyle.frame(holdBack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.Amber })
+	local view = Prompt.new(gui)
+	local panel = view.root
+	panel.Visible = false
+	local shown = false
+
+	local function place()
+		local rect = HudRects.get("Prompt")
+		if rect then
+			view:setBasePosition(UDim2.fromOffset(rect.x + (rect.w - panel.Size.X.Offset) / 2, rect.y))
+		end
+	end
+	HudRects.Changed:Connect(place)
+
+	local function setVisible(visible: boolean)
+		if visible == shown then
+			return
+		end
+		shown = visible
+		if visible then
+			place()
+			view:show()
+		else
+			view:hide()
+		end
+	end
 
 	local candidate: any = nil
 	local holding = false
@@ -111,40 +120,51 @@ function LootScanner.start(player: Player)
 		return best
 	end
 
+	local function keyLabel(): string
+		return if UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled then "R" else "F"
+	end
+
 	local function show()
 		if not candidate or not loot:isActive() or blocked() then
-			panel.Visible = false
+			setVisible(false)
 			return
 		end
 		if candidate.kind == "Box" then
-			panel.Visible = true
-			stripe.BackgroundColor3 = ItemCatalog.rarityColor(candidate.rarity)
-			nameText.Text = string.upper(tostring(candidate.owner or "Fallen")) .. "'S BOX"
-			nameText.TextColor3 = ItemCatalog.rarityColor(candidate.rarity)
-			subText.Text = string.format("%d ITEMS  -  OPEN", candidate.count)
+			local color = ItemCatalog.rarityColor(candidate.rarity)
+			view:set({
+				key = keyLabel(),
+				action = "OPEN",
+				object = string.format(
+					"%s's box - %d items",
+					tostring(candidate.owner or "Fallen"),
+					candidate.count
+				),
+				icon = "backpack",
+				edge = color,
+			})
+			setVisible(true)
 			return
 		end
 		local def = ItemCatalog.get(candidate.itemId)
 		if not def then
-			panel.Visible = false
+			setVisible(false)
 			return
 		end
-		panel.Visible = true
-		stripe.BackgroundColor3 = ItemCatalog.rarityColor(def.Rarity)
-		nameText.Text = string.upper(def.Name)
-		nameText.TextColor3 = ItemCatalog.rarityColor(def.Rarity)
-		local rarityName = ItemCatalog.Rarities[def.Rarity].Name
-		local sub = rarityName
+		local color = ItemCatalog.rarityColor(def.Rarity)
+		local name = def.Name
 		if candidate.count > 1 then
-			sub = string.format("%s  x%d", rarityName, candidate.count)
+			name = string.format("%s x%d", name, candidate.count)
 		end
-		if swapOffer == candidate.id then
-			sub = "HOLD TO SWAP"
-		end
-		subText.Text = sub
-		chipText.Text = if UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
-			then "R"
-			else "F"
+		view:set({
+			key = keyLabel(),
+			action = if swapOffer == candidate.id then "HOLD TO SWAP" else "PICK UP",
+			object = name,
+			icon = iconFor(def),
+			edge = color,
+			rarity = ItemCatalog.Rarities[def.Rarity].Name,
+			rarityColor = color,
+		})
+		setVisible(true)
 	end
 
 	-- Choose ten times a second.
@@ -167,15 +187,16 @@ function LootScanner.start(player: Player)
 	-- Hold-to-swap progress.
 	RunService.RenderStepped:Connect(function()
 		local showHold = holding and swapOffer ~= nil and candidate ~= nil and candidate.id == swapOffer
-		holdBack.Visible = showHold
 		if showHold then
 			local progress = (os.clock() - holdStart) / LootConfig.Armor.SwapHoldSeconds
-			holdFill.Size = UDim2.fromScale(math.clamp(progress, 0, 1), 1)
+			view:setHold(progress)
 			if progress >= 1 then
 				holding = false
 				loot:requestPickup(swapOffer :: number, true)
 				swapOffer = nil
 			end
+		else
+			view:setHold(nil)
 		end
 	end)
 

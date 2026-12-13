@@ -586,15 +586,32 @@ function MatchHud:addKill(info: { [string]: any })
 		feedText(self, row, tostring(info.killer), killerColor, 1, killerColor == T.Accent)
 	end
 	local iconId = if info.weaponId and (kind == "kill")
-		then "weapon_" .. string.lower(tostring(info.weaponId))
+		then Icon.weapon(tostring(info.weaponId))
 		else KILL_ICONS[kind]
 	if info.weaponId == nil and kind == "kill" and info.killer then
 		iconId = "weapon_unknown"
 	end
 	local icon = Icon.new(row, iconId or "kill", 22, if kind == "ring" then T.Ring else T.TextPrimary)
 	icon.LayoutOrder = 2
+	if info.headshot == true and info.killer then
+		-- Headshot marker: a small Danger diamond between the weapon and the victim.
+		local holder = Instance.new("Frame")
+		holder.Name = "Headshot"
+		holder.BackgroundTransparency = 1
+		holder.LayoutOrder = 3
+		holder.Size = UDim2.fromOffset(14, FEED_ROW_HEIGHT)
+		holder.Parent = row
+		local diamond = Instance.new("Frame")
+		diamond.BorderSizePixel = 0
+		diamond.BackgroundColor3 = T.Danger
+		diamond.AnchorPoint = Vector2.new(0.5, 0.5)
+		diamond.Position = UDim2.fromScale(0.5, 0.5)
+		diamond.Rotation = 45
+		diamond.Size = UDim2.fromOffset(8, 8)
+		diamond.Parent = holder
+	end
 	local victimColor = if kind == "knock" then T.TextSecondary else colorOf(info.victim, info.victimUserId)
-	feedText(self, row, tostring(info.victim), victimColor, 3, victimColor == T.Accent)
+	feedText(self, row, tostring(info.victim), victimColor, 4, victimColor == T.Accent)
 	self:_trackFeed(row)
 end
 

@@ -22,6 +22,14 @@ function Icon.hasAtlas(): boolean
 	return IconAtlas.AtlasId ~= ""
 end
 
+local WEAPON_ICONS =
+	{ Kestrel = "weapon_kestrel_ar", Wisp = "weapon_wisp_smg", Breaker = "weapon_breaker_sg" }
+
+-- Atlas icon for a weapon id (Kestrel, Wisp, Breaker); unknown ids get the neutral weapon glyph.
+function Icon.weapon(weaponId: string?): string
+	return WEAPON_ICONS[weaponId or ""] or "weapon_unknown"
+end
+
 -- Resolves an id to one that exists in the atlas.
 function Icon.resolve(id: string?): string
 	if id ~= nil and IconAtlas.Cells[id] ~= nil then
@@ -40,7 +48,8 @@ function Icon.cellRect(id: string): (Vector2, Vector2)
 end
 
 -- Ability ids that Hud/Icons already draws as line art keep doing so until the atlas exists.
-function Icon.new(parent: Instance?, id: string?, size: number, color: Color3?): GuiObject
+-- `lineArt` names a Hud/Icons drawing to use while there is no atlas and `id` has none.
+function Icon.new(parent: Instance?, id: string?, size: number, color: Color3?, lineArt: string?): GuiObject
 	local resolved = Icon.resolve(id)
 	local tint = color or Color3.new(1, 1, 1)
 	if Icon.hasAtlas() then
@@ -58,7 +67,10 @@ function Icon.new(parent: Instance?, id: string?, size: number, color: Color3?):
 		image.Parent = parent
 		return image
 	end
-	local fallbackId = if id ~= nil and Icons.has(id) then id else nil
+	local fallbackId = if id ~= nil and Icons.has(id)
+		then id
+		elseif lineArt ~= nil and Icons.has(lineArt) then lineArt
+		else nil
 	local holder = Icons.draw(parent :: any, fallbackId, size, tint)
 	return holder
 end

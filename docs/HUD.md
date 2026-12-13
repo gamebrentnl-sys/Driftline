@@ -124,3 +124,9 @@ Shared design system, used by every later HUD task and the main lobby:
 - `Hud/Compass`: gradient tape, 5/15 degree ticks, cardinals (N in Accent), Accent caret and heading chip, ping icons with distance, clamped to the tape edge; ring chevron to the nearest safe point (`setRingMarker`). The width follows the layout (`resize`).
 - `Hud/Minimap`: frame, ticks, N marker and your arrow use the new tokens; the renderer is untouched.
 - Setting: `DL_KillFeed` (false hides the feed).
+
+## U6 centre: prompts, use bar, world markers (spec 12, 7.9)
+- `Ui/Prompt.luau` is the one interaction prompt: key cap, action (`Label`), object (`BodySmall`), optional item icon, 3 px rarity edge and rarity name, hold bar (3 px Accent). `DL_PromptStyle = Compact` shows key + action only (setting row comes in U7). `Hud/Prompts` (every ProximityPrompt, in a BillboardGui) and `Loot/LootScanner` (placed at the `Prompt` rect, centre + 110) both build it. Behaviour, keys and server calls are unchanged.
+- `Ui/ProgressBar.luau` is the one use bar. `set(verb, kind, fraction, secondsLeft)` / `hide()` drive it by hand: `InventoryHud` (heals and shields: Success, others TextPrimary) and `DownedHud` (reviving and being revived: Accent). A use that ends early flashes Danger and fades.
+- World markers: `Nameplates` (Caption name with Ink stroke, `caret_down` icon, distance in `NumeralS`), `PingMarkers` (atlas icons via `Icon.new(parent, atlasId, size, color, lineArtId)`, Caption label, `NumeralS` distance) and the `DownedHud` markers (Caption, token colours).
+- Item to icon mapping for the loot prompt lives in `LootScanner.iconFor`. Attachments use `tier_pip` until they have an icon.

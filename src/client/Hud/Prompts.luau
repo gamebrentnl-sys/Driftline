@@ -11,12 +11,10 @@
 ]]
 
 local ProximityPromptService = game:GetService("ProximityPromptService")
-local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local HudStyle = require(script.Parent.HudStyle)
-
-local COLORS = HudStyle.Colors
+local Prompt = require(script.Parent.Parent.Ui.Prompt)
 
 local Prompts = {}
 
@@ -41,121 +39,65 @@ local function keyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptI
 end
 
 local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType, parent: Instance)
+	local touch = inputType == Enum.ProximityPromptInputType.Touch
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "DriftlinePrompt"
 	billboard.AlwaysOnTop = true
 	billboard.LightInfluence = 0
-	billboard.Size = UDim2.fromOffset(240, 48)
-	billboard.SizeOffset = Vector2.new(0.5 - 22 / 240, 0)
+	billboard.Size = UDim2.fromOffset(Prompt.Width, Prompt.Height)
+	billboard.SizeOffset = Vector2.new(0.5 - 28 / Prompt.Width, 0)
 	billboard.Adornee = prompt.Parent :: any
-	billboard.Active = inputType == Enum.ProximityPromptInputType.Touch
+	billboard.Active = touch
 	billboard.ResetOnSpawn = false
 
 	local connections = {}
-
-	-- Key chip (a button on touch screens).
-	local chip = Instance.new("TextButton")
-	chip.Name = "Key"
-	chip.AutoButtonColor = false
-	chip.BorderSizePixel = 0
-	chip.Size = UDim2.fromOffset(44, 44)
-	chip.Position = UDim2.fromOffset(0, 2)
-	chip.BackgroundColor3 = COLORS.Panel
-	chip.BackgroundTransparency = 0.15
-	chip.Text = ""
-	chip.Parent = billboard
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = COLORS.Line
-	stroke.Transparency = 0.5
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = chip
-	local fill = HudStyle.frame(chip, {
-		Name = "Hold",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(1, 0),
-		BackgroundColor3 = COLORS.Accent,
-		BackgroundTransparency = 0.35,
-	})
-	HudStyle.text(chip, {
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 18,
-		Text = keyText(prompt, inputType),
-		ZIndex = 2,
-	})
-
-	-- Action and object text in a panel to the right.
-	local panel = HudStyle.panel(billboard, {
-		Position = UDim2.fromOffset(50, 6),
-		Size = UDim2.fromOffset(186, 36),
-	})
-	HudStyle.frame(panel, { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = COLORS.Amber })
-	local action = HudStyle.text(panel, {
-		Position = UDim2.fromOffset(10, 1),
-		Size = UDim2.new(1, -14, 0, 20),
-		TextSize = 16,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	local object = HudStyle.text(panel, {
-		Position = UDim2.fromOffset(10, 19),
-		Size = UDim2.new(1, -14, 0, 15),
-		TextSize = 12,
-		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
-		TextColor3 = COLORS.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	local view = Prompt.new(billboard, touch)
 	local function refresh()
-		action.Text = string.upper(prompt.ActionText)
-		object.Text = prompt.ObjectText
-		action.Size = if prompt.ObjectText == "" then UDim2.new(1, -14, 1, 0) else UDim2.new(1, -14, 0, 20)
+		view:set({
+			key = keyText(prompt, inputType),
+			action = prompt.ActionText,
+			object = prompt.ObjectText,
+		})
 	end
 	refresh()
 	table.insert(connections, prompt:GetPropertyChangedSignal("ActionText"):Connect(refresh))
 	table.insert(connections, prompt:GetPropertyChangedSignal("ObjectText"):Connect(refresh))
 
-	-- Hold progress.
-	local holdTween: Tween? = nil
+	-- Hold progress: the bar under the plate fills over the hold time.
+	local holdConnection: RBXScriptConnection? = nil
+	local function stopHold()
+		if holdConnection then
+			holdConnection:Disconnect()
+			holdConnection = nil
+		end
+		view:setHold(nil)
+	end
 	table.insert(
 		connections,
 		prompt.PromptButtonHoldBegan:Connect(function()
 			if prompt.HoldDuration > 0 then
-				fill.Size = UDim2.fromScale(1, 0)
-				holdTween =
-					TweenService:Create(fill, TweenInfo.new(prompt.HoldDuration, Enum.EasingStyle.Linear), {
-						Size = UDim2.fromScale(1, 1),
-					});
-				(holdTween :: Tween):Play()
+				stopHold()
+				local started = os.clock()
+				holdConnection = RunService.RenderStepped:Connect(function()
+					view:setHold((os.clock() - started) / prompt.HoldDuration)
+				end)
 			end
 		end)
 	)
-	table.insert(
-		connections,
-		prompt.PromptButtonHoldEnded:Connect(function()
-			if holdTween then
-				holdTween:Cancel()
-			end
-			fill.Size = UDim2.fromScale(1, 0)
-		end)
-	)
+	table.insert(connections, prompt.PromptButtonHoldEnded:Connect(stopHold))
 	table.insert(
 		connections,
 		prompt.Triggered:Connect(function()
-			stroke.Color = COLORS.Accent
-			stroke.Transparency = 0
-			task.delay(0.15, function()
-				stroke.Color = COLORS.Line
-				stroke.Transparency = 0.5
-			end)
+			stopHold()
+			view:flash()
 		end)
 	)
 
 	-- Touch: the chip holds the prompt.
-	if inputType == Enum.ProximityPromptInputType.Touch or prompt.ClickablePrompt then
+	if touch or prompt.ClickablePrompt then
 		table.insert(
 			connections,
-			chip.InputBegan:Connect(function(input)
+			view.key.InputBegan:Connect(function(input)
 				if
 					input.UserInputType == Enum.UserInputType.Touch
 					or input.UserInputType == Enum.UserInputType.MouseButton1
@@ -166,7 +108,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 		)
 		table.insert(
 			connections,
-			chip.InputEnded:Connect(function(input)
+			view.key.InputEnded:Connect(function(input)
 				if
 					input.UserInputType == Enum.UserInputType.Touch
 					or input.UserInputType == Enum.UserInputType.MouseButton1
@@ -178,7 +120,9 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	end
 
 	billboard.Parent = parent
+	view:show()
 	return function()
+		stopHold()
 		for _, connection in connections do
 			connection:Disconnect()
 		end

@@ -10,6 +10,10 @@
   built server-side from `Combat.creditFor` (`Shared/Match/KillEvent`, headless tested). Replaces the text lines for
   knockdowns and deaths; `MatchMain` feeds it to `MatchHud:addKill`.
 
+## HUD U6: prompts, use bar, world markers (spec 12)
+- Kill feed: killer, weapon icon via `Icon.weapon` (fixes Kestrel/Wisp/Breaker ids) and a Danger diamond for headshots.
+- New `Ui/Prompt` used by `Hud/Prompts` and `Loot/LootScanner` (item icon, rarity edge, hold bar, Compact style); `Ui/ProgressBar` now drives the heal bar in `InventoryHud` and the revive bar in `DownedHud`; `Nameplates`, `PingMarkers` and downed markers restyled to tokens and atlas icons.
+
 ## Main lobby LB-A..LB-E (spec 11)
 - Queue: only players who press PLAY go into the match (`LobbyConfig.RequireQueue`); pure `LobbyQueue`, `LobbyService`, requests `SetReady` / `Queue` / `SetMode` / `Requeue`.
 - Scene: squad lineup in the hangar (`LobbyLineup`, `Stage.show("Lobby")`, lobby lights, idle layer, ready gesture). UI: tab bar, play panel, mode select, name plates, squad side panel, chat line, last match card. Flow: deploy fade, QUEUE AGAIN / LOBBY on the end screen, Proving Yard hand-off. Details and deviations: docs/LOBBY.md.

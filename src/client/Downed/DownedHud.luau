@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local DownedShared = require(ReplicatedStorage.Shared.Downed.DownedShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 
 local COLORS = HudStyle.Colors
 local CA = DownedShared.CharacterAttributes
@@ -101,28 +102,8 @@ function DownedHud:_build()
 		Visible = false,
 	})
 
-	-- Revive bar under the crosshair.
-	local bar = HudStyle.panel(gui, {
-		Name = "ReviveBar",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.56),
-		Size = UDim2.fromOffset(240, 46),
-		Visible = false,
-	})
-	self.reviveBar = bar
-	self.reviveLabel = HudStyle.text(bar, {
-		Position = UDim2.fromOffset(10, 4),
-		Size = UDim2.new(1, -20, 0, 20),
-		TextSize = 17,
-		Text = "Reviving",
-	})
-	local reviveTrack = HudStyle.frame(bar, {
-		Position = UDim2.fromOffset(10, 30),
-		Size = UDim2.new(1, -20, 0, 6),
-		BackgroundColor3 = COLORS.Empty,
-	})
-	self.reviveFill =
-		HudStyle.frame(reviveTrack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.Accent })
+	-- Revive bar under the crosshair (shared use bar, spec 7.9).
+	self.reviveBar = ProgressBar.new(gui)
 
 	-- Dead player's banner window, top centre.
 	self.deadLine = HudStyle.text(gui, {
@@ -156,9 +137,11 @@ function DownedHud:_marker(target: Instance, adornee: BasePart): BillboardGui
 	local label = HudStyle.text(billboard, {
 		Name = "Label",
 		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
 	})
+	UiTheme.applyType(label, "Caption")
 	label.TextWrapped = true
+	label.TextStrokeColor3 = UiTheme.Color.Ink
+	label.TextStrokeTransparency = 0.3
 	billboard.Parent = self.gui
 	self._markers[target] = billboard
 	return billboard
@@ -204,11 +187,10 @@ function DownedHud:_update()
 	-- Revive bar: yours (reviving someone) or being revived.
 	local barText: string? = nil
 	local barProgress = 0
-	local barColor = COLORS.Accent
 	if downed and character then
 		local progress = character:GetAttribute(CA.ReviveProgress)
 		if type(progress) == "number" and progress > 0 then
-			barText, barProgress, barColor = "Being revived", progress, Color3.fromRGB(110, 230, 140)
+			barText, barProgress = "Being revived", progress
 		end
 	elseif character and character:GetAttribute(CA.Reviving) == true then
 		for _, other in Players:GetPlayers() do
@@ -221,11 +203,10 @@ function DownedHud:_update()
 			end
 		end
 	end
-	self.reviveBar.Visible = barText ~= nil
 	if barText then
-		self.reviveLabel.Text = barText
-		self.reviveFill.Size = UDim2.fromScale(barProgress, 1)
-		self.reviveFill.BackgroundColor3 = barColor
+		self.reviveBar:set(barText, "revive", barProgress)
+	else
+		self.reviveBar:hide()
 	end
 
 	-- Dead player waiting for a banner.
@@ -249,8 +230,8 @@ function DownedHud:_update()
 				local endsAt = otherCharacter:GetAttribute(CA.DownEndsAt)
 				local left = if type(endsAt) == "number" then math.max(endsAt - now, 0) else 0
 				local label = self:_marker(otherCharacter, root):FindFirstChild("Label") :: TextLabel
-				label.Text = other.DisplayName .. "\nDOWN " .. clock(left)
-				label.TextColor3 = COLORS.Red
+				label.Text = string.upper(other.DisplayName) .. "\nDOWN " .. clock(left)
+				label.TextColor3 = UiTheme.Color.DangerText
 				keep[otherCharacter] = true
 			end
 		end
@@ -261,8 +242,10 @@ function DownedHud:_update()
 					then clock(expires - now)
 					else "carry me"
 				local label = self:_marker(banner, banner):FindFirstChild("Label") :: TextLabel
-				label.Text = tostring(banner:GetAttribute("OwnerName")) .. "\nBanner " .. text
-				label.TextColor3 = COLORS.Accent
+				label.Text = string.upper(tostring(banner:GetAttribute("OwnerName")))
+					.. "\nBANNER "
+					.. string.upper(text)
+				label.TextColor3 = UiTheme.Color.Accent
 				keep[banner] = true
 			end
 		end
@@ -270,8 +253,8 @@ function DownedHud:_update()
 			for _, beacon in CollectionService:GetTagged(DownedShared.BeaconTag) do
 				if beacon:IsA("BasePart") and beacon.Parent then
 					local label = self:_marker(beacon, beacon):FindFirstChild("Label") :: TextLabel
-					label.Text = "Respawn beacon"
-					label.TextColor3 = COLORS.Amber
+					label.Text = "RESPAWN BEACON"
+					label.TextColor3 = UiTheme.Color.Warn
 					keep[beacon] = true
 				end
 			end
