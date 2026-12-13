@@ -39,8 +39,8 @@ TrainingFrame.TierPartAttribute = "TrainingTierPart"
 local HAZARD_ORANGE = Color3.fromRGB(204, 89, 20) -- tier 0 (no shield)
 local BODY = Color3.fromRGB(92, 94, 98)
 local LIMBS = Color3.fromRGB(44, 46, 50)
-local FRAME_GREY = Color3.new(0.35, 0.36, 0.38)
-local SUIT = Color3.new(0.10, 0.10, 0.11)
+local FRAME_GREY = Color3.new(0.55, 0.57, 0.60) -- lighter than v1 (0.35): dummies read against dark cover
+local SUIT = Color3.new(0.27, 0.29, 0.33)
 local TORSO_PARTS = { Head = true, UpperTorso = true, LowerTorso = true, Torso = true }
 local KESTREL = "Kestrel"
 
