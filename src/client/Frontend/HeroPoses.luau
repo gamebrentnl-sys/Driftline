@@ -213,7 +213,7 @@ function HeroPoses.blend(a: Pose, b: Pose, alpha: number): Pose
 	end
 	for key, value in b do
 		if out[key] == nil then
-			out[key] = Vector3.zero:Lerp(value, alpha)
+			out[key] = value * alpha
 		end
 	end
 	return out
