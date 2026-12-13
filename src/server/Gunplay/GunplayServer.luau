@@ -2,8 +2,14 @@
 	GunplayServer
 
 	Server side of gunplay:
-	- tracks each player's equipped weapon, ammo and reloads (the client can't
-	  give itself ammo or fire faster than the gun allows)
+	- tracks each player's equipped weapon, ammo and reloads in an AmmoLedger
+	  (shared, unit-tested): the client can't give itself ammo, fire while
+	  drawing or reloading, or fire faster than the gun allows
+	- owns each player's attachments: the client asks, the server checks
+	  (outside live matches only) and uses the same effective stats for
+	  every check and every damage number
+	- tells the shooter, in one batched message per frame, which shots or hits
+	  it refused (Rejected), so the client never shows damage the server didn't give
 	- records every shot and relays it to other players for tracers
 	- validates every claimed hit (see GunplayConfig.LagCompensation for the steps)
 	  and applies damage through Combat
@@ -18,18 +24,25 @@ local Workspace = game:GetService("Workspace")
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local Ballistics = require(ReplicatedStorage.Shared.Gunplay.Ballistics)
+local Attachments = require(ReplicatedStorage.Shared.Gunplay.Attachments)
+local AmmoLedger = require(ReplicatedStorage.Shared.Gunplay.AmmoLedger)
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local Combat = require(script.Parent.Combat)
 local Hitboxes = require(script.Parent.Hitboxes)
 local LagCompensation = require(script.Parent.LagCompensation)
+local HitValidation = require(script.Parent.HitValidation)
+local MovementMonitor = require(script.Parent.Parent.Security.MovementMonitor)
 local Deployables = require(script.Parent.Parent.Abilities.Deployables)
 local Targets = require(ReplicatedStorage.Shared.Abilities.Targets)
 
 local LAG = GunplayConfig.LagCompensation
 local MAX_HITS_PER_BATCH = 48
+local TRACER_RANGE_METERS = 600 -- players farther away don't get tracer messages
 local WALL_STEP = 1 / 60 -- seconds per segment when re-tracing a bullet for the wall check
 
 type ShotRecord = {
 	weaponId: string,
+	stats: any, -- effective stats when fired (attachments can't change mid-flight)
 	origin: Vector3,
 	directions: { Vector3 },
 	fireTime: number,
@@ -38,13 +51,11 @@ type ShotRecord = {
 }
 
 type PlayerState = {
-	equipped: string,
-	ammo: { [string]: number },
-	reloadWeapon: string?,
-	reloadReadyAt: number,
-	drawReadyAt: number,
-	recentShots: { number },
+	ledger: any, -- AmmoLedger
+	attachments: { [string]: { [string]: string } },
+	stats: { [string]: any }, -- effective stats per weapon (base + attachments)
 	shots: { [number]: ShotRecord },
+	rejected: { [string]: { weaponId: string?, count: number } },
 }
 
 local GunplayServer = {}
@@ -56,26 +67,45 @@ local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
-local function reject(player: Player, reason: string)
+-- Short reason codes the client gets back (the detailed text is only logged).
+local function reject(player: Player, reason: string, code: string?, weaponId: string?)
 	if GunplayConfig.Debug.LogRejectedHits then
 		warn(string.format("[Gunplay] rejected %s: %s", player.Name, reason))
 	end
+	local state = states[player]
+	if state and code then
+		local entry = state.rejected[code] or { weaponId = weaponId, count = 0 }
+		entry.count += 1
+		state.rejected[code] = entry
+	end
 end
 
-local function freshState(): PlayerState
-	local ammo = {}
-	for _, weaponId in GunplayConfig.Loadout do
-		ammo[weaponId] = GunplayConfig.Weapons[weaponId].MagSize
+local function effectiveStats(state: PlayerState, weaponId: string)
+	local stats = state.stats[weaponId]
+	if not stats then
+		local base = GunplayConfig.Weapons[weaponId]
+		if not base then
+			return nil
+		end
+		stats = Attachments.resolve(weaponId, base, state.attachments[weaponId])
+		state.stats[weaponId] = stats
 	end
-	return {
-		equipped = GunplayConfig.Loadout[1],
-		ammo = ammo,
-		reloadWeapon = nil,
-		reloadReadyAt = 0,
-		drawReadyAt = 0,
-		recentShots = {},
+	return stats
+end
+
+-- A new life: full mags, first weapon. Attachments carry over between lives
+-- (they can only be picked outside matches, see onSetAttachments).
+local function freshState(previous: PlayerState?): PlayerState
+	local state = {
+		attachments = if previous then previous.attachments else {},
+		stats = {},
 		shots = {},
-	}
+		rejected = {},
+	} :: any
+	state.ledger = AmmoLedger.new(function(weaponId)
+		return effectiveStats(state, weaponId)
+	end, GunplayConfig.Loadout, LAG.FireTimeTolerance, LAG.FireRateTolerance)
+	return state
 end
 
 local function ping(player: Player): number
@@ -85,49 +115,83 @@ local function ping(player: Player): number
 	return if ok and type(value) == "number" then math.clamp(value, 0, 1) else 0.1
 end
 
-local function isVector(value: any): boolean
-	return typeof(value) == "Vector3" and value == value -- rejects NaN
-end
-
-local function finishReloadIfDone(state: PlayerState)
-	if state.reloadWeapon and now() >= state.reloadReadyAt then
-		local weapon = GunplayConfig.Weapons[state.reloadWeapon]
-		state.ammo[state.reloadWeapon] = weapon.MagSize
-		state.reloadWeapon = nil
-	end
+-- Firing is off while riding the drop ship or skydiving (match loop flags).
+local function inNoFireState(character: Model): boolean
+	local flags = MatchShared.CharacterAttributes
+	return character:GetAttribute(flags.InShip) == true or character:GetAttribute(flags.Skydiving) == true
 end
 
 local function correctAmmo(player: Player, state: PlayerState, weaponId: string)
-	remotes.AmmoCorrected:FireClient(player, weaponId, state.ammo[weaponId])
+	remotes.AmmoCorrected:FireClient(player, weaponId, state.ledger.ammo[weaponId])
 end
 
 -- ─── Equip / reload ─────────────────────────────────────────────────────────
 local function onEquip(player: Player, weaponId: any)
 	local state = states[player]
-	if not state or type(weaponId) ~= "string" or not state.ammo[weaponId] then
+	if not state or type(weaponId) ~= "string" then
 		return
 	end
-	finishReloadIfDone(state)
-	state.reloadWeapon = nil -- swapping cancels a reload, like Apex
-	state.equipped = weaponId
-	local weapon = GunplayConfig.Weapons[weaponId]
-	state.drawReadyAt = now() + weapon.DrawTime - LAG.FireTimeTolerance - ping(player)
+	-- Swapping cancels a reload that hasn't reached MagIn, like Apex.
+	state.ledger:equip(weaponId, now(), ping(player))
 end
 
 local function onReload(player: Player, weaponId: any)
 	local state = states[player]
-	if not state or weaponId ~= state.equipped then
+	if not state or type(weaponId) ~= "string" then
 		return
 	end
-	finishReloadIfDone(state)
-	local weapon = GunplayConfig.Weapons[weaponId]
-	local ammo = state.ammo[weaponId]
-	if state.reloadWeapon or ammo >= weapon.MagSize then
+	-- Twice, with a full mag, or for a weapon not in hand: ignored.
+	state.ledger:reload(weaponId, now(), ping(player))
+end
+
+-- ─── Attachments ────────────────────────────────────────────────────────────
+-- Only outside a live match (training range, lobby, Studio), unless
+-- Attachments.AllowInMatches is turned on after play-testing.
+local function attachmentsAllowed(player: Player): boolean
+	return Attachments.AllowInMatches or player:GetAttribute(MatchShared.PlayerAttributes.MatchAlive) ~= true
+end
+
+local function applyAttachments(
+	player: Player,
+	state: PlayerState,
+	weaponId: string,
+	selection: { [string]: string }
+)
+	state.attachments[weaponId] = selection
+	state.stats[weaponId] = nil
+	state.ledger:clampToMag(weaponId)
+	remotes.AttachmentsApplied:FireClient(player, weaponId, selection, state.ledger.ammo[weaponId])
+end
+
+local function onSetAttachments(player: Player, weaponId: any, selection: any)
+	local state = states[player]
+	if not state or type(weaponId) ~= "string" or not GunplayConfig.Weapons[weaponId] then
 		return
 	end
-	local duration = if ammo > 0 then weapon.TacticalReload else weapon.EmptyReload
-	state.reloadWeapon = weaponId
-	state.reloadReadyAt = now() + duration * weapon.ReloadAmmoAt - LAG.FireTimeTolerance - ping(player)
+	if not attachmentsAllowed(player) then
+		-- Answer with what they really have, so the client stays in sync.
+		remotes.AttachmentsApplied:FireClient(
+			player,
+			weaponId,
+			state.attachments[weaponId] or {},
+			state.ledger.ammo[weaponId]
+		)
+		return reject(player, "attachments can't change during a match", "attachments locked", weaponId)
+	end
+	applyAttachments(player, state, weaponId, Attachments.sanitize(weaponId, selection))
+end
+
+-- Entering a live match strips range attachments (unless allowed in matches).
+local function clearAttachments(player: Player)
+	local state = states[player]
+	if not state or Attachments.AllowInMatches then
+		return
+	end
+	for weaponId, selection in state.attachments do
+		if next(selection) then
+			applyAttachments(player, state, weaponId, {})
+		end
+	end
 end
 
 -- ─── Fire ───────────────────────────────────────────────────────────────────
@@ -136,52 +200,28 @@ local function onFire(player: Player, weaponId: any, shotId: any, fireTime: any,
 	if not state then
 		return
 	end
-	if type(weaponId) ~= "string" or type(shotId) ~= "number" or type(fireTime) ~= "number" then
+	if type(weaponId) ~= "string" then
 		return
 	end
-	local weapon = GunplayConfig.Weapons[weaponId]
-	if not weapon or not isVector(origin) or type(directions) ~= "table" then
+	local weapon = effectiveStats(state, weaponId)
+	if not weapon then
 		return
 	end
-	if #directions ~= weapon.Pellets then
-		return reject(player, "wrong pellet count")
+	local argsOk, argsCode, argsDetail =
+		HitValidation.fireArgs(shotId, fireTime, origin, directions, weapon.Pellets)
+	if not argsOk then
+		return reject(player, argsDetail or "bad fire", argsCode, weaponId)
 	end
-	for _, direction in directions do
-		if not isVector(direction) or math.abs(direction.Magnitude - 1) > 0.01 then
-			return reject(player, "bad direction")
-		end
-	end
-	if weaponId ~= state.equipped then
-		return reject(player, "fired a weapon that isn't equipped")
-	end
-
 	local t = now()
 	local playerPing = ping(player)
-	if fireTime > t + LAG.FireTimeTolerance or fireTime < t - playerPing - 1 - LAG.FireTimeTolerance then
-		return reject(player, string.format("fire time off by %.2fs", t - fireTime))
+	-- Old timestamps are clamped so the rewind can't reach past MaxRewind (B5).
+	local timeOk, recordedFireTime, timeCode, timeDetail =
+		HitValidation.fireTime(fireTime, t, playerPing, LAG)
+	if not timeOk then
+		return reject(player, timeDetail or "bad fire time", timeCode, weaponId)
 	end
-	if t < state.drawReadyAt then
-		return reject(player, "fired while still drawing")
-	end
-
-	finishReloadIfDone(state)
-	if state.reloadWeapon == weaponId then
-		correctAmmo(player, state, weaponId)
-		return reject(player, "fired while reloading")
-	end
-	if state.ammo[weaponId] <= 0 then
-		correctAmmo(player, state, weaponId)
-		return reject(player, "fired with an empty magazine")
-	end
-
-	-- Fire rate: count shots received in the last second.
-	local recent = state.recentShots
-	while #recent > 0 and t - recent[1] > 1 do
-		table.remove(recent, 1)
-	end
-	local allowed = math.floor(weapon.RPM / 60 * LAG.FireRateTolerance) + 2
-	if #recent >= allowed then
-		return reject(player, "fire rate too high")
+	if state.shots[shotId] then
+		return reject(player, "duplicate shot id", "duplicate", weaponId)
 	end
 
 	-- The muzzle must be near the shooter's head.
@@ -191,31 +231,45 @@ local function onFire(player: Player, weaponId: any, shotId: any, fireTime: any,
 	if not head or not root or not Combat.isAlive(character) then
 		return
 	end
-	local speed = (root :: BasePart).AssemblyLinearVelocity.Magnitude
-	local allowedOffset = LAG.MuzzleTolerance + speed * (playerPing + 0.1)
+	if inNoFireState(character :: Model) then
+		return reject(player, "fired in the ship or while skydiving", "invalid", weaponId)
+	end
+	-- Speed measured by the server (G4); the client's own velocity only as a
+	-- clamped fallback right after a spawn or teleport.
+	local speed = MovementMonitor.observedSpeed(player)
+		or math.min((root :: BasePart).AssemblyLinearVelocity.Magnitude, 100)
+	local allowedOffset = HitValidation.muzzleAllowance(LAG.MuzzleTolerance, speed, playerPing)
 	if (origin - (head :: BasePart).Position).Magnitude > allowedOffset then
-		return reject(player, "muzzle too far from the player")
+		return reject(player, "muzzle too far from the player", "position", weaponId)
 	end
 
-	if state.shots[shotId] then
-		return reject(player, "duplicate shot id")
+	-- Equipped, drawn, not reloading, a round in the mag, fire rate (AmmoLedger).
+	local ok, reason = state.ledger:fire(weaponId, t)
+	if not ok then
+		if reason == "reloading" or reason == "empty" or reason == "not equipped" then
+			correctAmmo(player, state, weaponId)
+		end
+		return reject(player, "shot refused: " .. tostring(reason), reason, weaponId)
 	end
-
-	table.insert(recent, t)
-	state.ammo[weaponId] -= 1
 	state.shots[shotId] = {
 		weaponId = weaponId,
+		stats = weapon,
 		origin = origin,
 		directions = directions,
-		fireTime = fireTime,
+		fireTime = recordedFireTime,
 		expires = t + LAG.ShotRecordLifetime,
 		usedPellets = {},
 	}
 
-	-- Other players draw the tracers.
+	-- Other players nearby draw the tracers (G6: unreliable, distance-filtered).
+	local tracerRange = TRACER_RANGE_METERS * GunplayConfig.Units.Meter
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
-			remotes.ShotFired:FireClient(other, player, weaponId, origin, directions)
+			local otherRoot = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			local near = not otherRoot or ((otherRoot :: BasePart).Position - origin).Magnitude <= tracerRange
+			if near then
+				remotes.ShotFired:FireClient(other, player, weaponId, origin, directions)
+			end
 		end
 	end
 end
@@ -297,24 +351,25 @@ local function validateDeployableHit(
 	if Targets.squadOfTagged(deployable) == Targets.squadOfPlayer(player) then
 		return nil, nil -- your own squad's deployables can't be shot
 	end
-	local weapon = GunplayConfig.Weapons[record.weaponId]
+	local weapon = record.stats
 	local gravity = Ballistics.gravityFor(GunplayConfig, weapon)
 	local velocity = record.directions[pellet] * weapon.ProjectileSpeed
-	local expected = Ballistics.positionAt(record.origin, velocity, gravity, flightTime)
-	if (expected - hitPosition).Magnitude > LAG.PathTolerance then
-		reject(player, "deployable hit is off the bullet path")
+	if
+		HitValidation.pathError(record.origin, velocity, gravity, flightTime, hitPosition) > LAG.PathTolerance
+	then
+		reject(player, "deployable hit is off the bullet path", "path", record.weaponId)
 		return nil, nil
 	end
 	local boxCFrame, boxSize = deployable:GetBoundingBox()
 	local localHit = boxCFrame:PointToObjectSpace(hitPosition)
 	local half = boxSize / 2 + Vector3.one * LAG.HitTolerance
 	if math.abs(localHit.X) > half.X or math.abs(localHit.Y) > half.Y or math.abs(localHit.Z) > half.Z then
-		reject(player, "deployable was not at the hit point")
+		reject(player, "deployable was not at the hit point", "target moved", record.weaponId)
 		return nil, nil
 	end
 	worldParams.FilterDescendantsInstances = { player.Character :: Model, deployable }
 	if blockedByWorld(record.origin, velocity, gravity, flightTime) then
-		reject(player, "a wall blocks the shot")
+		reject(player, "a wall blocks the shot", "wall", record.weaponId)
 		return nil, nil
 	end
 
@@ -346,23 +401,26 @@ local function validateHit(player: Player, state: PlayerState, hit: any): (Confi
 		return nil, nil
 	end
 	local shotId, pellet, hitPart, hitPosition, flightTime = hit[1], hit[2], hit[3], hit[4], hit[5]
-	if type(shotId) ~= "number" or type(pellet) ~= "number" or type(flightTime) ~= "number" then
+	if not HitValidation.isFinite(shotId) then
 		return nil, nil
 	end
-	if not isVector(hitPosition) then
+	-- One bad entry must not break the rest of the batch (G7).
+	if typeof(hitPart) ~= "Instance" or not hitPart:IsA("BasePart") then
 		return nil, nil
 	end
 	local record = state.shots[shotId]
 	if not record then
-		reject(player, "hit for an unknown shot")
+		reject(player, "hit for an unknown shot", "unknown shot")
 		return nil, nil
 	end
-	if pellet < 1 or pellet > #record.directions or pellet % 1 ~= 0 or record.usedPellets[pellet] then
-		reject(player, "bad or reused pellet")
-		return nil, nil
-	end
-	if flightTime < 0 or flightTime > GunplayConfig.ProjectileMaxLifetime then
-		reject(player, "bad flight time")
+	local argsOk, argsCode, argsDetail = HitValidation.hitArgs(
+		hit,
+		#record.directions,
+		record.usedPellets,
+		GunplayConfig.ProjectileMaxLifetime
+	)
+	if not argsOk then
+		reject(player, argsDetail or "bad hit", argsCode, record.weaponId)
 		return nil, nil
 	end
 
@@ -372,39 +430,40 @@ local function validateHit(player: Player, state: PlayerState, hit: any): (Confi
 		if deployable then
 			return validateDeployableHit(player, record, pellet, deployable, hitPosition, flightTime)
 		end
-		reject(player, "hit part is not a hitbox")
+		reject(player, "hit part is not a hitbox", "invalid", record.weaponId)
 		return nil, nil
 	end
 	if target == player.Character or not Combat.isAlive(target) then
 		return nil, nil
 	end
 
-	local weapon = GunplayConfig.Weapons[record.weaponId]
+	local weapon = record.stats
 	local gravity = Ballistics.gravityFor(GunplayConfig, weapon)
 	local velocity = record.directions[pellet] * weapon.ProjectileSpeed
 
 	-- 1. The bullet's path at that flight time must pass the hit point.
-	local expected = Ballistics.positionAt(record.origin, velocity, gravity, flightTime)
-	local pathError = (expected - hitPosition).Magnitude
+	local pathError = HitValidation.pathError(record.origin, velocity, gravity, flightTime, hitPosition)
 	if pathError > LAG.PathTolerance then
-		reject(player, string.format("hit is %.1f studs off the bullet path", pathError))
+		reject(
+			player,
+			string.format("hit is %.1f studs off the bullet path", pathError),
+			"path",
+			record.weaponId
+		)
 		return nil, nil
 	end
 
 	-- 2. No wall in between.
 	worldParams.FilterDescendantsInstances = { player.Character :: Model, target }
 	if blockedByWorld(record.origin, velocity, gravity, flightTime) then
-		reject(player, "a wall blocks the shot")
+		reject(player, "a wall blocks the shot", "wall", record.weaponId)
 		return nil, nil
 	end
 
 	-- 3. The target was really there when the shooter saw it.
 	local targetPlayer = Players:GetPlayerFromCharacter(target)
-	local window = ping(player)
-		+ (if targetPlayer then ping(targetPlayer) * 0.5 else 0)
-		+ LAG.InterpolationDelay
-		+ LAG.ExtraRewindMargin
-	window = math.min(window, LAG.MaxRewind)
+	local window =
+		HitValidation.rewindWindow(ping(player), if targetPlayer then ping(targetPlayer) else nil, LAG)
 	local hitTime = record.fireTime + flightTime
 	local inside = LagCompensation.wasInside(
 		target,
@@ -417,7 +476,9 @@ local function validateHit(player: Player, state: PlayerState, hit: any): (Confi
 	if not inside then
 		reject(
 			player,
-			string.format("target was not at the hit point (%s, rewind %.0f ms)", zone, window * 1000)
+			string.format("target was not at the hit point (%s, rewind %.0f ms)", zone, window * 1000),
+			"target moved",
+			record.weaponId
 		)
 		return nil, nil
 	end
@@ -502,11 +563,12 @@ function GunplayServer.start()
 	remotes.Reload.OnServerEvent:Connect(onReload)
 	remotes.Fire.OnServerEvent:Connect(onFire)
 	remotes.Hit.OnServerEvent:Connect(onHit)
+	remotes.SetAttachments.OnServerEvent:Connect(onSetAttachments)
 
 	local function onPlayer(player: Player)
-		states[player] = freshState()
+		states[player] = freshState(nil)
 		local function onCharacter(character: Model)
-			states[player] = freshState()
+			states[player] = freshState(states[player])
 			character:WaitForChild("HumanoidRootPart")
 			character:WaitForChild("Humanoid")
 			GunplayServer.registerCharacter(character, GunplayConfig.PlayerStartShieldTier)
@@ -515,6 +577,11 @@ function GunplayServer.start()
 			task.spawn(onCharacter, player.Character)
 		end
 		player.CharacterAdded:Connect(onCharacter)
+		player:GetAttributeChangedSignal(MatchShared.PlayerAttributes.MatchAlive):Connect(function()
+			if player:GetAttribute(MatchShared.PlayerAttributes.MatchAlive) == true then
+				clearAttachments(player)
+			end
+		end)
 	end
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayer, player)
@@ -522,6 +589,21 @@ function GunplayServer.start()
 	Players.PlayerAdded:Connect(onPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
+	end)
+
+	-- Tell shooters what was refused, at most a few times a second (batched).
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			for player, state in states do
+				if next(state.rejected) then
+					for code, entry in state.rejected do
+						remotes.Rejected:FireClient(player, entry.weaponId, code, entry.count)
+					end
+					state.rejected = {}
+				end
+			end
+		end
 	end)
 
 	-- Forget old shots.

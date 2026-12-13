@@ -12,7 +12,7 @@
 	  Hit({ { shotId, pellet, hitPart, hitPosition, flightTime }, ... })
 
 	Server -> client
-	  ShotFired(shooter, weaponId, origin, directions)     to everyone else, for tracers
+	  ShotFired(shooter, weaponId, origin, directions)     unreliable, to players within 600 m, for tracers
 	  HitConfirmed({ result, ... })                        to the shooter
 	  DamageTaken(amount, fromPosition, shieldBroken)       to the victim
 	  AmmoCorrected(weaponId, ammo)                        when client and server disagree
@@ -33,6 +33,9 @@ GunplayNet.RemoteNames = {
 	"HitConfirmed",
 	"DamageTaken",
 	"AmmoCorrected",
+	"SetAttachments",
+	"Rejected",
+	"AttachmentsApplied",
 }
 
 GunplayNet.CollisionGroups = {
@@ -41,6 +44,12 @@ GunplayNet.CollisionGroups = {
 	Bullets = "DriftlineBullets", -- used by bullet raycasts: hits world + hitboxes
 	WorldOnly = "DriftlineWorldOnly", -- used by the server's wall check: hits world only
 	Effects = "DriftlineEffects", -- tracers, viewmodel, impact sparks
+}
+
+-- Cosmetic-only remotes: an UnreliableRemoteEvent (may drop or reorder, never
+-- queues behind gameplay traffic). Never use these for anything that changes state.
+GunplayNet.Unreliable = {
+	ShotFired = true,
 }
 
 -- Ability deployables (gates, posts, walls) carry this CollectionService tag.
@@ -59,7 +68,9 @@ function GunplayNet.get(): { [string]: RemoteEvent }
 		end
 		for _, name in GunplayNet.RemoteNames do
 			if not folder:FindFirstChild(name) then
-				local remote = Instance.new("RemoteEvent")
+				local remote = Instance.new(
+					if GunplayNet.Unreliable[name] then "UnreliableRemoteEvent" else "RemoteEvent"
+				)
 				remote.Name = name
 				remote.Parent = folder
 			end

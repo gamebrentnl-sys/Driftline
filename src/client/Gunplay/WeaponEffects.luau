@@ -6,6 +6,9 @@
 	                a light pulse, sparks and a puff of smoke
 	  impact        burst of sparks, a quick flash, dust in the surface's color
 	                and a scorch mark that fades out after a while
+	  shieldHit     target glows in its shield tier's color, colored sparks
+	  shieldBreak   expanding ring, flash and a spray of shards when a shield
+	                hits zero
 	  ejectCasing   a brass casing that flies out of the ejection port, spins,
 	                bounces once and fades
 
@@ -17,6 +20,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
@@ -157,6 +161,32 @@ function WeaponEffects.new(folder: Instance)
 		Rotation = NumberRange.new(0, 360),
 		Drag = 5,
 	})
+	self._shieldShards = emitter(impactAttachment, {
+		Texture = SPARK_TEXTURE,
+		Brightness = 8,
+		LightEmission = 1,
+		Size = sequence({ { 0, 0.22 }, { 0.6, 0.12 }, { 1, 0 } }),
+		Lifetime = NumberRange.new(0.25, 0.55),
+		Speed = NumberRange.new(10, 26),
+		SpreadAngle = Vector2.new(180, 180),
+		EmissionDirection = Enum.NormalId.Top,
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-360, 360),
+		Acceleration = Vector3.new(0, -30, 0),
+		Drag = 4,
+	})
+
+	-- One Highlight reused for the shield glow (Roblox caps how many
+	-- Highlights can render at once, so never create one per hit).
+	local glow = Instance.new("Highlight")
+	glow.Name = "ShieldGlow"
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.FillTransparency = 1
+	glow.OutlineTransparency = 1
+	glow.Enabled = false
+	glow.Parent = folder
+	self._shieldGlow = glow
+	self._glowToken = 0
 	return self
 end
 
@@ -272,6 +302,94 @@ function WeaponEffects:impact(result: RaycastResult, isCharacter: boolean)
 	end
 end
 
+-- ─── Shields ──────────────────────────────────────────────────────────────
+
+-- Glow the target in its shield color for a moment (shared Highlight).
+function WeaponEffects:_glow(target: Instance, color: Color3, strength: number)
+	local glow = self._shieldGlow
+	self._glowToken += 1
+	local token = self._glowToken
+	glow.Adornee = target
+	glow.FillColor = color
+	glow.OutlineColor = color
+	glow.FillTransparency = math.clamp(1 - (1 - FX.ShieldFlashFill) * strength, 0, 1)
+	glow.OutlineTransparency = math.clamp(1 - 0.6 * strength, 0, 1)
+	glow.Enabled = true
+	local duration = FX.ShieldFlashTime * (if strength > 1 then 2 else 1)
+	TweenService:Create(
+		glow,
+		TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ FillTransparency = 1, OutlineTransparency = 1 }
+	):Play()
+	task.delay(duration, function()
+		if token == self._glowToken and glow.Parent then
+			glow.Enabled = false
+			glow.Adornee = nil
+		end
+	end)
+end
+
+-- A hit that took shield points: glow + sparks in the tier's color.
+function WeaponEffects:shieldHit(target: Instance, position: Vector3, color: Color3)
+	self:_glow(target, color, 1)
+	local camera = Workspace.CurrentCamera
+	local toCamera = if camera then camera.CFrame.Position - position else Vector3.new(0, 0, 1)
+	if toCamera.Magnitude < 1e-3 then
+		toCamera = Vector3.new(0, 0, 1)
+	end
+	self._impactAttachment.WorldCFrame = CFrame.lookAt(position, position + toCamera)
+		* CFrame.Angles(-math.pi / 2, 0, 0)
+	self._impactSparks.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+	self._impactSparks:Emit(count(FX.ShieldHitSparks))
+end
+
+-- The shield just broke: bright flash, expanding ring, shards, light pulse.
+-- Always shown in full (it is gameplay information, not decoration).
+function WeaponEffects:shieldBreak(target: Instance, position: Vector3, color: Color3)
+	self:_glow(target, color, 1.6)
+	local center = position
+	if target:IsA("Model") then
+		local root = target:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			center = root.Position
+		end
+	end
+	local t = FX.ShieldBreakTime
+	local info = TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+	local flash = effectPart("ShieldBreakFlash", Enum.PartType.Ball)
+	flash.Color = color
+	flash.Transparency = 0.2
+	flash.Size = Vector3.one * 2
+	flash.CFrame = CFrame.new(center)
+	flash.Parent = self._folder
+	TweenService:Create(flash, info, { Size = Vector3.one * 7, Transparency = 1 }):Play()
+
+	local ring = effectPart("ShieldBreakRing", Enum.PartType.Cylinder)
+	ring.Color = color
+	ring.Transparency = 0.1
+	ring.Size = Vector3.new(0.08, 2, 2)
+	ring.CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2)
+	ring.Parent = self._folder
+	TweenService:Create(ring, info, { Size = Vector3.new(0.04, 10, 10), Transparency = 1 }):Play()
+
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 14
+	light.Brightness = 5
+	light.Shadows = false
+	light.Parent = flash
+	TweenService:Create(light, info, { Brightness = 0 }):Play()
+
+	self._impactAttachment.WorldCFrame = CFrame.new(center)
+	self._shieldShards.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+	self._shieldShards:Emit(FX.ShieldBreakShards)
+	task.delay(t, function()
+		flash:Destroy()
+		ring:Destroy()
+	end)
+end
+
 function WeaponEffects:_scorch(surface: CFrame, position: Vector3)
 	local mark = effectPart("Scorch", Enum.PartType.Cylinder)
 	mark.Material = Enum.Material.SmoothPlastic
@@ -385,6 +503,7 @@ function WeaponEffects:destroy()
 		mark:Destroy()
 	end
 	table.clear(self._scorches)
+	self._shieldGlow:Destroy()
 	self._host:Destroy()
 end
 

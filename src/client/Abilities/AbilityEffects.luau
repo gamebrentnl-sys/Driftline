@@ -201,17 +201,102 @@ end
 
 -- ── Broadcast effects (tells) ───────────────────────────────────────────────
 
+local SPARK_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+
+-- A short light pulse at a point (no shadows; it's a tell, not a lamp).
+function AbilityEffects:_lightPulse(position: Vector3, color: Color3, range: number, duration: number)
+	local anchor = effectPart(Vector3.one * 0.1, CFrame.new(position), color)
+	anchor.Transparency = 1
+	anchor.Parent = self._folder
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = 4
+	light.Shadows = false
+	light.Parent = anchor
+	TweenService:Create(light, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Brightness = 0,
+	}):Play()
+	task.delay(duration, function()
+		anchor:Destroy()
+	end)
+end
+
+-- One burst of sparkles at a point, spreading in all directions.
+function AbilityEffects:_sparkBurst(position: Vector3, color: Color3, amount: number, speed: number)
+	local anchor = effectPart(Vector3.one * 0.1, CFrame.new(position), color)
+	anchor.Transparency = 1
+	anchor.Parent = self._folder
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Enabled = false
+	emitter.Texture = SPARK_TEXTURE
+	emitter.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+	emitter.LightEmission = 1
+	emitter.LightInfluence = 0
+	emitter.Brightness = 5
+	emitter.Size =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
+	emitter.Lifetime = NumberRange.new(0.3, 0.6)
+	emitter.Speed = NumberRange.new(speed * 0.5, speed)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Drag = 3
+	emitter.Parent = anchor
+	emitter:Emit(amount)
+	task.delay(0.8, function()
+		anchor:Destroy()
+	end)
+end
+
+-- Thin glowing ground ring that grows from 0 to `radius` (the leading edge
+-- of a wave or ping), fading as it goes.
+function AbilityEffects:_edgeRing(position: Vector3, radius: number, duration: number, color: Color3)
+	local ring = effectPart(
+		Vector3.new(0.15, 1, 1),
+		CFrame.new(position + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		color,
+		Enum.PartType.Cylinder
+	)
+	ring.Transparency = 0.15
+	ring.Parent = self._folder
+	TweenService:Create(ring, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.15, radius * 2, radius * 2),
+		Transparency = 0.85,
+	}):Play()
+	task.delay(duration, function()
+		ring:Destroy()
+	end)
+end
+
 function AbilityEffects:playEffect(kind: string, data: { [string]: any })
 	if kind == "SonarPing" and typeof(data.position) == "Vector3" and type(data.radius) == "number" then
-		self:_expandingSphere(data.position, data.radius, 0.6, Color3.fromRGB(80, 170, 230))
+		local color = Color3.fromRGB(80, 170, 230)
+		self:_expandingSphere(data.position, data.radius, 0.6, color)
+		-- Visual polish (no gameplay change): bright core, light pulse, ground edge.
+		self:_sparkBurst(data.position, color, 18, 14)
+		self:_lightPulse(data.position, color, math.min(data.radius, 40), 0.6)
+		self:_edgeRing(data.position - Vector3.new(0, 2.5, 0), data.radius, 0.6, color)
 	elseif
 		kind == "TidelineWave"
 		and typeof(data.position) == "Vector3"
 		and type(data.radius) == "number"
 	then
-		self:_expandingRing(data.position, data.radius, data.travelTime or 2, Color3.fromRGB(80, 170, 230))
+		local color = Color3.fromRGB(80, 170, 230)
+		local travel = data.travelTime or 2
+		self:_expandingRing(data.position, data.radius, travel, color)
+		-- Bright leading edge on the ground and a pulse where the wave starts.
+		self:_edgeRing(
+			data.position - Vector3.new(0, 2.5, 0),
+			data.radius,
+			travel,
+			Color3.fromRGB(170, 225, 255)
+		)
+		self:_lightPulse(data.position, color, 24, 0.5)
+		self:_sparkBurst(data.position, color, 14, 10)
 	elseif kind == "TailwindStreak" and typeof(data.position) == "Vector3" then
-		self:streak(data.position, data.direction, Color3.fromRGB(240, 176, 60))
+		local color = Color3.fromRGB(240, 176, 60)
+		self:streak(data.position, data.direction, color)
+		self:_sparkBurst(data.position, color, 10, 8)
+		self:_lightPulse(data.position, color, 12, 0.3)
 	end
 end
 

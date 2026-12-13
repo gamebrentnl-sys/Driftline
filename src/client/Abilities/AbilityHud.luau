@@ -344,9 +344,10 @@ local function styleBox(b: Box, ready: boolean, color: Color3, now: number)
 end
 
 function AbilityHud:update(view: View?)
-	self._gui.Enabled = view ~= nil
-	self._marksGui.Enabled = view ~= nil
-	if not view then
+	local shown = view ~= nil and not HudStyle.presentationActive()
+	self._gui.Enabled = shown
+	self._marksGui.Enabled = shown
+	if not view or not shown then
 		return
 	end
 	local now = os.clock()

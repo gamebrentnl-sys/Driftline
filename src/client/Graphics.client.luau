@@ -10,6 +10,8 @@
 	    [   cycle quality preset (Ultra, High, Medium, Low, Cinematic)
 	- Publishes the preset as an attribute on the local player so effects can
 	  scale their particle counts, and hides "DriftlineDecor" parts on Low.
+	- Follows the preset picked in the settings menu (player attribute
+	  "DL_GraphicsQuality": "Auto" or a preset name).
 	- Runs ZoneLighting: interiors get their own light profile.
 ]]
 
@@ -152,6 +154,27 @@ pcall(function()
 		end
 	end)
 end)
+
+-- Preset picked in the settings menu (player attribute, see GraphicsQuality.ChoiceAttribute).
+local function applyChoice()
+	local choice = player:GetAttribute(GraphicsQuality.ChoiceAttribute)
+	if choice == nil then
+		return
+	end
+	if choice == "Auto" then
+		manualTier = false
+		currentTier = pickStartingTier()
+	elseif typeof(choice) == "string" and GraphicsQuality.Tiers[choice] then
+		manualTier = true
+		currentTier = choice :: GraphicsQuality.Tier
+	else
+		return
+	end
+	applyCurrent()
+	showStatus()
+end
+player:GetAttributeChangedSignal(GraphicsQuality.ChoiceAttribute):Connect(applyChoice)
+applyChoice()
 
 -- Test keys.
 UserInputService.InputBegan:Connect(function(input, gameProcessed)

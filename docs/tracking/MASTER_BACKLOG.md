@@ -10,7 +10,7 @@ The vertical slice is the gate for everything else: see [VERTICAL_SLICE.md](VERT
 Nothing in P2/P3 should take time away from a P0/P1 item that is not done.
 
 Owned by the integration thread. Each owner thread updates its own rows; the integration thread
-re-checks them against `main`. Last full re-scan: **2026-12-13 05:20 (Amsterdam)**, `main` at `226eced` (PR 16).
+re-checks them against `main`. Last full re-scan: **2026-12-13 05:35 (Amsterdam)**, `main` at `1c25285` (PR 28). CI on `main`: green (119 unit + 16 security tests).
 
 ## Status labels
 
@@ -56,11 +56,12 @@ regression · `person` needs the person (Studio import, approval, account action
 |---|---|---|---|---|---|---|---|---|
 | F-01 | Rojo + Rokit toolchain, CI (StyLua, Selene, Rojo build) | done (PR 1) | P0 | — | S/L | Integrated | CI | CI green on every PR |
 | F-02 | Recoverable baseline before the overnight overhaul | gfx | P0 | — | S/L | Integrated | — | Baseline commit `817143b`; rollback steps in [HANDOFF.md](HANDOFF.md) |
-| F-03 | Master backlog, project state, architecture, implementation log, blockers, handoff | integ | P0 | — | M/L | In progress | — | Docs match `main`; nothing marked done that isn't |
+| F-03 | Master backlog, project state, architecture, implementation log, blockers, handoff | integ | P0 | — | M/L | Integrated (kept updated) | — | Docs match `main`; nothing marked done that isn't |
 | F-04 | Vertical slice gate defined and tracked | integ | P0 | F-03 | S/L | In progress | — | [VERTICAL_SLICE.md](VERTICAL_SLICE.md) has a checklist the person can tick in Studio |
 | F-05 | Integration checks after each merge: overlapping world positions, shared services (Lighting, Camera, GUI), remote names | integ | P0 | — | M/M | In progress | — | No two systems build in the same space or fight over the same property |
-| F-06 | Lookdev area overlapped the firing range lane (spheres, container, shelter stood between player and dummies) | integ | P0 | — | S/L | Implemented | CI | Lookdev moved to (190,0,-110), clear of the range |
-| F-07 | Automated Luau tests for pure modules (MovementMath, RingMath, AbilityState, Ballistics, Spring) + CI job | qa | P1 | F-01 | M/M | In progress | — | Tests run in CI and fail on a broken module |
+| F-06 | Lookdev area overlapped the firing range lane (spheres, container, shelter stood between player and dummies) | integ | P0 | — | S/L | Integrated (PR 18) | CI | Lookdev moved to (190,0,-110), clear of the range |
+| F-07 | Automated Luau tests for pure modules (MovementMath, RingMath, AbilityState, Ballistics, Spring) + CI job | qa | P1 | F-01 | M/M | Tested | unit (119 + 16 security, Lune in CI; PRs 17, 23, 30) | Tests run in CI and fail on a broken module |
+| F-09 | In-game menu input leaked into gameplay: gamepad B closed the menu **and** crouched; clicks beside the menu window could fire | integ (movement), gun (firing) | P1 | H-04 | S/L | Implemented (movement side, PR by integration); gunplay side routed to the gunplay thread | CI | With the menu open nothing moves, crouches or fires |
 | F-08 | Single Studio import checklist (every manual step in one place) | gfx | P0 | — | S/L | Integrated | — | `docs/ASSET_IMPORT.md` lists every import in order |
 
 ## E1 · Rendering foundation (gfx)
@@ -84,8 +85,8 @@ Tools: Blender bpy, Python. Assets: procedural textures, FBX. Sources: graphics 
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | M-01 | Shared Blender helper library (bevels, panels, pipes, fasteners, weighted normals, markers) | gfx | P0 | — | M/M | Integrated | — | `tools/blender/driftline_kit.py`; used by Kestrel build |
-| M-02 | Asset registry: ID, version, category, source, export, import status, dependencies for every asset | gfx | P0 | M-01 | S/L | Implemented | — | One table covers every file in `assets/` |
-| M-03 | PBR material library: 12 tileable sets (painted steel, brushed aluminium, tactical polymer, raw steel, concrete, rubber, tech fabric, carbon, glass, emissive, weathered metal, floor) | gfx | P0 | M-01 | L/M | Implemented (PR 15 open) | none | Base color without baked light; normal/roughness/metal maps; MaterialVariants named consistently |
+| M-02 | Asset registry: ID, version, category, source, export, import status, dependencies for every asset | gfx | P0 | M-01 | S/L | Integrated (`assets/registry.json`, PR 15) | — | One table covers every file in `assets/` |
+| M-03 | PBR material library: 12 tileable sets (painted steel, brushed aluminium, tactical polymer, raw steel, concrete, rubber, tech fabric, carbon, glass, emissive, weathered metal, floor) | gfx | P0 | M-01 | L/M | Integrated (PR 15; `MaterialLibrary` falls back to built-in materials until imported) | unit | Base color without baked light; normal/roughness/metal maps; MaterialVariants named consistently |
 | M-04 | Trim sheet (panel borders, seams, fasteners, vents, stripes, grooves) | gfx | P1 | M-03 | M/M | Planned | none | Kit meshes UV'd to the trim; seams visible in game |
 | M-05 | Export validation script (scale, orientation, tri counts per mesh ≤ 20k, normals, materials) | gfx | P1 | M-01 | M/L | Planned | — | Script fails on a bad export; report saved per asset |
 | M-06 | Review renders per asset (front/side/rear/¾, neutral + cool light, close-up) | gfx/weap/char | P1 | M-01 | S/L | In progress | — | Renders committed next to each asset |
@@ -100,7 +101,7 @@ Tools: Luau, Blender. Sources: graphics brief §13–22, world briefs ×2, asset
 |---|---|---|---|---|---|---|---|---|
 | W-01 | Modular sci-fi interior kit (walls, floors, ceilings, doors, rails, pipes, lights) | gfx | P0 | — | L/M | Integrated | CI | Pieces snap on one grid; decor tagged for presets |
 | W-02 | Coil Station interior POI (energy coils, catwalk, blue/orange light) | gfx | P0 | W-01 | L/M | Integrated | CI | Reachable from the blue pad behind spawn |
-| W-03 | **Benchmark interior** (corridor, reactor chamber, observation windows, mechanical doors, detailed floor/ceiling) built from W-01 + M-03 meshes | gfx | P0 | W-01, M-03 | XL/H | In progress | none | Side-by-side with the reference: layered geometry, panel seams, contact darkening, motivated light, no flat empty walls. Slide/mantle/shoot work everywhere |
+| W-03 | **Benchmark interior** (corridor, reactor chamber, observation windows, mechanical doors, detailed floor/ceiling) built from W-01 + M-03 meshes | gfx | P0 | W-01, M-03 | XL/H | Integrated (PR 25; shadowed lights cut 60 → 32; renders in `docs/renders/coil_station/`) | unit (Luau smoke test builds it headless) | Side-by-side with the reference: layered geometry, panel seams, contact darkening, motivated light, no flat empty walls. Slide/mantle/shoot work everywhere |
 | W-04 | Kit as real Blender meshes (beveled, trim-sheet UVs) replacing part-built pieces | gfx | P1 | M-01, M-04 | XL/M | Planned | none | Kit meshes ≤ budgets; same snap grid |
 | W-05 | Hero energy reactor, mechanical doors, ventilation, machinery props | gfx | P1 | M-01 | L/M | Planned | none | Each passes the asset review (M-06) |
 | W-06 | World bible (setting, climate, factions, corporations, architecture history) | world | P1 | — | M/L | In progress | — | One doc; every location's purpose follows from it |
@@ -137,12 +138,12 @@ Sources: gunplay brief §1–11, networking brief §4, §6.
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | G-01 | Projectile guns, recoil, ADS, spread, shields, lag-compensated hits, firing range | gun | P0 | — | XL/M | Integrated | CI | (Person has played on main; no formal sign-off) |
-| G-02 | Explicit weapon state machine (equip, idle, fire, ADS, reload, sprint, inspect, disabled, interrupted) with valid transitions | gun | P1 | G-01 | M/M | In progress | none | No duplicate reloads, no firing after death, swap cancels reload cleanly |
-| G-03 | Attachment framework (data-driven slots and compatibility; no balance change in matches) | gun | P2 | G-02 | L/M | In progress | none | Attachments only active in training range until approved |
-| G-04 | Training range upgrade: weapon/attachment select, accuracy report, movement course, debug only in test context | gun | P1 | G-01 | M/L | In progress | none | Range works without a match running |
+| G-02 | Explicit weapon state machine (equip, idle, fire, ADS, reload, sprint, inspect, disabled, interrupted) with valid transitions | gun | P1 | G-01 | M/M | Integrated (PR 21) | unit | No duplicate reloads, no firing after death, swap cancels reload cleanly |
+| G-03 | Attachment framework (data-driven slots and compatibility; no balance change in matches) | gun | P2 | G-02 | L/M | Integrated (PR 21) | unit | Attachments only active in training range until approved |
+| G-04 | Training range upgrade: weapon/attachment select, accuracy report, movement course, debug only in test context | gun | P1 | G-01 | M/L | Integrated (PR 21: training bench, N key) | CI | Range works without a match running |
 | G-05 | Hit feedback set: world impact, shield impact, shield break, damage, elimination, rejected shot | gun + gfx + audio | P0 | G-01 | M/M | In progress | none | Confirmed damage only after server confirmation |
 | G-07 | Dummies with shield tiers inside the Coil Station interior (vertical slice targets) | gun | P0 | W-02 | S/L | Planned (owner confirmed) | none | Dummies refill and respawn like the firing range ones; don't block routes |
-| G-06 | Combat test matrix (rapid fire, reload during move, swap during reload/sprint, death during reload, latency, low FPS) | gun + qa | P1 | G-02 | M/M | Planned | none | Results recorded, not invented |
+| G-06 | Combat test matrix (rapid fire, reload during move, swap during reload/sprint, death during reload, latency, low FPS) | gun + qa | P1 | G-02 | M/M | In progress (`docs/COMBAT_TEST_MATRIX.md`; Studio rows need the person) | partly unit | Results recorded, not invented |
 
 ## E6 · Kestrel hero and characters (char)
 
@@ -152,8 +153,8 @@ Sources: hero roster brief, character production brief, graphics brief §31–32
 |---|---|---|---|---|---|---|---|---|
 | C-01 | Character art bible (tech level, armor standards, proportions, materials, emissive rules, factions) | char | P1 | W-06 | M/L | In progress | — | One doc; every hero follows it |
 | C-02 | Kestrel hero spec: navy/graphite, gold accents, cyan tech, aerodynamic armor, propulsion pack, helmet; ties to Slipstream/Tailwind/Crosswind Gate | char | P0 | C-01 | M/L | In progress | — | Hex palette + material breakdown + turnaround spec |
-| C-03 | Hero palettes in code + first-person glove/sleeve specs | char | P0 | C-02 | S/L | Implemented | CI | PR 14 open |
-| C-04 | Kestrel third-person model (Blender, R15-compatible, hitboxes unchanged) | char | P0 | C-02, M-01 | XL/H | Planned | none | Original, layered armor, no intersections in common poses; ≤20k tris per mesh |
+| C-03 | Hero palettes in code + first-person glove/sleeve specs | char | P0 | C-02 | S/L | Integrated | CI | PR 14 |
+| C-04 | Kestrel third-person model (Blender, R15-compatible, hitboxes unchanged) | char | P0 | C-02, M-01 | XL/H | Implemented (PR 24 open, with procedural third-person animation) | none | Original, layered armor, no intersections in common poses; ≤20k tris per mesh |
 | C-05 | Kestrel first-person gloves/sleeves matching the hero (replace generic gloves) | char + weap | P0 | C-02, A-01 | M/M | Planned | none | Same materials and colours as the third-person model |
 | C-06 | Third-person animation set (idle, walk, run, sprint, slide, jump, land, crouch, aim, reload, ability) | char | P1 | C-04 | XL/H | Blocked | — | Needs animation upload (X-03); procedural stand-in allowed |
 | C-07 | Roster of 8–12 concepts (Lumen, Halden and new roles) | char | P2 | C-01 | M/L | In progress | — | Concepts only; none activated in matches |
@@ -166,8 +167,8 @@ Sources: graphics brief §33–39, gunplay brief §8.
 |---|---|---|---|---|---|---|---|---|
 | V-01 | Muzzle flash, impacts (sparks/dust), scorch marks, casings, per-weapon flash colour | gfx | P0 | — | M/L | Integrated | CI | Particle counts scale with preset |
 | V-02 | Tracers per weapon class | gfx | P1 | V-01 | S/L | Planned | none | Readable, not blinding |
-| V-03 | Shield hit / shield break / damage effects | gfx | P0 | V-01 | M/M | Planned | none | Tier colour readable; break is unmistakable |
-| V-04 | Ability VFX: Tailwind, Crosswind Gate, Sonar Dart, Tideline, Anchor Post, Breakwall | gfx | P1 | — | L/M | Planned | none | Each ability readable to enemies; restrained glow |
+| V-03 | Shield hit / shield break / damage effects | gfx | P0 | V-01 | M/M | Integrated (PR 26) | CI | Tier colour readable; break is unmistakable |
+| V-04 | Ability VFX: Tailwind, Crosswind Gate, Sonar Dart, Tideline, Anchor Post, Breakwall | gfx | P1 | — | L/M | Integrated partly (PR 26: ability tells); deployable visuals in progress | CI | Each ability readable to enemies; restrained glow |
 | V-05 | Screen feedback (damage direction, low health, flashes) with reduced-flash option | gfx + hud | P1 | — | M/M | Planned | none | Accessible; no aim disruption |
 
 ## E8 · HUD, menus, settings (hud)
@@ -179,10 +180,10 @@ Sources: graphics brief §41–46, interface brief.
 | H-01 | HUD redesign: health/shield, ammo, abilities, damage feedback, kill feed (one design system) | hud | P0 | — | L/M | Integrated | CI | Angular dark panels, cyan/yellow accents, responsive, safe areas |
 | H-02 | Minimap + compass + world labels | hud | P0 | W-14 | L/M | Integrated | CI | Shows real map data, not an empty frame. PR 16 draws only `Workspace.DriftlineArena`; in the map slice and Coil Station (the vertical slice) it shows the wrong place (see H-07) |
 | H-03 | Debug overlay off by default; developer toggle (movement, FPS, ping, preset, particles) | hud | P0 | — | S/L | Integrated | CI | Hidden until F3 (PR 16) |
-| H-04 | Settings: graphics preset, audio buses, sensitivity, accessibility (reduced motion/flash) | hud | P1 | R-04 | M/M | In progress | none | Every setting actually changes the game |
-| H-05 | Character select + loadout UI (replaces debug legend picker on L) | hud + front | P1 | C-02 | L/M | Planned | none | No fake buttons |
+| H-04 | Settings: graphics preset, audio buses, sensitivity, accessibility (reduced motion/flash) | hud | P1 | R-04 | M/M | Integrated (PR 20, 25: P menu; audio buses wait for S-01) | unit (HudConfig) | Every setting actually changes the game |
+| H-05 | Character select + loadout UI (replaces debug legend picker on L) | hud + front | P1 | C-02 | L/M | Integrated (PR 20, 28: Legends and Arsenal tabs) | CI | No fake buttons |
 | H-06 | Spectator, match results, inventory, training UI | hud | P2 | — | L/M | Planned | none | — |
-| H-07 | Minimap/compass for spaces outside the match arena (map slice, Coil Station interior) | hud | P1 | H-02 | M/L | Planned (owner confirmed) | none | Vertical slice shows a sensible minimap (or hides it) inside Coil Station |
+| H-07 | Minimap/compass for spaces outside the match arena (map slice, Coil Station interior) | hud | P1 | H-02 | M/L | Integrated (PR 20: `Hud/MapZones`) | CI | Vertical slice shows a sensible minimap (or hides it) inside Coil Station |
 
 ## E9 · Frontend and cinematics (front)
 
@@ -214,9 +215,9 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
-| N-01 | Remote inventory: every remote with args, types, ranges, rate limits, authority | net | P0 | — | M/L | In progress | — | Table covers `GunplayRemotes`, ability remotes, `MatchRemote` |
-| N-02 | Validation + rate limits on all client→server remotes | net | P0 | N-01 | M/M | In progress | none | Malformed or spammed requests rejected safely, logged |
-| N-03 | Movement validation tolerant of legit high speed (slides, Tailwind) | net | P1 | — | L/H | Planned | none | No false corrections in normal play |
+| N-01 | Remote inventory: every remote with args, types, ranges, rate limits, authority | net | P0 | — | M/L | Integrated (`docs/NETWORK_SECURITY.md`, PR 19) | — | Table covers `GunplayRemotes`, ability remotes, `MatchRemote` |
+| N-02 | Validation + rate limits on all client→server remotes | net | P0 | N-01 | M/M | Tested | unit (16 security tests); fixed a P1 cooldown-reset exploit | Malformed or spammed requests rejected safely, logged |
+| N-03 | Movement validation tolerant of legit high speed (slides, Tailwind) | net | P1 | — | L/H | Integrated (PR 19: `MovementMonitor` corrects to last good position) | unit; **needs a Studio check for false corrections** | No false corrections in normal play |
 | N-04 | Match lifecycle robustness (disconnects, late joins, repeated matches) | net | P1 | — | M/M | Planned | none | Stale state never leaks between rounds |
 | N-05 | Server Authority port of movement | net + movement | P3 | — | XL/H | Planned | — | Only after movement feel is final (`Workspace.AuthorityMode` stays off for now) |
 
@@ -225,7 +226,7 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | Q-01 | Performance measurement in Studio (FPS, frame ms, memory, draw calls) for the slice on Low and High | person + gfx | P0 | VS | S/L | Blocked | — | Numbers recorded in PERFORMANCE_REPORT.md (X-05) |
-| Q-02 | Regression checklist for movement, gunplay, abilities, match loop | qa | P0 | — | M/L | In progress | — | Person can run it in 10 minutes |
-| Q-03 | Bug tracker | qa | P0 | — | S/L | In progress | — | Every known bug listed with status |
+| Q-02 | Regression checklist for movement, gunplay, abilities, match loop | qa | P0 | — | M/L | Integrated (`docs/qa/STUDIO_TEST_CHECKLIST.md`) | — | Person can run it in 10 minutes |
+| Q-03 | Bug tracker | qa | P0 | — | S/L | Integrated | — | Every known bug listed with status |
 | Q-04 | Visual quality rubric score vs reference (graphics brief §56) per milestone | integ + gfx | P1 | VS | S/L | Planned | — | Honest 0–10 scores, weaknesses listed |
 | Q-05 | Multiplayer test (Studio "2 players" local server) | person + qa | P1 | — | S/M | Blocked | — | Needs Studio (X-05) |

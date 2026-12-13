@@ -1,5 +1,40 @@
 # Importing Blender models into Studio
 
+## Morning checklist (everything that needs Studio, in order)
+
+Save a copy of your place first (**File → Save to File As…**) so you can always go back.
+
+| Step | What | Time | Status |
+|---|---|---|---|
+| A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
+| B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
+
+Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
+
+### Step B: material library (12 PBR materials)
+
+1. Pull the latest `main` and start Rojo as usual.
+2. **Home → Import 3D** → pick `assets\models\MaterialSwatches.fbx` → **Merge Meshes OFF** → **Import**.
+   This uploads all textures (48 images) and creates 12 cubes named `Swatch_...`, each with a
+   SurfaceAppearance inside. It can take a few minutes.
+3. Check one cube in the Explorer: it should contain a **SurfaceAppearance** with ColorMap,
+   NormalMap, RoughnessMap and MetalnessMap filled in.
+4. **View → Command Bar**. Open `tools\studio\CreateMaterialVariants.lua` in VS Code, copy all of
+   it, paste it into the Command Bar and press **Enter**. The Output window should say
+   `Created/updated 12 MaterialVariants`.
+5. Move the swatch model into `ReplicatedStorage > DriftlineAssets` (or delete it; the variants
+   keep their textures). Save the place (Ctrl+S).
+6. Press Play and go to the Coil Station: walls, floors, ducts and pipes now show real textures.
+
+**If step 3 shows no SurfaceAppearance** (the importer didn't pick up the embedded textures):
+use the plain image files instead. Run `python tools/textures/generate_materials.py` to create
+them in `assets/textures/`, then in Studio open **View → Material Manager**, create a
+MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_PaintedPanel`) and
+pick its four images from that folder. Base material and studs-per-tile per material are in
+`assets/textures/materials.json`. This takes longer but always works.
+
+---
+
 Driftline's detailed models (first-person guns and arms, later the interior kit) are built by
 Python scripts in `tools/blender/`, not by hand. The scripts export FBX files to
 `assets/models/`, and those files are committed, so you don't need Blender to use them.
@@ -83,6 +118,47 @@ the old `Kestrel` model first, then follow the steps above).
   That reads well for the clean sci-fi style, but a hand-made model by a 3D artist would have
   more detail.
 - Roblox caps a single mesh at 20,000 triangles. The Kestrel's largest part is about 2,500.
+
+## Import the Kestrel character (third-person hero armor)
+
+This dresses every Kestrel player in the Kestrel suit and armor in third person (what other
+players see, and you in skydive/orbit camera). Without it, players keep their own Roblox avatar.
+Hitboxes, collisions and movement are the same either way.
+
+1. Studio, Rojo connected as usual. **Home → Import 3D**, pick
+   `assets\models\KestrelCharacter.fbx`.
+2. Same settings as the viewmodel: **Merge Meshes OFF**, **Anchored ON**, scale/axes default.
+   Warnings about the three tiny `Marker_` cubes are fine.
+3. Click **Import**. A model `KestrelCharacter` appears (65 parts plus 3 markers).
+4. In **Explorer**, under `ReplicatedStorage → DriftlineAssets` (made for the viewmodel), add a
+   **Folder** named `Characters`. Drag the imported model into it and **rename it to `Kestrel`**
+   (exactly the legend id).
+5. **File → Save to Roblox** (the meshes live in the place, not in Git).
+6. Press **Play** and switch the camera out of your head, or use **Test → Clients and Servers**
+   with 2 players and look at the other player. With the debug legend menu (L) you can switch to
+   Lumen and back: Lumen shows the normal avatar, Kestrel the armor.
+
+```
+ReplicatedStorage
+  DriftlineAssets
+    Viewmodels
+      Kestrel           (the gun + arms)
+    Characters
+      Kestrel           (the character armor: Head_Armor, UpperTorso_Suit, ..., Marker_Root)
+```
+
+If the output says the markers are missing, the import merged or dropped them: delete and import
+again with Merge Meshes off. Rebuild with
+`python tools/blender/build_kestrel_character.py --out assets/models --render`.
+
+## Import the Kestrel first-person arms (hands + forearms, weapon-independent)
+
+`assets/models/KestrelArms.fbx` holds Kestrel's own gloves and sleeves, separate from any gun,
+for the viewmodel's per-hero arms (convention in `docs/VIEWMODEL_ARMS.md`). Import it like the
+others (Merge Meshes OFF, Anchored ON), then put it at
+`ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (make the `Arms` folder, rename the
+model to `Kestrel`). Until the viewmodel code reads `DriftlineAssets.Arms`, this model does
+nothing in game.
 
 ## Import the sounds
 
