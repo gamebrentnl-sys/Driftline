@@ -13,7 +13,10 @@
 	  DamageTakenMultiplier (optional) scales incoming damage (Fortified passives)
 	Health is Humanoid.Health (MaxHealth from GunplayConfig).
 
-	Combat.Died fires (victimCharacter, killerPlayer?, weaponId?) when damage
+	Combat.creditFor(character) returns who last damaged it (attacker, weapon,
+	headshot, source, whether it was already downed, time) for the kill feed.
+
+	Combat.Died fires (victimCharacter, killerPlayer?, weaponId?, info?) when damage
 	from applyDamage brings health to 0.
 
 	Knockdowns: DownedService registers a lethal interceptor (setLethalInterceptor).
@@ -41,9 +44,24 @@ Combat.Died = diedEvent.Event
 -- dealt damage. Used for match statistics (Match/MatchStats.luau).
 local damagedEvent = Instance.new("BindableEvent")
 Combat.Damaged = damagedEvent.Event
--- Fires (victimCharacter, attackerPlayer?, weaponId?) when lethal damage downed a character instead.
+-- Fires (victimCharacter, attackerPlayer?, weaponId?, info?) when lethal damage downed a character instead.
 local downedEvent = Instance.new("BindableEvent")
 Combat.Downed = downedEvent.Event
+
+-- Last damage per character, for the kill feed. Weak keys: gone with the character.
+export type Credit = {
+	attacker: Player?,
+	weaponId: string?,
+	headshot: boolean,
+	source: string?,
+	wasDowned: boolean,
+	at: number,
+}
+local credits: { [Model]: Credit } = setmetatable({}, { __mode = "k" }) :: any
+
+function Combat.creditFor(character: Model): Credit?
+	return credits[character]
+end
 
 -- Decides whether lethal damage downs a character (true) or kills it (false).
 -- Set by DownedService; nil means every lethal hit kills, like before.
@@ -184,9 +202,19 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 
 	character:SetAttribute("Shield", newShield)
 	character:SetAttribute("LastDamaged", Workspace:GetServerTimeNow())
+	-- Recorded before Humanoid.Health changes, because Humanoid.Died (match loop)
+	-- reads it as soon as the health reaches zero.
+	credits[character] = {
+		attacker = info.attacker,
+		weaponId = info.weaponId,
+		headshot = info.headshot == true,
+		source = info.source,
+		wasDowned = isDowned,
+		at = Workspace:GetServerTimeNow(),
+	}
 	humanoid.Health = newHealth
 	if downed then
-		downedEvent:Fire(character, info.attacker, info.weaponId)
+		downedEvent:Fire(character, info.attacker, info.weaponId, info)
 	end
 
 	local dealt = shieldDamage + healthDamage
@@ -196,7 +224,7 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 
 	local killed = newHealth <= 0
 	if killed then
-		diedEvent:Fire(character, info.attacker, info.weaponId)
+		diedEvent:Fire(character, info.attacker, info.weaponId, info)
 	end
 
 	return {

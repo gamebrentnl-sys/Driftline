@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Kill feed events from the server
+- `MatchShared.Events.Kill`: structured kill line with killer, weapon id, kind (kill/knock/finish/ring) and headshot,
+  built server-side from `Combat.creditFor` (`Shared/Match/KillEvent`, headless tested). Replaces the text lines for
+  knockdowns and deaths; `MatchMain` feeds it to `MatchHud:addKill`.
+
 ## Main lobby LB-A..LB-E (spec 11)
 - Queue: only players who press PLAY go into the match (`LobbyConfig.RequireQueue`); pure `LobbyQueue`, `LobbyService`, requests `SetReady` / `Queue` / `SetMode` / `Requeue`.
 - Scene: squad lineup in the hangar (`LobbyLineup`, `Stage.show("Lobby")`, lobby lights, idle layer, ready gesture). UI: tab bar, play panel, mode select, name plates, squad side panel, chat line, last match card. Flow: deploy fade, QUEUE AGAIN / LOBBY on the end screen, Proving Yard hand-off. Details and deviations: docs/LOBBY.md.
