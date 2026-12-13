@@ -1,7 +1,7 @@
 # Project state
 
 Snapshot of what actually exists on `main`. Updated by the integration thread on each re-scan.
-**Last re-scan: 2026-12-13 05:35 (Amsterdam), `main` at `1c25285` (PR 28 merged). CI green: 119 unit tests + 16 security tests.**
+**Last re-scan: 2026-12-13 05:45 (Amsterdam), `main` at `1098482` (PR 34 merged). CI green: 126 unit tests, 16 security tests, interior smoke test.**
 
 ## One-line summary
 
@@ -32,10 +32,12 @@ and the [vertical slice](VERTICAL_SLICE.md) has not passed yet.
 | In-game menu (P): Legends, Arsenal, Settings incl. graphics preset; minimap zones for Coil Station and map slice | Yes (PR 20, 25, 28) | No | |
 | Wayfinding signs and POI tags | Yes (PR 13) | No | |
 | Tracking docs (`docs/tracking/`) | Yes (PR 12 + this PR) | — | |
-| Audio | No (no sounds at all yet) | — | Audio thread working |
+| Audio: engine, buses, weapon/footstep/combat/ability/UI sounds, ambience zones, music director | Yes (PR 34) | No | 109 original synthesized sounds in 25 files; silent until imported (step D) |
 | Hero palettes + glove/sleeve specs | Yes (PR 14) | — | |
-| Kestrel third-person model + procedural third-person animation | No (PR 24 open) | — | |
-| Main menu, loading, branding | No | — | Frontend thread working |
+| Kestrel third-person model + procedural third-person animation | Yes (PR 24) | No | Needs import step C; without it players keep their own avatar |
+| Kestrel first-person arms (hero gloves/sleeves) | FBX only (PR 37) | No | Viewmodel code doesn't load it yet |
+| Tidewall location (WorldKit, art bible) in the match arena | Yes (PR 33) | No; route validator runs in Studio | Old Observatory planned; Glasshouse in PR 38 |
+| Main menu, loading, branding | No (PR 36 open) | — | HUD hides itself while a frontend stage owns the camera (PR 31) |
 | Networking hardening: RemoteGuard (validation + rate limits), movement monitor, ability/match remote checks | Yes (PR 19, 27) | Security tests in CI; not played | Fixed a P1 cooldown-reset exploit. Movement monitor needs a Studio check for false corrections |
 | Automated tests (Lune, headless) + static analysis | Yes (PR 17, 23, 30) | Run in CI on every PR | 119 unit + 16 security tests |
 
@@ -43,8 +45,8 @@ and the [vertical slice](VERTICAL_SLICE.md) has not passed yet.
 
 | PR | Thread | What |
 |---|---|---|
-| [#24](https://github.com/gamebrentnl-sys/Driftline/pull/24) | characters | Kestrel third-person character, procedural third-person animation, roster docs |
-| [#29](https://github.com/gamebrentnl-sys/Driftline/pull/29) | gunplay | Server-observed speed, unreliable tracers, tracking docs |
+| [#36](https://github.com/gamebrentnl-sys/Driftline/pull/36) | frontend | Loading screen, 3D hangar main menu, legend/weapon staging, match intro and results |
+| [#38](https://github.com/gamebrentnl-sys/Driftline/pull/38) | world | Glasshouse location |
 
 ## Where the documents are
 
