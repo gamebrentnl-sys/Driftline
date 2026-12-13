@@ -164,11 +164,11 @@ LightingZones.Profiles = {
 	-- one side, so it only softens the outdoor light; the lamps do the rest.
 	Shed = {
 		-- Studio shots: first 7.7 median (too dark), then 54.8 with 45 % bright (too much); this is the middle.
-		ExposureOffset = 0.3,
-		Ambient = Color3.fromRGB(122, 124, 130),
+		ExposureOffset = 0.18,
+		Ambient = Color3.fromRGB(110, 108, 104),
 		EnvironmentDiffuseScale = 0.85,
 		EnvironmentSpecularScale = 0.7,
-		Bloom = { Intensity = 0.18, Size = 18, Threshold = 2.2 },
+		Bloom = { Intensity = 0, Size = 18, Threshold = 2.2 },
 		Contrast = 0.06,
 		Saturation = -0.1,
 		TintColor = Color3.fromRGB(252, 250, 246),
@@ -177,12 +177,13 @@ LightingZones.Profiles = {
 	-- Proving Yard outdoors: the sky-lit scene read flat and bright (median L* 70, 4-7 %
 	-- dark). Lower exposure, more contrast, less colour; the shed has its own zone.
 	Yard = {
-		ExposureOffset = -0.4, -- round 4: highlights were low (p95 63-77)
-		Ambient = Color3.fromRGB(40, 44, 52),
+		ExposureOffset = -0.15,
+		PrioritizeLightingQuality = true,
+		Ambient = Color3.fromRGB(65, 65, 66),
 		EnvironmentDiffuseScale = 0.55,
 		EnvironmentSpecularScale = 0.8,
-		Bloom = { Intensity = 0.2, Size = 18, Threshold = 1.5 },
-		Contrast = 0.32,
+		Bloom = { Intensity = 0, Size = 18, Threshold = 2.1 },
+		Contrast = 0.09,
 		Saturation = -0.16,
 		TintColor = Color3.fromRGB(248, 250, 252),
 	},

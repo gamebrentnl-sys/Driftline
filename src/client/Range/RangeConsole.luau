@@ -77,7 +77,7 @@ function RangeConsole.new(actions: any)
 		end
 	end
 	local sections = { "Dummies", "Targets", "You" }
-	local height = 92 + #sections * SECTION_HEIGHT + #entries * ROW_HEIGHT + 3 * 36 + 20
+	local height = 92 + #sections * SECTION_HEIGHT + #entries * ROW_HEIGHT + 4 * 36 + 20
 	local panel = HudStyle.panel(gui, {
 		Name = "Console",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -86,6 +86,16 @@ function RangeConsole.new(actions: any)
 		Visible = false,
 	})
 	self._panel = panel
+	local scale = Instance.new("UIScale")
+	scale.Parent = panel
+	local function fit()
+		local size = gui.AbsoluteSize
+		if size.Y > 0 then
+			scale.Scale = math.min(1, (size.Y - 90) / height, (size.X - 36) / PANEL_WIDTH)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 	local modal = Instance.new("TextButton")
 	modal.Name = "Modal"
 	modal.Modal = true
@@ -162,6 +172,21 @@ function RangeConsole.new(actions: any)
 			reset.Activated:Connect(function()
 				actions.resetStats()
 			end)
+			y += 36
+			for index, entry in
+				{ { "RecoveryDrill", "HALF HP / EMPTY SHIELD" }, { "RestoreVitals", "RESTORE VITALS" } }
+			do
+				local control = button(panel, {
+					Name = entry[1],
+					Text = entry[2],
+					Position = UDim2.fromOffset(14 + (index - 1) * 200, y + 2),
+					Size = UDim2.fromOffset(192, 26),
+					TextSize = 13,
+				})
+				control.Activated:Connect(function()
+					actions.requestAction(entry[1])
+				end)
+			end
 			y += 36
 			local kit = button(panel, {
 				Name = "ResetKit",

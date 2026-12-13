@@ -48,6 +48,11 @@ local function spawnSlot(slot: ArmoryPlan.Slot)
 		local floor = LootRegistry.get(id)
 		if floor and floor.part then
 			floor.part.Material = Enum.Material.SmoothPlastic
+			floor.part:SetAttribute("RangeDisplay", slot.key)
+			local beam = floor.part:FindFirstChild("Beam")
+			if beam then
+				beam:Destroy()
+			end
 		end
 	end
 end

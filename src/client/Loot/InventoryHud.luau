@@ -195,6 +195,9 @@ function InventoryHud.start(player: Player)
 	loot.feedback:Connect(function(kind, a, b)
 		if kind == "Pickup" then
 			local def = ItemCatalog.get(a)
+			if def and player:GetAttribute("DL_InPractice") then
+				return
+			end -- the scanner owns the practice receipt
 			if a == "Box" then
 				pushFeed("+ Box contents", COLORS.Text)
 			elseif def then

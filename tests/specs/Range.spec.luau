@@ -8,6 +8,22 @@ return function(t, place)
 	local GunplayConfig = shared("Gunplay.GunplayConfig")
 	local LightingZones = shared("Graphics.LightingZones")
 	local L = RangeLayout
+	local Focus = shared("Range.PickupFocus")
+	t.test("practice prompt excludes items behind the player and past server reach", function()
+		t.eq(Focus.score(3, -1, 10), math.huge)
+		t.eq(Focus.score(10.01, 1, 10), math.huge)
+		t.eq(Focus.score(10, 1, 10), 10)
+	end)
+	t.test("practice prompt prefers centred item over adjacent stack", function()
+		t.ok(Focus.score(8, 1, 10) < Focus.score(5, 0.9, 10))
+		t.eq(Focus.score(4, 0 / 0, 10), math.huge)
+	end)
+	t.test("practice course and transit hall remain east of all target lanes", function()
+		for _, p in { { 79, -453 }, { 89, -547 }, { 70, -608 }, { 124, -556 } } do
+			t.ok(L.inBounds(p[1], p[2]))
+			t.ok(p[1] > L.Zones.Lanes.maxX and p[1] < L.Perimeter.InnerX and p[2] < L.Zones.Yard.minZ)
+		end
+	end)
 
 	local function near(a: number, b: number, eps: number?): boolean
 		return math.abs(a - b) <= (eps or 1e-6)
@@ -168,10 +184,10 @@ return function(t, place)
 
 	local function run(settings, width: number, seconds: number, seed: number?)
 		local state = DummyBrain.new(seed or 1, width)
-		local offset, t, dt = 0, 0, 1 / 60
+		local offset, elapsed, dt = 0, 0, 1 / 60
 		local log = { maxOffset = 0, speeds = {}, pauses = 0, dirs = {}, samples = 0 }
-		while t < seconds do
-			local dir, speed = DummyBrain.step(state, settings, offset, t, TUNING)
+		while elapsed < seconds do
+			local dir, speed = DummyBrain.step(state, settings, offset, elapsed, TUNING)
 			offset += dir * speed * dt
 			log.maxOffset = math.max(log.maxOffset, math.abs(offset))
 			log.samples += 1
@@ -181,7 +197,7 @@ return function(t, place)
 				log.speeds[speed] = true
 				log.dirs[dir] = true
 			end
-			t += dt
+			elapsed += dt
 		end
 		return log, offset
 	end
@@ -671,6 +687,10 @@ return function(t, place)
 	local ArmoryPlan = shared("Range.ArmoryPlan")
 	local ItemCatalog = shared("Loot.ItemCatalog")
 	local RangeNet = shared("Range.RangeNet")
+	t.test("practice recovery controls have explicit action names", function()
+		t.ok(RangeNet.Actions.RecoveryDrill and RangeNet.Actions.RestoreVitals)
+		t.eq(RangeNet.Actions.SetHealth, nil)
+	end)
 
 	t.test("armory: every slot is a real item, a full stack, inside the shed", function()
 		local slots = ArmoryPlan.slots()

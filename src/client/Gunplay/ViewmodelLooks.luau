@@ -97,7 +97,16 @@ function ViewmodelLooks.applyHero(built, player: Player?)
 			if look and typeof(look.Color) == "Color3" then
 				local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
 				if appearance and part:GetAttribute("HeroArm") then
-					-- The hero's own textures already carry their colors.
+					-- Retain baked fabric shading. Temper bright suit accents in the yard.
+					if player and player:GetAttribute("DL_InPractice") and built.heroArms == "Kestrel" then
+						if lookName == "Armor" then
+							appearance.Color = Color3.fromRGB(209, 201, 187)
+						elseif lookName == "Sleeve" then
+							appearance.Color = Color3.fromRGB(198, 210, 220)
+						elseif lookName == "Energy" then
+							appearance.Color = Color3.fromRGB(144, 178, 180)
+						end
+					end
 					continue
 				elseif appearance then
 					-- Baked arm maps are neutral grey: the tint gives the color.

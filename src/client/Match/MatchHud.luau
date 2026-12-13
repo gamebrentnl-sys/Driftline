@@ -681,6 +681,9 @@ function MatchHud:_lobbyText(now: number): (string, string, string)
 	local folder = self._folder
 	local state = folder:GetAttribute("State")
 	local endsAt = folder:GetAttribute("StateEndsAt") or 0
+	if state == States.Waiting and endsAt <= 0 and self._player:GetAttribute("DL_InPractice") then
+		return "PROVING YARD", "04", "K   Settings     /     F   Collect"
+	end
 	local debugKey = if RunService:IsStudio() then "  ·  F6 debug match (Studio)" else ""
 	if state == States.Waiting then
 		if endsAt > 0 then

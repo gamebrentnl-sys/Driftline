@@ -6,3 +6,4 @@
 - Review Kelvin-9 at matched camera, FOV, quality and exposure. Compare plain and graded frames. Reject crushed shadows, clipping, indistinct silhouettes or unreadable UI. Gate wider rollout on a real Studio review.
 - Keep local commits and backups. No uploads, publishing, live data writes, purchases, pushes or merges without authorization.
 - Build with Rojo and run the Lune suite and security checks. Record gaps and next steps in docs/tracking/ASTRA.md.
+- Keep development focused on Proving Yard until explicit user approval. Restrict experimental gameplay to training and preserve Battle Royale behavior. See docs/tracking/PRACTICE.md.

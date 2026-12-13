@@ -38,7 +38,7 @@ function DebugControls:_refresh()
 		self._folder:GetAttribute("ManualStart") == true,
 		self._folder:GetAttribute("State") or States.Waiting
 	)
-	self._label.Visible = hint ~= nil
+	self._label.Visible = hint ~= nil and not Players.LocalPlayer:GetAttribute("DL_InPractice")
 	self._label.Text = hint or ""
 end
 
@@ -54,6 +54,9 @@ function DebugControls:start()
 		TextColor3 = HudStyle.Colors.Amber,
 		Visible = false,
 	})
+	Players.LocalPlayer:GetAttributeChangedSignal("DL_InPractice"):Connect(function()
+		self:_refresh()
+	end)
 	for _, name in { "DebugControls", "ManualStart", "State" } do
 		self._folder:GetAttributeChangedSignal(name):Connect(function()
 			self:_refresh()

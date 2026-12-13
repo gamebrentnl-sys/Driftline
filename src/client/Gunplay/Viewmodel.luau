@@ -233,6 +233,8 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._appliedScale = nil
 	self._baseSizes = {}
 	self._mapped = {}
+	-- BulkMoveTo requires one transform per part, even after switching to a smaller model.
+	table.clear(self._cframes)
 	self._kickPosition:reset()
 	self._kickRotation:reset()
 	self._pumpTime = math.huge

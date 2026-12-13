@@ -72,8 +72,17 @@ function InventoryScreen:_build()
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(1000, 600),
 	})
-	HudStyle.text(window, {
-		Size = UDim2.fromOffset(300, 40),
+	self._sheet = HudStyle.frame(window, {
+		Name = "PracticeSheet",
+		Position = UDim2.fromOffset(-24, -20),
+		Size = UDim2.new(1, 48, 1, 40),
+		BackgroundColor3 = Color3.fromRGB(19, 25, 30),
+		BackgroundTransparency = 0.06,
+		ZIndex = 0,
+		Visible = false,
+	})
+	self._heading = HudStyle.text(window, {
+		Size = UDim2.fromOffset(650, 40),
 		TextSize = 30,
 		Text = "INVENTORY",
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -339,11 +348,14 @@ end
 
 function InventoryScreen:_refresh()
 	local inv = self._loot:inventory()
+	local practice = self._player:GetAttribute("DL_InPractice") == true
+	self._sheet.Visible = practice
+	self._heading.Text = if practice then "PROVING YARD    /    LOADOUT" else "INVENTORY"
 	local capacity = InventoryMath.slotCapacity(inv.backpack)
 	self._slotHeader.Text = string.format("BACKPACK  %d / %d", #inv.slots, capacity)
 
 	for _, child in self._slots:GetChildren() do
-		if child:IsA("TextButton") then
+		if child:IsA("TextButton") or child.Name == "EmptySlot" then
 			child:Destroy()
 		end
 	end
@@ -351,7 +363,16 @@ function InventoryScreen:_refresh()
 	for i, slot in inv.slots do
 		local def = ItemCatalog.get(slot.id)
 		if def then
-			local row = MenuKit.button(self._slots, string.format("%s   x%d", def.Name, slot.count), {
+			local label = if practice
+				then string.format(
+					"%02d     %s    x%d     /     %s",
+					i,
+					def.Name,
+					slot.count,
+					ItemCatalog.Rarities[def.Rarity].Name
+				)
+				else string.format("%s   x%d", def.Name, slot.count)
+			local row = MenuKit.button(self._slots, label, {
 				Size = UDim2.fromOffset(420, 34),
 				LayoutOrder = i,
 			})
@@ -372,6 +393,16 @@ function InventoryScreen:_refresh()
 			BackgroundTransparency = 0.5,
 		})
 		empty.Name = "EmptySlot"
+		if practice then
+			HudStyle.text(empty, {
+				Size = UDim2.new(1, -20, 1, 0),
+				Position = UDim2.fromOffset(12, 0),
+				Text = string.format("%02d      —", i),
+				TextColor3 = COLORS.TextDim,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextSize = 15,
+			})
+		end
 	end
 
 	for i, button in self._weaponButtons do
@@ -419,6 +450,9 @@ function InventoryScreen:_refresh()
 		local line = string.format("%s  (%s)", def.Name, ItemCatalog.Rarities[def.Rarity].Name)
 		if count > 1 then
 			line ..= string.format("   x%d", count)
+		end
+		if practice and def.UseTime then
+			line ..= string.format("    /    %.1f s", def.UseTime)
 		end
 		self._detail.Text = line
 		self._detail.TextColor3 = ItemCatalog.rarityColor(def.Rarity)

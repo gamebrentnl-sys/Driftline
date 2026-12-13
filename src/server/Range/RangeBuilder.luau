@@ -395,10 +395,10 @@ local function buildArmory(yard: Model)
 	-- Lamps: four warm over the racks and shelves, two cool floods at the firing line.
 	local sodium = RangeKit.Light.Sodium
 	for _, x in { -38, -18, 21, 42 } do
-		RangeKit.hangingLamp(m, Vector3.new(x, 11, -210), sodium, 48, 2.2, 4)
+		RangeKit.hangingLamp(m, Vector3.new(x, 11, -210), sodium, 34, 1.65, 4)
 	end
 	for _, x in { -30, 30 } do
-		RangeKit.hangingLamp(m, Vector3.new(x, 12, -236), RangeKit.Light.Flood, 60, 2.4, 3)
+		RangeKit.hangingLamp(m, Vector3.new(x, 12, -236), RangeKit.Light.Flood, 34, 1.3, 3)
 	end
 
 	-- Contact strips along the base of the wall are in wallSegment; scuff band at the firing line.
@@ -423,7 +423,12 @@ local function buildArmory(yard: Model)
 	local shedMaxZ = L.ShedZone.center.Z + L.ShedZone.size.Z / 2
 	local shedMinX = L.ShedZone.center.X - L.ShedZone.size.X / 2
 	local shedMaxX = L.ShedZone.center.X + L.ShedZone.size.X / 2
-	outdoor("YardLanesZone", b.minX, b.maxX, b.minZ, shedMinZ - 0.5)
+	-- Disjoint zones prevent the wide yard from winning inside Transit Hall.
+	outdoor("YardLanesZone", b.minX, 70, b.minZ, shedMinZ - 0.5)
+	outdoor("YardEastNorth", 70, b.maxX, -556, shedMinZ - 0.5)
+	outdoor("YardEastSouth", 70, b.maxX, b.minZ, -608)
+	outdoor("YardEastWall", 124, b.maxX, -608, -556)
+	LightingZones.makeZone(yard, "TransitZone", CFrame.new(97, 7, -582), Vector3.new(54, 16, 52), "Shed")
 	outdoor("YardRoadZone", b.minX, b.maxX, shedMaxZ + 0.5, -40)
 	outdoor("YardFlankWestZone", b.minX, shedMinX - 0.5, shedMinZ - 0.5, shedMaxZ + 0.5)
 	outdoor("YardFlankEastZone", shedMaxX + 0.5, b.maxX, shedMinZ - 0.5, shedMaxZ + 0.5)
@@ -907,8 +912,15 @@ function RangeBuilder.build(): (Model, Model)
 	buildTowers(yard)
 	buildLongField(yard, targets)
 	buildPerimeter(yard)
+	require(script.Parent.Quarry).build(yard)
 	WorldKit.limitShadows(yard, RangeConfig.ShadowCell)
 
+	if game:GetService("RunService"):IsStudio() then
+		local packed = script.Parent:FindFirstChild("Art")
+		if packed then
+			packed:Clone().Parent = yard
+		end
+	end
 	yard.Parent = Workspace
 	targets.Parent = Workspace
 	-- The main lobby's ProvingYard mode checks this (docs/specs/main-lobby.md).

@@ -166,7 +166,8 @@ function Builder.build(parent: Instance, origin: CFrame?): Model
 	model:SetAttribute(Builder.OriginAttribute, at)
 
 	local imported = KitLibrary.anyImported()
-	if not imported and game:GetService("RunService"):IsStudio() then
+	-- The range also uses the shared trim atlas when a Studio kit exists.
+	if game:GetService("RunService"):IsStudio() then
 		local packed = script.Parent:FindFirstChild("LockData")
 		if packed then
 			packed:Clone().Parent = model
