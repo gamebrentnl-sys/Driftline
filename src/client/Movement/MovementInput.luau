@@ -6,7 +6,8 @@
 	  gamepad and touch all work. Falls back to WASD if that module is missing.
 	- Sprint: Left Shift (keyboard) or left stick click (gamepad).
 	- Crouch / slide: Left Ctrl or C (keyboard), B / circle (gamepad).
-	Jumping is left to the default controls; the controller reacts to the jump.
+	Ground jumps are left to the default controls; jump presses are also tracked
+	here for air techniques (coyote jump, wall bounce, superglide).
 ]]
 
 local Players = game:GetService("Players")
@@ -21,6 +22,11 @@ local CROUCH_KEYS = {
 	[Enum.KeyCode.LeftControl] = true,
 	[Enum.KeyCode.C] = true,
 	[Enum.KeyCode.ButtonB] = true,
+}
+
+local JUMP_KEYS = {
+	[Enum.KeyCode.Space] = true,
+	[Enum.KeyCode.ButtonA] = true,
 }
 
 local MovementInput = {}
@@ -66,6 +72,8 @@ function MovementInput.new(config)
 				self._crouchHeld = true
 				self._crouchToggled = not self._crouchToggled
 				self._crouchPressed = true
+			elseif JUMP_KEYS[input.KeyCode] then
+				self._jumpPressed = true
 			end
 		end)
 	)
@@ -81,11 +89,15 @@ function MovementInput.new(config)
 		end)
 	)
 
-	-- Jump presses from any input type (keyboard, gamepad, touch button).
+	-- Touch devices: the on-screen jump button only reports JumpRequest.
+	-- (Keyboard and gamepad use real key presses above, because JumpRequest
+	-- repeats while the key is held, and wall bounces need a fresh press.)
 	table.insert(
 		self._connections,
 		UserInputService.JumpRequest:Connect(function()
-			self._jumpPressed = true
+			if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+				self._jumpPressed = true
+			end
 		end)
 	)
 

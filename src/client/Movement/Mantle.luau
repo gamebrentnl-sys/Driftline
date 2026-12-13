@@ -34,6 +34,11 @@ function Mantle:isActive(): boolean
 	return self.phase ~= nil
 end
 
+-- True during the final pull-up over the ledge (where superglides and mantle jumps happen).
+function Mantle:isVaulting(): boolean
+	return self.phase == "VaultUp" or self.phase == "VaultOver"
+end
+
 function Mantle:cancel()
 	self.phase = nil
 	self._ledge = nil
