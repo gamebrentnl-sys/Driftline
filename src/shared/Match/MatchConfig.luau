@@ -174,6 +174,7 @@ MatchConfig.Debug = {
 	RingTimeScale = 0.15, -- ring waits and closes run ~7x faster (~3 min of ring)
 	DummySquads = 5, -- standing dummy trios for the ring to eliminate
 	LegendTurnTime = 2, -- seconds per legend pick
+	LandingGraceSeconds = 75, -- the ring stays hidden this long after the ship has finished its line
 }
 
 MatchConfig.DebugControls = {
@@ -239,12 +240,22 @@ export type Settings = {
 	ringTimeScale: number,
 	dummySquads: number,
 	legendTurnTime: number,
+	ringHiddenTime: number, -- HiddenTime to hand to the ring schedule (before the time scale)
 }
 
 -- The numbers for one match, with debug overrides applied.
 function MatchConfig.resolve(): Settings
 	local debug = MatchConfig.isDebug()
 	local overrides = MatchConfig.Debug
+	-- The short debug match runs the ring ~7x faster, which closed it on players still in the
+	-- air. Keep ring 1 hidden until the ship has emptied and everyone could glide down.
+	local hiddenTime = MatchConfig.Ring.HiddenTime
+	if debug then
+		hiddenTime = math.max(
+			hiddenTime,
+			(overrides.ShipFlightTime + overrides.LandingGraceSeconds) / overrides.RingTimeScale
+		)
+	end
 	return {
 		debug = debug,
 		squadSize = MatchConfig.SquadSize,
@@ -254,6 +265,7 @@ function MatchConfig.resolve(): Settings
 		shipFlightTime = if debug then overrides.ShipFlightTime else MatchConfig.Ship.FlightTime,
 		ringTimeScale = if debug then overrides.RingTimeScale else 1,
 		dummySquads = if debug then overrides.DummySquads else 0,
+		ringHiddenTime = hiddenTime,
 		legendTurnTime = if debug then overrides.LegendTurnTime else MatchConfig.LegendSelect.TurnTime,
 	}
 end
