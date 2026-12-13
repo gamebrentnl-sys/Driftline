@@ -131,3 +131,16 @@ estimates to tune by feel.
   sends full squads to a match server with `TeleportService:ReserveServer`.
 - A full-screen map with a ping to mark where you want to land.
 - Skydive trails so you can see where other squads land.
+
+## Debug keys (Studio only)
+
+In Studio debug mode the match no longer starts by itself. You walk around the lobby, the
+training areas and Coil Station, then:
+
+- **F6** starts the short debug match (2 s delay, then legend select).
+- **F7** aborts a running match and returns to the lobby (skips the champion screen).
+
+A small amber hint in the bottom-left shows the key that works right now. The server refuses both
+requests unless it runs in Studio with debug mode on, so live servers ignore them. Keys and delay:
+`MatchConfig.DebugControls`. To get the old automatic start back, set Workspace boolean attribute
+`DriftlineDebugAutoStart` = true (or `DebugControls.ManualStart = false`).
