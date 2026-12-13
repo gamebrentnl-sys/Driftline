@@ -256,3 +256,6 @@
 
 ## HUD U4 bottom right and crosshair (spec 12)
 - WeaponCard/WeaponTabs, consumables and ordnance plates, pickup feed, toast reuse, crosshair/hitmarker/damage-number restyle with DL_DamageNumbers.
+
+## HUD U5 top (spec 12)
+- RingPanel, LobbyStatus, counters with punch, structured kill feed, banner queue, skydive chips, restyled compass with ring marker, minimap frame tokens.

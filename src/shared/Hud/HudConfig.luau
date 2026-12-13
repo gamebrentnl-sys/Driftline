@@ -43,7 +43,7 @@ HudConfig.Minimap = {
 
 HudConfig.Compass = {
 	Enabled = true,
-	WidthPx = 560,
+	WidthPx = 600,
 	DegreesVisible = 150,
 }
 
