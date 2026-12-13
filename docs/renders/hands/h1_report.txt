@@ -1,0 +1,85 @@
+H1 human base review (tools/blender/human_base.py --review)
+MPFB2 commit 0bf1118c5918b60c6f86c7ad7f05fa3cf1012613
+
+## R15 rest, fit mode 'natural'
+joint              fitted (design studs)        reference block joint        error
+HumanoidRootPart   (+0.000, +0.000, +0.000)     (+0.000, +0.000, +0.000)     0.000
+LowerTorso         (+0.000, -0.169, -0.030)     (+0.000, -0.400, +0.000)     0.233
+UpperTorso         (-0.000, +0.351, +0.054)     (+0.000, -0.200, +0.000)     0.554
+Head               (+0.000, +1.759, -0.000)     (+0.000, +1.400, +0.000)     0.359
+LeftUpperArm       (-0.607, +1.424, -0.051)     (-1.500, +1.400, +0.000)     0.895
+LeftLowerArm       (-0.668, +0.561, -0.051)     (-1.500, +0.230, +0.000)     0.897
+LeftHand           (-0.727, -0.289, -0.051)     (-1.500, -0.820, +0.000)     0.939
+RightUpperArm      (+0.607, +1.424, -0.051)     (+1.500, +1.400, +0.000)     0.895
+RightLowerArm      (+0.668, +0.561, -0.051)     (+1.500, +0.230, +0.000)     0.897
+RightHand          (+0.727, -0.289, -0.051)     (+1.500, -0.820, +0.000)     0.939
+LeftUpperLeg       (-0.362, -0.199, +0.000)     (-0.500, -0.600, +0.000)     0.424
+LeftLowerLeg       (-0.362, -1.608, +0.000)     (-0.500, -1.820, +0.000)     0.253
+LeftFoot           (-0.362, -3.063, -0.000)     (-0.500, -3.010, +0.000)     0.148
+RightUpperLeg      (+0.362, -0.199, -0.000)     (+0.500, -0.600, +0.000)     0.424
+RightLowerLeg      (+0.362, -1.608, +0.000)     (+0.500, -1.820, +0.000)     0.253
+RightFoot          (+0.362, -3.063, -0.000)     (+0.500, -3.010, +0.000)     0.148
+max joint error vs ReferenceRig joints: 0.939 studs
+bones stretched more than 5 %: none
+height 5.95 studs, sole y -3.31, shoulder-level width 1.58 studs, triangles 26756
+R15 rebind: max influences 4, worst sum error 4.4e-08, unweighted 0
+FBX human_base_r15_natural.fbx
+  bones: 16 (HumanoidRootPart, LowerTorso, UpperTorso, Head, LeftUpperArm, LeftLowerArm, LeftHand, RightUpperArm, RightLowerArm, RightHand, LeftUpperLeg, LeftLowerLeg, LeftFoot, RightUpperLeg, RightLowerLeg, RightFoot)
+  Human_Skin: 26756 tris  OVER 20k LIMIT, max influences 4, worst weight sum error 4.0e-08, unweighted vertices 0
+FBX round trip: OK
+Natural-proportion R15 joints (proposal for the standard body, design studs):
+  HumanoidRootPart   (+0.000, +0.000, +0.000)
+  LowerTorso         (+0.000, -0.169, -0.030)
+  UpperTorso         (-0.000, +0.351, +0.054)
+  Head               (+0.000, +1.759, -0.000)
+  LeftUpperArm       (-0.607, +1.424, -0.051)
+  LeftLowerArm       (-0.668, +0.561, -0.051)
+  LeftHand           (-0.727, -0.289, -0.051)
+  RightUpperArm      (+0.607, +1.424, -0.051)
+  RightLowerArm      (+0.668, +0.561, -0.051)
+  RightHand          (+0.727, -0.289, -0.051)
+  LeftUpperLeg       (-0.362, -0.199, +0.000)
+  LeftLowerLeg       (-0.362, -1.608, +0.000)
+  LeftFoot           (-0.362, -3.063, -0.000)
+  RightUpperLeg      (+0.362, -0.199, -0.000)
+  RightLowerLeg      (+0.362, -1.608, +0.000)
+  RightFoot          (+0.362, -3.063, -0.000)
+
+## R15 rest, fit mode 'block'
+joint              fitted (design studs)        reference block joint        error
+HumanoidRootPart   (+0.000, +0.000, +0.000)     (+0.000, +0.000, +0.000)     0.000
+LowerTorso         (-0.000, -0.400, +0.000)     (+0.000, -0.400, +0.000)     0.000
+UpperTorso         (-0.000, -0.200, -0.000)     (+0.000, -0.200, +0.000)     0.000
+Head               (-0.000, +1.400, -0.000)     (+0.000, +1.400, +0.000)     0.000
+LeftUpperArm       (-1.500, +1.400, -0.000)     (-1.500, +1.400, +0.000)     0.000
+LeftLowerArm       (-1.500, +0.230, -0.000)     (-1.500, +0.230, +0.000)     0.000
+LeftHand           (-1.500, -0.820, +0.000)     (-1.500, -0.820, +0.000)     0.000
+RightUpperArm      (+1.500, +1.400, +0.000)     (+1.500, +1.400, +0.000)     0.000
+RightLowerArm      (+1.500, +0.230, -0.000)     (+1.500, +0.230, +0.000)     0.000
+RightHand          (+1.500, -0.820, +0.000)     (+1.500, -0.820, +0.000)     0.000
+LeftUpperLeg       (-0.500, -0.600, +0.000)     (-0.500, -0.600, +0.000)     0.000
+LeftLowerLeg       (-0.500, -1.820, -0.000)     (-0.500, -1.820, +0.000)     0.000
+LeftFoot           (-0.500, -3.010, -0.000)     (-0.500, -3.010, +0.000)     0.000
+RightUpperLeg      (+0.500, -0.600, -0.000)     (+0.500, -0.600, +0.000)     0.000
+RightLowerLeg      (+0.500, -1.820, -0.000)     (+0.500, -1.820, +0.000)     0.000
+RightFoot          (+0.500, -3.010, -0.000)     (+0.500, -3.010, +0.000)     0.000
+max joint error vs ReferenceRig joints: 0.000 studs
+bones stretched more than 5 %: calf_l x0.82, calf_r x0.82, clavicle_l x5.11, clavicle_r x5.11, lowerarm_l x1.23, lowerarm_r x1.23, spine_01 x0.67, thigh_l x0.87, thigh_r x0.87, upperarm_l x1.35, upperarm_r x1.35
+height 4.79 studs, sole y -3.26, shoulder-level width 3.40 studs, triangles 26756
+R15 rebind: max influences 4, worst sum error 4.4e-08, unweighted 0
+FBX human_base_r15_block.fbx
+  bones: 16 (HumanoidRootPart, LowerTorso, UpperTorso, Head, LeftUpperArm, LeftLowerArm, LeftHand, RightUpperArm, RightLowerArm, RightHand, LeftUpperLeg, LeftLowerLeg, LeftFoot, RightUpperLeg, RightLowerLeg, RightFoot)
+  Human_Skin: 26756 tris  OVER 20k LIMIT, max influences 4, worst weight sum error 4.0e-08, unweighted vertices 0
+FBX round trip: OK
+
+## First-person rest grip (right)
+upperarm_r         (+0.517, -0.431, +1.739)
+lowerarm_r         (+0.386, -0.735, +0.940)
+lowerarm_twist_r   (+0.238, -0.456, +0.538)
+hand_r             (+0.140, -0.270, +0.270)
+index_01_r         (+0.099, -0.238, -0.106)
+middle_01_r        (+0.108, -0.330, -0.089)
+thumb_01_r         (+0.124, -0.205, +0.126)
+stretch on kept bones: none (anatomical lengths kept)
+finger curl axes (calibrated, axis 0=X 2=Z, sign): {'thumb_l': (0, 1), 'index_l': (0, 1), 'middle_l': (0, 1), 'ring_l': (0, 1), 'pinky_l': (0, 1), 'thumb_r': (0, 1), 'index_r': (0, 1), 'middle_r': (0, 1), 'ring_r': (0, 1), 'pinky_r': (0, 1)}
+triangles after cut (forearm, hand, elbow stub): 3842 (cut reported 3842)
