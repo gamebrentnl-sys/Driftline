@@ -125,20 +125,26 @@ return function(t, place)
 		t.ok(Quality.LowFpsThreshold > 0 and Quality.LowFpsThreshold < 60)
 		t.ok(Quality.LowFpsSeconds > 0 and Quality.WarmupSeconds >= 0)
 	end)
-	t.test("photo cameras: five Coil Station shots with distinct names and valid values", function()
-		local PhotoCams = place.require(place.find("ReplicatedStorage.Shared.Graphics.PhotoCams"))
-		local list = PhotoCams.flatten()
-		t.eq(#list, 5, "five shots")
-		local seen = {}
-		for _, entry in list do
-			t.ok(not seen[entry.cam.name], `{entry.cam.name} is unique`)
-			seen[entry.cam.name] = true
-			t.ok(entry.cam.eye ~= entry.cam.target, `{entry.cam.name} looks somewhere`)
+	t.test(
+		"photo cameras: five Coil Station and four Proving Yard shots, distinct names, valid values",
+		function()
+			local PhotoCams = place.require(place.find("ReplicatedStorage.Shared.Graphics.PhotoCams"))
+			local list = PhotoCams.flatten()
+			t.eq(#list, 9, "five Coil Station + four Proving Yard shots")
+			local seen = {}
+			for _, entry in list do
+				t.ok(not seen[entry.cam.name], `{entry.cam.name} is unique`)
+				seen[entry.cam.name] = true
+				t.ok(entry.cam.eye ~= entry.cam.target, `{entry.cam.name} looks somewhere`)
+			end
+			t.eq(list[1].cam.name, "corridor")
+			t.eq(list[5].cam.name, "control_room")
+			t.eq(list[6].cam.name, "yard_firing_line")
+			t.eq(list[9].cam.name, "yard_overview")
+			t.eq(list[6].set.originFolder, "DriftlineProvingYard")
+			range(PhotoCams.FieldOfView, 30, 120, "FieldOfView")
 		end
-		t.eq(list[1].cam.name, "corridor")
-		t.eq(list[5].cam.name, "control_room")
-		range(PhotoCams.FieldOfView, 30, 120, "FieldOfView")
-	end)
+	)
 	t.test("interior zone profiles are low-ambient, desaturated and prioritise lighting quality", function()
 		local Zones = place.require(place.find("ReplicatedStorage.Shared.Graphics.LightingZones"))
 		for _, name in { "Interior", "Corridor", "ReactorHall", "ControlRoom" } do

@@ -5,7 +5,7 @@ Measures value structure and saturation of a Studio screenshot so "does it look
 more like the target" becomes numbers we can compare before/after.
 
 Usage:
-    python tools/art/screenshot_metrics.py shot1.png [shot2.jpg ...] [--region=NAME] [--json]
+    python tools/art/screenshot_metrics.py shot1.png [shot2.jpg ...] [--region=NAME] [--sky] [--json]
 
 Regions (fractions of the frame, chosen for the Driftline HUD layout at 16:9):
     hud     x 4%-78%,  y 9%-82%   (default: everything except HUD corners/bottom)
@@ -21,6 +21,8 @@ Metrics (CIE L*a*b*, D65, from sRGB):
     chroma_mean            mean C* (saturation-ish)
     loud_share             % of pixels with C* > 45 (loud colour)
     accent_hues            hue buckets (30 deg) that hold > 2% of loud pixels
+    sky_share              (only with --sky) % of the whole frame that is bright blue-ish sky:
+                           top half, L* > 60, chroma > 5, Lab hue 180-285, wide enough for saturated blue sky (Proving Yard target <= 35)
 Requires Pillow and numpy.
 """
 from __future__ import annotations
@@ -57,7 +59,7 @@ REGIONS = {
 }
 
 
-def measure(path: str, region: str = "hud") -> dict:
+def measure(path: str, region: str = "hud", sky: bool = False) -> dict:
     img = Image.open(path).convert("RGB")
     w, h = img.size
     x0, y0, x1, y1 = REGIONS[region]
@@ -75,7 +77,7 @@ def measure(path: str, region: str = "hud") -> dict:
             share = n / L.size * 100
             if share > 2:
                 buckets[f"{i * 30}-{i * 30 + 30}"] = round(float(share), 1)
-    return {
+    result = {
         "file": path,
         "region": region,
         "L_p5": round(float(np.percentile(L, 5)), 1),
@@ -88,6 +90,13 @@ def measure(path: str, region: str = "hud") -> dict:
         "loud_share": round(float(loud.mean() * 100), 1),
         "accent_hues": buckets,
     }
+    if sky:
+        rows = int(np.ceil(img.size[1] / 2))
+        top = np.zeros(L.size, dtype=bool)
+        top[: rows * img.size[0]] = True
+        is_sky = top & (L > 60) & (C > 5) & (hue >= 180) & (hue <= 285)
+        result["sky_share"] = round(float(is_sky.mean() * 100), 1)
+    return result
 
 
 def main(argv: list[str]) -> int:
@@ -102,7 +111,7 @@ def main(argv: list[str]) -> int:
     if region not in REGIONS:
         print(f"unknown region {region!r}; use one of {', '.join(REGIONS)}")
         return 1
-    results = [measure(f, region) for f in files]
+    results = [measure(f, region, "--sky" in argv) for f in files]
     if "--json" in argv:
         print(json.dumps(results, indent=2))
     else:

@@ -83,3 +83,23 @@ Tests: `Range.spec` covers TargetMath (Off, determinism, rail limit, speed limit
 Deviations: infinite ammo is a personal action (not a shared setting, matching FR-C's schema) and `Inventory` got one small additive API, `setInfiniteAmmo`, because `LedgerSync.push` resets the flag on every inventory change.
 
 Tests: `Range.spec` covers the armory plan (real items, full stacks, inside the shed, no overlaps, all kinds present), stocking only with visitors and no live match, the restock delay, the despawn and cap rules and the new actions.
+
+## FR-F: photo cams, metrics, Studio checklist (merged)
+
+- **Photo cams** (`Shared/Graphics/PhotoCams`, set `ProvingYard`, origin = `Workspace.DriftlineProvingYard` attribute `RangeOrigin`): `yard_firing_line` (bay 3, eye height, down the lanes), `yard_shed` (the racks), `yard_gate` (road, gate and shed) and `yard_overview` (from the height tower). In Studio press `=` to cycle; the HUD is hidden.
+- **Metrics**: `python tools/art/screenshot_metrics.py shot.png --region=full --sky` prints the value and colour numbers plus `sky_share` (top half, L* > 60, chroma > 5, Lab hue 180-285; the spec's 180-260 misses saturated blue sky). Targets: firing line mid_flat <= 60 %, chroma <= 14, dark 8-25 %, loud <= 6 %, sky <= 35 %; shed L_p50 30-50, dark 15-40 %, bright <= 12 %, chroma <= 14; gate chroma <= 14, loud <= 5 %.
+- The legacy flat range was already removed in FR-B; nothing references it.
+- Rows R1-R20 in `docs/qa/STUDIO_TEST_CHECKLIST.md` (section 12) and S15-S20 in `docs/COMBAT_TEST_MATRIX.md` are all UNTESTED until someone plays them in Studio.
+
+## Studio-checklist (kort, Nederlands)
+
+1. Druk op Play, draai je om en loop naar de poort. Maak met `=` de vier foto's (yard_gate, yard_shed, yard_firing_line, yard_overview).
+2. Pak in de schuur een geweer van het rek (F), een harnas en een batterij. Gebruik de batterij.
+3. Druk op K. Zet Lane movement op Strafe, speed op Run en Lane shield op Red. Kijk naar de banen.
+4. Schiet op een stalen plaat op 50 m: goud op de kop, rood op het lijf, een getal verschijnt.
+5. Schakel een baan-dummy uit: de TTK verschijnt rechtsboven in de stats-balk. Reset de stats.
+6. Zet Infinite ammo uit en weer aan en herlaad een paar keer.
+7. Druk op F6 vanuit de range: nieuw match-inventaris, geen range-spullen op de grond. F7 brengt je terug.
+8. Loop weer de range in: je krijgt weer een leeg inventaris en de schuur is gevuld.
+Meld per stap PASS of FAIL met de Output-regel erbij.
+

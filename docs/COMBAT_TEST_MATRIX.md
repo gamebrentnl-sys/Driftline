@@ -66,12 +66,18 @@ Start Play in Studio (Rojo serving `main`).
 | S6 | Hold right mouse, then sprint | ADS stays, no sprint; release → sprint works |
 | S7 | Press T, then fire | Inspect stops, shot fires |
 | S8 | Shoot range dummy with a blue shield | Tinted hitmarker on shield hits, "SHIELD BROKEN" on break, white on health, red + "ELIMINATED" on knock |
-| S9 | Knock a dummy | TTK readout over its head |
+| S9 | Knock a dummy | Time to kill appears in the range stats strip (top right); no text over the dummy |
 | S10 | Press N, change Kestrel optic and mag | Values change only after the server answers; mag clamps |
 | S11 | Set MatchAlive = true on your Player (Properties → Attributes), press N | Bench doesn't open; attachments were cleared |
 | S12 | Studio output after shooting a dummy behind a wall | "server refused … wall" note under the crosshair; no damage number |
 | S13 | Go to the Coil Station pad | 5 dummies (tiers 0/1/2/3/5, one on the catwalk) + 1 strafer, none inside props |
-| S14 | Moving dummies at 15/30/60 m | Strafe left/right randomly at walk/sprint speed |
+| S14 | Moving dummies in the tracking yard (15/30/60 m pens) | Strafe left/right randomly at walk/sprint speed |
+| S15 | Shoot a steel plate at 50 m | Head gold, body red, damage number, no server confirm (stats count a shot, not a hit) |
+| S16 | Watch a carriage on two clients | Same position and reversals on both |
+| S17 | Console K: Lane shield = Red, Lane movement = Strafe | Dummies change for everyone in the range; only the leader can change it |
+| S18 | Infinite ammo On, then Off, reload with no ammo items | On: reload always completes, no reserve shown; Off: reload refused with no reserve |
+| S19 | Pick up Kestrel and Light ammo from the rack | Gun usable, reserve counts up, slot restocks within 3 s |
+| S20 | Start the F6 debug match from the range | Fresh match inventory, no range items on the floor |
 
 ## Known limits
 
