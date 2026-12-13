@@ -15,7 +15,7 @@ Written by the spec thread (2026-12-13) from `main` at `a5066f7`. Specs do not c
 | 02 | [Loot, rarity, inventory, armor](02-loot-inventory.md) | Ready to build | 01 only for the death box (can ship a stub) | `Gunplay/AmmoLedger`, `Combat` (shield), `GunplayConfig.Loadout`, HUD `WeaponPanel`, new `Server/Loot/*` |
 | 03 | Ping system | Planned | none | not written yet |
 | 04 | Trios with real players, jumpmaster | Planned | 01 | not written yet |
-| 05 | Full map POI plan | Planned | 02 (loot tiers per zone) | not written yet |
+| 05 | [Full battle royale map](full-map.md) (+ 18 packages in [map/](map/)) | Ready to build (start with P0-A) | 02 (loot markers contract) | new `src/shared/Map/*`, `src/server/Map/*`, `src/server/Traversal/*`, `Match/Arena`, `Match/Ring*`, HUD minimap/compass, new `World/<Location>` modules |
 | 06 | More weapons and legends | Planned | 02 | not written yet |
 | 07 | Server movement correction (MV1) | Planned | none | not written yet |
 
