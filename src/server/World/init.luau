@@ -26,6 +26,7 @@ local GannetPoint = require(script.GannetPoint)
 local Glasshouse = require(script.Glasshouse)
 local Highstep = require(script.Highstep)
 local Observatory = require(script.Observatory)
+local RelayRidge = require(script.RelayRidge)
 local Saltworks = require(script.Saltworks)
 local Tidewall = require(script.Tidewall)
 
@@ -43,6 +44,7 @@ World.Locations = {
 	["Basalt Cut"] = BasaltCut,
 	["Low Line Station"] = LowLineStation,
 	["Gannet Point"] = GannetPoint,
+	["Relay Ridge"] = RelayRidge,
 }
 
 World.DetailModelName = "DriftlineWorldDetail"

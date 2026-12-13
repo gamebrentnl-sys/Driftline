@@ -290,6 +290,21 @@ face. Deviations: the cliff path is a single straight flight (the cliff is steep
 walkable ramp, so it overhangs the terrain), tower 20x26. Storytelling: half closed storm shutters,
 sign-in board with crossed-out names, rescue boat on a trailer, rescue sector map table.
 
+## 4j. Relay Ridge (Minor, Low loot, built)
+
+The Coast Guard relay and radar station on the hill summit in the south-east (local centre
+(1070, -1290), pad y 20, summit plateau r 70 at world y 110, radius 160). Landmark: the 160 stud
+red-white lattice mast (persistent, beacons at 60, 120, 160) on a platform at world 122, and the
+radar dome on the operations bunker roof. The bunker has a lower floor dug into the summit (world
+98, terrain void in `MapLayout`) and an upper floor at 110 with doors S (road side) and W (antenna
+farm), an internal ramp, and an exterior ramp on the south face to the roof (122, parapet 3 = high
+point). A 6 wide bridge runs from the roof to the mast platform, where Z1 starts at (1040, 122,
+-1260). The vertical zipline `RelayRidge.Bunker` runs plateau to roof on the east face. Also a
+generator shed with fuel cans, an antenna farm of thin masts with a tangled drone, and stencilled
+signs. Deviations: the service road is the end of R4 (it now spirals clockwise up the hill to the
+plateau instead of stopping at the "hill foot", which is half way up the hill), because a separate
+R4b could not share R4's height profile; the road is 20 wide (global `MapConfig.Road.Width`), not 12.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -305,7 +320,7 @@ sign-in board with crossed-out names, rescue boat on a trailer, rescue sector ma
 | Saltworks | Built (section 4g, `World/Saltworks.luau`, spec P5). Not yet tested in Studio by a person. |
 | Highstep | Built (section 4h, `World/Highstep.luau`, spec P8). Not yet tested in Studio by a person. |
 | Gannet Point | Built (section 4i, `World/GannetPoint.luau`, spec P9). Not yet tested in Studio by a person. |
-| Relay Ridge | Greybox block clusters, untouched. |
+| Relay Ridge | Built (section 4j, `World/RelayRidge.luau`, spec P7). Not yet tested in Studio by a person. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
 
