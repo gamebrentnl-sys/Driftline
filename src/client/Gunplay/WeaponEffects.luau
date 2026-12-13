@@ -445,7 +445,7 @@ function WeaponEffects:ejectCasing(port: CFrame, camera: CFrame, isShell: boolea
 		bounced = false,
 	}
 	table.insert(self._casings, casing)
-	if #self._casings > FX.MaxCasings then
+	if #self._casings > count(FX.MaxCasings) then
 		local oldest = table.remove(self._casings, 1)
 		if oldest then
 			oldest.part:Destroy()

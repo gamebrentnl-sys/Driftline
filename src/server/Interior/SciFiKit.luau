@@ -23,6 +23,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MaterialLibrary = require(ReplicatedStorage.Shared.Graphics.MaterialLibrary)
+local PropLibrary = require(script.Parent.PropLibrary)
 
 local SciFiKit = {}
 
@@ -713,6 +714,7 @@ function SciFiKit.console(parent: Instance, base: CFrame, width: number?)
 			if i % 2 == 0 then C.Orange else C.Glow
 		)
 	end
+	PropLibrary.swap(m, "Console", base, Vector3.new(w / 5, 1, 1), { glow = Color3.fromRGB(60, 220, 170) })
 	return m
 end
 
@@ -747,6 +749,8 @@ function SciFiKit.crate(parent: Instance, base: CFrame, size: Vector3?, accent: 
 		base * CFrame.new(s.X * 0.25, s.Y * 0.35, -s.Z / 2 - 0.02),
 		C.Glow
 	)
+	-- Blender mesh version (baked PBR) once imported; see PropLibrary.
+	PropLibrary.swap(m, "Crate", base, s / Vector3.new(5, 4, 5), { accent = accent or C.Orange })
 	return m
 end
 
@@ -1230,6 +1234,14 @@ function SciFiKit.reactor(parent: Instance, base: CFrame, height: number, radius
 	crownLamp.Transparency = 1
 	local up = light(crownLamp, "SpotLight", Color3.fromRGB(120, 190, 255), 22, 1.6, Enum.NormalId.Top)
 	up.Angle = 120
+	-- The mesh is built for radius 3, height 20 (tools/blender/build_props.py).
+	PropLibrary.swap(
+		m,
+		"Reactor",
+		base,
+		Vector3.new(r / 3, height / 20, r / 3),
+		{ glow = Color3.fromRGB(150, 215, 255) }
+	)
 	return m
 end
 

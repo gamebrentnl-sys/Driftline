@@ -7,6 +7,8 @@
 	override that, and we don't try to. We only scale our own content:
 
 	  BloomScale / SunRaysScale   post-processing intensity
+	  ShadowLights                how many nearby local lights may cast
+	                              shadows (the main cost in lit interiors)
 	  EffectScale                 particle counts of combat effects (sparks,
 	                              smoke, dust); casings and scorch marks too
 	  Decor                       decorative detail parts tagged "DriftlineDecor"
@@ -40,6 +42,7 @@ export type TierSettings = {
 	Decor: boolean,
 	Clouds: boolean,
 	CinematicPost: boolean,
+	ShadowLights: number, -- max local lights casting shadows near the camera (see ShadowBudget)
 }
 
 local GraphicsQuality = {}
@@ -60,6 +63,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = true,
+		ShadowLights = 40,
 	},
 	Ultra = {
 		BloomScale = 1,
@@ -68,6 +72,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = false,
+		ShadowLights = 24,
 	},
 	High = {
 		BloomScale = 1,
@@ -76,6 +81,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = false,
+		ShadowLights = 14,
 	},
 	Medium = {
 		BloomScale = 0.8,
@@ -84,6 +90,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = false,
+		ShadowLights = 6,
 	},
 	Low = {
 		BloomScale = 0,
@@ -92,6 +99,7 @@ GraphicsQuality.Tiers = {
 		Decor = false,
 		Clouds = false,
 		CinematicPost = false,
+		ShadowLights = 0,
 	},
 } :: { [Tier]: TierSettings }
 

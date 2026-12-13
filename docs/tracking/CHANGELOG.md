@@ -1,5 +1,17 @@
 # Changelog (main)
 
+## PR 39 — Blender props with baked PBR
+- Reactor, crate and console as Blender meshes (tools/blender/build_props.py) with one baked
+  texture set each (color with ambient occlusion, roughness, metalness, normal) made from the
+  material library (tools/blender/prop_baker.py). FBX files in assets/models/props/.
+- PropLibrary swaps the Part version for the mesh once imported (Studio step F); collision and
+  lights stay from the Part version. Smoke test with a fake import (tools/luau-smoke/smoke_props.luau).
+- Ability deployables get a finished look (KitModels): library materials, legend-colored emitters,
+  fins, collars, hazard marks and small shadowless lights. Details never collide or take
+  queries and stay inside the bounding box the server's hit check uses (smoke_kitmodels.luau).
+- Shadow budget per preset (Low 0 … Cinematic 40 nearest shadow-casting lights), casings capped
+  per preset, PERFORMANCE_REPORT rewritten with budgets and counts (still no in-engine numbers).
+
 ## PR 29 — Gunplay security follow-up
 - G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.
 - No weapon input while the in-game menu or the training bench is open.

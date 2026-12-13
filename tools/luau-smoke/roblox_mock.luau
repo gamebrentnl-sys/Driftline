@@ -50,6 +50,9 @@ V.__mul = function(a, b)
 	return Vector3.new(a.X * b.X, a.Y * b.Y, a.Z * b.Z)
 end
 V.__div = function(a, b)
+	if isV(b) then
+		return Vector3.new(a.X / b.X, a.Y / b.Y, a.Z / b.Z)
+	end
 	assert(type(b) == "number", "Vector3 / non-number")
 	return Vector3.new(a.X / b, a.Y / b, a.Z / b)
 end
@@ -111,6 +114,14 @@ CF.__index = function(c, k)
 	elseif k == "Lerp" then
 		return function(a, b, t)
 			return mk(a.p + (b.p - a.p) * t, b.r)
+		end
+	elseif k == "ToObjectSpace" then
+		return function(a, b)
+			return a:Inverse() * b
+		end
+	elseif k == "PointToObjectSpace" then
+		return function(a, v)
+			return a:Inverse() * v
 		end
 	end
 	error("CFrame has no member " .. tostring(k), 2)
@@ -184,6 +195,16 @@ CFrame.lookAt = function(at, target, up)
 	right = right.Unit
 	local up2 = right:Cross(look)
 	return CFrame.fromMatrix(at, right, up2, -look)
+end
+CFrame.fromAxisAngle = function(axis, angle)
+	local u = axis.Unit
+	local c, s, t = math.cos(angle), math.sin(angle), 1 - math.cos(angle)
+	local x, y, z = u.X, u.Y, u.Z
+	return mk(Vector3.zero, {
+		t * x * x + c, t * x * y - s * z, t * x * z + s * y,
+		t * x * y + s * z, t * y * y + c, t * y * z - s * x,
+		t * x * z - s * y, t * y * z + s * x, t * z * z + c,
+	})
 end
 CFrame.identity = CFrame.new()
 
@@ -264,6 +285,9 @@ Inst.__index = function(self, k)
 	if k == "Parent" then
 		return nil
 	end
+	if k == "Position" and props.CFrame then
+		return props.CFrame.Position
+	end
 	local class = props.ClassName
 	if class == "Part" or class == "MeshPart" or class == "WedgePart" or class == "Model" or class == "Folder" then
 		local defaults = { Transparency = 0, CanCollide = true, Material = Enum.Material.Plastic }
@@ -336,6 +360,9 @@ methods.IsA = function(self, class)
 	if class == "Light" then
 		return c == "PointLight" or c == "SpotLight" or c == "SurfaceLight"
 	end
+	if class == "Light" then
+		return c == "PointLight" or c == "SpotLight" or c == "SurfaceLight"
+	end
 	if class == "Instance" then
 		return true
 	end
@@ -383,6 +410,31 @@ end
 methods.AddTag = function(self, tag)
 	rawget(self, "_tags")[tag] = true
 	Stats.tags[tag] = (Stats.tags[tag] or 0) + 1
+end
+methods.RemoveTag = function(self, tag)
+	rawget(self, "_tags")[tag] = nil
+end
+methods.FindFirstChildWhichIsA = function(self, class)
+	for _, c in rawget(self, "_children") do
+		if methods.IsA(c, class) then
+			return c
+		end
+	end
+	return nil
+end
+methods.Clone = function(self)
+	local props = table.clone(rawget(self, "_props"))
+	props.Parent = nil
+	local o = setmetatable({ _props = props, _children = {}, _attrs = table.clone(rawget(self, "_attrs")), _tags = {} }, getmetatable(self))
+	Stats.instances += 1
+	if props.ClassName == "Part" or props.ClassName == "MeshPart" then
+		Stats.parts += 1
+	end
+	for _, c in rawget(self, "_children") do
+		local cc = methods.Clone(c)
+		cc.Parent = o
+	end
+	return o
 end
 methods.HasTag = function(self, tag)
 	return rawget(self, "_tags")[tag] == true
