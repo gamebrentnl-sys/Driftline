@@ -20,8 +20,13 @@
 	clones are Massless, CanCollide/CanQuery/CanTouch off.
 
 	Import with rig type Custom and keep the Bones (docs/ASSET_IMPORT.md step I).
-	If the importer left the Bones in only one MeshPart, they are copied into
-	the other meshes here.
+	Two layouts are handled:
+	  - Bones inside the MeshParts (spike H0): meshes sit at the origin; if only
+	    one mesh has them they are copied into the others.
+	  - Bones under a separate Part (the 5-mesh KestrelBody import: a "RootPart"
+	    holds the whole bone tree and the meshes have none, and sit away from the
+	    origin): each clone is placed at hrp * RootPart^-1 * mesh, and the bone
+	    tree is copied into every mesh with its top bones re-based to that mesh.
 
 	HeroBody.apply returns false (changing nothing) when no skinned body is
 	imported, so HeroArmor falls back to the rigid <R15Part>_<Look> meshes.
@@ -89,6 +94,31 @@ local function bonesOf(mesh: Instance): { Bone }
 		end
 	end
 	return bones
+end
+
+-- Bones that sit under a plain Part of the imported model (not inside a
+-- MeshPart): that Part and its top-level Bones. nil for the other layout.
+local function findBoneRoot(source: Instance): (BasePart?, { Bone })
+	for _, descendant in source:GetDescendants() do
+		if descendant:IsA("BasePart") and not HeroBody.lookOf(descendant.Name) then
+			local bones = bonesOf(descendant)
+			if #bones > 0 then
+				return descendant, bones
+			end
+		end
+	end
+	return nil, {}
+end
+
+-- Copies the bone tree held by `boneRoot` into a mesh clone, re-basing each top
+-- bone: its CFrame is relative to its parent, which is now the mesh, so it must
+-- keep the same place in model space (mesh:ToObjectSpace(root * top)).
+local function copyRootBones(mesh: MeshPart, sourceMesh: BasePart, boneRoot: BasePart, tops: { Bone })
+	for _, top in tops do
+		local bone = top:Clone()
+		bone.CFrame = sourceMesh.CFrame:ToObjectSpace(boneRoot.CFrame * top.CFrame)
+		bone.Parent = mesh
+	end
 end
 
 -- The 3D Importer may put the Bones in one MeshPart only. Roblox skins a mesh
@@ -183,7 +213,9 @@ function HeroBody.apply(character: Model, heroId: string): boolean
 		return false
 	end
 
+	local boneRoot, topBones = findBoneRoot(source)
 	local clones: { MeshPart } = {}
+	local placements: { CFrame } = {} -- where each clone goes relative to HumanoidRootPart
 	for _, mesh in meshes do
 		local clone = mesh:Clone()
 		for _, descendant in clone:GetDescendants() do
@@ -199,12 +231,21 @@ function HeroBody.apply(character: Model, heroId: string): boolean
 		clone.CastShadow = HeroBody.lookOf(clone.Name) ~= "Energy"
 		clone:SetAttribute(TAG_ATTR, heroId)
 		dress(clone, HeroBody.lookOf(clone.Name) :: string, heroId)
+		if boneRoot and #bonesOf(clone) == 0 then
+			copyRootBones(clone, mesh, boneRoot, topBones)
+		end
 		table.insert(clones, clone)
+		table.insert(
+			placements,
+			if boneRoot then boneRoot.CFrame:Inverse() * mesh.CFrame else CFrame.identity
+		)
 	end
-	shareBones(clones, heroId)
+	if not boneRoot then
+		shareBones(clones, heroId)
+	end
 
-	for _, clone in clones do
-		clone.CFrame = root.CFrame
+	for index, clone in clones do
+		clone.CFrame = root.CFrame * placements[index]
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = root
 		weld.Part1 = clone
