@@ -110,6 +110,32 @@ if matchFolder then
 		remote:FireServer("BreakOff")
 	end
 	log("sent malformed and flooded match requests (server Output: unknown request / too fast)")
+
+	-- Squad and legend select requests with forged arguments.
+	task.wait(0.3)
+	remote:FireServer("PickLegend", "Kestrel") -- out of legend select
+	task.wait(0.3)
+	remote:FireServer("PickLegend", string.rep("x", 500))
+	task.wait(0.3)
+	remote:FireServer("PickLegend", { "Kestrel" })
+	task.wait(0.3)
+	remote:FireServer("Invite", player.UserId) -- yourself
+	task.wait(0.3)
+	remote:FireServer("Invite", 0 / 0) -- NaN
+	task.wait(0.3)
+	remote:FireServer("Invite", -5)
+	task.wait(0.3)
+	remote:FireServer("AcceptInvite", 987654321) -- nobody
+	task.wait(0.3)
+	remote:FireServer("SetFill", "yes")
+	task.wait(0.3)
+	remote:FireServer("Jump", "extra argument")
+	for i = 1, 100 do
+		remote:FireServer("Invite", 1000 + i)
+	end
+	log(
+		"sent forged squad / legend requests and 100 invites (server Output: refused ... bad legend id / invite flood)"
+	)
 end
 
 -- ─── Gunplay (validated by the gunplay server; logs '[Gunplay] rejected') ───

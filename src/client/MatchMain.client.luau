@@ -10,6 +10,7 @@ local DropClient = require(script.Parent.Match.DropClient)
 local SkydiveClient = require(script.Parent.Match.SkydiveClient)
 local RingClient = require(script.Parent.Match.RingClient)
 local MatchHud = require(script.Parent.Match.MatchHud)
+local LegendSelectClient = require(script.Parent.Match.LegendSelectClient)
 
 local folder = MatchShared.waitForFolder()
 local remote = folder:WaitForChild(MatchShared.REMOTE_NAME) :: RemoteEvent
@@ -18,11 +19,13 @@ local drop = DropClient.new(folder, remote)
 local skydive = SkydiveClient.new(remote)
 local ring = RingClient.new(folder)
 local hud = MatchHud.new(folder, ring, drop, skydive)
+local legendSelect = LegendSelectClient.new(folder, remote)
 
 drop:start()
 skydive:start()
 ring:start()
 hud:start()
+legendSelect:start()
 
 remote.OnClientEvent:Connect(function(event, text, kind)
 	if event == MatchShared.Events.Banner then

@@ -173,3 +173,18 @@ Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` invento
 | E11 | Death box | Die (ring or a dummy squad) with items | A glowing box lies where you fell, colour = best item; another player looks at it, presses `F`, list opens, clicking takes an item, "Take all" takes what fits, box disappears when empty | UNTESTED |
 | E12 | Leave | Leave the match with items (Studio: second client) | One box drops, nothing duplicated | UNTESTED |
 | E10 | Feel | Play a whole debug match | Is there too much or too little loot? Are the numbers fun? Report back | UNTESTED |
+
+## 11. Squads and legend select (spec squads-dropship, PR A; see docs/SQUADS.md)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| Q1 | Squad forming | 3 clients, `DriftlineDebugMatch` off, `MinPlayersToStart` 2; start | The 3 players are one squad (same `SquadId`) | UNTESTED |
+| Q2 | Party test hook | Set attribute `PartyId` = 1 on two players, start with 4 clients | The two share a squad, the others fill | UNTESTED |
+| Q3 | Fill off | Both party members `FireServer("SetFill", false)` | They play as a duo | UNTESTED |
+| Q4 | Invite by remote | Client A `FireServer("Invite", B.UserId)`, B `FireServer("AcceptInvite", A.UserId)` | Both show `LobbySquadId` > 0 | UNTESTED |
+| Q5 | Legend select | Start a match | State LegendSelect, overlay with squad in pick order, countdown, turn highlight | UNTESTED |
+| Q6 | Lock + taken | On your turn click a legend; the next player tries the same | Locked card greys with the name; the second pick is refused | UNTESTED |
+| Q7 | Timeout | Do nothing on your turn | Auto-lock after 8 s (2 s in debug) | UNTESTED |
+| Q8 | Jumpmaster | Finish select | Last picker has the jumpmaster banner and goes first in the ship | UNTESTED |
+| Q9 | Disabled | `MatchConfig.LegendSelect.Enabled = false` | Straight to the ship as before | UNTESTED |
+| Q10 | Security probe | Run with SecurityProbe | Server logs refused bad legend id / invite flood, no errors | UNTESTED |
