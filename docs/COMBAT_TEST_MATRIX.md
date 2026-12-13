@@ -78,6 +78,8 @@ Start Play in Studio (Rojo serving `main`).
 | S18 | Infinite ammo On, then Off, reload with no ammo items | On: reload always completes, no reserve shown; Off: reload refused with no reserve |
 | S19 | Pick up Kestrel and Light ammo from the rack | Gun usable, reserve counts up, slot restocks within 3 s |
 | S20 | Start the F6 debug match from the range | Fresh match inventory, no range items on the floor |
+| S21 | Two players, A holds Kestrel (aims at B's head, B stands still); then A sprints, then A ADS | B sees the gun in A's hands with both hands on it; sprint lowers and turns the gun. In every state A's shots on B's head/body register the same damage zones as before the held gun (the gun and arm poses are cosmetic; hitboxes follow the limbs) |
+| S22 | A downs B, B is revived | B's hands are empty while downed; the gun returns after the revive |
 
 ## Known limits
 
