@@ -37,7 +37,7 @@ Build order (each task is its own PR, merge when CI is green):
 | H4 | Clip system: Blender action → Luau data → `ClipPlayer`; first clips for Kestrel AR (equip, reload, reload empty, inspect) | Sonnet | H3 | no |
 | C1 | Kestrel third-person body v3 (anatomical suit + rebuilt armour, skinned to R15 part names) | **Opus** | H1, H0 result | import 1 FBX |
 | C2 | Runtime: `HeroBody` (skinned body path in `HeroArmor`, preview, fallback) | Sonnet | C1 | no |
-| C3 | Standard Driftline body (fixed R15 proportions for every player) | Sonnet | **decision D1** | no |
+| C3 | Standard Driftline body (fixed R15 proportions for every player) | Sonnet | D1 = yes (decided) | no |
 | C4 | Third-person held weapon + rifle-hold upper body (IK) for every character | Sonnet | C2 (works with fallback bodies too) | no |
 | C5 | Skinned hero body inside firing-range FR-B's `TrainingFrame` | Sonnet | C2, FR-B | no |
 
@@ -46,8 +46,8 @@ parallel; **C3** any time after D1. H1, H2, C1 are flagged **Opus** (per project
 person before starting them on Opus; if declined, run on Sonnet with the prompt's checklists
 followed strictly and expect one extra review round).
 
-Decision for the person (D1, section 7.3): lock every player to the standard Driftline body so
-hero meshes fit and hitboxes are equal for everyone. Recommended: yes.
+**Decided 2026-12-13 by the person:** D1 = yes (every player gets the standard Driftline body, section
+7.3); H1, H2 and C1 run on Opus.
 
 ---
 
@@ -438,8 +438,7 @@ with each avatar's proportions. Recommended: **every player spawns with the stan
 (`StarterPlayer.LoadCharacterAppearance = false` or a server-applied `HumanoidDescription` with
 fixed scales). Effect: equal hitboxes for everyone, hero meshes fit exactly. The player's own
 avatar clothes are not shown anyway once a hero is imported. **The person decides** (the
-coordinator posts the card); C3 waits for it. If declined, C2 still works but meshes stretch with
-the avatar and the builder adds a per-axis warning.
+coordinator posts the card). **Decided: yes (person, 2026-12-13).** C3 can start any time.
 
 ### 7.4 Dummies (C5)
 
@@ -694,9 +693,8 @@ Lumen and Halden arms/bodies from the same scripts; finger bones in third person
 
 ## 15. Open decisions
 
-- **D1** standard body (7.3): recommended yes. Card posted by the coordinator/thread.
-- Opus for H1, H2, C1 (project rule: ask the person). Recommended yes; these are the tasks that set
-  the visual ceiling.
+- **D1** standard body (7.3): **yes** (person, 2026-12-13).
+- Opus for H1, H2, C1: **yes** (person, 2026-12-13).
 - Commissioned artist/animator (route D): not now; revisit after Kestrel v3 is seen in Studio.
 
 ## Sources
