@@ -90,11 +90,25 @@ function DropShip:_planPath()
 	self.launchTime = Workspace:GetServerTimeNow()
 	self.doorsOpenAt = self.launchTime + ship.DoorOpenDelay
 
+	-- Auto-drop where the line leaves the map (with a margin), not at the far end of the
+	-- overhang: a jump out there lands outside the map and the skydive is cut short.
+	local limit = half * 0.92
+	local lastInside = 0
+	for step = 0, 200 do
+		local alpha = step / 200
+		local p = self.startPosition:Lerp(self.endPosition, alpha)
+		if math.abs(p.X - map.Center.X) <= limit and math.abs(p.Z - map.Center.Z) <= limit then
+			lastInside = alpha
+		end
+	end
+	self.autoDropAt = self.launchTime + self._flightTime * lastInside
+
 	local folder = self._folder
 	folder:SetAttribute("ShipStart", self.startPosition)
 	folder:SetAttribute("ShipEnd", self.endPosition)
 	folder:SetAttribute("ShipLaunchTime", self.launchTime)
 	folder:SetAttribute("ShipDuration", self._flightTime)
+	folder:SetAttribute("ShipAutoDropAt", self.autoDropAt)
 	folder:SetAttribute("ShipDoorsOpenAt", self.doorsOpenAt)
 	folder:SetAttribute("ShipActive", true)
 end
@@ -172,7 +186,8 @@ function DropShip:_step()
 	end
 
 	-- End of the line: everyone out.
-	if now >= self.launchTime + self._flightTime then
+	if now >= self.autoDropAt then
+		-- (the ship itself keeps flying to the end of its line)
 		for player in self._passengers do
 			self:_eject(player, now)
 		end

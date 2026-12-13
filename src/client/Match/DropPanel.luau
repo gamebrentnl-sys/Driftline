@@ -155,7 +155,8 @@ function DropPanel:_update()
 		local doors = self._folder:GetAttribute("ShipDoorsOpenAt") or 0
 		local launch = self._folder:GetAttribute("ShipLaunchTime") or 0
 		local duration = self._folder:GetAttribute("ShipDuration") or 0
-		local endsIn = launch + duration - now
+		local autoDrop = self._folder:GetAttribute("ShipAutoDropAt") or (launch + duration)
+		local endsIn = autoDrop - now
 		if now < doors then
 			text = string.format("DOORS OPEN IN %d", math.ceil(doors - now))
 		elseif endsIn > 0 and endsIn <= MatchConfig.Ship.AutoDropWarning then
