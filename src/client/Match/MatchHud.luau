@@ -27,6 +27,7 @@ local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local Minimap = require(script.Parent.Parent.Hud.Minimap)
 local Compass = require(script.Parent.Parent.Hud.Compass)
 local Locations = require(script.Parent.Parent.Hud.Locations)
+local MapZones = require(script.Parent.Parent.Hud.MapZones)
 
 local States = MatchShared.States
 local PlayerAttributes = MatchShared.PlayerAttributes
@@ -57,6 +58,8 @@ function MatchHud.new(folder: Folder, ring: any, drop: any, skydive: any)
 	self._player = Players.LocalPlayer
 	self._feed = {} :: { { frame: Frame, expires: number } }
 	self._locations = Locations.new()
+	self._zones = MapZones.new()
+	self._zoneLabel = nil :: string?
 	self._currentArea = nil :: string?
 	self._areaToken = 0
 	self:_build()
@@ -459,22 +462,52 @@ function MatchHud:_mates(): { Minimap.Mate }
 	return mates
 end
 
+-- The arena square the match uses, if the player is inside it (with margin).
+local function insideArena(position: Vector3, center: Vector3, size: number): boolean
+	local half = size / 2 + 150
+	return math.abs(position.X - center.X) < half and math.abs(position.Z - center.Z) < half
+end
+
 function MatchHud:_updateMap(root: BasePart?, heading: number): boolean
 	local folder = self._folder
 	local mapCenter = folder:GetAttribute("MapCenter")
 	local mapSize = folder:GetAttribute("MapSize")
 	local state = folder:GetAttribute("State")
 	local inMatch = state == States.Dropping or state == States.Playing
-	local visible = inMatch and typeof(mapCenter) == "Vector3" and type(mapSize) == "number" and root ~= nil
-	self._minimap:setVisible(visible)
-	if not visible or not root then
+	if not root then
+		self._minimap:setVisible(false)
+		self._zoneLabel = nil
 		return false
 	end
-	local arena = Workspace:FindFirstChild(ARENA_NAME)
-	self._minimap:setSource(if arena and arena:IsA("Model") then arena else nil, mapCenter, mapSize)
-	self._locations:setSource(arena)
 
-	local shipActive = folder:GetAttribute("ShipActive") == true
+	-- Which map to draw: the match arena while you are in it, else a zone
+	-- you stand in (an interior, the map slice), else none.
+	local arena = Workspace:FindFirstChild(ARENA_NAME)
+	local useArena = inMatch
+		and arena ~= nil
+		and typeof(mapCenter) == "Vector3"
+		and type(mapSize) == "number"
+		and insideArena(root.Position, mapCenter, mapSize)
+	local zone = if useArena then nil else self._zones:at(root.Position)
+	self._zoneLabel = if zone then zone.label else nil
+	if useArena then
+		self._minimap:setSource(arena, mapCenter, mapSize)
+		self._locations:setSource(arena)
+	elseif zone then
+		self._minimap:setSource(
+			zone.source,
+			zone.center,
+			zone.size,
+			{ range = zone.range, ceiling = zone.ceiling }
+		)
+		self._locations:setSource(nil)
+	else
+		self._minimap:setVisible(false)
+		return false
+	end
+	self._minimap:setVisible(true)
+
+	local shipActive = useArena and folder:GetAttribute("ShipActive") == true
 	local start = folder:GetAttribute("ShipStart")
 	local finish = folder:GetAttribute("ShipEnd")
 	local shipFrom, shipTo, ship = nil, nil, nil
@@ -490,13 +523,13 @@ function MatchHud:_updateMap(root: BasePart?, heading: number): boolean
 	self._minimap:update({
 		position = root.Position,
 		heading = heading,
-		ring = self._ring.current,
-		nextRing = self._ring.next,
+		ring = if useArena then self._ring.current else nil,
+		nextRing = if useArena then self._ring.next else nil,
 		shipFrom = shipFrom,
 		shipTo = shipTo,
 		ship = ship,
 		mates = self:_mates(),
-		pois = self._locations:list(),
+		pois = if useArena then self._locations:list() else {},
 	})
 	return true
 end
@@ -544,7 +577,8 @@ function MatchHud:_updateArea(root: BasePart?, inMatch: boolean)
 			self:_showArea(area)
 		end
 	end
-	self._areaLabel.Text = if area then "◆ " .. string.upper(area) else ""
+	local shown = area or self._zoneLabel
+	self._areaLabel.Text = if shown then "◆ " .. string.upper(shown) else ""
 end
 
 function MatchHud:_step()

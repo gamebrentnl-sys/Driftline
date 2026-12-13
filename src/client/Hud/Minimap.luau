@@ -157,7 +157,10 @@ function Minimap.new(gui: Instance)
 	self._mates = {} :: { Frame }
 	self._poiLabels = {} :: { [string]: TextLabel }
 
-	self._model = nil :: Model?
+	self._model = nil :: Instance?
+	self._detail = 1
+	self._ceiling = nil :: number?
+	self._heightForWhite = HEIGHT_FOR_WHITE
 	self._mapMin = Vector2.zero
 	self._baseY = 0
 	self._rebuildQueued = false
@@ -174,7 +177,7 @@ local function skip(part: BasePart): boolean
 end
 
 -- The part's flat footprint: centre, size and turn (degrees) on the map.
-local function footprint(part: BasePart): (Vector2, Vector2, number, number)
+local function footprint(part: BasePart): (Vector2, Vector2, number, number, number)
 	local cf = part.CFrame
 	local size = part.Size
 	local up = cf.UpVector
@@ -186,12 +189,12 @@ local function footprint(part: BasePart): (Vector2, Vector2, number, number)
 	if math.abs(up.Y) > 0.95 then
 		-- Upright (only turned around the vertical): exact turned rectangle.
 		local rotation = math.deg(math.atan2(right.Z, right.X))
-		return center, Vector2.new(size.X, size.Z), rotation, cf.Position.Y + halfY
+		return center, Vector2.new(size.X, size.Z), rotation, cf.Position.Y + halfY, cf.Position.Y - halfY
 	end
 	-- Tilted: use its axis-aligned box.
 	local extentX = math.abs(right.X) * size.X + math.abs(up.X) * size.Y + math.abs(look.X) * size.Z
 	local extentZ = math.abs(right.Z) * size.X + math.abs(up.Z) * size.Y + math.abs(look.Z) * size.Z
-	return center, Vector2.new(extentX, extentZ), 0, cf.Position.Y + halfY
+	return center, Vector2.new(extentX, extentZ), 0, cf.Position.Y + halfY, cf.Position.Y - halfY
 end
 
 function Minimap:_toCanvas(world: Vector2): Vector2
@@ -208,8 +211,9 @@ function Minimap:_build()
 	local pieces = {}
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") and not skip(descendant) then
-			local center, size, rotation, top = footprint(descendant)
-			if math.max(size.X, size.Y) >= CONFIG.MinPartFootprint then
+			local center, size, rotation, top, bottom = footprint(descendant)
+			local belowCeiling = self._ceiling == nil or bottom < self._baseY + self._ceiling
+			if belowCeiling and math.max(size.X, size.Y) >= CONFIG.MinPartFootprint * self._detail then
 				table.insert(pieces, { center = center, size = size, rotation = rotation, top = top })
 			end
 		end
@@ -220,7 +224,7 @@ function Minimap:_build()
 	end)
 	for i = 1, math.min(#pieces, CONFIG.MaxParts) do
 		local piece = pieces[i]
-		local height = math.clamp((piece.top - self._baseY) / HEIGHT_FOR_WHITE, 0, 1)
+		local height = math.clamp((piece.top - self._baseY) / self._heightForWhite, 0, 1)
 		local position = self:_toCanvas(piece.center)
 		local f = HudStyle.frame(self._geometry, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -244,16 +248,36 @@ function Minimap:_build()
 	end
 end
 
+export type SourceOptions = {
+	range: number?, -- studs across the minimap (zoom)
+	ceiling: number?, -- leave out parts that start this far above the base (roofs of interiors)
+	heightForWhite: number?, -- height above the base that draws lightest
+}
+
 --[[
-	Point the minimap at a map model. center/size describe the playable square
-	(the match folder's MapCenter and MapSize). Rebuilds when either changes or
-	when parts are added to the model later.
+	Point the minimap at a map model (or folder). center/size describe the
+	playable square; center.Y is the base height for shading. Rebuilds when
+	the source changes or when parts are added to it later.
 ]]
-function Minimap:setSource(model: Model?, center: Vector3, size: number)
+function Minimap:setSource(model: Instance?, center: Vector3, size: number, options: SourceOptions?)
 	local min = Vector2.new(center.X - size / 2, center.Z - size / 2)
 	if model == self._model and min == self._mapMin then
 		return
 	end
+	local opts = options or {}
+	local range = opts.range or CONFIG.RangeStuds
+	self._scale = SIZE / range
+	self._detail = range / CONFIG.RangeStuds
+	self._ceiling = opts.ceiling
+	self._heightForWhite = opts.heightForWhite or HEIGHT_FOR_WHITE
+	-- Rings and ship path are in map coordinates: redraw them for the new source.
+	for key, segments in self._ringSegments do
+		for _, segment in segments do
+			segment.Visible = false
+		end
+		self._ringState[key] = nil
+	end
+	self._shipKey = "?"
 	for _, connection in self._connections do
 		connection:Disconnect()
 	end
