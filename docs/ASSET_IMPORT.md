@@ -19,6 +19,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | K | **AAA visual benchmark kit**: 27 FBX files in `assets/models/benchmark/` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K](#step-k-aaa-visual-benchmark-kit) | ~10 min | to do |
 | K2 | **Calibration board**: import `assets/models/calibration/CalibrationBoard.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K2](#step-k2-calibration-board) | ~3 min | to do |
 | K3 | **Hero wall module**: import `assets/models/hero/WallHero.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K3](#step-k3-hero-wall-module) | ~3 min | to do |
+| K4 | **Hero Kestrel AR** (hand-modelled, 4K): import `assets/models/hero/KestrelHero.fbx` as the `Kestrel` viewmodel, see [Step K4](#step-k4-hero-kestrel-ar) | ~5 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -441,4 +442,16 @@ attribute `DL_SkinSpike = true`, press Play. Full steps and the results table:
 3. Play, step on **TO CALIBRATION ROOM** and look right: three modules stand on the right wall. Shoot
    1920 x 1080 at graphics 10: one wide (whole wall), one close-up of the vent/pipes, one of the plinth.
    Quality gate: docs/benchmark/HERO_ASSETS.md.
+
+## Step K4: Hero Kestrel AR
+
+1. Keep the old viewmodel as a backup: in `ReplicatedStorage → DriftlineAssets → Viewmodels`, rename `Kestrel`
+   to `Kestrel_W1` (the game only loads the model named `Kestrel`).
+2. **Home → Import 3D** → `assets\models\hero\KestrelHero.fbx` → **Merge Meshes OFF** → **Import**
+   (8 meshes, 26.4k tris; 6 share one 4096 Color/Normal + 2048 Roughness/Metalness set; `Gun_Glow` and
+   `Guard_Glow` have no textures and become Neon in game).
+3. Move it into `Viewmodels`, name it `Kestrel`; keep all `Marker_*` parts (same positions as v3, so the hands
+   and animations line up).
+4. Play, equip the Kestrel. Shoot hip fire, ADS and an inspect (T) at graphics 10, plus the calibration room.
+   Quality gate: docs/benchmark/HERO_ASSETS.md. To go back: delete `Kestrel`, rename `Kestrel_W1` to `Kestrel`.
 

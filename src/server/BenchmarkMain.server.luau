@@ -48,6 +48,11 @@ local function pad(parent: Instance, name: string, cframe: CFrame, text: string,
 		end)
 		if character.Parent then
 			character:PivotTo(destination)
+			-- The client turns its camera to face the arrival direction
+			-- (client/Rendering/ArrivalFacing): the first-person camera keeps its
+			-- old yaw otherwise and turns the character straight back.
+			player:SetAttribute("DL_ArrivalLook", destination.LookVector)
+			player:SetAttribute("DL_ArrivalSeq", (player:GetAttribute("DL_ArrivalSeq") or 0) + 1)
 		end
 	end)
 	p.Parent = parent

@@ -32,6 +32,7 @@ local PhotoMode = require(script.Parent.Rendering.PhotoMode)
 local BenchmarkShot = require(script.Parent.Rendering.BenchmarkShot)
 local ShadowBudget = require(script.Parent.Rendering.ShadowBudget)
 local ZoneLighting = require(script.Parent.Rendering.ZoneLighting)
+local ArrivalFacing = require(script.Parent.Rendering.ArrivalFacing)
 
 local player = Players.LocalPlayer
 
@@ -158,6 +159,7 @@ currentPreset = serverPreset
 ShadowBudget.start()
 PhotoMode.start()
 BenchmarkShot.start()
+ArrivalFacing.start()
 applyCurrent()
 
 -- If the server switches preset (e.g. a future day/night or map change), follow it.
