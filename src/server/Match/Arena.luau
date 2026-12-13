@@ -44,6 +44,7 @@ local BuiltMarkers = {
 	Saltworks = require(script.Parent.Parent.World.Markers.Saltworks),
 	["Basalt Cut"] = require(script.Parent.Parent.World.Markers.BasaltCut),
 	["Low Line Station"] = require(script.Parent.Parent.World.Markers.LowLineStation),
+	["Gannet Point"] = require(script.Parent.Parent.World.Markers.GannetPoint),
 }
 
 local Arena = {}
