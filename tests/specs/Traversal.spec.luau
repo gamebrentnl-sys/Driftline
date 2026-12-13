@@ -250,4 +250,11 @@ return function(t, place)
 		t.eq((ZiplineRider.findCandidate(standing, Vector3.new(1, 0, 0), false)), nil, "removed")
 		ZiplineRider._reset()
 	end)
+
+	t.test("Studio test commands: repeat counter and spaces are dropped", function()
+		local TestRig = place.require(place.find("ServerScriptService.Server.Traversal.TestRig"))
+		t.eq(TestRig.parse("line #2"), "line")
+		t.eq(TestRig.parse("  balloon U6 #14"), "balloon U6")
+		t.eq(TestRig.parse("tower"), "tower")
+	end)
 end

@@ -136,6 +136,10 @@ MovementConfig.FallStunMinHeight = 27 -- studs
 MovementConfig.FallStunMaxHeight = 72 -- studs
 MovementConfig.FallStunMaxTime = 1 -- seconds
 MovementConfig.FallStunSpeedMultiplier = 0.45 -- move speed while stunned
+-- Landing after a zipline/balloon exit: momentum carries and friction sheds it,
+-- instead of the hard stop of a normal standing landing.
+MovementConfig.RideLandingCarryTime = 0.6 -- seconds of gentle braking after the landing
+MovementConfig.RideLandingStunSpeedKeep = 0.5 -- a fall stun keeps at least this much speed
 
 -- ─── Camera ─────────────────────────────────────────────────────────────────
 -- Roblox FieldOfView is vertical. 80 vertical is roughly 110 horizontal on 16:9.

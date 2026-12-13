@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Cable = require(ReplicatedStorage.Shared.Traversal.Cable)
 local Balloons = require(script.Parent.Balloons)
+local MovementMonitor = require(script.Parent.Parent.Security.MovementMonitor)
 local Ziplines = require(script.Parent.Ziplines)
 
 local TraversalConfig = require(ReplicatedStorage.Shared.Traversal.TraversalConfig)
@@ -185,6 +186,15 @@ end
 	TestRig.command(what, player?) directly. The client prints [Traversal] lines.
 ]]
 local counter = 0
+-- Seconds the movement monitor skips a player after a test teleport: the client keeps
+-- reporting its old position for a moment, which looked like a teleport back and forth.
+local TELEPORT_GRACE = 3
+
+-- "line #2" -> "line": drop the repeat counter and surrounding spaces.
+function TestRig.parse(value: string): string
+	local command = string.split(value, "#")[1]
+	return (string.gsub(command, "^%s*(.-)%s*$", "%1"))
+end
 
 local function send(player: Player, command: string)
 	counter += 1
@@ -209,6 +219,7 @@ local function placeAt(player: Player, cable: Cable.Cable, t: number): boolean
 		target = Vector3.new(target.X, hit.Position.Y + 3, target.Z)
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
+	MovementMonitor.grace(player, TELEPORT_GRACE)
 	character:PivotTo(CFrame.new(target))
 	return true
 end
@@ -222,7 +233,8 @@ function TestRig.list()
 	print("[Traversal] cables:", table.concat(ids, ", "))
 end
 
-function TestRig.command(what: string, player: Player?): boolean
+function TestRig.command(raw: string, player: Player?): boolean
+	local what = TestRig.parse(raw)
 	if not RunService:IsStudio() then
 		warn("[Traversal] TestRig.command only works in Studio")
 		return false
@@ -248,6 +260,7 @@ function TestRig.command(what: string, player: Player?): boolean
 		if not character then
 			return false
 		end
+		MovementMonitor.grace(target, TELEPORT_GRACE)
 		character:PivotTo(CFrame.new(balloon.ring + Vector3.new(2, 3, 0)))
 		task.delay(0.3, send, target, "grab")
 		return true

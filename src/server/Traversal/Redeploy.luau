@@ -83,6 +83,12 @@ function Redeploy.start(player: Player, launch: Vector3, leader: Player?): boole
 		-- Timed out below the top (lag): put them at the launch point.
 		root.CFrame = CFrame.new(launch) * root.CFrame.Rotation
 	end
+	-- Same as the drop ship's eject: the client must own the root to fly it.
+	pcall(function()
+		root:SetNetworkOwner(player)
+	end)
+	-- A fresh stamp tells the client this is a new skydive (SkydiveClient).
+	character:SetAttribute("DriftlineSkydiveStartedAt", Workspace:GetServerTimeNow())
 	character:SetAttribute(CharacterAttributes.Skydiving, true)
 	MovementHandoff.set(character, "Skydive")
 	local follow = 0

@@ -168,6 +168,20 @@ function MovementMonitor.observedSpeed(player: Player): number?
 	return entry and entry.observedSpeed
 end
 
+--[[
+	Gives a player a grace period (no checks, fresh samples) after a legal move the
+	monitor can't predict, such as a server teleport whose old position the owning
+	client keeps sending for a moment (Traversal test commands, balloon launch fix-up).
+]]
+function MovementMonitor.grace(player: Player, seconds: number)
+	local entry = tracked[player]
+	if entry then
+		table.clear(entry.samples)
+		entry.observedSpeed = nil
+		entry.graceUntil = math.max(entry.graceUntil, os.clock() + seconds)
+	end
+end
+
 -- For tests and the debug HUD: current score of a player (nil if untracked).
 function MovementMonitor.scoreOf(player: Player): number?
 	local entry = tracked[player]

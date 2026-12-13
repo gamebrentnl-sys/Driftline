@@ -110,6 +110,8 @@ function MovementController:_resetState()
 	self._wallBounceUsed = false
 	self._airPeakY = 0
 	self._stunUntil = 0
+	self._fromRide = false -- in the air after leaving a zipline/balloon
+	self._rideCarryUntil = 0 -- gentle braking after such a landing
 	self._mantleJumpTime = nil :: number?
 	self._climbUsed = false -- one wall climb per jump
 	self._pendingHorizontal = nil :: Vector3?
@@ -327,7 +329,12 @@ function MovementController:_onJump(now: number, wishDir: Vector3, countsForFati
 end
 
 -- Big drops: stun for up to FallStunMaxTime and cut horizontal speed.
-function MovementController:_applyFallStun(fallHeight: number, horizontal: Vector3, now: number): Vector3
+function MovementController:_applyFallStun(
+	fallHeight: number,
+	horizontal: Vector3,
+	now: number,
+	keep: number?
+): Vector3
 	local config = self._config
 	if fallHeight <= config.FallStunMinHeight then
 		return horizontal
@@ -338,7 +345,7 @@ function MovementController:_applyFallStun(fallHeight: number, horizontal: Vecto
 		1
 	)
 	self._stunUntil = math.max(self._stunUntil, now + severity * config.FallStunMaxTime)
-	return horizontal * (1 - severity)
+	return horizontal * math.max(1 - severity, keep or 0)
 end
 
 -- Finds a wall right next to you in the air (for wall bounces).
@@ -715,6 +722,12 @@ function MovementController:_step(dt: number)
 	if self.state == "Air" then
 		-- Landed: keep the speed we had in the air (unless we hit something).
 		horizontal = self:_ownVelocity(measured)
+		local fromRide = self._fromRide
+		self._fromRide = false
+		local stunKeep = if fromRide then config.RideLandingStunSpeedKeep else 0
+		if fromRide then
+			self._rideCarryUntil = now + config.RideLandingCarryTime
+		end
 		local fallSpeed = math.max(0, -self._lastVerticalVelocity)
 		local fallHeight = self._airPeakY - feetY
 		self._cameraEffects:onLanded(fallSpeed)
@@ -734,7 +747,7 @@ function MovementController:_step(dt: number)
 			-- Flat or uphill landings from high up still stun (only downhill slides avoid it).
 			local downhillLanding = groundNormal ~= nil and groundNormal.Y < 0.98
 			if not downhillLanding then
-				horizontal = self:_applyFallStun(fallHeight, horizontal, now)
+				horizontal = self:_applyFallStun(fallHeight, horizontal, now, stunKeep)
 			end
 			horizontal = self:_startSlide(horizontal, now)
 			self._lastVerticalVelocity = 0
@@ -742,7 +755,7 @@ function MovementController:_step(dt: number)
 			self:_finishFrame(dt, camera, humanoid, root, grounded)
 			return
 		end
-		horizontal = self:_applyFallStun(fallHeight, horizontal, now)
+		horizontal = self:_applyFallStun(fallHeight, horizontal, now, stunKeep)
 		self.state = "Ground"
 	elseif self.state == "Ground" then
 		horizontal = self:_ownVelocity(measured)
@@ -800,11 +813,21 @@ function MovementController:_step(dt: number)
 		targetSpeed *= MovementLink.getSpeedMultiplier() -- ability slows (e.g. Anchor Post)
 	end
 
+	-- Just landed from a zipline/balloon, faster than a sprint: friction sheds the speed
+	-- gently unless you steer against it (holding back still brakes hard).
+	local deceleration = config.GroundDeceleration
+	if
+		now < self._rideCarryUntil
+		and speed > config.SprintSpeed
+		and (inputAmount <= 0.1 or wishDir:Dot(horizontal) >= 0)
+	then
+		deceleration = config.GroundOverspeedDeceleration
+	end
 	horizontal = MovementMath.groundStep(
 		horizontal,
 		wishDir * inputAmount * targetSpeed,
 		config.GroundAcceleration,
-		config.GroundDeceleration,
+		deceleration,
 		config.GroundOverspeedDeceleration,
 		dt
 	)
@@ -826,6 +849,7 @@ function MovementController:_stepRiding(dt: number, camera: Camera, humanoid: Hu
 		self.crouching = false
 		self._input:cancelSprintToggle()
 	end
+	self._fromRide = false
 	-- Nothing for the Humanoid: the rider's LinearVelocity moves the root.
 	self._pendingHorizontal = nil
 	self._pendingNormal = nil
@@ -849,6 +873,7 @@ function MovementController:_leaveRiding(
 	root: BasePart
 )
 	local velocity: Vector3 = exit.velocity
+	self._fromRide = true
 	-- Crouch held through the ride (or a crouch-off with toggle crouch) slides on landing.
 	self._input:syncAfterRide(exit.reason == "Crouch")
 	self.state = "Air"

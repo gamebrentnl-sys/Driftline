@@ -552,6 +552,22 @@ function ZiplineRider.exit(reason: string, tellServer: boolean?)
 	if root then
 		cue(if reason == "Launch" then CUES.BalloonLaunch else CUES.ZipDetach, root.Position)
 	end
+	if reason == "Launch" and root and RunService:IsStudio() then
+		-- Studio check: the match skydive (SkydiveClient) should have taken over by now.
+		local launchedRoot = root
+		task.delay(0.4, function()
+			local character = launchedRoot.Parent
+			if
+				character
+				and character:GetAttribute(SKYDIVING_ATTRIBUTE) == true
+				and not launchedRoot:FindFirstChild("DriftlineSkydiveVelocity")
+			then
+				warn(
+					"[Traversal] balloon launch: the skydive did not take over (check Output for [Skydive] lines)"
+				)
+			end
+		end)
+	end
 end
 
 -- One frame of the roof dismount. Returns true when it is done.
@@ -891,7 +907,7 @@ function ZiplineRider._watchTestCommands(localPlayer: Player)
 	localPlayer:GetAttributeChangedSignal(TEST_ATTRIBUTE):Connect(function()
 		local value = localPlayer:GetAttribute(TEST_ATTRIBUTE)
 		if type(value) == "string" and value ~= "" then
-			local command = string.split(value, "#")[1]
+			local command = string.gsub(string.split(value, "#")[1], "^%s*(.-)%s*$", "%1")
 			-- Run on the next frame, after the controller and physics caught up.
 			task.defer(ZiplineRider.runTestCommand, command)
 		end

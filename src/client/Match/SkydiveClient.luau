@@ -38,9 +38,17 @@ local ACTION_BREAK_OFF = "DriftlineBreakOff"
 local MAX_TILT = math.rad(65) -- body pitch in a full dive
 local GROUND_PROBE = 2000
 local TOUCHDOWN_MARGIN = 1.5
+-- Set by the server when a skydive starts (Traversal/Redeploy): tells a new skydive from an old one.
+local SKYDIVE_STAMP = "DriftlineSkydiveStartedAt"
 local FLOOR_TRUST_HEIGHT = 8 -- studs: above this, a non-Air FloorMaterial is ignored
 
 local SkydiveClient = {}
+
+local function debugPrint(message: string)
+	if RunService:IsStudio() then
+		print("[Skydive] " .. message)
+	end
+end
 SkydiveClient.__index = SkydiveClient
 
 local function studs(meters: number): number
@@ -58,6 +66,8 @@ function SkydiveClient.new(remote: RemoteEvent)
 	self._controls = nil :: any
 	self._active = false
 	self._finishedLocally = false
+	self._finishedStamp = nil :: any
+	self._waitPrinted = false
 	self._velocity = Vector3.zero
 	self._attachment = nil :: Attachment?
 	self._linear = nil :: LinearVelocity?
@@ -77,16 +87,20 @@ function SkydiveClient:isActive(): boolean
 end
 
 function SkydiveClient:start()
-	local playerScripts = self._player:WaitForChild("PlayerScripts")
-	local ok, playerModule = pcall(function()
-		return require(playerScripts:WaitForChild("PlayerModule") :: ModuleScript) :: any
-	end)
-	if ok and playerModule then
-		self._controls = playerModule:GetControls()
-	end
-
+	-- Bind first: the flight must never wait on the control scripts.
 	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 11, function(dt)
 		self:_step(math.min(dt, 1 / 20))
+	end)
+	debugPrint("ready")
+
+	task.spawn(function()
+		local playerScripts = self._player:WaitForChild("PlayerScripts")
+		local ok, playerModule = pcall(function()
+			return require(playerScripts:WaitForChild("PlayerModule", 10) :: ModuleScript) :: any
+		end)
+		if ok and playerModule then
+			self._controls = playerModule:GetControls()
+		end
 	end)
 end
 
@@ -113,6 +127,7 @@ end
 -- ─── Start / finish ─────────────────────────────────────────────────────────
 
 function SkydiveClient:_begin(character: Model, root: BasePart)
+	debugPrint(string.format("begin at %.0f studs/s", root.AssemblyLinearVelocity.Magnitude))
 	self._active = true
 	self._brokeOff = false
 	self._velocity = root.AssemblyLinearVelocity
@@ -186,6 +201,8 @@ function SkydiveClient:_touchDown(character: Model, root: BasePart)
 		camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(0, OrbitCamera.yaw, 0)
 	end
 	self._finishedLocally = true
+	self._finishedStamp = character:GetAttribute(SKYDIVE_STAMP)
+	debugPrint("touchdown, telling the server")
 	self._remote:FireServer(Requests.Landed)
 end
 
@@ -310,7 +327,9 @@ function SkydiveClient:_step(dt: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local wanted = character ~= nil and character:GetAttribute(CharacterAttributes.Skydiving) == true
 
-	if not wanted then
+	-- Reset a local landing when the skydive ended, or when a new one started (balloon
+	-- launch) before we saw the last one end.
+	if not wanted or character:GetAttribute(SKYDIVE_STAMP) ~= self._finishedStamp then
 		self._finishedLocally = false
 	end
 	if
@@ -323,7 +342,14 @@ function SkydiveClient:_step(dt: number)
 		or self._finishedLocally
 	then
 		if self._active then
+			debugPrint(if not wanted then "ended by the server" else "ended (character gone or dead)")
 			self:_cleanup(character)
+		elseif wanted and self._finishedLocally and not self._waitPrinted then
+			self._waitPrinted = true
+			debugPrint("landed already, waiting for the server to end the skydive")
+		end
+		if not wanted then
+			self._waitPrinted = false
 		end
 		return
 	end
@@ -343,9 +369,7 @@ function SkydiveClient:_step(dt: number)
 	-- launch from a zipline ride): only trust it close to the ground.
 	local nearGround = height - feet <= FLOOR_TRUST_HEIGHT
 	if height - feet <= TOUCHDOWN_MARGIN or (nearGround and humanoid.FloorMaterial ~= Enum.Material.Air) then
-		if RunService:IsStudio() and height - feet > TOUCHDOWN_MARGIN then
-			print(string.format("[Skydive] touchdown on floor at %.1f studs", height - feet))
-		end
+		debugPrint(string.format("touchdown at %.1f studs above ground", height - feet))
 		self:_touchDown(character, root)
 		return
 	end
