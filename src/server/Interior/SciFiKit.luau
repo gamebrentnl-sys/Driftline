@@ -20,6 +20,10 @@
 	Every builder returns the Model it made.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MaterialLibrary = require(ReplicatedStorage.Shared.Graphics.MaterialLibrary)
+
 local SciFiKit = {}
 
 SciFiKit.Colors = {
@@ -40,6 +44,30 @@ SciFiKit.Colors = {
 }
 local C = SciFiKit.Colors
 
+--[[
+	Which PBR library material (MaterialLibrary) a kit part gets, from the
+	built-in material it was given. Painted and fabric materials keep the
+	part's color as a tint, so one texture serves every paint color.
+	Neon, glass and anything unlisted stay as they are.
+]]
+local function libraryMaterial(material: Enum.Material, color: Color3): string?
+	if material == Enum.Material.SmoothPlastic or material == Enum.Material.Plastic then
+		return "PaintedPanel"
+	elseif material == Enum.Material.DiamondPlate then
+		return "FloorPlate"
+	elseif material == Enum.Material.Fabric then
+		return "TechFabric"
+	elseif material == Enum.Material.Rubber then
+		return "Rubber"
+	elseif material == Enum.Material.Concrete then
+		return "Concrete"
+	elseif material == Enum.Material.Metal then
+		return if color == C.Band then "PaintedPanel" else "RawSteel"
+	end
+	return nil
+end
+SciFiKit.libraryMaterial = libraryMaterial
+
 local function part(
 	parent: Instance,
 	name: string,
@@ -57,6 +85,10 @@ local function part(
 	p.CFrame = cframe
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
+	local library = libraryMaterial(p.Material, color)
+	if library then
+		MaterialLibrary.apply(p, library, p.Material)
+	end
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	if shape then
@@ -289,9 +321,14 @@ function SciFiKit.floor(parent: Instance, base: CFrame, width: number, depth: nu
 			local x = -width / 2 + t * (ix - 0.5)
 			local z = -depth / 2 + t * (iz - 0.5)
 			local color = if (ix + iz) % 2 == 0 then C.Floor else C.FloorAlt
-			local tileModel =
-				part(m, "Tile", Vector3.new(t - 0.2, 0.2, t - 0.2), base * CFrame.new(x, -0.1, z), color)
-			tileModel.Material = Enum.Material.DiamondPlate
+			local tileModel = part(
+				m,
+				"Tile",
+				Vector3.new(t - 0.2, 0.2, t - 0.2),
+				base * CFrame.new(x, -0.1, z),
+				color,
+				Enum.Material.DiamondPlate
+			)
 			tileModel.CastShadow = false
 		end
 	end
@@ -334,9 +371,14 @@ function SciFiKit.ceiling(parent: Instance, base: CFrame, width: number, depth: 
 			if (ix + iz) % 2 == 0 then
 				local x = -width / 2 + cw * (ix - 0.5)
 				local z = -depth / 2 + cd * (iz - 0.5)
-				local housing =
-					detail(m, "Fixture", Vector3.new(3.4, 0.4, 1.6), base * CFrame.new(x, 0.3, z), C.Dark)
-				housing.Material = Enum.Material.Metal
+				local housing = detail(
+					m,
+					"Fixture",
+					Vector3.new(3.4, 0.4, 1.6),
+					base * CFrame.new(x, 0.3, z),
+					C.Dark,
+					Enum.Material.Metal
+				)
 				for _, off in { -0.4, 0.4 } do
 					glow(
 						m,

@@ -1,0 +1,42 @@
+{
+  "assets": {
+    "env.kit.scifi": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "",
+      "integration": "in-game",
+      "notes": "Built from parts in code; uses the material library when its variants exist",
+      "source": "src/server/Interior/SciFiKit.luau",
+      "stats": {},
+      "version": 1
+    },
+    "mat.library": {
+      "category": "material",
+      "dependencies": [],
+      "export": "assets/models/MaterialSwatches.fbx",
+      "integration": "exported",
+      "notes": "Becomes MaterialVariants via tools/studio/CreateMaterialVariants.lua",
+      "source": "tools/textures/generate_materials.py + tools/blender/build_material_swatches.py",
+      "stats": {
+        "materials": 12,
+        "textureSize": 1024
+      },
+      "version": 1
+    },
+    "wpn.kestrel.viewmodel": {
+      "category": "weapon",
+      "dependencies": [],
+      "export": "assets/models/Kestrel.fbx",
+      "integration": "imported",
+      "notes": "Imported by the person 2026-12-13 (screenshot). Owned by the weapons thread from now on.",
+      "source": "tools/blender/build_kestrel.py",
+      "stats": {
+        "meshes": 14,
+        "tris": 15600
+      },
+      "version": 1
+    }
+  }
+}

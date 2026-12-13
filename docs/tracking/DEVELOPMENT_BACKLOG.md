@@ -9,7 +9,7 @@ implemented (on main, untested in Studio) / tested / blocked / completed.
 | 2 | Critical bug fixes | graphics | pending | None known that block graphics work; see BUG_TRACKER.md |
 | 3 | Rendering foundation: Frontier preset, interior lighting zones, 5 graphics presets | graphics | implemented | PR 11 (merged) |
 | 4 | Benchmark interior (corridor, reactor, observation windows, mechanical doors) | graphics | pending | Builds on Coil Station (PR 10) |
-| 5 | PBR material library (12 tileable sets + MaterialVariants) | graphics | in progress | Needs one Studio import + one command-bar paste |
+| 5 | PBR material library (12 tileable sets + MaterialVariants), asset registry | graphics | implemented | PR 14. Needs Studio step B (import + paste). Coil Station kit uses it automatically |
 | 6 | First-person weapon presentation (models, viewmodel, FP animation) | weapons thread | — | Handed off 2026-12-13. Notes: Kestrel reads too light/blue and gloves too white in Studio (B1); the material library's TacticalPolymer/Rubber/TechFabric/BrushedAluminum sets fit guns and gloves; ImportedViewmodel keeps SurfaceAppearance if present |
 | 7 | Character visual design | characters thread | — | Handed off 2026-12-13 |
 | 8 | Character models and third-person animations | characters thread | — | Handed off 2026-12-13 |
