@@ -45,7 +45,7 @@ visual/collision/lights/shell/zone), `src/server/BenchmarkMain.server.luau` (pad
 `FiringRange.buildBenchmark` (dummy), `src/client/Rendering/BenchmarkShot.luau` (`-` key),
 `PhotoCams` set `Benchmark`, `LightingZones.Profiles.Benchmark`.
 
-Budgets: 20 modules, 404 to 21,888 triangles each; 1K maps (512 for small pieces, 2K for reactor,
+Budgets: 22 modules, 404 to 21,888 triangles each; 1K maps (512 for small pieces, 2K for reactor,
 door and ring); 427 placements; 74 colliders; 54 lights, 11 with shadows (cap 12).
 
 ## Review loop
@@ -59,7 +59,8 @@ door and ring); 427 placements; 74 colliders; 54 lights, 11 with shadows (cap 12
 
 | Round | Source | Shots | Largest differences | Changes |
 |---|---|---|---|---|
-| 0 | Cycles review render (not engine) | `docs/benchmark/renders/` | engine look unknown | kit + layout v1 |
+| 0 | Cycles review render (not engine) | `docs/benchmark/renders/r0_*` | engine look unknown; hall walls a repetitive navy grid; close column plain | kit + layout v1 |
+| 1 | Cycles review render (not engine) | `docs/benchmark/renders/r1_*` | engine look still unknown | 38-stud hall piers every 16 studs, window-band upper wall alternating, column seams/label/conduit |
 
 ## Honest limits (Roblox, December 2026)
 

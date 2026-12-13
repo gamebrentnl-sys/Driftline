@@ -243,6 +243,15 @@ def column():
         b0 = P(-0.7, 3.0, -1.7)
         b1 = P(0.7, 3.35, -1.62)
         ek.box(tuple(min(b0[i], b1[i]) for i in range(3)), tuple(max(b0[i], b1[i]) for i in range(3)), "Graphite", bevel=0.02)
+    # seams, label, conduit with junction box on the front face (toward -Z)
+    for y in (5.2, 9.0):
+        ek.box((-1.06, y - 0.04, -1.67), (1.06, y + 0.04, -1.63), "Graphite", bevel=0.0)
+    ek.sign_plate((0, 5.9, -1.68), (1.6, 0.4, 0.04), "-z", signs.path("label_line"), "Graphite")
+    ek.cyl((1.25, 1.55, -1.75), (1.25, 11.8, -1.75), 0.12, "Polymer", segments=10, bevel=0.0)
+    ek.cbox((1.25, 4.2, -1.8), (0.55, 0.8, 0.3), "Graphite", bevel=0.04)
+    ek.cbox((1.25, 4.35, -1.96), (0.12, 0.12, 0.03), "Amber", bevel=0.0, look="Glow")
+    for y in (2.5, 7.5, 10.5):
+        ek.box((1.05, y, -1.95), (1.45, y + 0.15, -1.62), "Steel", bevel=0.01)
     # plinth
     ek.box((-1.75, 0, -1.75), (1.75, 1.2, 1.75), "Graphite", bevel=0.1)
     ek.box((-1.8, 1.2, -1.8), (1.8, 1.55, 1.8), "PaintOrange", bevel=0.05)
@@ -661,6 +670,67 @@ def mech_door():
     ek.box((-4.0, 0.0, -0.25), (4.0, 0.08, 0.25), "Grate", bevel=0.0)
 
 
+def hall_pillar():
+    """Tall structural pier (38 high) standing proud of the hall walls, every
+    16 studs: graphite I-section, white cladding in three storeys, collar
+    brackets where the wall rows meet, a cable riser, knee brace on top."""
+    H = 38.0
+    ek.box((-2.0, 0, -2.4), (2.0, H, 0), "Graphite", bevel=0.1)
+    # flanges
+    for sx in (-1, 1):
+        ek.box((sx * 2.0 - (0.35 if sx > 0 else 0), 0, -2.8), (sx * 2.0 + (0.35 if sx < 0 else 0), H, -2.3), "Graphite", bevel=0.06)
+    # white cladding storeys with seams and access covers
+    for y0, y1 in ((1.6, 11.4), (12.8, 23.4), (24.8, 35.2)):
+        c = panel(-1.55, y0, 1.55, y1, -2.75, 0.3, "PaintWhite", corner=0.35)
+        seam(c, -1.6, (y0 + y1) / 2, 1.6, (y0 + y1) / 2, -2.75)
+        ek.box((-0.9, y0 + 0.8, -2.82), (0.9, y0 + 2.4, -2.74), "PaintLightGrey", bevel=0.02)
+        ek.bolts([(-0.75, y0 + 0.95, -2.83), (0.75, y0 + 0.95, -2.83), (-0.75, y0 + 2.25, -2.83), (0.75, y0 + 2.25, -2.83)], (0, 0, -1), r=0.05, h=0.03)
+    # collar brackets at the row joints
+    for y in (11.4, 23.4, 35.2):
+        ek.box((-2.6, y, -3.1), (2.6, y + 1.4, 0), "PaintBlueGrey", bevel=0.08)
+        ek.bolt_row((-2.2, y + 0.7, -3.1), (2.2, y + 0.7, -3.1), 5, (0, 0, -1), r=0.08)
+        ek.cbox((0, y + 0.7, -3.14), (1.8, 0.3, 0.06), "White", bevel=0.0, look="Glow")
+    # base: plinth with hazard and anchor bolts
+    ek.box((-2.8, 0, -3.4), (2.8, 1.0, 0), "Graphite", bevel=0.1)
+    ek.box((-2.82, 1.0, -3.42), (2.82, 1.6, -0.2), "Hazard", bevel=0.03)
+    ek.bolts([(-2.3, 1.0, -3.0), (2.3, 1.0, -3.0), (-2.3, 1.0, -0.6), (2.3, 1.0, -0.6)], (0, 1, 0), r=0.14, h=0.12)
+    # cable riser on the right flange
+    for k, r in enumerate((0.16, 0.12, 0.12)):
+        x = 2.55 + k * 0.32
+        ek.cyl((x, 1.6, -1.2), (x, H, -1.2), r, "Polymer" if k else "PaintOrange", segments=10, bevel=0.0)
+    for y in range(4, 36, 5):
+        ek.box((2.35, y, -1.5), (3.4, y + 0.25, -0.9), "Steel", bevel=0.02)
+    # knee brace into the ceiling
+    ek.prism([(-2.0, H - 4.0), (2.0, H - 4.0), (3.2, H), (-3.2, H)], "z", -2.8, 0, "Graphite", bevel=0.08)
+    ek.sign_plate((0, 18.0, -3.07), (2.0, 1.0, 0.06), "-z", signs.path("mark_c3"), "Graphite")
+
+
+def wall_upper_b():
+    """Upper hall wall variant: white bulkhead with a deep window band of
+    dark instrument screens behind glass, big painted bay number."""
+    ek.low_density(ek.box((-4, 0, 0), (4, 12, 0.6), "Graphite", bevel=0.0), 25)
+    frame_posts(12)
+    ek.box((-3.6, 0, -0.9), (3.6, 0.5, 0), "Graphite", bevel=0.05)
+    low = panel(-3.45, 0.5, 3.45, 4.6, -0.65, 0.65, "PaintWhite", corner=0.4)
+    seam(low, -3.5, 2.6, 3.5, 2.6, -0.65)
+    ek.sign_plate((-1.6, 2.6, -0.69), (2.4, 1.2, 0.04), "-z", signs.path("mark_02"), "PaintWhite")
+    # window band (recess, sill, mullions, glass, screens behind)
+    ek.box((-3.6, 4.6, -1.3), (3.6, 5.0, 0), "Graphite", bevel=0.06)  # sill
+    ek.box((-3.6, 4.95, -0.3), (3.6, 7.6, 0), "PaintNavy", bevel=0.0)  # recess back
+    for x in (-2.0, 0.0, 2.0):
+        ek.cbox((x, 6.25, -0.5), (1.6, 1.8, 0.1), "Polymer", bevel=0.03)
+        ek.cbox((x, 6.3, -0.56), (1.4, 1.4, 0.02), "Screen", bevel=0.0, look="Glow")
+    for x in (-3.4, -1.0, 1.0, 3.4):
+        ek.box((x - 0.12, 5.0, -1.0), (x + 0.12, 7.6, -0.2), "Graphite", bevel=0.03)
+    ek.box((-3.5, 5.0, -0.82), (3.5, 7.6, -0.78), "Window", bevel=0.0, look="Glass")
+    ek.box((-3.6, 7.6, -1.1), (3.6, 8.1, 0), "Graphite", bevel=0.06)  # head
+    up = panel(-3.45, 8.1, 3.45, 11.5, -0.55, 0.55, "PaintLightGrey", corner=0.35)
+    for x in (-1.15, 1.15):
+        seam(up, x, 8.1, x, 11.5, -0.55)
+    ek.cbox((0, 9.8, -0.62), (5.6, 0.25, 0.08), "White", bevel=0.0, look="Glow")
+    ek.box((-3.6, 11.5, -0.9), (3.6, 12.0, 0), "Graphite", bevel=0.05)
+
+
 # --------------------------------------------------------------------------
 
 MODULES = {
@@ -684,6 +754,8 @@ MODULES = {
     "PlatformRing": (platform_ring, 2048, [((-40, -11, -40), (40, -10, 40))], "Observation ring around the reactor"),
     "Console": (console, 512, FLOOR_OCC, "Operator console"),
     "Reactor": (reactor, 2048, FLOOR_OCC, "Flux reactor, 38 tall"),
+    "HallPillar": (hall_pillar, 2048, FLOOR_OCC + [((-30, -1, 0), (30, 60, 1))], "38-tall structural pier for the hall walls"),
+    "WallUpperB": (wall_upper_b, 1024, [((-30, -1, 0), (30, 30, 1))], "Upper hall wall with window band and bay number"),
     "MechDoor": (mech_door, 2048, FLOOR_OCC, "Heavy mechanical doorway 16 x 14 (opening 8 x 10)"),
 }
 
