@@ -1,0 +1,128 @@
+# Architecture
+
+How Driftline's code is put together, read from the actual source on `main` (commit `6374411`,
+2026-12-13). About 17,700 lines of Luau in 98 files. Subsystem details live in the docs next to
+this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
+[legends-and-abilities.md](../legends-and-abilities.md), [match-loop.md](../match-loop.md),
+[ASSET_IMPORT.md](../ASSET_IMPORT.md), and the README (movement and gunplay).
+
+## Workflow
+
+- **Rojo 7.7** maps `src/` into the place (`default.project.json`):
+  `src/shared` → `ReplicatedStorage.Shared`, `src/server` → `ServerScriptService.Server`,
+  `src/client` → `StarterPlayer.StarterPlayerScripts.Client`, `Packages` → `ReplicatedStorage.Packages`
+  (Wally, currently empty).
+- **Everything in the world is built by code on Play.** Nothing in `Workspace` is saved in the
+  place file, so the repo is the source of truth. Exception: imported meshes, which live in the
+  place under `ReplicatedStorage.DriftlineAssets` (see ASSET_IMPORT.md).
+- **CI** (`.github/workflows/ci.yml`): `stylua --check src`, `selene src` (warnings fail too),
+  `rojo build`. No runtime tests yet.
+- **Blender**: `tools/blender/` scripts build meshes headlessly; FBX goes to `assets/models/`.
+
+## Entry points (scripts that run on their own)
+
+| Script | Side | Starts |
+|---|---|---|
+| `Main.server` | server | Gravity from MovementConfig, greybox movement course (the lobby/spawn), `GunplayServer`, firing range |
+| `Map.server` | server | Map slice (terrain + 3 POIs) at (2600, 0, 300) and the TO MAP SLICE pad |
+| `MatchMain.server` | server | Greybox arena at (0, 0, 9000) and the battle royale loop (`MatchService`) |
+| `AbilitiesMain.server` | server | `AbilityService` and the ability test range |
+| `Graphics.server` | server | Applies the default lighting preset; builds the lookdev area |
+| `InteriorPoi.server` | server | Coil Station interior at (-1500, 40, 200) and its pad |
+| `Main.client` | client | `MovementController`, then `GunplayController` (gets the movement controller) |
+| `MatchMain.client` | client | Drop ship view, skydive, ring, match HUD |
+| `AbilitiesMain.client` | client | `AbilityController` (input, prediction, HUD, legend select) |
+| `Graphics.client` | client | Quality tier, preset re-apply, decor hiding, zone lighting, FPS watchdog, `[`/`]` test keys |
+
+Scripts start in no guaranteed order. Cross-system links therefore go through small shared
+modules (below) or `WaitForChild`, never through globals.
+
+## Subsystems
+
+| Subsystem | Server | Client | Shared | Owner thread |
+|---|---|---|---|---|
+| Movement | (world gravity only) | `Movement/MovementController` (+ Input, Mantle, CameraEffects, DebugHud) | `MovementConfig`, `MovementMath` | movement (done) |
+| Gunplay | `Gunplay/GunplayServer`, `Combat`, `Hitboxes`, `LagCompensation`, `FiringRange` | `Gunplay/GunplayController`, `Viewmodel`, `ImportedViewmodel`, `WeaponModels`, `Projectiles`, `WeaponEffects`, `GunplayHud` | `Gunplay/GunplayConfig`, `Ballistics`, `GunplayNet`, `Spring` | gun, weap, gfx (effects) |
+| Abilities | `Abilities/AbilityService`, `Deployables`, `Reveal`, `TestRange`, `Kits/*` | `Abilities/AbilityController`, `AbilityInput`, `AbilityHud`, `AbilityEffects`, `LegendSelect`, `Kits/*` | `Abilities/Legends`, `Classes`, `AbilityConfig`, `AbilityState`, `Ballistics`, `Placement`, `Targets`, `KitModels`, `AbilityRemotes` | abilities (done) |
+| Match loop | `Match/MatchService`, `Ring`, `DropShip`, `Roster`, `Arena`, `Dummies`, `DamageInterface` | `Match/DropClient`, `SkydiveClient`, `RingClient`, `OrbitCamera`, `MatchHud` | `Match/MatchConfig`, `MatchShared`, `RingMath`, `MovementHandoff` | match (done) |
+| Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
+| World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
+
+## Cross-system interfaces (keep these stable)
+
+| Interface | Writer → reader | What |
+|---|---|---|
+| `Shared.MovementModifiers` | gunplay → movement | `speedMultiplier` (ADS slow), `sprintBlocked` |
+| `Shared.MovementLink` | abilities → movement | impulses (Tailwind dash, gate launch) and slows (Anchor Post) |
+| `Shared.Match.MovementHandoff` | match → movement | pause/resume the controller during drop ship and skydive |
+| `controller.state` / `.sprinting` / `.crouching` | movement → gunplay, abilities | public fields; names must not change |
+| `Combat.applyDamage(character, amount, {attacker, bypassShield, source})` | ring, abilities → gunplay | the only place health and shields change |
+| Character attributes `Shield`, `MaxShield`, `ShieldTier` | Combat → HUDs | shield state; health is `Humanoid.Health` |
+| Player attributes `SquadId`, `PartyId` | match → abilities (`Targets`) | who is an enemy |
+| `ReplicatedStorage.DriftlineMatch` folder attributes | MatchService → match clients | `State`, `StateEndsAt`, ring phase (`RingPhase*`, `RingFrom*`, `RingTo*`), ship (`Ship*`), `PlayersLeft`, `SquadsLeft`, `Champion*`, `MapCenter` |
+| `ReplicatedStorage.DriftlineAssets.Viewmodels.<WeaponId>` | person's Studio import → `ImportedViewmodel` | Blender viewmodels; falls back to block placeholders if missing |
+| CollectionService tags | various | `DriftlineDeployable` (bullets damage it), `DriftlineTarget` (abilities treat as enemy), `DriftlineDecor` (hidden on low presets), `DriftlineLightingZone` (interior lighting box) |
+
+## Remotes (all `RemoteEvent`, created by the server)
+
+| Folder | Client → server | Server → client |
+|---|---|---|
+| `ReplicatedStorage.GunplayRemotes` | `Equip`, `Reload`, `Fire`, `Hit` | `ShotFired`, `HitConfirmed`, `DamageTaken`, `AmmoCorrected` |
+| ability remotes (`AbilityRemotes`) | `Request`, `Debug` (legend select + test cheats) | `Result`, `Reveal`, `Effect` |
+| `ReplicatedStorage.DriftlineMatch.MatchRemote` | (see match-loop.md) | (see match-loop.md) |
+
+No `RemoteFunction`s. The networking thread is writing the full remote inventory with argument
+validation and rate limits (backlog N-01, N-02).
+
+## Authority model
+
+- **Movement**: client-owned. The client moves its own Humanoid; the server does not validate
+  movement yet. `Workspace.AuthorityMode` must stay off until a Server Authority port (N-05).
+- **Shooting**: client decides what it hit (so what you see is what you hit); the server checks
+  ammo, fire rate, the bullet path, walls, and lag-compensated target position (≤ 0.45 s rewind)
+  before `Combat.applyDamage`.
+- **Abilities**: server validates charges, cooldowns and placement; client predicts the visuals;
+  Tailwind's dash runs on the client because it owns its physics.
+- **Match**: fully server-side; clients only read folder attributes.
+
+## Shared-resource rules (to avoid systems fighting)
+
+- **Lighting**: only `LightingApplier` writes Lighting properties. It deletes any Sky, Atmosphere
+  or post effect under Lighting whose name doesn't start with `Driftline`. Other systems must name
+  their effects `Driftline…` (e.g. `DriftlineRingTint`) or put per-player effects under the Camera.
+- **Camera FOV**: `CameraEffects` (movement) and `GunplayController` (ADS) both write
+  `Camera.FieldOfView`; ADS blends from the movement FOV. A new camera system (menus,
+  cinematics) must restore `CameraType` and hand FOV back on exit.
+- **ScreenGuis**: each system makes its own (`GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud`,
+  legend select, graphics toast). The HUD thread is unifying them; keep `ResetOnSpawn = false`.
+- **Collision groups**: `DriftlineCharacters`, `DriftlineHitboxes`, `DriftlineBullets`,
+  `DriftlineWorldOnly`, `DriftlineEffects` (set up in `Hitboxes`). Decorative meshes should be
+  `CanCollide=false, CanQuery=false` unless they are real cover.
+
+## World layout (studs)
+
+Everything is built in one place file, in separate areas so they never overlap:
+
+| Area | Where | Size |
+|---|---|---|
+| Greybox movement course + spawn (lobby) | centred (0, 0, 150), spawn at origin facing +Z | 700 × 700 |
+| Firing range | from (0, 0, -40) toward -Z | 120 wide, ~400 long |
+| Lookdev area | around (190, 0, -110) (moved 2026-12-13, it used to sit inside the firing range) | ~110 × 60 |
+| Ability test range | (-200, 0, -100) | 260 × 200 |
+| Pads behind spawn | TO MAP SLICE (18, 0.2, -24), TO COIL STATION (-18, 0.2, -24) | — |
+| Coil Station interior | (-1500, 40, 200) | — |
+| Map slice (Saltworks, Hollow Rest, Relay Post) | centred (2600, 0, 300) | 1600 × 1600 |
+| Match arena (greybox, block placeholders named Tidewall, Old Observatory, Glasshouse, …) | centred (0, 0, 9000) | ~4300 × 4300 |
+
+**Open decision (backlog W-14):** the named locations the world brief asks for (Tidewall, Old
+Observatory, Glasshouse) only exist as block placeholders in the match arena, while the real
+terrain is in the separate map slice. The world thread should build them where the match is
+played, or the match should move to the map slice; until then the two maps grow apart.
+
+## Adding a new system
+
+1. Put tuning numbers in one `…Config` module under `src/shared`.
+2. Start it from its own `*.server.luau` / `*.client.luau` entry script.
+3. Talk to other systems only through the interfaces above, or add a new tiny shared module.
+4. Build world content in its own area; add it to the layout table above.
+5. Run `stylua src` (twice on new files) and `selene src` before pushing.
