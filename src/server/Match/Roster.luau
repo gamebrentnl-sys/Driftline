@@ -6,9 +6,19 @@
 
 	A squad's placement is the number of squads still alive when its last member
 	is eliminated: the first squad out of 15 places 15th, the winner places 1st.
+
+	Statuses of a combatant (see DownedMath):
+	  standing   alive = true,  downed = false
+	  downed     alive = true,  downed = true     (crawling, can be revived)
+	  dead       alive = false, recoverable = true (a banner may bring them back)
+	  out        alive = false, recoverable = false
+	A squad is out when nobody is alive (standing or downed).
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DownedMath = require(ReplicatedStorage.Shared.Downed.DownedMath)
 
 local Roster = {}
 Roster.__index = Roster
@@ -21,6 +31,10 @@ export type Combatant = {
 	squad: Squad,
 	slot: number,
 	alive: boolean,
+	downed: boolean,
+	recoverable: boolean, -- dead, but a banner can still bring this combatant back
+	knocks: number, -- times knocked down this match
+	respawns: number, -- times respawned by a beacon this match
 	lastRingDamage: number,
 }
 
@@ -57,6 +71,10 @@ function Roster:_add(squad: Squad, id: string, name: string, player: Player?, mo
 		squad = squad,
 		slot = #squad.members + 1,
 		alive = true,
+		downed = false,
+		recoverable = false,
+		knocks = 0,
+		respawns = 0,
 		lastRingDamage = -math.huge,
 	}
 	table.insert(squad.members, combatant)
@@ -99,8 +117,103 @@ function Roster:addDummySquad(models: { Model }): Squad
 	return squad
 end
 
+-- Adds a dummy to an existing squad (Studio test mode for knockdowns). Returns it.
+function Roster:addDummyToSquad(squad: Squad, model: Model): Combatant
+	return self:_add(squad, "dummy:" .. squad.id .. ":" .. (#squad.members + 1), model.Name, nil, model)
+end
+
 function Roster:get(player: Player): Combatant?
 	return self.byId["player:" .. player.UserId]
+end
+
+-- The combatant that owns this character model, if any.
+function Roster:getByModel(model: Instance?): Combatant?
+	if not model then
+		return nil
+	end
+	for _, squad in self.squads do
+		for _, member in squad.members do
+			if member.model == model then
+				return member
+			end
+		end
+	end
+	return nil
+end
+
+function Roster:status(combatant: Combatant): DownedMath.Status
+	if combatant.alive then
+		return if combatant.downed then "downed" else "standing"
+	end
+	return if combatant.recoverable then "dead" else "out"
+end
+
+function Roster:statuses(squad: Squad): { DownedMath.Status }
+	local list = {}
+	for _, member in squad.members do
+		table.insert(list, self:status(member))
+	end
+	return list
+end
+
+-- Standing members of a squad (alive and not downed), optionally not counting one.
+function Roster:standingCount(squad: Squad, except: Combatant?): number
+	local count = 0
+	for _, member in squad.members do
+		if member ~= except and member.alive and not member.downed then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Downed members that must die now because nobody on their squad is standing.
+function Roster:wipeCheck(squad: Squad, except: Combatant?): { Combatant }
+	local targets = {}
+	if self:standingCount(squad, except) > 0 then
+		return targets
+	end
+	for _, member in squad.members do
+		if member ~= except and member.alive and member.downed then
+			table.insert(targets, member)
+		end
+	end
+	return targets
+end
+
+function Roster:setDowned(combatant: Combatant, downed: boolean)
+	combatant.downed = downed and combatant.alive
+	if downed then
+		combatant.knocks += 1
+	end
+end
+
+-- A dead member waiting for a banner (still counts as not alive).
+function Roster:markRecoverable(combatant: Combatant)
+	combatant.alive = false
+	combatant.downed = false
+	combatant.recoverable = true
+end
+
+-- A recoverable member is gone for good (banner expired, left, squad wiped).
+function Roster:finalizeRecoverable(combatant: Combatant): boolean
+	if not combatant.recoverable then
+		return false
+	end
+	combatant.recoverable = false
+	return true
+end
+
+-- Brings a recoverable member back (beacon). False if the squad is already out.
+function Roster:revive(combatant: Combatant): boolean
+	if not combatant.recoverable or not combatant.squad.alive then
+		return false
+	end
+	combatant.recoverable = false
+	combatant.alive = true
+	combatant.downed = false
+	combatant.respawns += 1
+	return true
 end
 
 function Roster:aliveCombatants(): { Combatant }
@@ -117,9 +230,12 @@ end
 
 function Roster:aliveHumanCount(): number
 	local count = 0
-	for _, combatant in self:aliveCombatants() do
-		if combatant.player and combatant.player.Parent == Players then
-			count += 1
+	for _, squad in self.squads do
+		for _, member in squad.members do
+			local inRace = member.alive or member.recoverable
+			if inRace and member.player and member.player.Parent == Players then
+				count += 1
+			end
 		end
 	end
 	return count
@@ -146,6 +262,7 @@ function Roster:eliminate(combatant: Combatant): (Squad?, number?)
 		return nil, nil
 	end
 	combatant.alive = false
+	combatant.downed = false
 	local squad = combatant.squad
 	for _, member in squad.members do
 		if member.alive then

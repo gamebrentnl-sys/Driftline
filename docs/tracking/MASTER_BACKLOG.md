@@ -240,3 +240,18 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | L-03 | World loot: spawner, zones, hot zone, bins, `LootNear` stream (PR C) | loot | P0 | L-02 | L/M | Planned | unit + Studio | Arena loot under the part budget |
 | L-04 | Loot UI: scanner prompt, inventory screen, HUD, audio events (PR D) | loot | P0 | L-02 | L/M | Planned | Studio | Spec 02 section 9 |
 | L-05 | Death box and balance pass (PR E) | loot | P1 | L-03 | M/M | Planned | unit + Studio | Spec 02 criterion 8 |
+
+## E13 · Downed, revive, banners, respawn (spec 01, `docs/DOWNED.md`)
+
+| ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
+|---|---|---|---|---|---|---|---|---|
+| D-01 | Downed state: lethal-damage interceptor, crawl lock, bleedout 90/60/30/15, gun/ability lock | downed | P0 | — | L/M | Integrated (unit tested; **needs Studio**) | unit (Downed.spec) | Spec 01 acceptance 1, 2, 3 |
+| D-02 | Revive by ProximityPrompt (5 s, server-timed), bleedout pause, one reviver | downed | P0 | D-01 | M/M | Integrated (**needs Studio**) | unit (hold timing) | Acceptance 4 |
+| D-03 | Squad wipe and placements with downed/dead members | downed | P0 | D-01 | M/M | Integrated (unit tested) | unit (Roster) | Acceptance 7 |
+| D-04 | Banners (90 s window, pickup, carry, drop) | downed | P0 | D-01 | M/M | Integrated (**needs Studio**) | unit (expiry) | Acceptance 5 |
+| D-05 | Respawn beacons + drop pod + `MatchService` re-watch | downed | P0 | D-04 | L/M | Integrated (**needs Studio**) | — | Acceptance 6 |
+| D-06 | Spectate squadmate while dead, `CharacterAutoLoads` off during a match | downed | P0 | D-04 | M/M | Integrated (**needs Studio**) | — | Acceptance 8 |
+| D-07 | Downed HUD (bleed bar, revive bar, world markers), audio events | downed | P1 | D-01 | M/L | Integrated (**needs Studio**) | — | HUD matches spec 9 |
+| D-08 | Studio test mode (dummy squadmates, attribute actions) | downed | P1 | D-01 | S/L | Integrated (**needs Studio**) | — | Person can test alone |
+| D-09 | Polish: crawl pose, rim light + VFX, minimap blips, end-screen knocks/revives | downed | P2 | D-01 | M/L | Planned | — | Spec 01 section 9 |
+| D-10 | Knockdown shield, finisher (stretch) | downed | P3 | D-01 | M/M | Planned | — | Needs its own spec |

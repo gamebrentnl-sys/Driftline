@@ -566,6 +566,10 @@ function GunplayController:_aimStep(dt: number)
 	local machine = self._machine
 	-- A menu stage owns the camera (main menu, inspect, end lineup): no gun on screen, no firing.
 	local presenting = PresentationGate.active
+	-- Downed (crawling) or busy reviving: gun lowered, no firing, no ADS.
+	local rooted = character ~= nil
+		and (character:GetAttribute("DriftlineDowned") == true or character:GetAttribute("DriftlineReviving") == true)
+	presenting = presenting or rooted
 	if presenting or not camera or not character or not humanoid or humanoid.Health <= 0 then
 		-- Dead: no firing, no reload, no ADS until the next life (a new life gets
 		-- a fresh state machine). Still loading: just wait.

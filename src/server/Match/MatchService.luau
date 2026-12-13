@@ -12,9 +12,10 @@
 	  Ending   → one squad is left (the champions), or no players are left alive.
 	             The end screen shows, then everyone goes back to the lobby.
 
-	Eliminations come from Humanoid.Died (and leaving the game). Knockdowns,
-	revives and respawn beacons can later decide when a player counts as
-	eliminated by calling MatchService:eliminate(player, cause) themselves.
+	Eliminations come from Humanoid.Died (and leaving the game). With a squadmate
+	standing, lethal damage knocks a combatant down instead (Downed/DownedService):
+	they can be revived, and a dead member leaves a banner that a respawn beacon can
+	turn back into a player. A squad is out when nobody is standing or downed.
 
 	Everything the clients need is published as attributes on
 	ReplicatedStorage.DriftlineMatch; see MatchShared for the names.
@@ -34,6 +35,7 @@ local DropShip = require(script.Parent.DropShip)
 local Dummies = require(script.Parent.Dummies)
 local MatchStats = require(script.Parent.MatchStats)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
+local DownedService = require(script.Parent.Parent.Downed.DownedService)
 
 local States = MatchShared.States
 local PlayerAttributes = MatchShared.PlayerAttributes
@@ -69,6 +71,9 @@ function MatchService.new()
 	self._connections = {} :: { RBXScriptConnection }
 	self._lastRequest = {} :: { [Player]: number }
 	self._ending = false
+	self._watch = {} :: { [any]: { RBXScriptConnection } }
+	self._watching = {} :: { [Player]: boolean }
+	self.downed = DownedService.new(self)
 
 	local map = MatchConfig.Map
 	folder:SetAttribute("MapCenter", map.Center)
@@ -78,6 +83,7 @@ function MatchService.new()
 end
 
 function MatchService:start()
+	self.downed:start()
 	self.remote.OnServerEvent:Connect(function(player, request)
 		self:_onRequest(player, request)
 	end)
@@ -201,30 +207,77 @@ local function ensureCharacters(players: { Player }): { Player }
 end
 
 function MatchService:_watchCombatant(combatant: Roster.Combatant)
+	-- Re-watching (a respawn gives a new character) drops the old connections first.
+	for _, connection in self._watch[combatant] or {} do
+		connection:Disconnect()
+	end
+	local connections = {}
+	self._watch[combatant] = connections
 	local model = combatant.model
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
 		return
 	end
 	table.insert(
-		self._connections,
+		connections,
 		humanoid.Died:Connect(function()
 			local now = Workspace:GetServerTimeNow()
 			local cause = if now - combatant.lastRingDamage <= RING_KILL_WINDOW then "ring" else "died"
-			self:_eliminateCombatant(combatant, cause)
+			self:_onCombatantDied(combatant, cause)
 		end)
 	)
-	if combatant.player then
+	if combatant.player and not self._watching[combatant.player] then
+		self._watching[combatant.player] = true
 		local player = combatant.player
-		-- A new character during the match (reset, fell off) means you are out.
+		-- A new character during the match (reset, fell off) means you are out, unless
+		-- a respawn beacon is the one loading it.
 		table.insert(
 			self._connections,
 			player.CharacterAdded:Connect(function(character)
-				if character ~= combatant.model then
-					self:_eliminateCombatant(combatant, "died")
+				if character ~= combatant.model and not combatant.respawning then
+					self:_onCombatantDied(combatant, "died")
 				end
 			end)
 		)
+	end
+end
+
+-- A Humanoid died. Downed or standing members may stay recoverable (banner); otherwise
+-- the combatant is out, and downed squadmates die with a squad that has no one standing.
+function MatchService:_onCombatantDied(combatant: Roster.Combatant, cause: string)
+	if not combatant.alive or self.state == States.Waiting or self.state == States.Ending then
+		return
+	end
+	if self.downed:onDied(combatant) then
+		self:_updateCounts()
+		self:_checkForEnd()
+		return
+	end
+	self:_removeForGood(combatant, cause)
+end
+
+function MatchService:_removeForGood(combatant: Roster.Combatant, cause: string)
+	for _, member in self.roster:wipeCheck(combatant.squad, combatant) do
+		self.downed:killForWipe(member)
+		self:_eliminateCombatant(member, "wiped")
+	end
+	self:_eliminateCombatant(combatant, cause)
+end
+
+-- Marks a recoverable combatant out for good (banner expired, squad wiped).
+function MatchService:_markOut(combatant: Roster.Combatant)
+	if combatant.player then
+		combatant.player:SetAttribute(PlayerAttributes.MatchAlive, false)
+		MatchStats.out(combatant.player)
+	end
+end
+
+-- The banner window ran out: this member is out of the match, the squad plays on.
+function MatchService:expireRecoverable(combatant: Roster.Combatant)
+	if self.downed:finalizeRecoverable(combatant) then
+		self:_markOut(combatant)
+		self:_feed(combatant.name .. " was eliminated")
+		self:_updateCounts()
 	end
 end
 
@@ -236,6 +289,9 @@ function MatchService:_runMatch()
 		return
 	end
 
+	-- Dead players stay dead until a beacon respawns them (or the match ends).
+	Players.CharacterAutoLoads = false
+
 	-- Squads
 	local roster = Roster.new()
 	roster:addPlayers(players, settings.squadSize, rng)
@@ -246,6 +302,7 @@ function MatchService:_runMatch()
 	end
 	self.roster = roster
 	self._ending = false
+	self.downed:onMatchStart()
 
 	local shipSquads = {}
 	for _, squad in roster.squads do
@@ -331,8 +388,19 @@ end
 -- Public: knock a player out of the match (used by Died, leaving, and later systems).
 function MatchService:eliminate(player: Player, cause: string)
 	local combatant = self.roster and self.roster:get(player)
-	if combatant then
-		self:_eliminateCombatant(combatant, cause)
+	if not combatant then
+		return
+	end
+	if cause == "left" then
+		self.downed:onLeft(combatant)
+	end
+	if combatant.recoverable then
+		self.downed:finalizeRecoverable(combatant)
+		self:_markOut(combatant)
+		self:_feed(combatant.name .. " " .. (if cause == "left" then "left" else "was eliminated"))
+		self:_updateCounts()
+	elseif combatant.alive then
+		self:_removeForGood(combatant, cause)
 	end
 end
 
@@ -372,6 +440,7 @@ function MatchService:_eliminateCombatant(combatant: Roster.Combatant, cause: st
 			end
 		end
 		self:_feed(string.format("Squad %d eliminated · #%d", squad.id, placement))
+		self.downed:onSquadOut(squad)
 	end
 	self:_updateCounts()
 	self:_checkForEnd()
@@ -435,6 +504,14 @@ function MatchService:_runEnding()
 		connection:Disconnect()
 	end
 	self._connections = {}
+	for _, connections in self._watch do
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+	end
+	self._watch = {}
+	self._watching = {}
+	self.downed:reset()
 	self.roster = nil
 	self.ring = nil
 	self.ship = nil
@@ -446,6 +523,7 @@ function MatchService:_runEnding()
 			player:LoadCharacter()
 		end)
 	end
+	Players.CharacterAutoLoads = true
 	self.folder:SetAttribute("ChampionSquad", 0)
 	self.folder:SetAttribute("ChampionNames", "")
 	self.folder:SetAttribute("SquadsAtStart", 0)

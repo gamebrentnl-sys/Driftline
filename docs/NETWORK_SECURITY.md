@@ -127,6 +127,20 @@ Every client → server remote, what the server checks, and the limit.
 
 Ammo is not a remote: the AmmoLedger on the server is the only source of magazine and reserve numbers, and the client only displays what `AmmoCorrected` and the inventory snapshot tell it. Reloads take rounds from the inventory's reserve, so a client cannot invent ammo.
 
+### Downed prompts (no remotes; ProximityPrompts, spec 01)
+Knockdowns, banners and beacons add **zero** RemoteEvents. The only client input is the engine's
+ProximityPrompt (hold + trigger). `server/Downed/Holds` times each hold on the server clock and passes
+the real hold time to the handler; every handler re-checks match state, squad, standing/downed state,
+distance (prompt range + 3 studs) and refuses with `RemoteGuard.reject` (logged, never punished).
+| Prompt | Checks |
+|---|---|
+| `DownedRevivePrompt` (on the downed character) | reviver standing, same squad, not suspended (ship/skydive/pod), within 8 (+3) studs, target downed; one reviver at a time; complete only after hold ≥ 5 s − 0.25 s; progress cancelled when the reviver moves out of range, goes down or leaves |
+| Banner prompt | taker standing, same squad as the banner, banner state `created`, in range, hold ≥ 1 s − 0.25 s |
+| Beacon prompt | user standing, carries a banner whose owner is recoverable and under the respawn limit, beacon off cooldown, ring round below 6, in range, hold ≥ 5 s − 0.25 s |
+Other rules: banner state machine (`created → carried → used/expired`) makes pickup and respawn idempotent;
+`DriftlineInvulnerable` is set and cleared by the server only; a character reset while downed counts as death.
+Not covered yet: a movement-speed ceiling for crawling players (client-owned movement).
+
 ### Server → client remotes (no client input forwarded)
 | Remote | To | Payload origin |
 |---|---|---|
