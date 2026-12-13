@@ -11,8 +11,8 @@ implemented (on main, untested in Studio) / tested / blocked / completed.
 | 4 | Benchmark interior (corridor, reactor, observation windows, mechanical doors) | graphics | implemented | PR 25. Smoke-tested on a mock and rendered in Blender; untested in Studio |
 | 5 | PBR material library (12 tileable sets + MaterialVariants), asset registry | graphics | implemented | PR 15. Needs Studio step B (import + paste). Coil Station kit uses it automatically |
 | 6 | First-person weapon presentation (models, viewmodel, FP animation) | weapons thread | — | Handed off 2026-12-13. Notes: Kestrel reads too light/blue and gloves too white in Studio (B1); the material library's TacticalPolymer/Rubber/TechFabric/BrushedAluminum sets fit guns and gloves; ImportedViewmodel keeps SurfaceAppearance if present |
-| 7 | Character visual design | characters thread | — | Handed off 2026-12-13 |
-| 8 | Character models and third-person animations | characters thread | — | Handed off 2026-12-13 |
+| 7 | Character visual design | characters thread | implemented | Art bible, 9-hero roster (3 playable, 6 concepts not activated), Kestrel sheet, glove/sleeve and portrait/icon specs in docs/characters/. HeroVisuals.luau palette data (PR 14, PR 24) |
+| 8 | Character models and third-person animations | characters thread | implemented | Kestrel body + armor FBX (65 meshes, 18.3k tris) and FP arms FBX, HeroArmor runtime, procedural 3rd-person layers (PR 24). Untested in Studio; needs imports in ASSET_IMPORT.md. Authored animations, textures: need artist |
 | 9 | Environment: Tidewall, Old Observatory, Glasshouse + new location concepts | graphics | pending | Benchmark interior first. Coordinate Arena.luau with HUD thread |
 | 10 | Combat VFX (muzzle, tracers, impacts, casings) | graphics | implemented | PR 9 |
 | 10b | Shield hit / break effects | graphics | implemented | PR 26: tier-colored glow + sparks per hit, ring/flash/shards on break. Untested in Studio |

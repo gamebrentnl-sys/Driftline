@@ -1,5 +1,14 @@
 # Changelog (main)
 
+## PR 24 — Kestrel hero character, third-person animation layers, roster
+- Kestrel third-person body + hard-surface armor on the R15 rig (Blender FBX, 65 meshes), welded at runtime by HeroArmor; R15 parts only made transparent, hitboxes unchanged.
+- Kestrel first-person hands/forearms FBX for the per-hero arms convention.
+- CharacterPresentation: aim pitch, lean, landing dip, air tuck, mantle reach (springs, no accumulation); PoseNet/PoseRelay cosmetic replication.
+- docs/characters: art bible, roster (9 heroes), Kestrel sheet, portraits/icons spec.
+
+## PR 14 — Hero palette data
+- HeroVisuals.luau and first-person glove/sleeve specs.
+
 ## PR 26 — Shield hit and break effects
 - Shooter sees the target glow in its shield tier's color with colored sparks on every shield
   hit, and a flash, expanding ring, shards and a light pulse when the shield breaks.
