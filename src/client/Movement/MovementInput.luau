@@ -29,6 +29,20 @@ local JUMP_KEYS = {
 	[Enum.KeyCode.ButtonA] = true,
 }
 
+-- How long after the in-game menu closes its closing key is still ignored here
+-- (gamepad B closes the menu and is also crouch; handler order isn't guaranteed).
+local MENU_CLOSE_GRACE = 0.2
+
+-- True while the in-game menu (Menu/Menu.luau) is open or has only just closed.
+local function menuBlocksInput(): boolean
+	local player = Players.LocalPlayer
+	if player:GetAttribute("DL_MenuOpen") == true then
+		return true
+	end
+	local closedAt = player:GetAttribute("DL_MenuClosedAt")
+	return type(closedAt) == "number" and os.clock() - closedAt < MENU_CLOSE_GRACE
+end
+
 local MovementInput = {}
 MovementInput.__index = MovementInput
 
@@ -62,7 +76,7 @@ function MovementInput.new(config)
 	table.insert(
 		self._connections,
 		UserInputService.InputBegan:Connect(function(input, gameProcessed)
-			if gameProcessed then
+			if gameProcessed or menuBlocksInput() then
 				return
 			end
 			if SPRINT_KEYS[input.KeyCode] then
