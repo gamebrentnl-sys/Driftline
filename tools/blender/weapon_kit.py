@@ -261,3 +261,277 @@ def counter_bezel(x_side, center_y, center_z, group="Gun_Dark"):
     kit.bevel(bezel, 0.006, 2)
     kit.add(group, bezel)
     return (x_side - 0.018, center_y, center_z)
+
+
+# ---------------------------------------------------------------------------
+# Pipeline v2 export (spec 09 section 6.5). v1 above stays until W3 lands.
+# ---------------------------------------------------------------------------
+
+
+def _v2_textured_material(name, paths, glow_color=(90, 200, 255), emit_strength=4.0):
+    """Principled material wired to the composed maps (what the FBX carries
+    and what the review renders use). Emissive mask x glow colour."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+
+    def tex(key, non_color):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(os.path.abspath(paths[key]))
+        if non_color:
+            n.image.colorspace_settings.name = "Non-Color"
+        return n
+
+    nt.links.new(tex("Color", False).outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tex("Metalness", True).outputs["Color"], bsdf.inputs["Metallic"])
+    nt.links.new(tex("Roughness", True).outputs["Color"], bsdf.inputs["Roughness"])
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex("Normal", True).outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    emit = tex("Emissive", True)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    nt.links.new(emit.outputs["Color"], mix.inputs[6])
+    mix.inputs[7].default_value = (*[(c / 255.0) ** 2.2 for c in glow_color], 1.0)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = emit_strength
+    return mat
+
+
+def export_weapon_v2(
+    name,
+    lows,
+    highs,
+    markers,
+    out_dir,
+    palette,
+    size=4096,
+    compose_options=None,
+    work_dir=None,
+    embed_limit_mb=60,
+    texture_dir=None,
+    write_fbx=True,
+):
+    """Pipeline v2: UV (4K sheet, density control) -> HIGH->LOW bakes ->
+    numpy composer -> textures -> FBX with custom normals.
+
+    lows: {"<Group>_<Look>": LOW object} from hardsurface.build_all()
+    highs: {"<Group>_<Look>": [HIGH objects]}; deleted after baking.
+    Returns a dict with objects, markers, paths and every number the report
+    needs."""
+    import time
+
+    import bake_maps
+    import hardsurface as hs
+    import texture_composer as tc
+    import weapon_materials as wm
+
+    t0 = time.time()
+    compose_options = dict(compose_options or {})
+    textured = [o for k, o in lows.items() if k.split("_", 1)[1] not in wm.UNTEXTURED]
+    untextured = [o for k, o in lows.items() if k.split("_", 1)[1] in wm.UNTEXTURED]
+    tex_dir = texture_dir or os.path.join(out_dir, "textures")
+    work_dir = work_dir or os.path.join(out_dir, "_work")
+    os.makedirs(tex_dir, exist_ok=True)
+    os.makedirs(work_dir, exist_ok=True)
+
+    t = time.time()
+    # 16 px at 4K (spec 09 section 4.3); same fraction of the sheet at other sizes.
+    margin_px = max(8, round(16 * size / 4096))
+    density = hs.unwrap_and_pack(textured, size, margin_px=margin_px)
+    density["margin_px"] = margin_px
+    uv_seconds = time.time() - t
+    maps, bake_info = bake_maps.bake(textured, highs, size, out_dir=work_dir, margin=margin_px)
+    tc.save_maps(maps, os.path.join(work_dir, f"{name}_maps.npz"))
+    high_objs = [h for hl in highs.values() for h in hl]
+    surface = hs.surface_area(textured)
+
+    t = time.time()
+    compose_options.setdefault("px_per_stud", density["px_per_stud_median"])
+    result = tc.compose(maps, palette, **compose_options)
+    stats = result.pop("stats")
+    curvature = stats.pop("curvature")
+    paths = tc.write_set(result, tex_dir, f"{name}_Gun")
+    compose_seconds = time.time() - t
+    tc.save_png(os.path.join(work_dir, f"{name}_curvature.png"), (curvature * 255).astype("uint8"))
+
+    for h in high_objs:
+        mesh = h.data
+        bpy.data.objects.remove(h)
+        if mesh.users == 0:
+            bpy.data.meshes.remove(mesh)
+
+    pal = wm.PALETTES[palette]
+    mat = _v2_textured_material(f"{name}_Gun", paths, pal["glow_color"])
+    for o in textured:
+        o.data.materials.clear()
+        o.data.materials.append(mat)
+    glow_mat = kit.material("Glow", tuple((c / 255.0) ** 2.2 for c in pal["glow_color"]), 0, 0.3, (tuple((c / 255.0) ** 2.2 for c in pal["glow_color"]), 6))
+    for o in untextured:
+        o.data.materials.clear()
+        o.data.materials.append(glow_mat)
+        o.data.uv_layers.new(name="UVMap") if not o.data.uv_layers else None
+
+    finals = textured + untextured
+    marker_objs = [kit.marker(k, v) for k, v in markers.items()]
+    kit.to_blender_space(finals + marker_objs)
+
+    fbx = os.path.join(out_dir, name + ".fbx")
+    embedded = False
+    if write_fbx:
+        embedded = _export_fbx_v2(fbx, finals + marker_objs, embed=True)
+        if os.path.getsize(fbx) > embed_limit_mb * 1024 * 1024:
+            _export_fbx_v2(fbx, finals + marker_objs, embed=False)
+            embedded = False
+
+    meshes = {o.name: hs.tri_count(o) for o in finals}
+    return dict(
+        name=name,
+        palette=palette,
+        finals=finals,
+        markers=marker_objs,
+        marker_values=dict(markers),
+        textures=paths,
+        fbx=fbx if write_fbx else None,
+        fbx_mb=(os.path.getsize(fbx) / 1048576) if write_fbx else 0.0,
+        embedded=embedded,
+        density=density,
+        bake=bake_info,
+        stats=stats,
+        meshes=meshes,
+        surface_area=surface,
+        seconds=dict(uv=uv_seconds, bake=bake_info["total_seconds"], compose=compose_seconds, total=time.time() - t0),
+        size=size,
+    )
+
+
+def _export_fbx_v2(path, objects, embed):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=True,
+        object_types={"MESH"},
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_ALL",
+        axis_forward="-Z",
+        axis_up="Y",
+        # Custom (weighted) normals go out as-is: no smoothing groups.
+        mesh_smooth_type="OFF",
+        use_tspace=True,
+        use_mesh_modifiers=True,
+        add_leaf_bones=False,
+        bake_anim=False,
+        path_mode="COPY" if embed else "STRIP",
+        embed_textures=embed,
+    )
+    return embed
+
+
+def report_v2(result, path, previous_markers=None, metrics=None):
+    """assets/models/<Weapon>_report.md (spec 09 section 6.5)."""
+    import weapon_materials as wm
+
+    r = result
+    s = r["stats"]
+    d = r["density"]
+    lim = wm.LIMITS
+    total = sum(r["meshes"].values())
+    largest = max(r["meshes"].items(), key=lambda kv: kv[1])
+    chip_lo, chip_hi = wm.CHIP_TARGETS[wm.PALETTES[r["palette"]]["wear"]]
+
+    def verdict(ok, hard_ok=True):
+        return "pass" if ok else ("**target miss**" if hard_ok else "**HARD FAIL**")
+
+    mins = Vector((1e9,) * 3)
+    maxs = Vector((-1e9,) * 3)
+    for obj in r["finals"]:
+        for v in obj.data.vertices:
+            dv = Vector((v.co.x, v.co.z, -v.co.y))
+            mins = Vector(map(min, mins, dv))
+            maxs = Vector(map(max, maxs, dv))
+    size = maxs - mins
+
+    L = [f"# {r['name']} build report (pipeline v2)", ""]
+    L += ["## Meshes", "", "| Mesh | Triangles |", "|---|---:|"]
+    for k, v in sorted(r["meshes"].items()):
+        L.append(f"| {k} | {v} |")
+    L += [
+        f"| **Total** | **{total}** |",
+        "",
+        f"Largest mesh: {largest[0]} {largest[1]} tris ({verdict(largest[1] <= 19500, largest[1] <= 19500)}, limit 19,500). "
+        f"MeshParts: {len(r['meshes'])} (target <= 20).",
+        f"HIGH poly baked: {r['bake']['high_triangles']:,} triangles.",
+        f"Bounds (studs): {size.x:.3f} wide x {size.y:.3f} tall x {size.z:.3f} long. Surface area {r['surface_area']:.3f} stud^2.",
+        "",
+        "## Texture set",
+        "",
+        f"`{r['name']}_Gun`: Color + Normal {r['size']}^2, Roughness + Metalness + Emissive {r['size'] // 2}^2. "
+        f"FBX {r['fbx_mb']:.1f} MB, textures {'embedded' if r['embedded'] else 'NOT embedded (use the loose PNGs / W4 route)'}.",
+        "",
+        "| Metric | Value | Target | Verdict |",
+        "|---|---:|---|---|",
+        f"| UV use | {d['uv_use'] * 100:.1f} % | >= 70 % (hard >= 65 %) | {verdict(d['uv_use'] >= 0.70, d['uv_use'] >= 0.65)} |",
+        f"| px/stud median | {d['px_per_stud_median']:.0f} | 900-1100 | {verdict(900 <= d['px_per_stud_median'] <= 1100)} |",
+        f"| px/stud p10 / p90 | {d['px_per_stud_p10']:.0f} / {d['px_per_stud_p90']:.0f} | hero x1.25 | - |",
+        f"| Island scale variance (non-hero) | {d['scale_variance_non_hero'] * 100:.1f} % | <= 15 % | {verdict(d['scale_variance_non_hero'] <= 0.15)} |",
+        f"| Hero (camera side/top) share | {d['hero_share'] * 100:.0f} % | - | - |",
+        f"| Island padding / bake margin | {d.get('margin_px', 16)} px at {r['size']} | 16 px at 4K (>= 8 px) | pass |",
+        f"| Hard edges inside UV islands | {d.get('hard_edges_inside_islands', 0)} | 0 (small pieces allowed, see PIPELINE_V2.md) | info |",
+        "",
+        "## Materials and values (surface-area weighted)",
+        "",
+        "| Material | Area |",
+        "|---|---:|",
+    ]
+    for k, v in sorted(s["area_by_material"].items(), key=lambda kv: -kv[1]):
+        if v >= 0.0001:  # skip stray ID-decode texels at island borders
+            L.append(f"| {k} | {v * 100:.2f} % |")
+    em = s["emissive_share"]
+    L += [
+        "",
+        "| Metric | Value | Target | Verdict |",
+        "|---|---:|---|---|",
+        f"| Neutral share | {s['neutral_share'] * 100:.1f} % | >= 70 % | {verdict(s['neutral_share'] >= lim['neutral_share'][0], s['neutral_share'] >= lim['neutral_share'][1])} |",
+        f"| Brand colour (accent) | {s['accent_share'] * 100:.1f} % | 8-18 % | {verdict(0.08 <= s['accent_share'] <= 0.18, s['accent_share'] <= 0.22)} |",
+        f"| Signal colour | {s['signal_share'] * 100:.2f} % | 1-3 % | {verdict(0.01 <= s['signal_share'] <= 0.03, s['signal_share'] <= 0.04)} |",
+        f"| Emissive (mask) | {em * 100:.2f} % | 0.4-1.2 % | {verdict(0.004 <= em <= 0.012, em <= 0.015)} |",
+        f"| Edge-wear chips (of painted area) | {s['chip_share'] * 100:.2f} % | {chip_lo * 100:.0f}-{chip_hi * 100:.0f} % | {verdict(chip_lo <= s['chip_share'] <= chip_hi, s['chip_share'] <= 2 * chip_hi)} |",
+        f"| Chip cores showing bare steel | {s['chip_core_share'] * 100:.0f} % of chips | ~30 % | - |",
+        f"| Dielectric albedo min | {s['dielectric_albedo_min']:.0f} sRGB | >= 26 | {verdict(s['dielectric_albedo_min'] >= 26, s['dielectric_albedo_min'] >= 22)} |",
+        f"| Dielectric albedo max (no stencil) | {s['dielectric_albedo_max']:.0f} sRGB | <= 200 | {verdict(s['dielectric_albedo_max'] <= 200, s['dielectric_albedo_max'] <= 240)} |",
+        f"| Raw metal (BareSteel, chip cores) p5 | {s['bare_metal_min']:.0f} sRGB | 150-215 | {verdict(s['bare_metal_min'] >= 150, s['bare_metal_min'] >= 120)} |",
+        f"| Roughness p10-p90 | {s['rough_p10']:.2f}-{s['rough_p90']:.2f} | 0.30-0.78 | {verdict(s['rough_p10'] >= 0.25 and s['rough_p90'] <= 0.85)} |",
+        f"| Distinct materials (>= 0.2 % area) | {s['distinct_materials']} | >= 6 | {verdict(s['distinct_materials'] >= 6, s['distinct_materials'] >= 5)} |",
+        "",
+        "Roughness breakup per material (p90 - p10; < 0.05 looks like plastic): "
+        + ", ".join(f"{k} {v:.2f}" for k, v in sorted(s["rough_spread_by_material"].items())),
+        "",
+        "## Bake",
+        "",
+        f"Projection misses (normal z < 0.2): {r['bake']['normal_miss_share'] * 100:.2f} % of covered texels "
+        f"({verdict(r['bake']['normal_miss_share'] <= 0.005)}, limit 0.5 %). Unbaked covered texels: {r['bake']['unbaked_share'] * 100:.2f} %.",
+        "",
+        "| Step | Seconds |",
+        "|---|---:|",
+    ]
+    for k, v in r["bake"]["timings"].items():
+        L.append(f"| bake {k} | {v:.1f} |")
+    for k, v in r["seconds"].items():
+        L.append(f"| {k} | {v:.1f} |")
+    L += ["", "## Markers", "", "| Marker | Position | Previous | Delta |", "|---|---|---|---:|"]
+    prev = previous_markers or {}
+    for k, v in r["marker_values"].items():
+        p = prev.get(k)
+        delta = f"{(Vector(v) - Vector(p)).length:.4f}" if p is not None else "-"
+        L.append(f"| {k} | ({v[0]:.3f}, {v[1]:.3f}, {v[2]:.3f}) | {p if p is not None else '-'} | {delta} |")
+    if metrics:
+        L += ["", "## Render metrics (spec 09 section 4.6)", "", metrics]
+    with open(path, "w") as f:
+        f.write("\n".join(L) + "\n")
+    print("\n".join(L))
+    return path
