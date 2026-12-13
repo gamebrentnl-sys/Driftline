@@ -1,0 +1,33 @@
+--[[
+	World
+
+	Authored locations that replace the greybox block clusters in the match
+	arena (Match/Arena.luau). Each location module exposes:
+
+	  Name      the area name used in Arena's AREAS list
+	  Radius    random greybox hills/rocks are not placed within this distance
+	  build(structure, detail, origin) -> label height
+	  probes    validation routes (see Validator.luau)
+
+	`structure` is the arena's persistent model (silhouettes the drop ship
+	must see from far away); `detail` is a separate streamed model, so phones
+	only load the detail of places near them.
+
+	Art bible and status: docs/WORLD.md.
+]]
+
+local Tidewall = require(script.Tidewall)
+
+local World = {}
+
+World.Locations = {
+	Tidewall = Tidewall,
+}
+
+World.DetailModelName = "DriftlineWorldDetail"
+
+function World.get(name: string)
+	return World.Locations[name]
+end
+
+return World
