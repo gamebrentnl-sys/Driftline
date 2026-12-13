@@ -70,7 +70,7 @@ local function attachBars(character: Model, head: BasePart)
 
 	local function bar(y: number, height: number, color: Color3): Frame
 		local back = Instance.new("Frame")
-		back.Position = UDim2.new(0, 0, 0, y)
+		back.Position = UDim2.fromOffset(0, y)
 		back.Size = UDim2.new(1, 0, 0, height)
 		back.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 		back.BackgroundTransparency = 0.3
@@ -207,8 +207,7 @@ function FiringRange.build(registerCharacter: (Model, number) -> ())
 			CFrame.new(x, origin.Y + 5, z - 6),
 			Color3.fromRGB(70, 74, 82)
 		)
-		local dummy =
-			makeDummy(folder, string.format("Dummy%dm", meters), position, Vector3.new(0, 0, 1), tier)
+		local dummy = makeDummy(folder, string.format("Dummy%dm", meters), position, Vector3.new(0, 0, 1))
 		registerCharacter(dummy, tier)
 		local label = string.format("%d m · %s %d", meters, tierInfo.Name, tierInfo.Capacity)
 		makeLabel(folder, label, position + Vector3.new(0, 9, 0), tierInfo.Color)
