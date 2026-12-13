@@ -37,3 +37,4 @@ __pycache__/
 # CC0 base clone (tools/blender/fetch_cc0_base.py); never commit it
 /tools/blender/.cache/
 build/
+/assets/models/benchmark/textures/
