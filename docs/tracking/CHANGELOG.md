@@ -9,6 +9,8 @@
 - Ability deployables get a finished look (KitModels): library materials, legend-colored emitters,
   fins, collars, hazard marks and small shadowless lights. Details never collide or take
   queries and stay inside the bounding box the server's hit check uses (smoke_kitmodels.luau).
+- Shadow budget per preset (Low 0 … Cinematic 40 nearest shadow-casting lights), casings capped
+  per preset, PERFORMANCE_REPORT rewritten with budgets and counts (still no in-engine numbers).
 
 ## PR 29 — Gunplay security follow-up
 - G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.

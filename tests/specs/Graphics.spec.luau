@@ -65,7 +65,7 @@ return function(t, place)
 		for _, tier in Quality.Order do
 			local s = Quality.Tiers[tier]
 			t.ok(s ~= nil, `{tier} exists`)
-			for _, field in { "BloomScale", "SunRaysScale", "EffectScale" } do
+			for _, field in { "BloomScale", "SunRaysScale", "EffectScale", "ShadowLights" } do
 				t.ok(type(s[field]) == "number" and s[field] >= 0, `{tier}.{field}`)
 			end
 		end
@@ -75,6 +75,7 @@ return function(t, place)
 			local hi, lo = Quality.Tiers[chain[i - 1]], Quality.Tiers[chain[i]]
 			t.ok(lo.EffectScale <= hi.EffectScale, `{chain[i]} effects <= {chain[i - 1]}`)
 			t.ok(lo.BloomScale <= hi.BloomScale, `{chain[i]} bloom <= {chain[i - 1]}`)
+			t.ok(lo.ShadowLights <= hi.ShadowLights, `{chain[i]} shadow lights <= {chain[i - 1]}`)
 		end
 		t.eq(Quality.Tiers.Low.Decor, false)
 	end)

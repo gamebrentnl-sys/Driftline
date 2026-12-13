@@ -19,7 +19,7 @@ implemented (on main, untested in Studio) / tested / blocked / completed.
 | 11 | Ability VFX | graphics | implemented | PR 26: tells (sonar, wave, streak). PR 39: finished look for gate, Breakwall, Sonar Dart, Anchor Post (materials, emitters, fins, hazard marks, small lights); hit boxes unchanged (smoke-tested). Untested in Studio |
 | 12 | HUD and menus | HUD thread | — | |
 | 13 | Audio integration | HUD thread | — | |
-| 14 | Optimization | graphics | in progress | Decor tag + presets; shadowed lights 60 → 32 in Coil Station (PR 25) |
+| 14 | Optimization | graphics | in progress | Decor tag, presets, shadowed lights 60 → 32 (PR 25), client shadow budget per preset + casing caps (PR 39). Needs Studio measurements (PERFORMANCE_REPORT) |
 | 15 | Regression testing | HUD thread | — | |
 | 16 | Final visual refinement | graphics | pending | |
 | 17 | Blender mesh props with baked PBR (reactor, crate, console) | graphics | implemented | PR 39. Needs Studio step C. Walls/floors/doors stay Part-built (variable sizes); next candidates: door frame, light fixture, vent |
