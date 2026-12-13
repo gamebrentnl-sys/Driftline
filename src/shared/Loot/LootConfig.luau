@@ -62,6 +62,7 @@ LootConfig.Pickup = {
 	MaxDistance = 10, -- server check, studs
 	ScanDistance = 12, -- client prompt candidate range
 	CooldownSeconds = 0.12,
+	NearRadius = 40, -- studs: the server tells each player about items this close
 	NearListSize = 30,
 	NearListHz = 2,
 }
@@ -92,7 +93,27 @@ LootConfig.Zones = {
 	HotZone = { Enabled = true, BonusRolls = 2 },
 }
 
-LootConfig.Beams = { MinRarity = 3, Distance = 120 } -- Epic and up
+-- Where loot goes when the map has no hand-placed spots (CollectionService tag DriftlineLootSpot).
+-- Areas are the DriftlinePoi folders of the arena; tiers by area name (default Mid).
+LootConfig.Spawn = {
+	PoiRadius = 140, -- studs around the area origin that get procedural spots
+	PoiTiers = {
+		["Tidewall"] = "High",
+		["Glasshouse"] = "High",
+		["Old Observatory"] = "High",
+		["Saltworks"] = "Mid",
+		["Cinder Yard"] = "Mid",
+		["Pumpline"] = "Mid",
+		["Relay Ridge"] = "Low",
+	},
+	DefaultTier = "Mid",
+	WildernessPoints = 100, -- sparse Low-tier points over the rest of the arena
+	SpotSpread = 1.6, -- items at one point sit this far apart (studs)
+	RayHeight = 300, -- ground search starts this high above the arena centre
+	RayDepth = 500,
+}
+
+LootConfig.Beams = { MinRarity = 3, Distance = 120, Height = 28 } -- Epic and up
 
 LootConfig.Budget = { MaxFloorParts = 1500, SpawnBatch = 60 }
 

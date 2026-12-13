@@ -9,7 +9,8 @@
 	       fill       gives a full test kit
 	       clear      empties your inventory
 	       hurt       takes 60 health and your whole shield
-	       off        turns the loot test off again (back to the normal loadout)
+	       worldloot  spawns the arena loot (as at match start); clearloot removes ALL floor loot
+       off        turns the loot test off again (back to the normal loadout)
 	  The room lays out one of every item on the floor. Walk up and use the pickup key.
 
 	Never runs in a live server and never when Workspace.DriftlineDisableCheats is true.
@@ -25,6 +26,7 @@ local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 local Combat = require(script.Parent.Parent.Gunplay.Combat)
 local Inventory = require(script.Parent.Inventory)
 local LootRegistry = require(script.Parent.LootRegistry)
+local LootSpawner = require(script.Parent.LootSpawner)
 
 local TestRoom = {}
 
@@ -52,8 +54,13 @@ local function build()
 	floor.Material = Enum.Material.Concrete
 	floor.Color = Color3.fromRGB(70, 74, 82)
 	floor.Parent = Workspace
+end
 
-	-- One of everything that can spawn, in rows by kind.
+-- One of everything that can spawn, in rows by kind (restocked on teleport).
+local function stockRoom()
+	if #LootRegistry.near(CENTER, 80, 1) > 0 then
+		return
+	end
 	local row = 0
 	for _, kind in { "Weapon", "Ammo", "Heal", "Shield", "Armor", "Backpack" } do
 		local ids = ItemCatalog.idsOfKind(kind)
@@ -100,6 +107,7 @@ end
 
 local function runAction(action: string)
 	if action == "teleport" then
+		stockRoom()
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
 			if character then
@@ -123,6 +131,10 @@ local function runAction(action: string)
 				Combat.applyDamage(character, 60 + max, { source = "Test" })
 			end
 		end
+	elseif action == "worldloot" then
+		task.spawn(LootSpawner.spawn)
+	elseif action == "clearloot" then
+		LootSpawner.clear()
 	elseif action == "off" then
 		Workspace:SetAttribute(ENABLE, false)
 	end
@@ -133,6 +145,7 @@ local function refresh()
 	if want and not enabled then
 		enabled = true
 		build()
+		stockRoom()
 		activateAll()
 	elseif not want and enabled then
 		enabled = false

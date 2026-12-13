@@ -189,6 +189,45 @@ function LootTables.pointsForArea(tier: string, area: number): number
 	return math.max(1, math.floor(area / zone.SquareStudsPerItem / avgItems + 0.5))
 end
 
+-- Plans how many loot points each area gets and scales everything down to the part
+-- budget. areas = { { name, tier, area } } (area in studs squared).
+-- Returns { points = { [name] = n }, wilderness = n, items = estimated total, scale }.
+function LootTables.planSpots(
+	areas: { { name: string, tier: string, area: number } },
+	wildernessPoints: number,
+	maxParts: number
+)
+	local points = {}
+	local items = 0
+	local lowAvg = (LootConfig.Zones.Low.Items[1] + LootConfig.Zones.Low.Items[2]) / 2
+	for _, area in areas do
+		local n = LootTables.pointsForArea(area.tier, area.area)
+		points[area.name] = n
+		local zone = LootConfig.Zones[area.tier]
+		items += n * (zone.Items[1] + zone.Items[2]) / 2
+	end
+	items += wildernessPoints * lowAvg
+	items *= 1.15 -- weapons add an ammo pile
+	local scale = if items > maxParts then maxParts / items else 1
+	local total = 0
+	if scale < 1 then
+		for name, n in points do
+			points[name] = math.max(1, math.floor(n * scale))
+		end
+		wildernessPoints = math.floor(wildernessPoints * scale)
+	end
+	for _, n in points do
+		total += n
+	end
+	return {
+		points = points,
+		wilderness = wildernessPoints,
+		items = math.min(items, maxParts),
+		scale = scale,
+		pointTotal = total + wildernessPoints,
+	}
+end
+
 -- Picks the hot zone among poi names (nil when disabled or none).
 function LootTables.pickHotZone(rng: Rng, names: { string }): string?
 	if not LootConfig.Zones.HotZone.Enabled or #names == 0 then

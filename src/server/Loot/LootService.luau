@@ -8,7 +8,7 @@
 	  Use(itemId | nil)        start a consumable, nil cancels
 	  EquipSlot(slot)          0 fists, 1-2 weapons
 	  BoxTake(boxId, entry)    reserved for the death box (part E)
-	Server -> client: InventorySnapshot, InventoryDiff, Feedback (LootNear comes with part C).
+	Server -> client: InventorySnapshot, InventoryDiff, Feedback, LootNear (2 Hz, nearest 30 items within 40 studs).
 
 	Live matches: with LootConfig.EnabledInMatches the inventory activates when a player's
 	MatchAlive attribute turns true and deactivates when it turns false. Match code needs no
@@ -28,6 +28,7 @@ local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 local SecurityConfig = require(script.Parent.Parent.Security.SecurityConfig)
 local Inventory = require(script.Parent.Inventory)
 local LootRegistry = require(script.Parent.LootRegistry)
+local LootSpawner = require(script.Parent.LootSpawner)
 local UseItems = require(script.Parent.UseItems)
 
 local LootService = {}
@@ -196,6 +197,56 @@ local function watchPlayer(player: Player)
 	end)
 end
 
+-- Floor loot appears when the ship launches and disappears when the match ends.
+local function watchMatch()
+	local folder = ReplicatedStorage:WaitForChild(MatchShared.FOLDER_NAME)
+	local states = MatchShared.States
+	local function onState()
+		local state = folder:GetAttribute("State")
+		if state == states.Dropping then
+			if LootConfig.EnabledInMatches then
+				task.spawn(LootSpawner.spawn)
+			end
+		elseif state == states.Waiting or state == states.Ending then
+			LootSpawner.clear()
+		end
+	end
+	folder:GetAttributeChangedSignal("State"):Connect(onState)
+	onState()
+end
+
+-- Every 0.5 s each active player hears about the closest floor items (up to 30).
+local function streamNear()
+	while true do
+		task.wait(1 / LootConfig.Pickup.NearListHz)
+		for _, player in Players:GetPlayers() do
+			if Inventory.isActive(player) then
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					local list = {}
+					for _, floor in
+						LootRegistry.near(
+							root.Position,
+							LootConfig.Pickup.NearRadius,
+							LootConfig.Pickup.NearListSize
+						)
+					do
+						table.insert(list, {
+							id = floor.id,
+							itemId = floor.item.id,
+							count = floor.item.count,
+							rarity = ItemCatalog.Items[floor.item.id].Rarity,
+							pos = floor.position,
+						})
+					end
+					remotes.LootNear:FireClient(player, list)
+				end
+			end
+		end
+	end
+end
+
 function LootService.start()
 	remotes = LootNet.get()
 	Inventory.init(remotes)
@@ -206,6 +257,9 @@ function LootService.start()
 	remotes.Use.OnServerEvent:Connect(onUse)
 	remotes.EquipSlot.OnServerEvent:Connect(onEquipSlot)
 	remotes.BoxTake.OnServerEvent:Connect(onBoxTake)
+
+	task.spawn(watchMatch)
+	task.spawn(streamNear)
 
 	for _, player in Players:GetPlayers() do
 		watchPlayer(player)

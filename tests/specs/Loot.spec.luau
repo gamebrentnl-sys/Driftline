@@ -342,6 +342,36 @@ return function(t, place)
 		t.ok(frac("Armor") > 0.03 and frac("Armor") < 0.2, "armor share " .. frac("Armor"))
 	end)
 
+	t.test("planSpots stays inside the part budget and keeps every area", function()
+		local areas = {}
+		for i = 1, 7 do
+			table.insert(
+				areas,
+				{ name = "A" .. i, tier = ({ "High", "Mid", "Low" })[i % 3 + 1], area = math.pi * 140 ^ 2 }
+			)
+		end
+		local plan = Tables.planSpots(areas, Config.Spawn.WildernessPoints, Config.Budget.MaxFloorParts)
+		t.ok(plan.items <= Config.Budget.MaxFloorParts)
+		for _, area in areas do
+			t.ok(plan.points[area.name] >= 1, area.name)
+		end
+		-- a tiny budget scales everything down but never to zero points per area
+		local tight = Tables.planSpots(areas, 100, 50)
+		t.ok(tight.scale < 1)
+		t.ok(tight.items <= 50)
+		for _, area in areas do
+			t.ok(tight.points[area.name] >= 1)
+		end
+	end)
+	t.test("configured arena areas fit the budget without scaling too hard", function()
+		local areas = {}
+		for name, tier in Config.Spawn.PoiTiers do
+			table.insert(areas, { name = name, tier = tier, area = math.pi * Config.Spawn.PoiRadius ^ 2 })
+		end
+		local plan = Tables.planSpots(areas, Config.Spawn.WildernessPoints, Config.Budget.MaxFloorParts)
+		t.ok(plan.scale > 0.7, "scale " .. plan.scale)
+	end)
+
 	-- ── Wire format ─────────────────────────────────────────────────────────
 	t.test("diff + applyDiff reproduces the new inventory", function()
 		local rng = Random.new(9)

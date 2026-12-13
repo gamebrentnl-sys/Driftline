@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Loot and inventory, part C: world loot (spec 02)
+- `LootSpawner`: floor loot at match start (tiered areas, hot zone, hand-placed `DriftlineLootSpot` support,
+  budget-scaled counts via `LootTables.planSpots`), cleared at match end. Rarity beams on Epic+, `LootNear` stream
+  (2 Hz, 30 nearest within 40 studs). Studio test actions `worldloot` / `clearloot`. Still off in live matches.
+
 ## Loot and inventory, part B: server inventory (spec 02)
 - Server `Loot/`: `Inventory` (per-player table, replication, ledger and armor sync), `LootRegistry` (floor items,
   spatial hash), `UseItems` (timed heals/shields), `LootService` (remotes through `RemoteGuard`), `TestRoom`
