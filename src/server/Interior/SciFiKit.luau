@@ -45,6 +45,19 @@ SciFiKit.Colors = {
 }
 local C = SciFiKit.Colors
 
+-- Named light colours (Kelvin approximations, docs/specs/visual-art-pass.md 5.4)
+-- so every builder uses the same ones. Cool work light vs warm practicals; the
+-- energy colour is only for the reactor and coils.
+SciFiKit.LightColors = {
+	WorkCool = Color3.fromRGB(236, 242, 255), -- ~6500 K, overhead high-bay pools
+	Neutral = Color3.fromRGB(255, 219, 186), -- ~4500 K, catwalk and aisle lamps
+	WarmPractical = Color3.fromRGB(255, 180, 107), -- ~3000 K, doors, desks, under the catwalk
+	SodiumOld = Color3.fromRGB(255, 147, 44), -- ~2200 K, one old lamp per location
+	Energy = Color3.fromRGB(90, 190, 255), -- reactor and coils only
+	ScreenAmber = Color3.fromRGB(255, 140, 50),
+}
+local LC = SciFiKit.LightColors
+
 --[[
 	Which PBR library material (MaterialLibrary) a kit part gets, from the
 	built-in material it was given. Painted and fabric materials keep the
@@ -151,6 +164,46 @@ local function light(
 	return l
 end
 SciFiKit.light = light
+
+--[[
+	A bare light on an invisible anchor part, for lights that have no visible
+	fixture (door practicals, under-catwalk lamps). spec: kind "Point" (default)
+	or "Spot" (faces down unless spec.face), color, range, brightness, angle,
+	shadows (default false).
+]]
+function SciFiKit.lamp(
+	parent: Instance,
+	name: string,
+	position: Vector3,
+	spec: {
+		kind: string?,
+		color: Color3,
+		range: number,
+		brightness: number,
+		angle: number?,
+		shadows: boolean?,
+		face: Enum.NormalId?,
+	}
+)
+	local anchor = detail(parent, name, Vector3.one * 0.2, CFrame.new(position), spec.color)
+	anchor.Transparency = 1
+	local l
+	if spec.kind == "Spot" then
+		l = light(
+			anchor,
+			"SpotLight",
+			spec.color,
+			spec.range,
+			spec.brightness,
+			spec.face or Enum.NormalId.Bottom
+		)
+		l.Angle = spec.angle or 100
+	else
+		l = light(anchor, "PointLight", spec.color, spec.range, spec.brightness)
+	end
+	l.Shadows = spec.shadows == true
+	return anchor
+end
 
 local function model(parent: Instance, name: string): Model
 	local m = Instance.new("Model")
@@ -265,9 +318,13 @@ function SciFiKit.wallPanel(
 	if opts.lightStrip ~= false then
 		local stripY = panelTop + 0.6
 		detail(m, "StripHousing", Vector3.new(width, 0.8, 0.5), base * CFrame.new(0, stripY, -0.25), C.Navy)
-		local strip =
-			glow(m, "Strip", Vector3.new(width - 0.6, 0.25, 0.1), base * CFrame.new(0, stripY, -0.52))
-		if opts.stripLight then
+		local strip = glow(
+			m,
+			"Strip",
+			Vector3.new(width - 0.6, opts.stripHeight or 0.25, 0.1),
+			base * CFrame.new(0, stripY, -0.52)
+		)
+		if opts.stripLight and opts.stripLights ~= false then
 			light(strip, "SurfaceLight", C.Glow, 12, 1.2, Enum.NormalId.Front).Shadows = false
 		end
 	end
@@ -312,6 +369,11 @@ function SciFiKit.wall(
 		local x = -length / 2 + actual * (i - 0.5)
 		local panelOptions = table.clone(options or {})
 		panelOptions.stripLight = (i % every) == math.ceil(every / 2) % every
+		-- options.stripEvery = n: only every n-th panel gets a neon strip (default: all).
+		local stripEvery = (options and options.stripEvery) or 1
+		if stripEvery > 1 and (i % stripEvery) ~= math.ceil(stripEvery / 2) % stripEvery then
+			panelOptions.lightStrip = false
+		end
 		SciFiKit.wallPanel(m, base * CFrame.new(x, 0, 0), actual, height, panelOptions)
 	end
 	return m
@@ -358,7 +420,14 @@ end
 	Coffered ceiling over a room. base = ceiling center at its underside.
 	Beams every `cell` studs; every other cell gets a recessed light fixture.
 ]]
-function SciFiKit.ceiling(parent: Instance, base: CFrame, width: number, depth: number, cell: number?)
+function SciFiKit.ceiling(
+	parent: Instance,
+	base: CFrame,
+	width: number,
+	depth: number,
+	cell: number?,
+	options: { fixtures: { any }? }?
+)
 	local m = model(parent, "Ceiling")
 	local c = cell or 12
 	part(m, "Roof", Vector3.new(width, 2, depth), base * CFrame.new(0, 1.8, 0), C.Steel)
@@ -372,6 +441,17 @@ function SciFiKit.ceiling(parent: Instance, base: CFrame, width: number, depth: 
 	for iz = 0, nz do
 		local z = -depth / 2 + cd * iz
 		detail(m, "BeamZ", Vector3.new(width, 1.2, 1.2), base * CFrame.new(0, 0, z), C.Navy)
+	end
+	local fixtures = options and options.fixtures
+	if fixtures then
+		-- Explicit placement (no lamp grid): each entry is a Vector2 of ceiling-local
+		-- X/Z studs, or { position = Vector2, <lightFixture options> }.
+		for _, entry in fixtures do
+			local position = if typeof(entry) == "Vector2" then entry else entry.position
+			local fixtureOptions = if typeof(entry) == "Vector2" then nil else entry
+			SciFiKit.lightFixture(m, base * CFrame.new(position.X, 0.3, position.Y), fixtureOptions)
+		end
+		return m
 	end
 	for ix = 1, nx do
 		for iz = 1, nz do
@@ -387,13 +467,48 @@ end
 
 -- Ceiling light fixture: housing, two glowing tubes and a downward
 -- SurfaceLight. base = housing center.
-function SciFiKit.lightFixture(parent: Instance, base: CFrame)
+function SciFiKit.lightFixture(
+	parent: Instance,
+	base: CFrame,
+	options: {
+		kind: string?, -- "Surface" (default) or "Spot"
+		color: Color3?,
+		range: number?,
+		brightness: number?,
+		angle: number?,
+		shadows: boolean?,
+	}?
+)
+	local opts = options or {}
 	local m = model(parent, "LightFixture")
 	local housing = detail(m, "Fixture", Vector3.new(3.4, 0.4, 1.6), base, C.Dark, Enum.Material.Metal)
 	for _, off in { -0.4, 0.4 } do
 		glow(m, "Tube", Vector3.new(3, 0.15, 0.3), base * CFrame.new(0, -0.22, off), C.LampWhite)
 	end
-	light(housing, "SurfaceLight", C.LampWhite, 22, 1.4, Enum.NormalId.Bottom)
+	if opts.kind == "Spot" then
+		local spot = light(
+			housing,
+			"SpotLight",
+			opts.color or LC.WorkCool,
+			opts.range or 30,
+			opts.brightness or 2,
+			Enum.NormalId.Bottom
+		)
+		spot.Angle = opts.angle or 70
+		spot.Shadows = opts.shadows == true
+	else
+		local surface = light(
+			housing,
+			"SurfaceLight",
+			opts.color or C.LampWhite,
+			opts.range or 22,
+			opts.brightness or 1.4,
+			Enum.NormalId.Bottom
+		)
+		if opts.shadows ~= nil then
+			surface.Shadows = opts.shadows
+		end
+	end
 	PropLibrary.swap(m, "LightFixture", base, nil, { glow = C.LampWhite })
 	return m
 end
@@ -519,7 +634,13 @@ end
 	Energy coil pylon: octagonal plinth, a column of glowing rings with dark
 	spacers, a top cap, and a strong blue light. base = floor point.
 ]]
-function SciFiKit.coil(parent: Instance, base: CFrame, height: number, radius: number?)
+function SciFiKit.coil(
+	parent: Instance,
+	base: CFrame,
+	height: number,
+	radius: number?,
+	lightOptions: { color: Color3?, range: number?, brightness: number?, shadows: boolean? }?
+)
 	local m = model(parent, "Coil")
 	local r = radius or 3
 	-- Plinth: two stacked octagons made of rotated boxes.
@@ -596,7 +717,11 @@ function SciFiKit.coil(parent: Instance, base: CFrame, height: number, radius: n
 	)
 	local lamp = detail(m, "LightSource", Vector3.one * 0.2, base * CFrame.new(0, height * 0.55, 0), C.Glow)
 	lamp.Transparency = 1
-	light(lamp, "PointLight", C.Glow, 32, 2.2)
+	local lo = lightOptions or {}
+	local coilLight = light(lamp, "PointLight", lo.color or C.Glow, lo.range or 32, lo.brightness or 2.2)
+	if lo.shadows ~= nil then
+		coilLight.Shadows = lo.shadows
+	end
 	return m
 end
 
@@ -1023,7 +1148,20 @@ end
 	upper corners and a cable tray. base = floor center at the corridor's
 	start, running toward -Z for `length` studs.
 ]]
-function SciFiKit.corridor(parent: Instance, base: CFrame, length: number, width: number, height: number)
+function SciFiKit.corridor(
+	parent: Instance,
+	base: CFrame,
+	length: number,
+	width: number,
+	height: number,
+	options: {
+		lights: boolean?,
+		stripLights: boolean?,
+		stripEvery: number?,
+		stripHeight: number?,
+	}?
+)
+	local opts = options or {}
 	local m = model(parent, "Corridor")
 	local mid = base * CFrame.new(0, 0, -length / 2)
 	SciFiKit.floor(m, mid, width, length, 4)
@@ -1059,7 +1197,7 @@ function SciFiKit.corridor(parent: Instance, base: CFrame, length: number, width
 		C.LampWhite
 	)
 	-- Real lights along the channel, every 12 studs (fill, no shadows except the middle one).
-	local count = math.max(1, math.floor(length / 12))
+	local count = if opts.lights == false then 0 else math.max(1, math.floor(length / 12))
 	for i = 1, count do
 		local z = -length / 2 + (i - 0.5) * length / count
 		local anchor =
@@ -1075,7 +1213,12 @@ function SciFiKit.corridor(parent: Instance, base: CFrame, length: number, width
 		length,
 		height,
 		6,
-		{ lightEvery = 4 }
+		{
+			lightEvery = 4,
+			stripLights = opts.stripLights,
+			stripEvery = opts.stripEvery,
+			stripHeight = opts.stripHeight,
+		}
 	)
 	SciFiKit.wall(
 		m,
@@ -1083,7 +1226,12 @@ function SciFiKit.corridor(parent: Instance, base: CFrame, length: number, width
 		length,
 		height,
 		6,
-		{ lightEvery = 4 }
+		{
+			lightEvery = 4,
+			stripLights = opts.stripLights,
+			stripEvery = opts.stripEvery,
+			stripHeight = opts.stripHeight,
+		}
 	)
 	-- Floor guide strips along both walls.
 	for _, side in { -1, 1 } do
@@ -1134,7 +1282,14 @@ end
 	coolant pipes running out to the floor, and floor conduits that glow.
 	base = floor point under the center.
 ]]
-function SciFiKit.reactor(parent: Instance, base: CFrame, height: number, radius: number)
+function SciFiKit.reactor(
+	parent: Instance,
+	base: CFrame,
+	height: number,
+	radius: number,
+	lightOptions: { color: Color3?, range: number?, brightness: number?, crownShadows: boolean? }?
+)
+	local lo = lightOptions or {}
 	local m = model(parent, "Reactor")
 	local r = radius
 	local function ring(
@@ -1229,12 +1384,16 @@ function SciFiKit.reactor(parent: Instance, base: CFrame, height: number, radius
 	local lamp =
 		detail(m, "CoreLight", Vector3.one * 0.2, base * CFrame.new(0, (coreBottom + coreTop) / 2, 0), C.Glow)
 	lamp.Transparency = 1
-	light(lamp, "PointLight", Color3.fromRGB(130, 200, 255), 40, 2.6)
+	light(lamp, "PointLight", lo.color or Color3.fromRGB(130, 200, 255), lo.range or 40, lo.brightness or 2.6)
 	local crownLamp =
 		detail(m, "CrownLight", Vector3.one * 0.2, base * CFrame.new(0, coreTop + 3.2, 0), C.Glow)
 	crownLamp.Transparency = 1
-	local up = light(crownLamp, "SpotLight", Color3.fromRGB(120, 190, 255), 22, 1.6, Enum.NormalId.Top)
+	local up =
+		light(crownLamp, "SpotLight", lo.color or Color3.fromRGB(120, 190, 255), 22, 1.6, Enum.NormalId.Top)
 	up.Angle = 120
+	if lo.crownShadows ~= nil then
+		up.Shadows = lo.crownShadows
+	end
 	-- The mesh is built for radius 3, height 20 (tools/blender/build_props.py).
 	PropLibrary.swap(
 		m,

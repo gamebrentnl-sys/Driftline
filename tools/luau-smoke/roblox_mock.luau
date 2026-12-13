@@ -464,7 +464,13 @@ local function newInstance(class, path)
 		Stats.lights += 1
 	end
 	local o = setmetatable(
-		{ _props = { ClassName = class, Name = class }, _children = {}, _path = path, _attrs = {}, _tags = {} },
+		{
+			_props = { ClassName = class, Name = class },
+			_children = {},
+			_path = path,
+			_attrs = {},
+			_tags = {},
+		},
 		Inst
 	)
 	return o

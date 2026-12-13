@@ -63,6 +63,9 @@ for _, door in kit.Doors do
 		assert(leaf.CanCollide == false, "door leaf collides: " .. leaf.Name)
 	end
 end
+-- Light budget of the Coil Station rig (docs/specs/visual-art-pass.md 6.5): no lamp grids.
+assert(lights <= 36, "too many lights: " .. lights)
+assert(shadowLights <= 9, "too many shadowed lights: " .. shadowLights)
 print("SMOKE OK")
 
 -- Light inventory by owner part name (for the performance report).

@@ -48,7 +48,8 @@ for name, setting in SETTINGS do
 	end
 	local appearance = swatch and swatch:FindFirstChildOfClass("SurfaceAppearance")
 	if appearance then
-		local variant = MaterialService:FindFirstChild("Driftline_" .. name) or Instance.new("MaterialVariant")
+		local variant = MaterialService:FindFirstChild("Driftline_" .. name)
+			or Instance.new("MaterialVariant")
 		variant.Name = "Driftline_" .. name
 		variant.BaseMaterial = Enum.Material[setting[1]]
 		variant.StudsPerTile = setting[2]
@@ -63,6 +64,9 @@ for name, setting in SETTINGS do
 end
 print(("[Driftline] Created/updated %d MaterialVariants."):format(made))
 if #missing > 0 then
-	warn("[Driftline] No swatch with textures found for: " .. table.concat(missing, ", ")
-		.. ". Check that the import created a SurfaceAppearance inside each Swatch_ part.")
+	warn(
+		"[Driftline] No swatch with textures found for: "
+			.. table.concat(missing, ", ")
+			.. ". Check that the import created a SurfaceAppearance inside each Swatch_ part."
+	)
 end

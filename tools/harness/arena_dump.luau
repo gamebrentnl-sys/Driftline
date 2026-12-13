@@ -15,7 +15,14 @@ local realGame = Instance.new("DataModel")
 local workspace = realGame:GetService("Workspace")
 
 -- Random shim (Lune has no Random datatype).
-local Font = { new = function() return nil end, fromEnum = function() return { Family = "" } end }
+local Font = {
+	new = function()
+		return nil
+	end,
+	fromEnum = function()
+		return { Family = "" }
+	end,
+}
 local Random = {}
 Random.__index = Random
 function Random.new(seed)
@@ -35,10 +42,19 @@ function Random:NextInteger(a, b)
 end
 
 local services = {
-	RunService = { IsStudio = function() return false end, Heartbeat = { Connect = function() end } },
+	RunService = {
+		IsStudio = function()
+			return false
+		end,
+		Heartbeat = { Connect = function() end },
+	},
 	CollectionService = {
-		HasTag = function(_, inst, tag) return inst:HasTag(tag) end,
-		GetTagged = function() return {} end,
+		HasTag = function(_, inst, tag)
+			return inst:HasTag(tag)
+		end,
+		GetTagged = function()
+			return {}
+		end,
 	},
 }
 
@@ -70,7 +86,10 @@ local function loadFile(path, node)
 	env = setmetatable({
 		script = node,
 		require = function(target)
-			assert(type(target) == "table" and target.__path, "require target not a module: " .. tostring(target))
+			assert(
+				type(target) == "table" and target.__path,
+				"require target not a module: " .. tostring(target)
+			)
 			local file = target.__file
 			assert(file, "no module file for " .. target.__path)
 			return loadFile(file, target)
@@ -80,7 +99,11 @@ local function loadFile(path, node)
 				if key == "GetService" then
 					return function(_, name)
 						if name == "ReplicatedStorage" then
-							return makeNode(ROOT .. "/src/shared", "ReplicatedStorage", { Shared = ROOT .. "/src/shared" })
+							return makeNode(
+								ROOT .. "/src/shared",
+								"ReplicatedStorage",
+								{ Shared = ROOT .. "/src/shared" }
+							)
 						end
 						if services[name] then
 							return services[name]
@@ -112,7 +135,9 @@ local function loadFile(path, node)
 		typeof = typeof,
 		type = type,
 		print = print,
-		warn = function(...) print("WARN", ...) end,
+		warn = function(...)
+			print("WARN", ...)
+		end,
 		error = error,
 		assert = assert,
 		pairs = pairs,
@@ -175,13 +200,15 @@ function makeNode(path, name, overrides)
 	})
 end
 
-
 local arenaNode = makeNode(ROOT .. "/src/server/Match/Arena", "Arena")
 local Arena = loadFile(arenaNode.__file, arenaNode)
 local model = Arena.build()
 local lines = {}
 for _, d in model:GetDescendants() do
-	if d:IsA("BasePart") and (d.Name == "Building" or d.Name == "Rock" or d.Name == "HillTop" or d.Name == "Landmark") then
+	if
+		d:IsA("BasePart")
+		and (d.Name == "Building" or d.Name == "Rock" or d.Name == "HillTop" or d.Name == "Landmark")
+	then
 		local p = d.CFrame.Position
 		table.insert(lines, string.format("%s %s %.2f %.2f %.2f", d.Parent.Name, d.Name, p.X, p.Y, p.Z))
 	end
@@ -189,7 +216,9 @@ end
 table.sort(lines)
 fs.writeFile(process.args[3], table.concat(lines, "\n"))
 local n = 0
-for _ in model:GetDescendants() do n += 1 end
+for _ in model:GetDescendants() do
+	n += 1
+end
 print("arena descendants", n, "detail model:", workspace:FindFirstChild("DriftlineWorldDetail") ~= nil)
 local bd = workspace:FindFirstChild("DriftlineBackdrop")
 local count, maxDim = 0, 0
@@ -197,7 +226,9 @@ for _, d in bd:GetDescendants() do
 	if d:IsA("BasePart") then
 		count += 1
 		maxDim = math.max(maxDim, d.Size.X, d.Size.Y, d.Size.Z)
-		if d.CanCollide then print("BACKDROP COLLIDES", d.Name) end
+		if d.CanCollide then
+			print("BACKDROP COLLIDES", d.Name)
+		end
 	end
 end
 print("backdrop parts", count, "max dim", maxDim)

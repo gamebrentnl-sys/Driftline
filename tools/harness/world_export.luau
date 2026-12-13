@@ -15,7 +15,14 @@ local realGame = Instance.new("DataModel")
 local workspace = realGame:GetService("Workspace")
 
 -- Random shim (Lune has no Random datatype).
-local Font = { new = function() return nil end, fromEnum = function() return { Family = "" } end }
+local Font = {
+	new = function()
+		return nil
+	end,
+	fromEnum = function()
+		return { Family = "" }
+	end,
+}
 local Random = {}
 Random.__index = Random
 function Random.new(seed)
@@ -35,10 +42,19 @@ function Random:NextInteger(a, b)
 end
 
 local services = {
-	RunService = { IsStudio = function() return false end, Heartbeat = { Connect = function() end } },
+	RunService = {
+		IsStudio = function()
+			return false
+		end,
+		Heartbeat = { Connect = function() end },
+	},
 	CollectionService = {
-		HasTag = function(_, inst, tag) return inst:HasTag(tag) end,
-		GetTagged = function() return {} end,
+		HasTag = function(_, inst, tag)
+			return inst:HasTag(tag)
+		end,
+		GetTagged = function()
+			return {}
+		end,
 	},
 }
 
@@ -70,7 +86,10 @@ local function loadFile(path, node)
 	env = setmetatable({
 		script = node,
 		require = function(target)
-			assert(type(target) == "table" and target.__path, "require target not a module: " .. tostring(target))
+			assert(
+				type(target) == "table" and target.__path,
+				"require target not a module: " .. tostring(target)
+			)
 			local file = target.__file
 			assert(file, "no module file for " .. target.__path)
 			return loadFile(file, target)
@@ -80,7 +99,11 @@ local function loadFile(path, node)
 				if key == "GetService" then
 					return function(_, name)
 						if name == "ReplicatedStorage" then
-							return makeNode(ROOT .. "/src/shared", "ReplicatedStorage", { Shared = ROOT .. "/src/shared" })
+							return makeNode(
+								ROOT .. "/src/shared",
+								"ReplicatedStorage",
+								{ Shared = ROOT .. "/src/shared" }
+							)
 						end
 						if services[name] then
 							return services[name]
@@ -112,7 +135,9 @@ local function loadFile(path, node)
 		typeof = typeof,
 		type = type,
 		print = print,
-		warn = function(...) print("WARN", ...) end,
+		warn = function(...)
+			print("WARN", ...)
+		end,
 		error = error,
 		assert = assert,
 		pairs = pairs,
@@ -191,7 +216,6 @@ local origin = roblox.CFrame.new(100, 0, 9000)
 local t0 = os.clock()
 local labelHeight = location.build(structure, detail, origin)
 print(string.format("built %s in %.2fs, label height %s", LOCATION, os.clock() - t0, tostring(labelHeight)))
-
 
 local serde = require("@lune/serde")
 local out = {}
