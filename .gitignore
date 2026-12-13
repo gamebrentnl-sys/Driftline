@@ -1,0 +1,21 @@
+# Wally packages (re-created by `wally install`)
+/Packages/*
+!/Packages/.gitkeep
+/ServerPackages
+/DevPackages
+wally.lock
+
+# Rojo / Luau LSP generated files
+sourcemap.json
+roblox.d.luau
+globalTypes.d.luau
+
+# Built place files
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# OS / editor
+.DS_Store
+Thumbs.db
