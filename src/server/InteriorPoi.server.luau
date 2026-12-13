@@ -77,6 +77,8 @@ folder.Name = FOLDER_NAME
 
 local started = os.clock()
 local _, arrival = CoilStation.build(folder, ORIGIN)
+-- Gunplay places its training dummies relative to this (FiringRange.buildCoilStation).
+folder:SetAttribute("CoilStationOrigin", ORIGIN)
 pad(folder, "PadToCoilStation", Vector3.new(-18, 0.2, -24), "TO COIL STATION", arrival)
 pad(folder, "PadBackToCourse", arrival + Vector3.new(14, -3.8, 0), "BACK TO COURSE", COURSE_RETURN)
 folder.Parent = Workspace

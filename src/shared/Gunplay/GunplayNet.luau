@@ -33,6 +33,9 @@ GunplayNet.RemoteNames = {
 	"HitConfirmed",
 	"DamageTaken",
 	"AmmoCorrected",
+	"SetAttachments",
+	"Rejected",
+	"AttachmentsApplied",
 }
 
 GunplayNet.CollisionGroups = {
