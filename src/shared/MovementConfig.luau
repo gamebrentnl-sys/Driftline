@@ -34,19 +34,33 @@ MovementConfig.SprintToggle = false -- true = tap to toggle sprint, false = hold
 MovementConfig.CrouchToggle = false -- true = tap to toggle crouch, false = hold
 
 -- ─── Slide ──────────────────────────────────────────────────────────────────
--- Pressing crouch above this speed starts a slide instead of a crouch.
-MovementConfig.SlideMinStartSpeed = 17 -- about 85-90% of sprint speed
-MovementConfig.SlideStartBoost = 5 -- one-time speed bonus when the slide starts
-MovementConfig.SlideBoostMaxSpeed = 27 -- boost never pushes you above this
+-- Numbers are scaled from Apex's own slide values (in Source "hammer units"):
+-- sprint 260 hu/s = our 20 studs/s, so 1 hu/s = 0.077 studs/s.
+--   slide starts above 200 hu/s  -> 15.4 studs/s
+--   slide boost      +150 hu/s   -> +11.5 studs/s, every 2 s at most
+--   boost cap         400 hu/s   -> 30.8 studs/s
+-- Friction is Source-style: part constant, part proportional to speed. That
+-- gives a natural top speed on each slope instead of a hard wall: shallow
+-- slopes hold your speed, steeper slopes keep accelerating you for longer.
+MovementConfig.SlideMinStartSpeed = 15.4
+MovementConfig.SlideStartBoost = 11.5 -- one-time speed bonus when the slide starts
+MovementConfig.SlideBoostMaxSpeed = 30.8 -- boost never pushes you above this
 MovementConfig.SlideBoostCooldown = 2 -- seconds before another slide gets the boost
-MovementConfig.SlideLowFrictionTime = 0.55 -- seconds of low friction at the start of a slide
-MovementConfig.SlideFrictionStart = 3 -- studs/s² during the low-friction window
-MovementConfig.SlideFriction = 16 -- studs/s² afterwards
+MovementConfig.SlideFrictionConstant = 3 -- studs/s² always lost
+MovementConfig.SlideFrictionPerSpeed = 0.5 -- extra studs/s² lost per stud/s of speed
+MovementConfig.SlideEarlyFrictionScale = 0.5 -- friction multiplier at the start of a slide
+MovementConfig.SlideEarlyFrictionTime = 0.35 -- seconds the reduced friction lasts
 MovementConfig.SlideEndSpeed = 9 -- slide ends (becomes crouch) below this speed
-MovementConfig.SlideSlopeGravityScale = 0.9 -- how much slopes speed you up or slow you down
-MovementConfig.SlideMaxSpeed = 62 -- hard cap on slide speed (long downhill slides)
+MovementConfig.SlideSlopeGravityScale = 1 -- 1 = full gravity along the slope
+MovementConfig.SlideMaxSpeed = 50 -- hard cap (about 650 hu/s, a very long steep slide)
 MovementConfig.SlideSteerRate = 1.4 -- radians/s you can steer while sliding
-MovementConfig.SlideSlopeMinAngle = 4 -- degrees; flatter than this counts as flat ground
+MovementConfig.SlideBrake = 10 -- extra studs/s² when holding against the slide direction
+MovementConfig.SlideSlopeMinAngle = 2 -- degrees; flatter than this counts as flat ground
+MovementConfig.SlideAirGraceTime = 0.2 -- seconds you can leave the ground (bumps, crests) and stay sliding
+-- Landing while holding crouch starts a slide when you are fast enough, or when
+-- you fall hard while moving (Apex: >90 hu/s sideways and >200 hu/s down).
+MovementConfig.SlideLandMinSpeed = 7
+MovementConfig.SlideLandMinFallSpeed = 15.4
 
 -- ─── Air ────────────────────────────────────────────────────────────────────
 -- Air control uses "air strafing": you can bend your path a little, but you

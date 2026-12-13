@@ -58,6 +58,8 @@ function MovementController:_resetState()
 	self.sprinting = false
 	self.crouching = false
 	self._slideTime = 0
+	self._slideAirTime = 0
+	self._slideVelocity = Vector3.zero
 	self._lastSlideBoost = -math.huge
 	self._groundFeetY = 0
 	self._wasGrounded = true
@@ -158,7 +160,65 @@ function MovementController:_startSlide(velocity: Vector3, now: number): Vector3
 	self.state = "Slide"
 	self.sprinting = false
 	self._slideTime = 0
+	self._slideAirTime = 0
+	self._slideVelocity = velocity
 	return velocity
+end
+
+--[[
+	One frame of sliding. The slide keeps its own velocity instead of re-reading
+	the character's, so slopes, small bumps and the Humanoid's ground handling
+	can't quietly eat momentum. Returns nil when the slide has run out of speed.
+]]
+function MovementController:_stepSlide(
+	dt: number,
+	actualVelocity: Vector3,
+	grounded: boolean,
+	wishDir: Vector3,
+	inputAmount: number
+): Vector3?
+	local config = self._config
+	self._slideTime += dt
+	local v = self._slideVelocity
+
+	-- Hit a wall or something solid: trust the real velocity instead.
+	if v.Magnitude > 1 and actualVelocity.Magnitude < v.Magnitude * 0.5 then
+		v = flatten(actualVelocity)
+	end
+
+	if grounded then
+		-- Gravity along the slope: g·sin(angle), pointing downhill.
+		-- Downhill this beats friction and you keep speeding up; uphill it brakes.
+		local normal = self:_groundNormal()
+		local slopeAngle = math.deg(math.acos(math.clamp(normal.Y, -1, 1)))
+		if slopeAngle >= config.SlideSlopeMinAngle and normal.Y > 0.2 then
+			local downhill = MovementMath.slopeAcceleration(normal, workspace.Gravity) / normal.Y
+			v += downhill * config.SlideSlopeGravityScale * dt
+		end
+
+		-- Source-style friction: constant part plus a part that grows with speed.
+		local speed = v.Magnitude
+		local friction = config.SlideFrictionConstant + config.SlideFrictionPerSpeed * speed
+		if self._slideTime < config.SlideEarlyFrictionTime then
+			friction *= config.SlideEarlyFrictionScale
+		end
+		if inputAmount > 0.1 and wishDir:Dot(safeUnit(v)) < -0.5 then
+			friction += config.SlideBrake
+		end
+		v = safeUnit(v) * math.max(0, speed - friction * dt)
+	end
+
+	-- Light steering toward your input.
+	if inputAmount > 0.1 then
+		v = MovementMath.rotateToward(v, wishDir, config.SlideSteerRate * dt)
+	end
+
+	v = MovementMath.clampMagnitude(v, config.SlideMaxSpeed)
+	self._slideVelocity = v
+	if grounded and v.Magnitude < config.SlideEndSpeed then
+		return nil
+	end
+	return v
 end
 
 function MovementController:_step(dt: number)
@@ -223,6 +283,33 @@ function MovementController:_step(dt: number)
 		return
 	end
 
+	-- ── Slide ───────────────────────────────────────────────────────────────
+	if self.state == "Slide" then
+		local jumped = humanoidState == Enum.HumanoidStateType.Jumping
+		if grounded then
+			self._slideAirTime = 0
+		else
+			self._slideAirTime += dt
+		end
+
+		if wantsCrouch and not jumped and self._slideAirTime <= config.SlideAirGraceTime then
+			local slideVelocity = self:_stepSlide(dt, velocity, grounded, wishDir, inputAmount)
+			if slideVelocity then
+				self:_applyHorizontal(slideVelocity)
+				self:_finishFrame(dt, camera, humanoid, root, grounded)
+				return
+			end
+			-- Slide ran out of speed: you are now crouching.
+			self.state = "Ground"
+			self.crouching = true
+		else
+			-- Jumped (slide-jump), released crouch, or really left the ground.
+			-- Carry the slide's full speed into the next state.
+			horizontal = self._slideVelocity
+			self.state = if grounded then "Ground" else "Air"
+		end
+	end
+
 	if not grounded then
 		-- ── Air ─────────────────────────────────────────────────────────────
 		if self.state ~= "Air" then
@@ -271,53 +358,31 @@ function MovementController:_step(dt: number)
 
 	if self.state == "Air" or self.state == "Mantle" then
 		-- Landed.
-		self._cameraEffects:onLanded(math.max(0, -self._lastVerticalVelocity))
-		if wantsCrouch and horizontal.Magnitude >= config.SlideMinStartSpeed then
-			horizontal = self:_startSlide(horizontal, now)
-		else
-			self.state = "Ground"
-		end
-	end
-	self._lastVerticalVelocity = 0
-
-	if self.state == "Slide" then
-		self._slideTime += dt
-		local speed = horizontal.Magnitude
-
-		if not wantsCrouch then
-			-- Released crouch: stand up and keep running.
-			self.state = "Ground"
-		elseif speed < config.SlideEndSpeed then
-			-- Slide ran out: you are now crouching.
-			self.state = "Ground"
-			self.crouching = true
-		else
-			-- Friction: low at first, then stronger.
-			local friction = if self._slideTime < config.SlideLowFrictionTime
-				then config.SlideFrictionStart
-				else config.SlideFriction
-			local newSpeed = math.max(0, speed - friction * dt)
-			horizontal = safeUnit(horizontal) * newSpeed
-
-			-- Slopes speed you up downhill and slow you uphill.
+		local fallSpeed = math.max(0, -self._lastVerticalVelocity)
+		self._cameraEffects:onLanded(fallSpeed)
+		local landSpeed = horizontal.Magnitude
+		local canSlide = landSpeed >= config.SlideMinStartSpeed
+			or (landSpeed >= config.SlideLandMinSpeed and fallSpeed >= config.SlideLandMinFallSpeed)
+		if wantsCrouch and canSlide then
+			-- Landing on a downhill slope turns some of the fall into slide speed.
 			local normal = self:_groundNormal()
-			local slopeAngle = math.deg(math.acos(math.clamp(normal.Y, -1, 1)))
-			if slopeAngle >= config.SlideSlopeMinAngle then
-				local slopeAccel = MovementMath.slopeAcceleration(normal, workspace.Gravity)
-				horizontal += slopeAccel * config.SlideSlopeGravityScale * dt
+			if normal.Y < 0.999 then
+				local fullVelocity = Vector3.new(horizontal.X, self._lastVerticalVelocity, horizontal.Z)
+				local alongSlope = fullVelocity - normal * fullVelocity:Dot(normal)
+				local alongFlat = flatten(alongSlope)
+				if alongSlope.Magnitude > landSpeed and alongFlat.Magnitude > 0.1 then
+					horizontal = alongFlat.Unit * alongSlope.Magnitude
+				end
 			end
-
-			-- Light steering toward your input.
-			if inputAmount > 0.1 then
-				horizontal = MovementMath.rotateToward(horizontal, wishDir, config.SlideSteerRate * dt)
-			end
-
-			horizontal = MovementMath.clampMagnitude(horizontal, config.SlideMaxSpeed)
+			horizontal = self:_startSlide(horizontal, now)
 			self:_applyHorizontal(horizontal)
+			self._lastVerticalVelocity = 0
 			self:_finishFrame(dt, camera, humanoid, root, grounded)
 			return
 		end
+		self.state = "Ground"
 	end
+	self._lastVerticalVelocity = 0
 
 	-- ── Ground (walk / sprint / crouch) ─────────────────────────────────────
 	local speed = horizontal.Magnitude
