@@ -738,7 +738,7 @@ return function(t, place)
 	end)
 
 	t.test("armory: infinite ammo actions are known remote actions", function()
-		t.ok(RangeNet.Actions.InfiniteOn and RangeNet.Actions.InfiniteOff)
+		t.ok(RangeNet.Actions.InfiniteOn and RangeNet.Actions.InfiniteOff and RangeNet.Actions.ResetKit)
 		t.ok(#"InfiniteOff" <= 16)
 	end)
 end

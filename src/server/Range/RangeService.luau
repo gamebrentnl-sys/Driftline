@@ -40,6 +40,7 @@ local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 local Inventory = require(script.Parent.Parent.Loot.Inventory)
 local RangeDummies = require(script.Parent.RangeDummies)
 local Armory = require(script.Parent.Armory)
+local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 
 local RangeService = {}
 
@@ -55,6 +56,9 @@ local started = false
 type Mode = { leftAt: number? }
 local modes: { [Player]: Mode } = {} -- players in range inventory mode
 local infinitePref: { [Player]: boolean } = {} -- default On
+-- Your kit survives stepping out of the range and back in (like the reference range);
+-- it is dropped on death, when you leave the game or press RESET KIT.
+local savedKit: { [Player]: { any } } = {}
 
 -- ─── Presence ───────────────────────────────────────────────────────────────
 
@@ -128,11 +132,35 @@ local function applyInfinite(player: Player)
 	end
 end
 
-local function leaveMode(player: Player, deactivate: boolean)
+-- Backpack first so the slots exist, then armor, weapons and the rest.
+local function kitOrder(items: { any }): { any }
+	local function rank(item: any): number
+		local id: string = item.id
+		if string.sub(id, 1, 8) == "Backpack" then
+			return 1
+		elseif string.sub(id, 1, 5) == "Armor" then
+			return 2
+		elseif ItemCatalog.Items[id] and ItemCatalog.Items[id].Kind == "Weapon" then
+			return 3
+		end
+		return 4
+	end
+	table.sort(items, function(a, b)
+		return rank(a) < rank(b)
+	end)
+	return items
+end
+
+local function leaveMode(player: Player, deactivate: boolean, keepKit: boolean?)
 	if not modes[player] then
 		return
 	end
 	modes[player] = nil
+	if keepKit and deactivate and not inMatch(player) and Inventory.isActive(player) then
+		savedKit[player] = kitOrder(Inventory.takeAll(player))
+	else
+		savedKit[player] = nil
+	end
 	player:SetAttribute(RangeNet.InfiniteAmmoAttribute, nil)
 	-- A match that took over the inventory keeps it.
 	if deactivate and not inMatch(player) then
@@ -144,7 +172,9 @@ local function enterMode(player: Player)
 	local mode: Mode = {}
 	modes[player] = mode
 	task.spawn(function()
-		Inventory.activate(player, RangeConfig.Armory.StartKit)
+		local kit = savedKit[player] or RangeConfig.Armory.StartKit
+		savedKit[player] = nil
+		Inventory.activate(player, kit)
 		if modes[player] == mode then
 			applyInfinite(player)
 		elseif not modes[player] and Inventory.isActive(player) and not inMatch(player) then
@@ -172,7 +202,7 @@ function updateModes(t: number)
 			else
 				mode.leftAt = mode.leftAt or t
 				if t - (mode.leftAt :: number) >= RangeConfig.Armory.LeaveGrace then
-					leaveMode(player, true)
+					leaveMode(player, true, true)
 				end
 			end
 		end
@@ -267,6 +297,16 @@ local function onAction(player: Player, action: any)
 	if not limiters.Action:allow(player) then
 		return RemoteGuard.reject(player, "Range.Action", "rate limit")
 	end
+	if action == "ResetKit" then
+		if inMatch(player) or not inRange(player) or not modes[player] then
+			return RemoteGuard.reject(player, "Range.Action", "not in the range")
+		end
+		task.spawn(function()
+			Inventory.activate(player, RangeConfig.Armory.StartKit)
+			applyInfinite(player)
+		end)
+		return
+	end
 	if action == "InfiniteOn" or action == "InfiniteOff" then
 		if inMatch(player) or not inRange(player) then
 			return RemoteGuard.reject(player, "Range.Action", "not in the range")
@@ -347,6 +387,7 @@ function RangeService.start()
 
 	Players.PlayerRemoving:Connect(function(player)
 		modes[player] = nil
+		savedKit[player] = nil
 		infinitePref[player] = nil
 		leader:remove(player.UserId)
 		limiters.Set:forget(player)
@@ -361,6 +402,7 @@ function RangeService.start()
 
 	local function watchCharacter(player: Player)
 		player.CharacterRemoving:Connect(function()
+			savedKit[player] = nil
 			leaveMode(player, true) -- death or respawn: back to the plain lobby loadout
 		end)
 	end

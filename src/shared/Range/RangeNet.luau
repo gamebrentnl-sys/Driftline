@@ -31,6 +31,7 @@ RangeNet.Actions = {
 	TakeLead = true,
 	InfiniteOn = true, -- personal: your own ammo setting (any player in the range)
 	InfiniteOff = true,
+	ResetKit = true, -- personal: empty your range inventory (otherwise it is kept)
 }
 
 -- ProximityPrompt on the range console (server creates it, the client opens the panel).

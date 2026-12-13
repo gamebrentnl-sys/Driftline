@@ -77,7 +77,7 @@ function RangeConsole.new(actions: any)
 		end
 	end
 	local sections = { "Dummies", "Targets", "You" }
-	local height = 92 + #sections * SECTION_HEIGHT + #entries * ROW_HEIGHT + 2 * 36 + 20
+	local height = 92 + #sections * SECTION_HEIGHT + #entries * ROW_HEIGHT + 3 * 36 + 20
 	local panel = HudStyle.panel(gui, {
 		Name = "Console",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -161,6 +161,16 @@ function RangeConsole.new(actions: any)
 			})
 			reset.Activated:Connect(function()
 				actions.resetStats()
+			end)
+			y += 36
+			local kit = button(panel, {
+				Name = "ResetKit",
+				Position = UDim2.fromOffset(14, y + 2),
+				Size = UDim2.new(1, -28, 0, 26),
+				Text = "RESET KIT",
+			})
+			kit.Activated:Connect(function()
+				actions.requestAction("ResetKit")
 			end)
 			y += 36
 		end

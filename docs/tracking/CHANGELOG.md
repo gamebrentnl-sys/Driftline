@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Proving Yard: keep your kit
+- Walking out of the range and back in no longer wipes the kit: it is saved on leaving and restored on entering. Death, leaving the game or the new RESET KIT button in the K console (`RangeAction ResetKit`) clear it.
+
 ## Visual art pass: finishing touches after the PR 110 re-measure
 - Corridor gain 0.8 -> 0.7 and a grey (not white) ceiling light channel (`corridor` option `channelColor`); reactor core 2.4 -> 2.1, H1/H2 slightly lower (reactor dark share); control room work light 1.4 -> 1.7 (p95) and a smaller, calmer status screen (loud share). Unmeasured.
 
