@@ -34,3 +34,4 @@ Status: **not run yet**. Needs Studio on the person's PC (Remote Control session
 - 844x390: thumbstick covered the vitals, jump button the weapon panel. Compact lift is now 90 px left / 130 px right (left limited by the squad cards vs the area line; a bigger lift needs the squad cards moved, follow-up).
 - 1280x720: "KESTREL" under the class tag, "WAITING FOR PLAYERS" cut. Class tag placement uses TextBounds, player name hides without room, lobby status plate is 360 wide.
 - "server refused 1 x empty" no longer shows (empty magazine is not a refusal).
+- Follow-up: in Compact the squad cards and comms feed moved to the top, right of the minimap (below the lobby status in the lobby), and the vitals lift is 150 px so the thumbstick no longer covers them. PC layout unchanged.

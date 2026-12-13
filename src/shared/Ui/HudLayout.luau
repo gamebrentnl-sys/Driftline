@@ -126,7 +126,7 @@ function HudLayout.compute(
 	local mates = math.clamp(state.squadCount or 0, 0, 3)
 
 	-- Compact: raise the bottom blocks clear of Roblox's touch thumbstick and jump button.
-	local liftLeft = if compact then 90 else 0
+	local liftLeft = if compact then 150 else 0
 	local liftRight = if compact then 130 else 0
 	local BL = B - liftLeft
 	local BR = B - liftRight
@@ -170,16 +170,26 @@ function HudLayout.compute(
 	out.Tactical = rect(L + 76 + 300 + S4 + 64 + S4, BL - 64, 64, 64)
 	-- Tactical sits after the numbers column so the two never overlap.
 	local above = BL - 64 - S4
-	if mates > 0 then
-		local h = mates * 46 + (mates - 1) * S2
-		out.SquadCards = rect(L, above - h, 280, h)
-		above -= h + S2
-	end
 	local commsLines = if compact then 2 else 4
 	if compact then
-		-- Short screens: the comms feed moves right of the (176 wide) left column.
-		out.CommsFeed = rect(L + mapSize + S4, above - commsLines * 24, 300, commsLines * 24)
+		-- Short touch screens: squad cards and comms sit at the top, right of the minimap column,
+		-- so the thumbstick and the vitals at the bottom left never collide.
+		local hasMap = out.Minimap ~= nil
+		local columnX = if hasMap then L + mapSize + S4 else L
+		local columnTop = if hasMap then Tl else Tl + 56 + S2
+		local belowCards = columnTop
+		if mates > 0 then
+			local h = mates * 46 + (mates - 1) * S2
+			out.SquadCards = rect(columnX, columnTop, 280, h)
+			belowCards = columnTop + h + S2
+		end
+		out.CommsFeed = rect(columnX, belowCards, 300, commsLines * 24)
 	else
+		if mates > 0 then
+			local h = mates * 46 + (mates - 1) * S2
+			out.SquadCards = rect(L, above - h, 280, h)
+			above -= h + S2
+		end
 		out.CommsFeed = rect(L, above - commsLines * 24, 420, commsLines * 24)
 	end
 
