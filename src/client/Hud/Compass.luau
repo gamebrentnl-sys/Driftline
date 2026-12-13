@@ -41,6 +41,7 @@ function Compass.new(gui: Instance)
 		Size = UDim2.fromOffset(WIDTH, STRIP_HEIGHT),
 		ClipsDescendants = true,
 	})
+	self._strip = strip
 	-- Base line with faded ends.
 	local base = HudStyle.frame(strip, {
 		Name = "Base",
@@ -123,8 +124,55 @@ function Compass.new(gui: Instance)
 	return self
 end
 
+-- Small triangles on the strip for pings: { { heading = degrees, color = Color3 } }.
+-- Only markers within the visible arc around the current heading draw.
+function Compass:setMarkers(markers: { { heading: number, color: Color3 } })
+	self._markerData = markers
+	self:_drawMarkers()
+end
+
+function Compass:_drawMarkers()
+	local markers = self._markerData or {}
+	local pool = self._markerPool
+	if not pool then
+		pool = {}
+		self._markerPool = pool
+	end
+	local heading = self._heading or 0
+	local half = CONFIG.DegreesVisible / 2
+	local used = 0
+	for _, marker in markers do
+		local delta = ((marker.heading - heading + 180) % 360) - 180
+		if math.abs(delta) <= half then
+			used += 1
+			local triangle = pool[used]
+			if not triangle then
+				triangle = HudStyle.text(self._strip, {
+					Name = "PingMark",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Size = UDim2.fromOffset(14, 12),
+					Text = "▼",
+					TextSize = 13,
+					ZIndex = 5,
+				})
+				pool[used] = triangle
+			end
+			triangle.Visible = true
+			triangle.TextColor3 = marker.color
+			triangle.Position = UDim2.fromOffset(WIDTH / 2 + delta * PX_PER_DEGREE, 1)
+		end
+	end
+	for i = used + 1, #pool do
+		pool[i].Visible = false
+	end
+end
+
 function Compass:update(heading: number)
 	heading = heading % 360
+	self._heading = heading
+	if self._markerData then
+		self:_drawMarkers()
+	end
 	self._tape.Position = UDim2.fromOffset(WIDTH / 2 - (heading + 180) * PX_PER_DEGREE, 0)
 	self._readout.Text = tostring(math.floor(heading + 0.5) % 360)
 end

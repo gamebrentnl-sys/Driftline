@@ -144,6 +144,15 @@ Other rules: banner state machine (`created → carried → used/expired`) makes
 `DriftlineInvulnerable` is set and cleared by the server only; a character reset while downed counts as death.
 Not covered yet: a movement-speed ceiling for crawling players (client-owned movement).
 
+### Ping remote (`ReplicatedStorage.DriftlinePing.PingRequest`)
+
+Payloads `Place` / `Reply` / `Cancel` (docs/PING.md). Checked in `Server/Ping/PingValidation`: table shape (max 10 string keys),
+`op`, kind whitelist and the player's context (downed / skydiving / ground), finite `pos` within 2000 studs (3500 skydiving) of the
+server's head position, integer `clientId`, target tagged `DriftlinePingable` with matching `PingKind` within 12 studs; label, item
+and rarity are read server-side. Limits: 2.5/s burst 6 (place), 5/s burst 10 (reply, cancel). Replies only for same-squad, unexpired,
+not-own pings; cancels only by the owner. `PingEvent` goes to the pinger's squad only. Self-test case "ping validation refuses hostile payloads"
+and a ping section in `SecurityProbe`.
+
 ### Server → client remotes (no client input forwarded)
 | Remote | To | Payload origin |
 |---|---|---|

@@ -37,6 +37,7 @@ local HEIGHT_FOR_WHITE = 75 -- studs above the map base that draw lightest
 export type Circle = { center: Vector2, radius: number }
 export type Poi = { name: string, position: Vector3 }
 export type Mate = { position: Vector3, color: Color3 }
+export type PingDot = { position: Vector3, color: Color3, icon: string? }
 export type Data = {
 	position: Vector3,
 	heading: number, -- degrees, 0 = north (+Z), 90 = east (+X)
@@ -47,6 +48,7 @@ export type Data = {
 	ship: Vector2?,
 	mates: { Mate },
 	pois: { Poi },
+	pings: { PingDot }?, -- optional: small marks for squad pings
 }
 
 local Minimap = {}
@@ -474,6 +476,33 @@ function Minimap:update(data: Data)
 	end
 	for i = #data.mates + 1, #self._mates do
 		self._mates[i].Visible = false
+	end
+
+	-- Squad pings (small squares, pinned to the edge when far away)
+	local pings = data.pings or {}
+	self._pingDots = self._pingDots or {}
+	for i, ping in pings do
+		local dot = self._pingDots[i]
+		if not dot then
+			dot = HudStyle.frame(self._overlay, {
+				Name = "PingDot",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromOffset(8, 8),
+				ZIndex = 40,
+			})
+			local outline = Instance.new("UIStroke")
+			outline.Color = Color3.new(0, 0, 0)
+			outline.Transparency = 0.2
+			outline.Parent = dot
+			self._pingDots[i] = dot
+		end
+		local p = clampToEdge(toScreen(Vector2.new(ping.position.X, ping.position.Z)), 6)
+		dot.Visible = true
+		dot.BackgroundColor3 = ping.color
+		dot.Position = UDim2.fromOffset(p.X, p.Y)
+	end
+	for i = #pings + 1, #self._pingDots do
+		self._pingDots[i].Visible = false
 	end
 
 	-- Area names

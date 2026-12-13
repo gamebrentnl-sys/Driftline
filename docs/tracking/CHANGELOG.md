@@ -189,3 +189,6 @@
 
 ## PR 8 — Kestrel viewmodel
 - Blender-script model + arms, ImportedViewmodel loader, reload hand motion, docs/ASSET_IMPORT.md.
+
+## Ping system
+- Contextual ping (tap/double-tap/hold wheel), server validated and squad-only, markers with edge arrows, comms feed, minimap/compass marks, settings. docs/PING.md.

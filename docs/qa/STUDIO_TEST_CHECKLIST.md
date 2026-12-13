@@ -155,6 +155,25 @@ print(#workspace:GetDescendants(), #game:GetService("Lighting"):GetDescendants()
 | D9 | Numbers | Play the above | Report crawl speed, revive range, pod time that feel wrong | UNTESTED |
 
 
+## 11. Ping (`docs/PING.md`)
+
+Keys: middle mouse or `G` (tap, double-tap, hold). Set Workspace boolean attribute `DriftlinePingTest = true` to get tagged test objects near the spawn.
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| P1 | Solo pings | Play solo in Studio; tap on the ground, double-tap, hold and pick each wheel sector, tap your own marker | Marker at once, red diamond after a double-tap, wheel places each kind, tapping your marker removes it, text line in the feed bottom left | UNTESTED |
+| P2 | Items | Turn the test flag on, look at a test item or loot and tap | Marker with the item name in its rarity colour; the name matches the object | UNTESTED |
+| P3 | Edge | Ping, then turn around and look up/down | Marker sticks to the screen edge with an arrow pointing to it, also behind you | UNTESTED |
+| P4 | Squad | Test > Clients and Servers, 3 players, two in one squad | Squad sees the ping within a moment; the player in the other squad sees nothing; pinging a mate's marker adds a pip and a line | UNTESTED |
+| P5 | Gamepad | RB tap, double-tap, hold with the right stick; LB+RB | Pings work; LB+RB casts the ultimate and does not ping | UNTESTED |
+| P6 | Blocked | Open the menu (`P`), type in a text box | Middle mouse / `G` do nothing | UNTESTED |
+| P7 | Skydive / downed | Ping while skydiving; ping while downed | 4-sector wheels; downed tap sends "need help" | UNTESTED |
+| P8 | Minimap and compass | Ping a spot nearby | Small square on the minimap, triangle on the compass strip | UNTESTED |
+| P9 | Settings | Settings > Communication: size, voice, feed, beam | Each takes effect at once | UNTESTED |
+| P10 | Flood | Set `DriftlineSecurityTests = true`, start with a client | Server Output shows throttled "refused PingRequest" lines; no errors | UNTESTED |
+| P11 | Feel | Play a match with friends | Report: is the wheel too slow/fast, are markers too big, are lifetimes right? | UNTESTED |
+
+
 ## 10. Loot and inventory (spec 02, `docs/LOOT.md`)
 
 Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` inventory, `1` `2` weapons, `3` fists, `4`-`7` Patch / Field kit / Cell / Battery.

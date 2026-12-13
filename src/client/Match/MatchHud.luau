@@ -29,6 +29,8 @@ local Compass = require(script.Parent.Parent.Hud.Compass)
 local OutOfBoundsWarning = require(script.Parent.Parent.Hud.OutOfBoundsWarning)
 local Locations = require(script.Parent.Parent.Hud.Locations)
 local MapZones = require(script.Parent.Parent.Hud.MapZones)
+local PingClient = require(script.Parent.Parent.Ping.PingClient)
+local PingColors = require(script.Parent.Parent.Ping.PingColors)
 
 local States = MatchShared.States
 local PlayerAttributes = MatchShared.PlayerAttributes
@@ -470,6 +472,15 @@ function MatchHud:_mates(): { Minimap.Mate }
 	return mates
 end
 
+-- Squad pings for the minimap (ping system, docs/PING.md).
+function MatchHud:_pingDots(): { Minimap.PingDot }
+	local dots = {}
+	for _, ping in PingClient.active() do
+		table.insert(dots, { position = ping.pos, color = PingColors.forRecord(ping), icon = nil })
+	end
+	return dots
+end
+
 -- The arena square the match uses, if the player is inside it (with margin).
 local function insideArena(position: Vector3, center: Vector3, size: number): boolean
 	local half = size / 2 + 150
@@ -538,6 +549,7 @@ function MatchHud:_updateMap(root: BasePart?, heading: number): boolean
 		ship = ship,
 		mates = self:_mates(),
 		pois = if useArena then self._locations:list() else {},
+		pings = self:_pingDots(),
 	})
 	return true
 end
@@ -589,6 +601,19 @@ function MatchHud:_updateArea(root: BasePart?, inMatch: boolean)
 	self._areaLabel.Text = if shown then "◆ " .. string.upper(shown) else ""
 end
 
+function MatchHud:_updateCompassPings(camera: Camera?)
+	local marks = {}
+	if camera then
+		for _, ping in PingClient.active() do
+			table.insert(marks, {
+				heading = Compass.headingOf(ping.pos - camera.CFrame.Position),
+				color = PingColors.forRecord(ping),
+			})
+		end
+	end
+	self._compass:setMarkers(marks)
+end
+
 function MatchHud:_step()
 	local now = Workspace:GetServerTimeNow()
 	local folder = self._folder
@@ -605,6 +630,7 @@ function MatchHud:_step()
 		and self._player:GetAttribute("DL_ShowCompass") ~= false
 	self._compass:update(heading)
 	self._oob:update(character and character:GetAttribute("DriftlineOOBUntil"), now)
+	self:_updateCompassPings(camera)
 	local mapShown = self:_updateMap(root, heading)
 	self:_updateArea(root, inMatch)
 
