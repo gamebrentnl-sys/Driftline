@@ -217,7 +217,9 @@ function Vitals:_updateBars(t: number)
 	end
 	self._noArmor.Visible = maxShield <= 0
 	local breaking = t < self._shieldBreakUntil
-	if shield < self._lastShield - 0.5 then
+	-- Only the first hit of a burst holds the chip; repeated hits (ring ticks, fire) must not
+	-- keep resetting the hold or the chip never drains and the bar looks full.
+	if shield < self._lastShield - 0.5 and t >= (self._shieldHoldUntil or 0) then
 		self._shieldHoldUntil = t + CHIP_DELAY
 	end
 	for i, cell in self._shieldCells do
@@ -235,7 +237,11 @@ function Vitals:_updateBars(t: number)
 		if amount >= cell.chipValue or t < (self._shieldHoldUntil or 0) then
 			cell.chipValue = math.max(cell.chipValue, amount)
 		else
-			cell.chipValue = math.max(amount, cell.chipValue - CHIP_SPEED * 2 * (t - (self._lastT or t)))
+			local gap = cell.chipValue - amount
+			cell.chipValue = math.max(
+				amount,
+				cell.chipValue - math.max(CHIP_SPEED * 2, gap * 3) * (t - (self._lastT or t))
+			)
 		end
 		if amount >= cell.chipValue then
 			cell.chipValue = amount
@@ -246,7 +252,7 @@ function Vitals:_updateBars(t: number)
 
 	local h = self._health
 	local fraction = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
-	if fraction < h.last - 0.001 then
+	if fraction < h.last - 0.001 and t >= h.chipHoldUntil then
 		h.chipHoldUntil = t + CHIP_DELAY
 	end
 	if fraction > h.last + 0.001 then
@@ -254,7 +260,10 @@ function Vitals:_updateBars(t: number)
 	end
 	h.last = fraction
 	if t >= h.chipHoldUntil then
-		h.chipValue = math.max(fraction, h.chipValue - CHIP_SPEED * (t - (self._lastT or t)))
+		-- Drain faster the bigger the gap, so a long burst catches up within about a second.
+		local gap = h.chipValue - fraction
+		h.chipValue =
+			math.max(fraction, h.chipValue - math.max(CHIP_SPEED, gap * 2) * (t - (self._lastT or t)))
 	end
 	h.chipValue = math.max(h.chipValue, fraction)
 	h.slant:place(h.fill, 0, fraction)
