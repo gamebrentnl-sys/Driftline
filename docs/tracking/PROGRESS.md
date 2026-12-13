@@ -20,3 +20,5 @@ Times are Europe/Amsterdam.
   zones for Coil Station and the map slice (H-07). Merged.
 - 05:2x  PR 25: benchmark interior (corridor, sliding doors, reactor, observation windows),
   Luau smoke test + Blender review renders, graphics preset picker in settings.
+- 05:2x  PR 21: combat systems (weapon state machine, server ammo ledger, attachments, hit
+  validation fixes B5/G1/G2/G3/G5/G7, training bench, Coil Station dummies). 36 headless tests. Merged.

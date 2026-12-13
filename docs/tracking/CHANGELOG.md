@@ -1,5 +1,14 @@
 # Changelog (main)
 
+## PR 21 — Combat systems
+- Weapon state machine (draw, fire, reload markers, inspect on T, disabled on death) shared and unit-tested;
+  WeaponEvents bus for viewmodel, HUD and audio.
+- Server AmmoLedger and HitValidation (pure, tested): fixes B5, G1, G2, G3, G5, G7.
+- Data-driven attachments (optics, barrels, mags, stocks, modules), server-checked, outside live matches only.
+- Hit feedback: tier-tinted shield hitmarker, refused shots shown in Studio only.
+- Training: moving dummies at 15/30/60 m, TTK readout, bench on N (attachments, accuracy, debug),
+  shielded dummies inside the Coil Station. Test matrix: docs/COMBAT_TEST_MATRIX.md.
+
 ## PR 25 — Benchmark interior, smoke tests, review renders, preset picker
 - Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
   cable tray), animated sliding doors on every opening (leaves never collide), hero reactor
