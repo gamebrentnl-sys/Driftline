@@ -24,7 +24,7 @@ end
 
 -- Merges identical stackables so a box shows "Light ammo x100" once. Weapons, armor and
 -- backpacks stay separate (they carry their own magazine / shield state).
-function LootBox.compact(items: { InventoryMath.Item }, maxEntries: number): { InventoryMath.Item }
+function LootBox.compact(items: { InventoryMath.Item }): { InventoryMath.Item }
 	local out: { InventoryMath.Item } = {}
 	local index: { [string]: InventoryMath.Item } = {}
 	for _, item in items do
@@ -42,7 +42,6 @@ function LootBox.compact(items: { InventoryMath.Item }, maxEntries: number): { I
 			table.insert(out, { id = item.id, count = item.count, mag = item.mag, fraction = item.fraction })
 		end
 	end
-	-- never more entries than the UI/remote can address; the rest is dropped as a second box by the caller
 	return out
 end
 
@@ -50,7 +49,7 @@ end
 function LootBox.split(items: { InventoryMath.Item }, maxEntries: number): { { InventoryMath.Item } }
 	local boxes = {}
 	local current = {}
-	for _, item in LootBox.compact(items, maxEntries) do
+	for _, item in LootBox.compact(items) do
 		if #current >= maxEntries then
 			table.insert(boxes, current)
 			current = {}

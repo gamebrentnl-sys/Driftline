@@ -391,7 +391,7 @@ return function(t, place)
 		local held = Inv.contents(inv)
 		t.eq(Box.bestRarity(held), 4) -- gold armor
 		t.eq(Box.bestRarity({}), 1)
-		local entries = Box.compact(held, 32)
+		local entries = Box.compact(held)
 		local lightEntries = 0
 		for _, e in entries do
 			if e.id == "AmmoLight" then
@@ -404,7 +404,7 @@ return function(t, place)
 	end)
 	t.test("box: everything in a box can be taken again with nothing lost or duplicated", function()
 		local before = Inv.totals(packed())
-		local entries = Box.compact(Inv.contents(packed()), 32)
+		local entries = Box.compact(Inv.contents(packed()))
 		local taker = Inv.new()
 		-- repeatedly take the first entry (backpack comes before the stacks, so room grows first)
 		while #entries > 0 do
@@ -422,7 +422,7 @@ return function(t, place)
 		t.eq(taker.weapons[1].mag, 12)
 	end)
 	t.test("box: a full taker leaves the rest in the box; a second taker gets it", function()
-		local entries = Box.compact({ { id = "AmmoShell", count = 40 }, { id = "Patch", count = 3 } }, 32)
+		local entries = Box.compact({ { id = "AmmoShell", count = 40 }, { id = "Patch", count = 3 } })
 		local full = Inv.new()
 		for _ = 1, 10 do
 			Inv.add(full, { id = "AmmoLight", count = 60 })
