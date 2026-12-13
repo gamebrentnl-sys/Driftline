@@ -154,7 +154,7 @@ local function building(parent: Instance, centre: Vector3, block: Block, color: 
 	end
 end
 
-local function groundMin(centre: Vector3, x: number, z: number, w: number, d: number): (number, number)
+local function groundMin(x: number, z: number, w: number, d: number): (number, number)
 	local lo, hi = math.huge, -math.huge
 	for _, offset in { { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local h = MapHeight.heightAt(x + offset[1] * w / 2, z + offset[2] * d / 2)
@@ -195,7 +195,7 @@ local function scatterBlocks(
 			local x, z = x0 + math.cos(angle) * distance, z0 + math.sin(angle) * distance
 			local w, d = rng:NextNumber(minSize, maxSize), rng:NextNumber(minSize, maxSize)
 			local floors = rng:NextInteger(1, maxFloors)
-			local lo, hi = groundMin(centre, x, z, w, d)
+			local lo, hi = groundMin(x, z, w, d)
 			local flat = hi - lo <= 3 or attempt == 24
 			if flat and not overlaps(blocks, x, z, w + 12, d + 12, 6) then
 				table.insert(blocks, { x = x, z = z, w = w, d = d, floors = floors, baseY = lo })

@@ -368,7 +368,7 @@ local function buildTerrainMap(folder: Model, detailFolder: Model, structureFold
 		markerFolder.Parent = detailFolder
 		Markers.scatterGreybox(markerFolder, center, camp.id, "Camp", "Low", result.blocks, function(x, z)
 			return MapHeight.heightAt(x, z)
-		end, true)
+		end)
 	end
 
 	-- Care package sites in open, flat, dry ground away from locations and roads.

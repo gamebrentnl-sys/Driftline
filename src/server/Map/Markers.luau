@@ -121,8 +121,7 @@ function Markers.scatterGreybox(
 			baseY: number,
 		}
 	},
-	groundAt: (x: number, z: number) -> number,
-	isCamp: boolean?
+	groundAt: (x: number, z: number) -> number
 )
 	local rng = Random.new(MarkerPlan.seed(name) + 7)
 	local counts = MarkerPlan.counts(class, name, rng:NextNumber())
