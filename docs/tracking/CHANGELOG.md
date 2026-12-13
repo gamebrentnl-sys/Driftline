@@ -1,5 +1,9 @@
 # Changelog (main)
 
+## Visual art pass: brighten interiors, move photo key
+- First Studio measurement: median L* 0-5 (target 24-38). Interior zone profiles raised (exposure offset +0.4..+0.6, ambient ~(40-54), env diffuse 0.3) and every Coil Station light x2.2 (`GAIN` in CoilStation.luau). Palette unchanged. Needs a re-measure in Studio.
+- Photo mode key is now `=` (Roblox takes backslash for UI navigation).
+
 ## Full map P0-D: minimap terrain picture
 
 - New `Shared/Map/MapShading` renders the whole arena (height shading, water, roads, rail, location pads; row 0 = north) into an RGBA buffer in small time slices, and `Client/Hud/MapImage` shows it as the minimap base layer (EditableImage 512 px, or a 64 x 64 Frame grid fallback when the image API is off or `HudConfig.Minimap.ForceFrameFallback` is true). Max 4 ms per frame; only for the terrain arena.

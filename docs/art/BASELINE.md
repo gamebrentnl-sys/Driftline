@@ -26,11 +26,11 @@ Studio screenshots of the Coil Station (2026-12-13).
 1. Press Play in Studio. Make the Studio window 1920x1080 if you can (View > Viewport size).
 2. Set graphics to High (press `[` until the readout shows `Graphics: High`).
 3. Walk onto the blue "TO COIL STATION" pad behind the spawn and wait until the hall has loaded.
-4. Press `\` (backslash). The camera jumps to shot 1 (`corridor`), the HUD and weapon hide, and
+4. Press `=` (equals). The camera jumps to shot 1 (`corridor`), the HUD and weapon hide, and
    the shot name shows in the top right for 1 second. Wait for the name to fade.
 5. Take a screenshot (Win+Shift+S, or Roblox's own screenshot button). Save it in a folder
    `shots` as `01_corridor.png`.
-6. Press `\` again for the next shot: `hall_entry`, `reactor`, `catwalk`, `control_room`. A sixth
+6. Press `=` again for the next shot: `hall_entry`, `reactor`, `catwalk`, `control_room`. A sixth
    press returns to the normal camera.
 7. Run the value checker (needs Python with Pillow and numpy: `pip install pillow numpy`):
 

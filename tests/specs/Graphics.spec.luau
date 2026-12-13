@@ -139,17 +139,14 @@ return function(t, place)
 		t.eq(list[5].cam.name, "control_room")
 		range(PhotoCams.FieldOfView, 30, 120, "FieldOfView")
 	end)
-	t.test("interior zone profiles are dark, desaturated and prioritise lighting quality", function()
+	t.test("interior zone profiles are low-ambient, desaturated and prioritise lighting quality", function()
 		local Zones = place.require(place.find("ReplicatedStorage.Shared.Graphics.LightingZones"))
 		for _, name in { "Interior", "Corridor", "ReactorHall", "ControlRoom" } do
 			local p = Zones.Profiles[name]
 			t.ok(p ~= nil, `{name} exists`)
-			t.ok(p.ExposureOffset < 0, `{name} exposure offset is negative`)
+			t.ok(p.ExposureOffset > -1 and p.ExposureOffset < 1, `{name} exposure offset in a sane range`)
 			t.ok(p.Saturation < 0, `{name} saturation is negative`)
-			t.ok(
-				p.Ambient.R < 0.1 and p.Ambient.G < 0.1 and p.Ambient.B < 0.1,
-				`{name} ambient is near black`
-			)
+			t.ok(p.Ambient.R < 0.25 and p.Ambient.G < 0.25 and p.Ambient.B < 0.25, `{name} ambient stays low`)
 			t.ok(p.Bloom.Threshold >= 1.5, `{name} bloom only on real emitters`)
 			t.eq(p.PrioritizeLightingQuality, true, `{name} prioritises lighting quality`)
 		end
