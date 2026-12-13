@@ -35,7 +35,7 @@ local function text(
 ): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Size = UDim2.new(1, 0, 0, 0)
+	label.Size = UDim2.fromScale(1, 0)
 	label.AutomaticSize = Enum.AutomaticSize.Y
 	label.TextWrapped = true
 	label.TextXAlignment = Enum.TextXAlignment.Left

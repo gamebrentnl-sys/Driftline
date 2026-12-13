@@ -79,7 +79,7 @@ function KitModels.stake(
 	model.Name = name
 	local up = if normal.Magnitude > 0.5 then normal.Unit else Vector3.yAxis
 	-- Rotate the part's Y axis onto the surface normal.
-	local axis = Vector3.yAxis:Cross(up)
+	local axis = Vector3.new(0, 1, 0):Cross(up)
 	local rotation = if axis.Magnitude > 1e-4
 		then CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(up.Y, -1, 1)))
 		elseif up.Y < 0 then CFrame.Angles(math.pi, 0, 0)
