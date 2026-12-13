@@ -230,6 +230,18 @@ end
 	  spreadRadiusPx  current spread radius on screen in pixels
 	  ads             0..1
 ]]
+-- No weapon in hand (loot match, fists): hide the crosshair and show the fists panel.
+function GunplayHud:setUnarmed(slotNames: { string }?)
+	for _, crosshairTick in self._ticks do
+		crosshairTick.Visible = false
+	end
+	self._centerDot.Visible = false
+	self._adsDot.Visible = false
+	self._reloadBack.Visible = false
+	self._emptyPrompt.Visible = false
+	self._weaponPanel:setUnarmed(slotNames)
+end
+
 function GunplayHud:update(info)
 	local t = os.clock()
 

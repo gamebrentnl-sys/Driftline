@@ -10,8 +10,8 @@ were decided. It grows with each of the five parts (A-E).
 | A | Catalog, config, pure rules, tests, reserve ammo in the ledger and state machine | built (Lune tested) |
 | B | Server inventory, remotes, armor, match start state | built; Lune tests for the ledger sync; **Studio untested**; off in matches |
 | C | World loot spawner | built (Lune tested planning); **Studio untested**; off in matches |
-| D | Inventory UI and prompts | planned |
-| E | Death box, balance | planned |
+| D | Inventory UI and prompts, loot switched on in matches | built; **Studio untested** |
+| E | Death box, balance | built; **Studio untested** |
 
 ## Part A: modules (`src/shared/Loot`)
 
@@ -78,3 +78,63 @@ were decided. It grows with each of the five parts (A-E).
   rarity, position. The client uses it for the prompt (part D); pickups are still re-checked on the server.
 - Studio: test actions `worldloot` (spawn the arena loot without a match) and `clearloot` (remove all floor loot).
   Items from `worldloot` lie in the arena at (0, 0, 9000); use the `teleport` action of the match debug or walk there.
+
+## Part D: UI and controls (`src/client/Loot`)
+
+| Key | Does |
+|---|---|
+| `F` (gamepad D-pad right) | pick up the highlighted item; hold 0.4 s to swap armor/backpack for an equal or lower one |
+| `Tab` (gamepad D-pad down) | inventory screen: click an entry, then Use / Equip / Drop 1 / Drop all |
+| `1`, `2` | weapon slots; `3` = fists (nothing in hand) |
+| `4` `5` `6` `7` | use Patch, Field kit, Cell, Battery (press again to cancel) |
+| `R` | reload from your reserve (refused with an empty reserve) |
+
+- `LootClient` mirrors the server inventory (snapshot + diffs) and the nearby-items list; every other client module reads
+  it instead of talking to remotes.
+- `GunplayController` follows the inventory: weapons come from slots 1-2, key 3 and "no weapon" show fists (no viewmodel,
+  no crosshair), reserve ammo feeds `WeaponStateMachine`, the weapon panel shows `ammo / reserve` and the slot names.
+  Training range, lobby and Studio keep the old loadout and endless ammo.
+- `LootConfig.EnabledInMatches` is now **true**: in a match you start on the ship with no weapons, 10 slots, no armor
+  (the old purple shield is gone for matches). Set it to false to get the old behaviour back.
+- Open issues: loot sounds (pickup/use/swap events) reuse the menu UI sounds until the audio thread adds loot cues;
+  the inventory screen has no icons yet (rarity-coloured bars only); the use slow-down is applied through
+  `MovementModifiers.speedMultiplier`.
+
+## Part E: death box and balance
+
+- When a player's `MatchAlive` turns false during a match (killed for good, ring, or a banner window starts) or they leave,
+  `DeathBox.drop` turns their whole inventory into a box where they fell (`LootRegistry.spawnBox`). The box is a
+  floor entry of kind `Box`: neon part coloured by its best item, beam, tags `DriftlineLoot`, `DriftlineDeathBox`,
+  `DriftlinePingable` (`PingKind = "DeathBox"`, `PingOwnerUserId`). `Inventory.takeAll` works once per life, so dying
+  and leaving cannot make two boxes. Lifetime 300 s (`DeathBox.LifetimeSeconds`), gone when empty, more than 32
+  entries split into a second box. Weapons keep their magazine, armor its remaining shield.
+- Spec 01 hook: `DownedService.onDeathBox` is **not** used. Both a permanent elimination and a banner-window death
+  flip `MatchAlive` to false, and the loot service reacts to that attribute, which needs no change in the downed or match
+  code (a respawn from a banner flips it back to true and starts a fresh empty inventory). The hook stays a no-op.
+- Opening: look at the box and press `F`; the inventory screen opens with the box list on the right. Click an entry
+  to take it, "Take all" takes everything that fits (`BoxTake` entry 0; extension of the spec's 1-32).
+  A full inventory keeps the item in the box.
+- Studio: loot test action `box` fills you, turns the kit into a box at your feet and empties you.
+
+### LootSim numbers (20000 points per tier, seed 2024)
+
+| Tier | Items per point | Weapon | Ammo | Heal | Shield | Armor | Backpack | White / Blue / Purple / Gold |
+|---|---|---|---|---|---|---|---|---|
+| Low | 1.79 | 15% | 43% | 17% | 14% | 7% | 4% | 92 / 8 / 0 / 0 % |
+| Mid | 2.42 | 17% | 43% | 15% | 12% | 9% | 4% | 82 / 16 / 2 / 0 % |
+| High | 3.07 | 19% | 40% | 14% | 12% | 11% | 5% | 71 / 23 / 5 / 1 % |
+| High hot zone | 5.5 | | | | | | | gold about 1% (High tables) |
+
+Arena plan: 612 loot points, about 1500 items before the budget cap (scale 0.95, so about 1450). Because weapons, ammo and
+Patch/Cell are all Common, most items are white by design; purple and gold only come from armor and backpacks until
+weapons get rarities (attachment spec). Rarity-first rolling was tried and rejected: it made High zones 37% armor and
+only 6% weapons.
+
+Tuning is `LootConfig.Zones` (category and rarity weights, items per point) and `Spawn`. Report back after a match whether
+there is too much or too little loot.
+
+## Not built / follow-ups
+
+- Loot sounds (the audio thread has no loot cues yet; menu sounds are reused), icons in the inventory screen, supply bin models,
+  attachments on the ground (`Attachments.AllowInMatches` stays false), grenades, helmets (by design), shield cores,
+  evo armor, gamepad-friendly box list (mouse works; controller selection via the buttons is untested), saving inventories.

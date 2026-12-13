@@ -7,8 +7,8 @@
 	  Drop(slot, count)        slot 1-16 stack slots, 101-102 weapons, 201 armor
 	  Use(itemId | nil)        start a consumable, nil cancels
 	  EquipSlot(slot)          0 fists, 1-2 weapons
-	  BoxTake(boxId, entry)    reserved for the death box (part E)
-	Server -> client: InventorySnapshot, InventoryDiff, Feedback, LootNear (2 Hz, nearest 30 items within 40 studs).
+	  BoxTake(boxId, entry, force?)  take one entry of a death box
+	Server -> client: InventorySnapshot, InventoryDiff, Feedback, LootNear (2 Hz, nearest 30 items and boxes within 40 studs).
 
 	Live matches: with LootConfig.EnabledInMatches the inventory activates when a player's
 	MatchAlive attribute turns true and deactivates when it turns false. Match code needs no
@@ -29,6 +29,7 @@ local SecurityConfig = require(script.Parent.Parent.Security.SecurityConfig)
 local Inventory = require(script.Parent.Inventory)
 local LootRegistry = require(script.Parent.LootRegistry)
 local LootSpawner = require(script.Parent.LootSpawner)
+local DeathBox = require(script.Parent.DeathBox)
 local UseItems = require(script.Parent.UseItems)
 
 local LootService = {}
@@ -93,6 +94,9 @@ local function onPickup(player: Player, itemId: any, force: any)
 	local floor = LootRegistry.get(itemId)
 	if not floor then
 		return feedback(player, "Rejected", "Gone")
+	end
+	if floor.kind ~= "Item" then
+		return RemoteGuard.reject(player, "Loot.Pickup", "boxes are opened with BoxTake")
 	end
 	if (floor.position - root.Position).Magnitude > LootConfig.Pickup.MaxDistance then
 		return RemoteGuard.reject(player, "Loot.Pickup", "too far from the item")
@@ -165,17 +169,60 @@ local function onEquipSlot(player: Player, slot: any)
 	end
 end
 
-local function onBoxTake(player: Player, boxId: any, entry: any)
+local function onBoxTake(player: Player, boxId: any, entry: any, force: any)
 	if
 		not RemoteGuard.isInteger(boxId, 1, 2 ^ 31)
-		or not RemoteGuard.isInteger(entry, 1, LootConfig.DeathBox.MaxEntries)
+		or not RemoteGuard.isInteger(entry, 0, LootConfig.DeathBox.MaxEntries)
+		or (force ~= nil and type(force) ~= "boolean")
 	then
 		return RemoteGuard.reject(player, "Loot.BoxTake", "malformed request")
 	end
 	if not limiters.BoxTake:allow(player) then
 		return RemoteGuard.reject(player, "Loot.BoxTake", "rate limit")
 	end
-	-- Death boxes arrive in part E; until then there is nothing to take.
+	local character, root = canAct(player, "BoxTake")
+	if not character or not root then
+		return
+	end
+	if UseItems.isUsing(player) then
+		return feedback(player, "Rejected", "Busy")
+	end
+	local floor = LootRegistry.get(boxId)
+	if not floor or floor.kind ~= "Box" then
+		return feedback(player, "Rejected", "Gone")
+	end
+	if (floor.position - root.Position).Magnitude > LootConfig.Pickup.MaxDistance then
+		return RemoteGuard.reject(player, "Loot.BoxTake", "too far from the box")
+	end
+	if entry == 0 then
+		-- take everything that fits
+		if DeathBox.takeAll(player, floor) > 0 then
+			feedback(player, "Pickup", "Box", 1)
+		else
+			feedback(player, "Rejected", "InventoryFull")
+		end
+		LootService.pushNear(player)
+		return
+	end
+	local entryItem = floor.entries and floor.entries[entry]
+	local itemId = if entryItem then entryItem.id else nil
+	local result = DeathBox.take(player, floor, entry, force == true)
+	if not result then
+		return feedback(player, "Rejected", "Gone")
+	elseif result.taken > 0 then
+		feedback(player, "Pickup", itemId, result.taken)
+	else
+		feedback(player, "Rejected", result.reason or "InventoryFull")
+	end
+	LootService.pushNear(player) -- the open box list refreshes at once
+end
+
+local lastPosition: { [Player]: Vector3 } = {}
+
+local function matchInProgress(): boolean
+	local folder = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+	local state = folder and folder:GetAttribute("State")
+	return state == MatchShared.States.Dropping or state == MatchShared.States.Playing
 end
 
 local function watchPlayer(player: Player)
@@ -188,6 +235,11 @@ local function watchPlayer(player: Player)
 			task.spawn(Inventory.activate, player, LootConfig.StartingKit.Match)
 		elseif Inventory.isActive(player) then
 			UseItems.cancel(player, "out")
+			-- Out of the match mid-game (killed, ring): the inventory becomes a box. At the end
+			-- of a match the floor is cleared anyway, so nothing is dropped then.
+			if matchInProgress() then
+				DeathBox.drop(player, lastPosition[player])
+			end
 			Inventory.deactivate(player)
 		end
 	end
@@ -215,34 +267,48 @@ local function watchMatch()
 	onState()
 end
 
--- Every 0.5 s each active player hears about the closest floor items (up to 30).
+-- Tells one player about the closest floor items and boxes (up to 30 within 40 studs).
+function LootService.pushNear(player: Player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") or not Inventory.isActive(player) then
+		return
+	end
+	local list = {}
+	for _, floor in
+		LootRegistry.near(root.Position, LootConfig.Pickup.NearRadius, LootConfig.Pickup.NearListSize)
+	do
+		if floor.kind == "Box" then
+			table.insert(list, {
+				id = floor.id,
+				kind = "Box",
+				itemId = "Box",
+				count = #(floor.entries or {}),
+				rarity = floor.part:GetAttribute("Rarity") or 1,
+				pos = floor.position,
+				owner = floor.ownerName,
+				entries = DeathBox.entriesOf(floor),
+			})
+		else
+			table.insert(list, {
+				id = floor.id,
+				kind = "Item",
+				itemId = floor.item.id,
+				count = floor.item.count,
+				rarity = ItemCatalog.Items[floor.item.id].Rarity,
+				pos = floor.position,
+			})
+		end
+	end
+	remotes.LootNear:FireClient(player, list)
+end
+
+-- Every 0.5 s each active player hears about what lies around them.
 local function streamNear()
 	while true do
 		task.wait(1 / LootConfig.Pickup.NearListHz)
 		for _, player in Players:GetPlayers() do
-			if Inventory.isActive(player) then
-				local character = player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart")
-				if root and root:IsA("BasePart") then
-					local list = {}
-					for _, floor in
-						LootRegistry.near(
-							root.Position,
-							LootConfig.Pickup.NearRadius,
-							LootConfig.Pickup.NearListSize
-						)
-					do
-						table.insert(list, {
-							id = floor.id,
-							itemId = floor.item.id,
-							count = floor.item.count,
-							rarity = ItemCatalog.Items[floor.item.id].Rarity,
-							pos = floor.position,
-						})
-					end
-					remotes.LootNear:FireClient(player, list)
-				end
-			end
+			LootService.pushNear(player)
 		end
 	end
 end
@@ -265,7 +331,24 @@ function LootService.start()
 		watchPlayer(player)
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") and Inventory.isActive(player) then
+					lastPosition[player] = root.Position
+				end
+			end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		-- Leaving mid-match drops the inventory once (takeAll is once per life).
+		if Inventory.isActive(player) and matchInProgress() then
+			DeathBox.drop(player, lastPosition[player])
+		end
+		lastPosition[player] = nil
 		UseItems.forget(player)
 		for _, l in limiters do
 			l:forget(player)

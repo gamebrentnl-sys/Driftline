@@ -12,7 +12,7 @@ Written by the spec thread (2026-12-13) from `main` at `a5066f7`. Specs do not c
 | # | Spec | Status | Depends on | Touches (owner today) |
 |---|---|---|---|---|
 | 01 | [Downed, revive, banners, respawn beacons](01-downed-revive-respawn.md) | Ready to build | none | `Gunplay/Combat` (gun), `Match/Roster`, `Match/MatchService` (match), new `Server/Downed/*` |
-| 02 | [Loot, rarity, inventory, armor](02-loot-inventory.md) | Ready to build | 01 only for the death box (can ship a stub) | `Gunplay/AmmoLedger`, `Combat` (shield), `GunplayConfig.Loadout`, HUD `WeaponPanel`, new `Server/Loot/*` |
+| 02 | [Loot, rarity, inventory, armor](02-loot-inventory.md) | Built (parts A-E merged; Studio untested, see docs/LOOT.md) | 01 only for the death box (can ship a stub) | `Gunplay/AmmoLedger`, `Combat` (shield), `GunplayConfig.Loadout`, HUD `WeaponPanel`, new `Server/Loot/*` |
 | 03 | Ping system | Planned | none | not written yet |
 | 04 | Trios with real players, jumpmaster | Planned | 01 | not written yet |
 | 05 | [Full battle royale map](full-map.md) (+ 18 packages in [map/](map/)) | Ready to build (start with P0-A) | 02 (loot markers contract) | new `src/shared/Map/*`, `src/server/Map/*`, `src/server/Traversal/*`, `Match/Arena`, `Match/Ring*`, HUD minimap/compass, new `World/<Location>` modules |

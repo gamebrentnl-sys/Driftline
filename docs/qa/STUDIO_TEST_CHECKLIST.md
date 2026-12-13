@@ -154,3 +154,22 @@ print(#workspace:GetDescendants(), #game:GetService("Lighting"):GetDescendants()
 | D8 | Spectate | Die while a squadmate lives | Camera follows a squadmate, arrows switch, banner timer shown, you do not respawn in the lobby | UNTESTED |
 | D9 | Numbers | Play the above | Report crawl speed, revive range, pod time that feel wrong | UNTESTED |
 
+
+## 10. Loot and inventory (spec 02, `docs/LOOT.md`)
+
+Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` inventory, `1` `2` weapons, `3` fists, `4`-`7` Patch / Field kit / Cell / Battery.
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| E1 | Start empty | Start the match, jump, land | No weapon in hand on the ship, fists panel, 10 slots, no shield cells; lobby/training range still give the full loadout and endless ammo | UNTESTED |
+| E2 | Loot on the ground | Land in Tidewall, Glasshouse or Old Observatory | Coloured items on the floor, tall light beams on purple/gold ones; fewer items outside the areas | UNTESTED |
+| E3 | Pick up | Walk to an item, look at it | Prompt with name and rarity, `F` picks it up, "+" line in the feed; far items do nothing | UNTESTED |
+| E4 | Gun and ammo | Pick up a gun and Light ammo, reload | Gun appears in hand, panel shows `mag / reserve`, reserve drops by what you load; empty reserve: `R` does nothing | UNTESTED |
+| E5 | Swap weapon | Hold two guns, pick up a third | Active gun replaced and dropped with its magazine; pick it up again, magazine unchanged | UNTESTED |
+| E6 | Heals | Get shot, press `4` / `6`, press the key again halfway | Progress bar fills, you walk slower, cancel works, count drops only when it finishes | UNTESTED |
+| E7 | Armor | Pick up two armors, then a worse one | Better one swaps in, old one lands on the floor; a worse one says "better armor equipped", hold `F` swaps anyway | UNTESTED |
+| E8 | Inventory screen | `Tab`, click an item, Drop / Use / Equip | Mouse free, list matches what you carry, drop puts the item at your feet, Tab closes | UNTESTED |
+| E9 | Full inventory | Fill all slots with ammo, try one more item | "Inventory full" toast, item stays on the floor | UNTESTED |
+| E11 | Death box | Die (ring or a dummy squad) with items | A glowing box lies where you fell, colour = best item; another player looks at it, presses `F`, list opens, clicking takes an item, "Take all" takes what fits, box disappears when empty | UNTESTED |
+| E12 | Leave | Leave the match with items (Studio: second client) | One box drops, nothing duplicated | UNTESTED |
+| E10 | Feel | Play a whole debug match | Is there too much or too little loot? Are the numbers fun? Report back | UNTESTED |

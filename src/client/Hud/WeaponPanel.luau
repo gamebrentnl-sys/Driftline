@@ -136,7 +136,38 @@ function WeaponPanel.new(gui: Instance)
 	return self
 end
 
+-- Fists: no magazine, nothing selected except slot 3.
+function WeaponPanel:setUnarmed(slotNames: { string }?)
+	self._ammoText.Text = "-"
+	self._ammoText.TextColor3 = COLORS.TextDim
+	self._reserveText.Text = ""
+	self._gaugeFill.Size = UDim2.fromScale(0, 1)
+	self._weaponText.Text = "FISTS"
+	self._modeText.Text = ""
+	for i, slot in self._slots do
+		if slotNames and slotNames[i] then
+			slot.name = slotNames[i]
+			slot.label.Text = string.format("%d  %s", i, slotNames[i])
+		end
+		local active = i == 3
+		slot.underline.Visible = active
+		slot.label.TextColor3 = if active then COLORS.Text else COLORS.TextDim
+		slot.frame.BackgroundTransparency = if active then 0.3 else 0.6
+	end
+	self._lastWeapon = "FISTS"
+end
+
 function WeaponPanel:update(info)
+	if info.slotNames then
+		for i, slot in self._slots do
+			local name = info.slotNames[i]
+			if name and slot.name ~= name then
+				slot.name = name
+				slot.label.Text = string.format("%d  %s", i, name)
+			end
+		end
+	end
+	self._reserveText.Text = if info.reserve then "/ " .. tostring(info.reserve) else "/ ∞"
 	local lowAmmo = info.ammo <= math.ceil(info.magSize * 0.25)
 	local ammoColor = if info.ammo == 0 then COLORS.Red elseif lowAmmo then COLORS.Amber else COLORS.Text
 	self._ammoText.Text = tostring(info.ammo)

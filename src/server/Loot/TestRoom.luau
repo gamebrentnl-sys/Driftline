@@ -8,7 +8,8 @@
 	       teleport   moves you into the room (platform at -3200, 5, -400)
 	       fill       gives a full test kit
 	       clear      empties your inventory
-	       hurt       takes 60 health and your whole shield
+	       box        fills your inventory, turns it into a death box at your feet, empties you
+       hurt       takes 60 health and your whole shield
 	       worldloot  spawns the arena loot (as at match start); clearloot removes ALL floor loot
        off        turns the loot test off again (back to the normal loadout)
 	  The room lays out one of every item on the floor. Walk up and use the pickup key.
@@ -26,6 +27,7 @@ local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 local Combat = require(script.Parent.Parent.Gunplay.Combat)
 local Inventory = require(script.Parent.Inventory)
 local LootRegistry = require(script.Parent.LootRegistry)
+local DeathBox = require(script.Parent.DeathBox)
 local LootSpawner = require(script.Parent.LootSpawner)
 
 local TestRoom = {}
@@ -130,6 +132,13 @@ local function runAction(action: string)
 				local _, max = Combat.getShield(character)
 				Combat.applyDamage(character, 60 + max, { source = "Test" })
 			end
+		end
+	elseif action == "box" then
+		for _, player in Players:GetPlayers() do
+			fill(player)
+			DeathBox.drop(player)
+			task.wait(0.5)
+			Inventory.activate(player, {})
 		end
 	elseif action == "worldloot" then
 		task.spawn(LootSpawner.spawn)

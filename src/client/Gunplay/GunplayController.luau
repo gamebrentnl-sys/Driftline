@@ -56,6 +56,8 @@ local Projectiles = require(script.Parent.Projectiles)
 local GunplayHud = require(script.Parent.GunplayHud)
 local WeaponEvents = require(script.Parent.WeaponEvents)
 local Menu = require(script.Parent.Parent.Menu.Menu)
+local LootClient = require(script.Parent.Parent.Loot.LootClient)
+local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 
 local AIM_STEP_NAME = "DriftlineGunplayAim"
 local VIEWMODEL_STEP_NAME = "DriftlineGunplayViewmodel"
@@ -167,8 +169,102 @@ function GunplayController:_equip(weaponId: string)
 	self._remotes.Equip:FireServer(weaponId)
 end
 
+-- Weapon ids in slot order. In a loot match these are the weapons you carry; otherwise
+-- the fixed training loadout.
+function GunplayController:_loadout(): { string }
+	local loot = LootClient.get()
+	if not loot:isActive() then
+		return GunplayConfig.Loadout
+	end
+	local list = {}
+	for slot = 1, 2 do
+		local id = loot:weaponInSlot(slot)
+		if id then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+
+-- Names for the three slot chips (nil = default loadout names).
+function GunplayController:_slotNames(): { string }?
+	local loot = LootClient.get()
+	if not loot:isActive() then
+		return nil
+	end
+	local names = {}
+	for slot = 1, 2 do
+		local id = loot:weaponInSlot(slot)
+		local weapon = id and GunplayConfig.Weapons[id]
+		names[slot] = if weapon then weapon.DisplayName else "EMPTY"
+	end
+	names[3] = "FISTS"
+	return names
+end
+
+function GunplayController:_selectSlot(slot: number)
+	local loot = LootClient.get()
+	if loot:isActive() then
+		if slot == 3 then
+			loot:requestEquipSlot(0)
+			self._machine:unequip()
+			return
+		end
+		local id = loot:weaponInSlot(slot)
+		if id then
+			loot:requestEquipSlot(slot)
+			self:_equip(id)
+		end
+		return
+	end
+	local weaponId = GunplayConfig.Loadout[slot]
+	if weaponId then
+		self:_equip(weaponId)
+	end
+end
+
+-- Follows the server inventory: reserve ammo, weapons you no longer hold, first pickup.
+function GunplayController:_syncInventory()
+	local loot = LootClient.get()
+	local machine = self._machine
+	local active = loot:isActive()
+	machine:setInfiniteReserve(not active)
+	if not active then
+		if self._lootWasActive then
+			self._lootWasActive = false
+			machine:refill(GunplayConfig.Loadout)
+			self:_equip(GunplayConfig.Loadout[1])
+		end
+		return
+	end
+	self._lootWasActive = true
+	for _, ammoType in ItemCatalog.AmmoTypes do
+		machine:setReserve(ammoType, loot:reserveOf(ammoType))
+	end
+	local held = {}
+	for slot = 1, 2 do
+		local id = loot:weaponInSlot(slot)
+		if id then
+			held[id] = true
+		end
+	end
+	local current = machine.weaponId
+	if current and not held[current] then
+		machine:unequip()
+	end
+	if machine.weaponId == nil then
+		local want = loot:weaponInSlot(loot:inventory().activeWeapon)
+		if want then
+			self:_equip(want)
+		end
+	end
+end
+
 function GunplayController:_cycle(step: number)
-	local loadout = GunplayConfig.Loadout
+	local loadout = self:_loadout()
+	if #loadout == 0 then
+		return
+	end
 	local index = table.find(loadout, self:_weaponId() or loadout[1]) or 1
 	index = ((index - 1 + step) % #loadout) + 1
 	self:_equip(loadout[index])
@@ -220,7 +316,7 @@ end
 
 -- True while a menu or panel has the mouse: no firing, reloading or switching.
 function GunplayController:_inputBlocked(): boolean
-	return next(self._inputBlockers) ~= nil or Menu.get():isOpen()
+	return next(self._inputBlockers) ~= nil or Menu.get():isOpen() or LootClient.get().inventoryOpen
 end
 
 function GunplayController:_bindInput()
@@ -258,10 +354,7 @@ function GunplayController:_bindInput()
 			elseif input.KeyCode == Enum.KeyCode.ButtonY then
 				self:_cycle(1)
 			elseif loadoutKeys[input.KeyCode] then
-				local weaponId = GunplayConfig.Loadout[loadoutKeys[input.KeyCode]]
-				if weaponId then
-					self:_equip(weaponId)
-				end
+				self:_selectSlot(loadoutKeys[input.KeyCode])
 			end
 		end)
 	)
@@ -590,6 +683,14 @@ function GunplayController:_aimStep(dt: number)
 	local weapon = self:_weapon()
 	local weaponId = self:_weaponId()
 	if not weapon or not weaponId then
+		-- Fists (loot match, nothing equipped): no gun, no firing, slowed only by item use.
+		self._triggerHeld = false
+		self._pendingHits = {}
+		self._ads = 0
+		MovementModifiers.speedMultiplier = LootClient.get():moveMultiplier()
+		MovementModifiers.sprintBlocked = false
+		self._viewmodel:setVisible(false)
+		self._hud:setUnarmed(self:_slotNames())
 		return
 	end
 	self._viewmodel:setVisible(true)
@@ -622,7 +723,8 @@ function GunplayController:_aimStep(dt: number)
 	end
 
 	-- Movement hooks: ADS slows you, aiming/firing stops sprint.
-	MovementModifiers.speedMultiplier = 1 + (weapon.AdsMoveSpeed - 1) * self._ads
+	MovementModifiers.speedMultiplier = (1 + (weapon.AdsMoveSpeed - 1) * self._ads)
+		* LootClient.get():moveMultiplier()
 	MovementModifiers.sprintBlocked = canAds or self._triggerHeld or now < self._sprintBlockUntil
 
 	-- Spread: blend toward the stance's value; ADS blends hip -> ADS spread.
@@ -679,6 +781,11 @@ function GunplayController:_aimStep(dt: number)
 		canToggleMode = #modes > 1,
 		reloadProgress = reloadProgress,
 		state = state,
+		-- additive fields for the loot inventory (nil = endless reserve / default slot names)
+		reserve = if machine.infiniteReserve or not weapon.AmmoType
+			then nil
+			else machine:reserveOf(weapon.AmmoType),
+		slotNames = self:_slotNames(),
 	})
 
 	-- What the viewmodel needs this frame. Field names are a contract with the
@@ -739,7 +846,9 @@ function GunplayController:start()
 		self._machine:refill(GunplayConfig.Loadout)
 		self._projectiles:setLocalCharacter(character)
 		self._frameInfo = nil
+		self._lootWasActive = false
 		self:_equip(GunplayConfig.Loadout[1])
+		self:_syncInventory()
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(function()
@@ -755,6 +864,20 @@ function GunplayController:start()
 	table.insert(self._connections, self._player.CharacterAdded:Connect(onCharacter))
 
 	self:_bindInput()
+
+	table.insert(
+		self._connections,
+		LootClient.get().changed:Connect(function()
+			self:_syncInventory()
+		end)
+	)
+	table.insert(
+		self._connections,
+		LootClient.get().slotSelected:Connect(function(slot)
+			self:_selectSlot(slot)
+		end)
+	)
+	self:_syncInventory()
 
 	table.insert(
 		self._connections,
