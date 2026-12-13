@@ -58,8 +58,13 @@ MovementConfig.SlideFrictionPerSpeed = 0.5 -- extra studs/s² lost per stud/s of
 MovementConfig.SlideEarlyFrictionScale = 0.5 -- friction multiplier at the start of a slide
 MovementConfig.SlideEarlyFrictionTime = 0.35 -- seconds the reduced friction lasts
 MovementConfig.SlideEndSpeed = 9 -- slide ends (becomes crouch) below this speed
-MovementConfig.SlideSlopeGravityScale = 1 -- 1 = full gravity along the slope
-MovementConfig.SlideMaxSpeed = 50 -- hard cap (about 650 hu/s, a very long steep slide)
+-- Gravity used for slope acceleration while sliding (studs/s²). Kept separate from
+-- world gravity: Apex's gravity scaled to our units is ~58, world gravity (125)
+-- made downhill slides hit top speed far too fast. 80 sits between the two so
+-- 10° slopes hold your speed, 15° builds it over a few seconds, 20°+ is fast.
+MovementConfig.SlideSlopeGravity = 80
+MovementConfig.SlideSlopeGravityScale = 1 -- multiplier on top, for quick tuning
+MovementConfig.SlideMaxSpeed = 42 -- hard cap (about 550 hu/s)
 MovementConfig.SlideSteerRate = 1.4 -- radians/s you can steer while sliding
 MovementConfig.SlideBrake = 10 -- extra studs/s² when holding against the slide direction
 MovementConfig.SlideSlopeMinAngle = 2 -- degrees; flatter than this counts as flat ground
@@ -88,6 +93,9 @@ MovementConfig.MantleReach = 4.2 -- a ledge this far above your feet gets vaulte
 MovementConfig.WallClimbMaxHeight = 21 -- max ledge height above the ground you jumped from (about 6 m)
 MovementConfig.WallClimbSpeed = 19 -- studs/s upward while climbing
 MovementConfig.WallClimbMaxTime = 1.3 -- seconds before you give up and fall
+MovementConfig.WallClimbSpeedFade = 0.45 -- climb speed drops by this share toward the end
+MovementConfig.WallClimbMaxFallSpeed = 25 -- studs/s; falling faster than this, you can only vault, not climb
+-- You get ONE wall climb per jump; it resets when you land.
 MovementConfig.MantleVaultTime = 0.22 -- seconds for the final pull-up over the ledge
 MovementConfig.MantleExitSpeed = 10 -- forward speed after a vault
 MovementConfig.MantleMinForwardInput = 0.5 -- must be holding forward to climb
