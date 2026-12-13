@@ -1215,7 +1215,7 @@ function SciFiKit.corridor(
 		"LightChannel",
 		Vector3.new(1.6, 0.15, length - 1),
 		mid * CFrame.new(0, height - 0.05, 0),
-		C.LampWhite
+		opts.channelColor or C.LampWhite
 	)
 	-- Real lights along the channel, every 12 studs (fill, no shadows except the middle one).
 	local count = if opts.lights == false then 0 else math.max(1, math.floor(length / 12))

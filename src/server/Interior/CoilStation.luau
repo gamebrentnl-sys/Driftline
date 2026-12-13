@@ -55,7 +55,7 @@ local part = SciFiKit.part
 local GAIN = 2.2
 -- Per-room gains, tuned live in Studio (DL_Gain_<Room>, Interior/Tuning.luau) and baked:
 -- corridor 0.8, hall 0.9, control room 0.7, energy 1.0 (= ENERGY_GAIN as built).
-local GAIN_CORRIDOR = GAIN * 0.8
+local GAIN_CORRIDOR = GAIN * 0.7 -- was 0.8: corridor p50 40.7 against a 24-38 target
 local GAIN_HALL = GAIN * 0.9
 local GAIN_CONTROL = GAIN * 0.7
 -- The energy-blue lights (reactor, coils) stay close to their original strength: scaled
@@ -194,14 +194,13 @@ end
 local function corridor(folder: Instance, origin: CFrame)
 	local L, Wc, Hc = CoilStation.CORRIDOR_LENGTH, CoilStation.CORRIDOR_WIDTH, CoilStation.CORRIDOR_HEIGHT
 	local start = origin * CFrame.new(0, 0, -CoilStation.DEPTH / 2 - 1)
-	SciFiKit.corridor(
-		folder,
-		start,
-		L,
-		Wc,
-		Hc,
-		{ lights = false, stripLights = false, stripEvery = 2, stripHeight = 0.18 }
-	)
+	SciFiKit.corridor(folder, start, L, Wc, Hc, {
+		lights = false,
+		stripLights = false,
+		stripEvery = 2,
+		stripHeight = 0.18,
+		channelColor = Color3.fromRGB(165, 170, 178), -- not pure white: it clipped in the shot
+	})
 	-- Three overhead pools (hall-local z -56, -67, -78); only the middle one casts shadows.
 	for i, z in { -56, -67, -78 } do
 		SciFiKit.lamp(folder, "CorridorLamp", (origin * CFrame.new(0, 9.6, z)).Position, {
@@ -285,8 +284,8 @@ local function hall(folder: Instance, origin: CFrame)
 	end
 	SciFiKit.ceiling(folder, origin * CFrame.new(0, H, 0), W, D, 12, {
 		fixtures = {
-			spot(-4, -36, LC.WorkCool, 36, 2.55, 80, true), -- H1 entry pool
-			spot(-18, -28, LC.Neutral, 33, 2.1, 75, true), -- H2 crate cluster, left
+			spot(-4, -36, LC.WorkCool, 36, 2.4, 80, true), -- H1 entry pool
+			spot(-18, -28, LC.Neutral, 33, 1.8, 75, true), -- H2 crate cluster, left
 			spot(-4, 6, LC.WorkCool, 36, 2.4, 80, false), -- H3 mid lane
 			spot(14, 2, LC.Neutral, 33, 2.1, 75, true), -- H4 crates, right
 			spot(-8, 40, LC.WorkCool, 34, 2.4, 80, false), -- H5 back door
@@ -341,7 +340,7 @@ local function hall(folder: Instance, origin: CFrame)
 		origin * CFrame.new(0, 0, -16),
 		20,
 		3,
-		{ color = ENERGY_LIGHT, range = 28, brightness = 2.4 * ENERGY_GAIN, crownShadows = false }
+		{ color = ENERGY_LIGHT, range = 28, brightness = 2.1 * ENERGY_GAIN, crownShadows = false }
 	)
 	SciFiKit.coil(
 		folder,
@@ -512,7 +511,7 @@ local function controlRoom(folder: Instance, origin: CFrame)
 	SciFiKit.ceiling(folder, center * CFrame.new(0, H, 0), W, D, 10, {
 		fixtures = {
 			roomSpot(-5, 0, LC.WarmPractical, 28, 1.6, true),
-			roomSpot(0, 11, LC.WorkCool, 30, 1.4, false),
+			roomSpot(0, 11, LC.WorkCool, 30, 1.7, false),
 			roomSpot(-5, -9, LC.Neutral, 26, 1.3, false),
 			roomSpot(2, -3, LC.WorkCool, 26, 1.2, false),
 		},
@@ -543,9 +542,9 @@ local function controlRoom(folder: Instance, origin: CFrame)
 	local screen = SciFiKit.glow(
 		folder,
 		"StatusScreen",
-		Vector3.new(10, 4, 0.15),
+		Vector3.new(7, 3, 0.15), -- smaller and calmer: it was most of the 'loud' share of the shot
 		center * CFrame.new(0, 8, -D / 2 + 0.7),
-		Color3.fromRGB(255, 140, 50)
+		Color3.fromRGB(200, 120, 52)
 	)
 	SciFiKit.light(screen, "SurfaceLight", screen.Color, 14, 0.9, Enum.NormalId.Back).Shadows = false
 end
