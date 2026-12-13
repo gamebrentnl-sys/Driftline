@@ -60,6 +60,18 @@ RangeConfig.Targets = {
 	BodyColor = Color3.fromRGB(230, 70, 60),
 }
 
+-- Armory: weapon racks, shelves and stands as real floor loot (spec 7.6).
+RangeConfig.Armory = {
+	StartKit = {}, -- you walk in empty-handed; pick up what you want
+	RestockCheck = 1, -- seconds between restock passes
+	RestockDelay = 1.5, -- a taken slot refills after this long
+	DropDespawn = 30, -- weapons, armor and backpacks dropped in the range vanish after this long
+	MaxFloorItems = 60, -- loose (non-slot) floor items in the range; the oldest go first
+	LeaveGrace = 3, -- seconds outside the range before the inventory mode ends
+	LooseCenter = Vector3.new(0, 3, -260), -- loose-item scan: the shed and the firing line
+	LooseRadius = 130,
+}
+
 RangeConfig.DummyDefaults = {
 	LaneMode = "Still", -- Still, Strafe, Random
 	YardMode = "Strafe",
