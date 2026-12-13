@@ -294,6 +294,22 @@ function WeaponStateMachine:cancelInspect()
 	end
 end
 
+-- Puts the weapon away (fists). Cancels reload and inspect; `equip` brings a weapon back.
+function WeaponStateMachine:unequip()
+	if self.state == "Disabled" then
+		self._disabledWeapon = nil
+		return
+	end
+	self:_cancelReload("Unequip")
+	self:_cancelInspect(true)
+	if self.weaponId then
+		self._emit("Holster", { weaponId = self.weaponId })
+	end
+	self.weaponId = nil
+	self.shotIndex = 0
+	self:_setState("Unequipped")
+end
+
 function WeaponStateMachine:disable(reason: string)
 	if self.state == "Disabled" then
 		return

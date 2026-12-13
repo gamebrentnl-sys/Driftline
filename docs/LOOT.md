@@ -10,7 +10,7 @@ were decided. It grows with each of the five parts (A-E).
 | A | Catalog, config, pure rules, tests, reserve ammo in the ledger and state machine | built (Lune tested) |
 | B | Server inventory, remotes, armor, match start state | built; Lune tests for the ledger sync; **Studio untested**; off in matches |
 | C | World loot spawner | built (Lune tested planning); **Studio untested**; off in matches |
-| D | Inventory UI and prompts | planned |
+| D | Inventory UI and prompts, loot switched on in matches | built; **Studio untested** |
 | E | Death box, balance | planned |
 
 ## Part A: modules (`src/shared/Loot`)
@@ -78,3 +78,24 @@ were decided. It grows with each of the five parts (A-E).
   rarity, position. The client uses it for the prompt (part D); pickups are still re-checked on the server.
 - Studio: test actions `worldloot` (spawn the arena loot without a match) and `clearloot` (remove all floor loot).
   Items from `worldloot` lie in the arena at (0, 0, 9000); use the `teleport` action of the match debug or walk there.
+
+## Part D: UI and controls (`src/client/Loot`)
+
+| Key | Does |
+|---|---|
+| `F` (gamepad D-pad right) | pick up the highlighted item; hold 0.4 s to swap armor/backpack for an equal or lower one |
+| `Tab` (gamepad D-pad down) | inventory screen: click an entry, then Use / Equip / Drop 1 / Drop all |
+| `1`, `2` | weapon slots; `3` = fists (nothing in hand) |
+| `4` `5` `6` `7` | use Patch, Field kit, Cell, Battery (press again to cancel) |
+| `R` | reload from your reserve (refused with an empty reserve) |
+
+- `LootClient` mirrors the server inventory (snapshot + diffs) and the nearby-items list; every other client module reads
+  it instead of talking to remotes.
+- `GunplayController` follows the inventory: weapons come from slots 1-2, key 3 and "no weapon" show fists (no viewmodel,
+  no crosshair), reserve ammo feeds `WeaponStateMachine`, the weapon panel shows `ammo / reserve` and the slot names.
+  Training range, lobby and Studio keep the old loadout and endless ammo.
+- `LootConfig.EnabledInMatches` is now **true**: in a match you start on the ship with no weapons, 10 slots, no armor
+  (the old purple shield is gone for matches). Set it to false to get the old behaviour back.
+- Open issues: loot sounds (pickup/use/swap events) reuse the menu UI sounds until the audio thread adds loot cues;
+  the inventory screen has no icons yet (rarity-coloured bars only); the use slow-down is applied through
+  `MovementModifiers.speedMultiplier`.

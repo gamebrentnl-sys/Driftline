@@ -1,5 +1,12 @@
 # Changelog (main)
 
+## Loot and inventory, part D: UI, loot ON in matches (spec 02)
+- Client `Loot/`: `LootClient` (server mirror), `LootScanner` (F pickup prompt, hold to swap, beam fade),
+  `InventoryHud` (consumable bar keys 4-7, use progress, pickup feed, toasts), `InventoryScreen` (Tab).
+- `GunplayController`: weapons from the inventory, fists on key 3, reserve ammo, use slow-down; weapon panel shows
+  `ammo / reserve`. `WeaponStateMachine:unequip()`.
+- **Matches now start empty-handed with loot on the ground** (`LootConfig.EnabledInMatches = true`).
+
 ## Loot and inventory, part C: world loot (spec 02)
 - `LootSpawner`: floor loot at match start (tiered areas, hot zone, hand-placed `DriftlineLootSpot` support,
   budget-scaled counts via `LootTables.planSpots`), cleared at match end. Rarity beams on Epic+, `LootNear` stream
