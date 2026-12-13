@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
 local HudStyle = require(script.Parent.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MapImage = require(script.Parent.MapImage)
 local MapLayout = require(ReplicatedStorage.Shared.Map.MapLayout)
 
@@ -82,11 +83,11 @@ function Minimap.new(gui: Instance)
 		ClipsDescendants = true,
 	})
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = COLORS.Line
-	stroke.Transparency = 0.82
+	stroke.Color = UiTheme.Color.Stroke
+	stroke.Transparency = 0.8
 	stroke.Parent = root
 	self._root = root
-	local bracket = HudStyle.brackets(holder, COLORS.Line, 18, 2, 8)
+	local bracket = HudStyle.brackets(holder, UiTheme.Color.TextSecondary, 18, 2, 8)
 	bracket.Position = UDim2.fromOffset(-4, -4)
 	bracket.Size = UDim2.new(1, 8, 1, 8)
 
@@ -136,10 +137,10 @@ function Minimap.new(gui: Instance)
 		ZIndex = 40,
 	})
 	-- An arrow head: two sides and a short base notch.
-	HudStyle.line(me, Vector2.new(8, 1), Vector2.new(2, 15), 3, COLORS.Amber, 40)
-	HudStyle.line(me, Vector2.new(8, 1), Vector2.new(14, 15), 3, COLORS.Amber, 40)
-	HudStyle.line(me, Vector2.new(3, 14), Vector2.new(8, 10), 2, COLORS.Amber, 40)
-	HudStyle.line(me, Vector2.new(13, 14), Vector2.new(8, 10), 2, COLORS.Amber, 40)
+	HudStyle.line(me, Vector2.new(8, 1), Vector2.new(2, 15), 3, UiTheme.Color.Accent, 40)
+	HudStyle.line(me, Vector2.new(8, 1), Vector2.new(14, 15), 3, UiTheme.Color.Accent, 40)
+	HudStyle.line(me, Vector2.new(3, 14), Vector2.new(8, 10), 2, UiTheme.Color.Accent, 40)
+	HudStyle.line(me, Vector2.new(13, 14), Vector2.new(8, 10), 2, UiTheme.Color.Accent, 40)
 	self._me = me
 
 	self._north = HudStyle.text(overlay, {
@@ -148,7 +149,7 @@ function Minimap.new(gui: Instance)
 		Size = UDim2.fromOffset(16, 16),
 		TextSize = 13,
 		Text = "N",
-		TextColor3 = COLORS.Amber,
+		TextColor3 = UiTheme.Color.Accent,
 		TextStrokeTransparency = 0.4,
 		ZIndex = 41,
 		Visible = self._rotate,

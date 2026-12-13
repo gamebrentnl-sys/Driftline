@@ -117,3 +117,10 @@ Shared design system, used by every later HUD task and the main lobby:
 - `Hud/WeaponPanel`: WeaponCard (ammo-type edge, fire-mode chip + key, ammo glyph and reserve, fixed-width magazine count, magazine bar; low/empty/reloading/no-reserve/infinite states) and WeaponTabs.
 - `Loot/InventoryHud`: consumables (keys 4-7) moved to the Consumables rect as 48 px plates with icon, key chip and count; Ordnance plate (Frag count, no key yet since G is ping); pickup feed in the PickupFeed rect; loot toasts use `Ui/Toast`.
 - `Gunplay/GunplayHud`: tick thickness follows the UI scale, hitmarker colours from UiTheme (body TextPrimary, head Warn, kill Danger), `shield_break` glyph above the crosshair, damage numbers in the Numeral face with an Ink stroke, `DL_DamageNumbers` = Stacking (default) / Floating / Both / Off. The centre "[R] RELOAD" text is gone (the WeaponCard shows RELOAD); the reload progress bar under the crosshair stays.
+
+## U5 top of the screen (spec 12)
+
+- `Match/MatchHud`: RingPanel (ring state + timer, progress bar, damage per tick, outside-ring distance with Danger edge), AreaLine, LobbyStatus (lobby only), Counters (squads left, your kills, number punch), KillFeed (`addKill({ killer, victim, weaponId, kind })`, plain `addFeed(text)` kept; "was eliminated"/"was taken by the ring" lines are turned into kill lines), one banner at a time with a queue (area entries are dropped when anything else waits), SkydiveReadout chips. Everything is placed from `HudRects` and `HudRects.setState({ inMatch, mapShown, skydiving })`.
+- `Hud/Compass`: gradient tape, 5/15 degree ticks, cardinals (N in Accent), Accent caret and heading chip, ping icons with distance, clamped to the tape edge; ring chevron to the nearest safe point (`setRingMarker`). The width follows the layout (`resize`).
+- `Hud/Minimap`: frame, ticks, N marker and your arrow use the new tokens; the renderer is untouched.
+- Setting: `DL_KillFeed` (false hides the feed).
