@@ -404,13 +404,18 @@ local function setRange(voice: Voice, range: string)
 	end
 end
 
+local warnedUnknown: { [string]: boolean } = {}
+
 function AudioEngine.play(cueName: string, options: { [string]: any }?): Handle?
 	if not started then
 		return nil
 	end
 	local def = SoundLibrary.get(cueName)
 	if not def then
-		warn("[Audio] unknown cue " .. cueName)
+		if not warnedUnknown[cueName] then
+			warnedUnknown[cueName] = true
+			warn("[Audio] unknown cue " .. cueName)
+		end
 		return nil
 	end
 	local opts = options or {}
