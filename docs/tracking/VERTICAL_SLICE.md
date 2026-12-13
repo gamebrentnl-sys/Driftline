@@ -14,7 +14,7 @@ quality. Until it passes, new locations, extra weapons and extra heroes stay at 
 | Arms | Kestrel's own gloves and sleeves on the viewmodel | First-person is what the player sees 100% of the time |
 | HUD | Health/shield, ammo, ability slots, hit feedback, compass/minimap, no debug text | The parts visible in the reference |
 | Audio | Kestrel AR fire/reload, hit and shield-break cues, footsteps on metal, reactor room ambience | Minimum for combat to feel "real" |
-| Targets | Dummies (with shield tiers) placed **inside** the interior | So shooting, feedback and abilities can be judged in the slice itself |
+| Targets | Dummies (with shield tiers) placed **inside** the interior (gunplay thread, G-07) | So shooting, feedback and abilities can be judged in the slice itself |
 
 Not in the slice: the outdoor map, Tidewall/Observatory/Glasshouse, other weapons, other heroes,
 main menu and cinematics. Those threads keep working, but the slice comes first when choices conflict.

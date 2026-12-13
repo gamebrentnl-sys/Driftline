@@ -120,10 +120,9 @@ Everything is built in one place file, in separate areas so they never overlap:
 | Map slice (Saltworks, Hollow Rest, Relay Post) | centred (2600, 0, 300) | 1600 × 1600 |
 | Match arena (greybox, block placeholders named Tidewall, Old Observatory, Glasshouse, …) | centred (0, 0, 9000) | ~4300 × 4300 |
 
-**Open decision (backlog W-14):** the named locations the world brief asks for (Tidewall, Old
-Observatory, Glasshouse) only exist as block placeholders in the match arena, while the real
-terrain is in the separate map slice. The world thread should build them where the match is
-played, or the match should move to the map slice; until then the two maps grow apart.
+**Decision (backlog W-14, 2026-12-13):** the real locations (Tidewall, Old Observatory, Glasshouse)
+are built in the match arena at (0, 0, 9000), where matches are played and the minimap reads from.
+The map slice at (2600, 0, 300) stays a test area.
 
 ## Adding a new system
 

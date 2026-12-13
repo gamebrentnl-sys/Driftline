@@ -111,7 +111,7 @@ Tools: Luau, Blender. Sources: graphics brief §13–22, world briefs ×2, asset
 | W-11 | Signs instead of floating labels; POI tags | world | P2 | — | S/L | Integrated | CI | PR 13 |
 | W-12 | Ten further location concepts (energy plant, ops centre, underground station, …) | world | P3 | W-06 | M/L | Planned | — | Concepts only; marked as not built |
 | W-13 | Interactive cosmetics: automatic doors, fans, warning lights, elevators, terminals | world/gfx | P2 | W-03 | L/M | Planned | none | Purely cosmetic; no gameplay hazards |
-| W-14 | **Map consolidation**: three separate test spaces exist (map slice at (2600,0,300), match arena at (0,0,9000) with Tidewall/Observatory/Glasshouse as block placeholders, Coil Station at (-1500,40,200)). Decide where real locations live | world + integ | P1 | — | M/M | Planned | — | One decision recorded in ARCHITECTURE.md |
+| W-14 | **Map consolidation**: three separate test spaces exist (map slice at (2600,0,300), match arena at (0,0,9000) with Tidewall/Observatory/Glasshouse as block placeholders, Coil Station at (-1500,40,200)). Decide where real locations live | world + integ | P1 | — | M/M | Accepted (decision) | — | Decided 2026-12-13: real locations are built in the match arena at (0,0,9000); the map slice stays a test area |
 | W-15 | Level-design validation per modified location (routes, slide/jump clearance, sightlines, cover, spawns, streaming, perf) | world/qa | P1 | W-07..09 | M/M | Planned | none | Checklist filled per location |
 
 ## E4 · Kestrel AR and first-person presentation (weap)
@@ -141,6 +141,7 @@ Sources: gunplay brief §1–11, networking brief §4, §6.
 | G-03 | Attachment framework (data-driven slots and compatibility; no balance change in matches) | gun | P2 | G-02 | L/M | In progress | none | Attachments only active in training range until approved |
 | G-04 | Training range upgrade: weapon/attachment select, accuracy report, movement course, debug only in test context | gun | P1 | G-01 | M/L | In progress | none | Range works without a match running |
 | G-05 | Hit feedback set: world impact, shield impact, shield break, damage, elimination, rejected shot | gun + gfx + audio | P0 | G-01 | M/M | In progress | none | Confirmed damage only after server confirmation |
+| G-07 | Dummies with shield tiers inside the Coil Station interior (vertical slice targets) | gun | P0 | W-02 | S/L | Planned (owner confirmed) | none | Dummies refill and respawn like the firing range ones; don't block routes |
 | G-06 | Combat test matrix (rapid fire, reload during move, swap during reload/sprint, death during reload, latency, low FPS) | gun + qa | P1 | G-02 | M/M | Planned | none | Results recorded, not invented |
 
 ## E6 · Kestrel hero and characters (char)
@@ -181,7 +182,7 @@ Sources: graphics brief §41–46, interface brief.
 | H-04 | Settings: graphics preset, audio buses, sensitivity, accessibility (reduced motion/flash) | hud | P1 | R-04 | M/M | In progress | none | Every setting actually changes the game |
 | H-05 | Character select + loadout UI (replaces debug legend picker on L) | hud + front | P1 | C-02 | L/M | Planned | none | No fake buttons |
 | H-06 | Spectator, match results, inventory, training UI | hud | P2 | — | L/M | Planned | none | — |
-| H-07 | Minimap/compass for spaces outside the match arena (map slice, Coil Station interior) | hud | P1 | H-02 | M/L | Planned | none | Vertical slice shows a sensible minimap (or hides it) inside Coil Station |
+| H-07 | Minimap/compass for spaces outside the match arena (map slice, Coil Station interior) | hud | P1 | H-02 | M/L | Planned (owner confirmed) | none | Vertical slice shows a sensible minimap (or hides it) inside Coil Station |
 
 ## E9 · Frontend and cinematics (front)
 
