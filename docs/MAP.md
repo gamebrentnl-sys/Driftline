@@ -134,3 +134,7 @@ from it, so every ring contains the next and keeps at least 60% playable ground.
 `[Ring] end zone #N (Kind) at x, z`. In Studio, set Workspace attribute `DriftlineForceEndZone` to 1-36 to force one.
 Standing out of bounds (west uplands above the cliff line, north ridge outside the gorge, the sea, above y 260) shows
 "RETURN TO THE COMBAT AREA" and eliminates you after 15 s; skydiving and the ship are exempt.
+
+## Minimap terrain picture (P0-D)
+
+`MapShading.newJob(size)` samples `MapHeight` per pixel (row 0 = north, +Z) and shades it (height ramp, water, hill shading with light from the north-west, then pads, roads and the dashed rail). `Minimap:_resetBase` starts it once per session for the arena; `MapImage` steps it 4 ms per frame, then shows an EditableImage (512 px). Without "Enable Mesh / Image APIs" it falls back to a 64 x 64 Frame grid. Test the fallback with `HudConfig.Minimap.ForceFrameFallback = true`. Deviation from the spec: the EditableImage is kept alive instead of converting it with `CreateDataModelContentAsync`.

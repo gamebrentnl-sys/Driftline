@@ -22,6 +22,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
 local HudStyle = require(script.Parent.HudStyle)
+local MapImage = require(script.Parent.MapImage)
+local MapLayout = require(ReplicatedStorage.Shared.Map.MapLayout)
 
 local CONFIG = HudConfig.Minimap
 local SIZE = CONFIG.SizePx
@@ -96,6 +98,11 @@ function Minimap.new(gui: Instance)
 	self._pivot = pivot
 	local canvas = HudStyle.frame(pivot, { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.new() })
 	self._canvas = canvas
+	-- Terrain picture (height shading, water, roads): under the part footprints.
+	self._base =
+		HudStyle.frame(canvas, { Name = "Base", BackgroundTransparency = 1, Size = UDim2.new(), ZIndex = 0 })
+	self._baseJob = nil :: any
+	self._baseKey = ""
 	self._geometry =
 		HudStyle.frame(canvas, { Name = "Geometry", BackgroundTransparency = 1, Size = UDim2.new() })
 	self._rings = HudStyle.frame(canvas, {
@@ -268,6 +275,7 @@ function Minimap:setSource(model: Instance?, center: Vector3, size: number, opti
 		return
 	end
 	self._mapMaxZ = center.Z + size / 2
+	self:_resetBase(model, center, size)
 	local opts = options or {}
 	local range = opts.range or CONFIG.RangeStuds
 	self._scale = SIZE / range
@@ -373,7 +381,29 @@ function Minimap:setVisible(visible: boolean)
 	self.frame.Visible = visible
 end
 
+-- (Re)starts the terrain picture when the source is the terrain arena (the map slice and interiors
+-- have no MapLayout). Drawn once per session; it fills a few milliseconds per frame.
+function Minimap:_resetBase(model: Instance?, center: Vector3, size: number)
+	local isArena = model ~= nil
+		and model.Name == "DriftlineArena"
+		and math.abs(center.Z - MapLayout.Center.z) < 1
+	local key = if isArena then "arena" else ""
+	if key == self._baseKey then
+		return
+	end
+	self._baseKey = key
+	self._base:ClearAllChildren()
+	self._baseJob = nil
+	if isArena then
+		self._baseJob = MapImage.new(self._base, size * self._scale)
+		self._base.Position = UDim2.fromOffset(0, 0)
+	end
+end
+
 function Minimap:update(data: Data)
+	if self._baseJob and not self._baseJob.done then
+		self._baseJob:step()
+	end
 	local scale = self._scale
 	local setting = Players.LocalPlayer:GetAttribute("DL_MinimapRotate")
 	local rotating = self._rotate and setting ~= false

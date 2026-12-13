@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Full map P0-D: minimap terrain picture
+
+- New `Shared/Map/MapShading` renders the whole arena (height shading, water, roads, rail, location pads; row 0 = north) into an RGBA buffer in small time slices, and `Client/Hud/MapImage` shows it as the minimap base layer (EditableImage 512 px, or a 64 x 64 Frame grid fallback when the image API is off or `HudConfig.Minimap.ForceFrameFallback` is true). Max 4 ms per frame; only for the terrain arena.
+- Needs Game Settings > Security > "Enable Mesh / Image APIs" for the sharp version; without it the coarse grid is used.
+
 ## Full map P0-C: end zones, backward ring, out of bounds
 - `MapLayout.EndZones` (36) and `OutOfBounds`, `MapHeight.isPlayable` / `playableShare`, `RingMath.buildScheduleBackward`,
   server `Match/EndZones` (zone pick, roof-free final point, `DriftlineForceEndZone` debug attribute) and `Match/OutOfBounds`
