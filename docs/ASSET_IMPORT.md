@@ -18,6 +18,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | ready (H3 merged) |
 | K | **AAA visual benchmark kit**: 27 FBX files in `assets/models/benchmark/` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K](#step-k-aaa-visual-benchmark-kit) | ~10 min | to do |
 | K2 | **Calibration board**: import `assets/models/calibration/CalibrationBoard.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K2](#step-k2-calibration-board) | ~3 min | to do |
+| K3 | **Hero wall module**: import `assets/models/hero/WallHero.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K3](#step-k3-hero-wall-module) | ~3 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -430,4 +431,14 @@ attribute `DL_SkinSpike = true`, press Play. Full steps and the results table:
 3. Play, step on **TO CALIBRATION ROOM**. Shoot 1920 x 1080 at graphics 10 from the arrival spot, and one with
    bloom/grade the same but `Workspace:SetAttribute("DL_Zone_Calibration_ExposureOffset", x)` for x = -1, -0.5, 0.5.
    Details: docs/benchmark/CALIBRATION.md.
+
+## Step K3: Hero wall module
+
+1. **Home → Import 3D** → `assets\models\hero\WallHero.fbx` → **Merge Meshes OFF** → **Import**
+   (6 meshes, 3,693 tris in total; 5 SurfaceAppearances with 2048 Color/Normal/Roughness maps; `White_Glow` has none).
+2. Move the model into `ReplicatedStorage → DriftlineAssets → Benchmark`, named `WallHero`; keep the three
+   `Marker_*` parts.
+3. Play, step on **TO CALIBRATION ROOM** and look right: three modules stand on the right wall. Shoot
+   1920 x 1080 at graphics 10: one wide (whole wall), one close-up of the vent/pipes, one of the plinth.
+   Quality gate: docs/benchmark/HERO_ASSETS.md.
 

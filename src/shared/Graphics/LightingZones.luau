@@ -102,8 +102,10 @@ LightingZones.Profiles = {
 	-- bloom 0.5 over hundreds of Neon strips and the outdoor haze (density
 	-- 0.24, haze 1) carried inside. Now: exposure one stop under the preset,
 	-- no haze indoors, bloom only far above paint brightness, almost no grade.
+	-- Round 2 at -1.0 had no clipping but leaned dark (photo-cam p50 8-34,
+	-- 42-64 % dark), so half a stop back up.
 	Benchmark = {
-		ExposureOffset = -1.0,
+		ExposureOffset = -0.5,
 		Ambient = Color3.fromRGB(16, 17, 19),
 		EnvironmentDiffuseScale = 0.12,
 		-- Full indoor reflections: Future lighting captures an indoor probe where the
@@ -126,8 +128,10 @@ LightingZones.Profiles = {
 	-- Renderer calibration room (docs/benchmark/CALIBRATION.md): the renderer
 	-- alone. No bloom, no grade, no haze; exposure at the preset's value.
 	-- Read the 18 % grey card: it should land near sRGB 118 (L* ~50).
+	-- Round 2: at 0 the room read p50 19.8 / 51 % dark, at +0.5 p50 27.1, so
+	-- the room sits at +0.5 (the key light stays the only shadowed light).
 	Calibration = {
-		ExposureOffset = 0,
+		ExposureOffset = 0.5,
 		Ambient = Color3.fromRGB(10, 10, 10),
 		EnvironmentDiffuseScale = 0.15,
 		EnvironmentSpecularScale = 1.0,

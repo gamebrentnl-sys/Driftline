@@ -45,7 +45,7 @@ KitLibrary.GlowColors = {
 -- shading; x0.86 brings it to ~176 (linear 0.43) without a re-import.
 -- Not applied to the calibration board (its maps are already calibrated).
 KitLibrary.BakedTint = Color3.fromRGB(220, 220, 220)
-local UNTINTED = { CalibrationBoard = true }
+local UNTINTED = { CalibrationBoard = true, WallHero = true }
 
 type Prepared = {
 	frame: CFrame,
