@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local DownedShared = require(ReplicatedStorage.Shared.Downed.DownedShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 
 local COLORS = HudStyle.Colors
 local CA = DownedShared.CharacterAttributes
@@ -46,7 +47,7 @@ function DownedHud.new(player: Player)
 end
 
 function DownedHud:_build()
-	local gui = HudStyle.screenGui(self.player, "DriftlineDowned", 40, true)
+	local gui = HudStyle.screenGui(self.player, "DriftlineDowned", UiTheme.Layer.Modal, true)
 	HudStyle.hideDuringPresentation(gui)
 	self.gui = gui
 

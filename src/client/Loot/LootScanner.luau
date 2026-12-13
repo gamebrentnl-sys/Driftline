@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MenuKit = require(script.Parent.Parent.Menu.MenuKit)
 local LootClient = require(script.Parent.LootClient)
 
@@ -35,7 +36,7 @@ local LootScanner = {}
 
 function LootScanner.start(player: Player)
 	local loot = LootClient.get()
-	local gui = HudStyle.screenGui(player, "LootPrompt", 6, true)
+	local gui = HudStyle.screenGui(player, "LootPrompt", UiTheme.Layer.Prompts, true)
 	HudStyle.hideDuringPresentation(gui)
 
 	local panel = HudStyle.panel(gui, {

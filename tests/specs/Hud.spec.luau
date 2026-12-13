@@ -26,7 +26,7 @@ return function(t, place)
 
 	t.test("top-left column starts below the Roblox top bar", function()
 		local MatchHud = place.require(place.find("StarterPlayer.StarterPlayerScripts.Client.Match.MatchHud"))
-		t.near(MatchHud.columnTop(0, 1), 36, 0.001) -- no top bar: the margin
+		t.near(MatchHud.columnTop(0, 1), 32, 0.001) -- no top bar: the margin
 		t.near(MatchHud.columnTop(58, 1), 70, 0.001) -- 58 px bar + 12 gap
 		t.near(MatchHud.columnTop(58, 0.8), 84.5, 0.001) -- screen px to canvas px
 	end)

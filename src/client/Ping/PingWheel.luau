@@ -19,6 +19,7 @@ local PingConfig = require(ReplicatedStorage.Shared.Ping.PingConfig)
 local PingKinds = require(ReplicatedStorage.Shared.Ping.PingKinds)
 local PingMath = require(ReplicatedStorage.Shared.Ping.PingMath)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Icons = require(script.Parent.Parent.Hud.Icons)
 local PingColors = require(script.Parent.PingColors)
 
@@ -31,7 +32,7 @@ PingWheel.__index = PingWheel
 function PingWheel.new(player: Player)
 	local self = setmetatable({}, PingWheel)
 	self._player = player
-	self._gui = HudStyle.screenGui(player, "DriftlinePingWheel", 7, false)
+	self._gui = HudStyle.screenGui(player, "DriftlinePingWheel", UiTheme.Layer.Toasts, false)
 	self._gui.Enabled = false
 	self._dim = HudStyle.frame(self._gui, {
 		Name = "Dim",

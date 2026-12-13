@@ -23,6 +23,7 @@ local DownedShared = require(ReplicatedStorage.Shared.Downed.DownedShared)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 
 local PA = DownedShared.PlayerAttributes
 
@@ -55,7 +56,7 @@ function Spectate:_ensureGui()
 	if self._gui then
 		return
 	end
-	local gui = HudStyle.screenGui(self.player, "DriftlineSpectate", 5, true)
+	local gui = HudStyle.screenGui(self.player, "DriftlineSpectate", UiTheme.Layer.HudFront, true)
 	HudStyle.hideDuringPresentation(gui)
 	self._gui = gui
 	self._title = HudStyle.text(gui, {

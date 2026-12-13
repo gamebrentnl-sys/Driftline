@@ -22,6 +22,8 @@
 	game's logo, typeface pairing or HUD artwork.
 ]]
 
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
+
 local Brand = {}
 
 Brand.Name = "DRIFTLINE"
@@ -29,33 +31,32 @@ Brand.Tagline = "Ride the edge. Outlast the storm."
 
 -- ─── Palette ────────────────────────────────────────────────────────────────
 Brand.Colors = {
-	Ink = Color3.fromRGB(13, 17, 24),
-	Panel = Color3.fromRGB(21, 27, 36),
-	PanelRaised = Color3.fromRGB(29, 37, 49),
+	Ink = UiTheme.Color.Ink,
+	Panel = UiTheme.Color.Plate,
+	PanelRaised = UiTheme.Color.PlateRaised,
 	Line = Color3.fromRGB(44, 55, 70),
 	Muted = Color3.fromRGB(138, 151, 168),
-	Text = Color3.fromRGB(232, 237, 243),
+	Text = UiTheme.Color.TextPrimary,
 	White = Color3.new(1, 1, 1),
-	Cyan = Color3.fromRGB(72, 221, 244),
+	Cyan = UiTheme.Color.Accent,
 	CyanDeep = Color3.fromRGB(28, 127, 146),
-	Amber = Color3.fromRGB(255, 192, 74),
-	Red = Color3.fromRGB(237, 69, 69),
-	Green = Color3.fromRGB(91, 224, 140),
+	Amber = UiTheme.Color.Warn,
+	Red = UiTheme.Color.Danger,
+	Green = UiTheme.Color.Success,
 }
 local C = Brand.Colors
 
 -- ─── Typography ─────────────────────────────────────────────────────────────
--- Titillium Web for everything you read (same as the HUD), Michroma only for
+-- Rajdhani and Barlow for everything you read (UiTheme faces), Michroma only for
 -- the wordmark and big display titles. Both ship with Roblox.
-local TITILLIUM = "rbxasset://fonts/families/TitilliumWeb.json"
 local MICHROMA = "rbxasset://fonts/families/Michroma.json"
 
 Brand.Fonts = {
 	Display = Font.new(MICHROMA, Enum.FontWeight.Regular),
-	Title = Font.new(TITILLIUM, Enum.FontWeight.Bold),
-	Heading = Font.new(TITILLIUM, Enum.FontWeight.SemiBold),
-	Body = Font.new(TITILLIUM, Enum.FontWeight.Regular),
-	Light = Font.new(TITILLIUM, Enum.FontWeight.Light),
+	Title = UiTheme.font("Label", Enum.FontWeight.Bold),
+	Heading = UiTheme.font("Label", Enum.FontWeight.SemiBold),
+	Body = UiTheme.font("Body", Enum.FontWeight.Medium),
+	Light = UiTheme.font("Body", Enum.FontWeight.Regular),
 }
 
 Brand.TextSize = {
@@ -72,9 +73,9 @@ Brand.Space = { XS = 4, S = 8, M = 14, L = 22, XL = 36 }
 
 -- Motion: short and calm. Reduced motion turns these into instant changes.
 Brand.Motion = {
-	Fast = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Normal = TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-	Slow = TweenInfo.new(0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+	Fast = UiTheme.Motion.Fast,
+	Normal = UiTheme.Motion.Normal,
+	Slow = UiTheme.Motion.Slow,
 }
 
 -- ─── Roles, manufacturers, factions (original) ──────────────────────────────

@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local AudioEvents = require(ReplicatedStorage.Shared.Audio.AudioEvents)
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Icons = require(script.Parent.Parent.Hud.Icons)
 
 local COLORS = HudStyle.Colors
@@ -149,7 +150,7 @@ end
 
 function AbilityHud.new(player: Player)
 	local self = setmetatable({}, AbilityHud)
-	local gui = HudStyle.screenGui(player, "AbilityHud", 4, true)
+	local gui = HudStyle.screenGui(player, "AbilityHud", UiTheme.Layer.Hud, true)
 	self._gui = gui
 
 	-- Tactical, right of the vitals; ultimate at the bottom centre.
@@ -258,7 +259,7 @@ function AbilityHud.new(player: Player)
 	self._toastUntil = 0
 
 	-- Direction marks around the crosshair (Lumen's passive), in real pixels.
-	local marksGui = HudStyle.screenGui(player, "AbilityMarks", 5, false)
+	local marksGui = HudStyle.screenGui(player, "AbilityMarks", UiTheme.Layer.HudFront, false)
 	self._marksGui = marksGui
 	self._marks = {}
 	for i = 1, MARK_COUNT do

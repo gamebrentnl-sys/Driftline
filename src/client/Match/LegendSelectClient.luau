@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Legends = require(ReplicatedStorage.Shared.Abilities.Legends)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local Stage = require(script.Parent.Parent.Frontend.Stage)
@@ -83,7 +84,7 @@ function LegendSelectClient:_squad(): { Player }
 end
 
 function LegendSelectClient:_build()
-	local gui = HudStyle.screenGui(self._player, "DriftlineLegendSelect", 40, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineLegendSelect", UiTheme.Layer.Modal, true)
 	self._gui = gui
 
 	-- Top bar: three slots + countdown.

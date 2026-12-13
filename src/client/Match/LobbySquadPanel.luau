@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 
@@ -59,7 +60,7 @@ local function button(
 end
 
 function LobbySquadPanel:_build()
-	local gui = HudStyle.screenGui(self._player, "DriftlineLobbySquad", 30, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineLobbySquad", UiTheme.Layer.Overlay + 10, true)
 	HudStyle.hideDuringPresentation(gui)
 	self._gui = gui
 	self._panel = HudStyle.panel(gui, {

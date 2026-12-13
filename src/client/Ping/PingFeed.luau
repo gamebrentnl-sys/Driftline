@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local PingConfig = require(ReplicatedStorage.Shared.Ping.PingConfig)
 local PingLines = require(ReplicatedStorage.Shared.Ping.PingLines)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local PingColors = require(script.Parent.PingColors)
 
 local CONFIG = PingConfig.Feed
@@ -27,7 +28,7 @@ local LINE_HEIGHT = 20
 function PingFeed.new(player: Player)
 	local self = setmetatable({}, PingFeed)
 	self._player = player
-	self._gui = HudStyle.screenGui(player, "DriftlinePingFeed", 6, true)
+	self._gui = HudStyle.screenGui(player, "DriftlinePingFeed", UiTheme.Layer.Prompts, true)
 	-- Above Vitals: the bottom edge sits clear of the health bar and squad cards.
 	self._holder = HudStyle.frame(self._gui, {
 		Name = "Feed",

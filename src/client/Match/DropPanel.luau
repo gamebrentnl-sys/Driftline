@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 
@@ -35,7 +36,7 @@ function DropPanel.new(folder: Folder)
 end
 
 function DropPanel:_build()
-	local gui = HudStyle.screenGui(self._player, "DriftlineDropPanel", 4, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineDropPanel", UiTheme.Layer.Hud, true)
 	HudStyle.hideDuringPresentation(gui)
 	self._panel = HudStyle.panel(gui, {
 		AnchorPoint = Vector2.new(0.5, 1),

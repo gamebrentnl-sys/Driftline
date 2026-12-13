@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
 local HudStyle = require(script.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local PingClient = require(script.Parent.Ping.PingClient)
 local PingFeed = require(script.Parent.Ping.PingFeed)
 local PingInput = require(script.Parent.Ping.PingInput)
@@ -19,7 +20,7 @@ local PingWheel = require(script.Parent.Ping.PingWheel)
 PingClient.start()
 PingTarget.start()
 
-local markersGui = HudStyle.screenGui(player, "DriftlinePings", 6, false)
+local markersGui = HudStyle.screenGui(player, "DriftlinePings", UiTheme.Layer.Prompts, false)
 local markers = PingMarkers.new(markersGui, PingClient)
 local feed = PingFeed.new(player)
 local voice = PingVoice.new(feed, PingClient)

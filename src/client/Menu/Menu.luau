@@ -32,6 +32,7 @@ local Legends = require(AbilityShared.Legends)
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Icons = require(script.Parent.Parent.Hud.Icons)
 local MenuKit = require(script.Parent.MenuKit)
 local Settings = require(script.Parent.Settings)
@@ -113,7 +114,7 @@ function Menu.new(player: Player)
 end
 
 function Menu:_build()
-	local gui = HudStyle.screenGui(self._player, "DriftlineMenu", 20, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineMenu", UiTheme.Layer.Overlay, true)
 	gui.Enabled = false
 	self._gui = gui
 
