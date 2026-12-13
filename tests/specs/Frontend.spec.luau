@@ -133,4 +133,24 @@ return function(t, place)
 		MatchStats.finish()
 		t.eq(a:GetAttribute("StatSurvived"), 95, "finish keeps the elimination time")
 	end)
+
+	t.test("no two siblings share a name when one is a script or folder", function()
+		-- A Script named like a sibling Folder makes script.Parent.<Name> ambiguous
+		-- (this once stopped the main menu hangar from being built).
+		local clashes = {}
+		for _, inst in place.game:GetDescendants() do
+			local seen = {}
+			for _, child in inst:GetChildren() do
+				local other = seen[child.Name]
+				if other and (child:IsA("LuaSourceContainer") or other:IsA("LuaSourceContainer")) then
+					table.insert(
+						clashes,
+						`{inst:GetFullName()}.{child.Name} ({child.ClassName} / {other.ClassName})`
+					)
+				end
+				seen[child.Name] = child
+			end
+		end
+		t.ok(#clashes == 0, table.concat(clashes, "; "))
+	end)
 end
