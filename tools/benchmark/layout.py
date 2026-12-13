@@ -73,16 +73,19 @@ def corridor():
     for i, z in enumerate(zs):
         put("FloorTrench" if i in (2, 6) else "FloorPlate", (-4, 0, z), 0 if i % 2 else 180)
         put("FloorWalkway", (4, 0, z))
-    pattern = ["WallB", "WallA", "WallC", "WallA", "WallB", "WallA", "WallC", "WallA", "WallB"]
+    pattern = ["WallB", "WallA", "WallD", "WallC", "WallE", "WallA", "WallD", "WallC", "WallB"]
     for z, m in zip(zs, pattern):
         put(m, (-8, 0, z), FACE_PX)
+        put("FloorEdge", (-7.05, 0, z), FACE_PX)
+        if m == "WallD":  # the tank stands 2.3 proud of the wall
+            box((-8, 3.0, z - 2.6), (-5.7, 5.4, z + 2.6), "Tank")
     # back wall (z = 8) faces -Z
     put("WallB", (-4, 0, 8), FACE_NZ)
     put("WallA", (4, 0, 8), FACE_NZ)
     # ceiling (mount plane y = 14)
-    for z in zs:
+    for i, z in enumerate(zs):
         put("CeilingBay", (-4, 14, z))
-        put("CeilingBay", (4, 14, z))
+        put("CeilingGlass" if i % 2 else "CeilingBay", (4, 14, z))
     for z in (-8, -24, -40, -56):
         put("Beam16", (0, 14, z))
     for z in (0, -16, -32, -48, -56):
@@ -124,10 +127,17 @@ def maintenance():
             put("CeilingBay", (x, 14, z))
     for z, m in zip(zs, ("WallB", "WallC", "WallB")):
         put(m, (-16, 0, z), FACE_PX)
-    for z, m in zip(zs, ("WallB", "WallA", "WallC")):
+    for z, m in zip(zs, ("WallB", "WallD", "WallC")):
         put(m, (16, 0, z), FACE_NX)
-    for x, m in zip(xs, ("WallA", "WallB", "WallC", "WallA")):
+        put("FloorEdge", (14.95, 0, z), FACE_NX)
+        if m == "WallD":
+            box((13.7, 3.0, z - 2.6), (16, 5.4, z + 2.6), "Tank")
+    for z in zs:
+        put("FloorEdge", (-14.95, 0, z), FACE_PX)
+    for x, m in zip(xs, ("WallA", "WallE", "WallB", "WallD")):
         put(m, (x, 0, -88), FACE_PZ)
+        if m == "WallD":
+            box((x - 2.6, 3.0, -88), (x + 2.6, 5.4, -85.7), "Tank")
     put("WallC", (-12, 0, -64), FACE_NZ)
     put("WallB", (12, 0, -64), FACE_NZ)
     put("MechDoor", (0, 0, -64), FACE_NZ)
@@ -163,7 +173,7 @@ def hall():
     for i, x in enumerate(xs):
         for j, z in enumerate(zs):
             put("FloorPlate", (x, -10, z), 90 * ((i + j) % 2))
-            put("CeilingBay", (x, 28, z))
+            put("CeilingGlass" if (i + j) % 2 else "CeilingBay", (x, 28, z))
     for x in (16, 32, 48, 64):
         for z in (0, -16, -32, -48, -56):
             put("Beam16", (x, 28, z), 90)
@@ -172,7 +182,7 @@ def hall():
             put("Duct8", (x, 28, z))
     for x in xs:
         put("CableTray8", (x, 28, -20))
-    rows = [(-10, ["WallA", "WallB", "WallC"]), (2, ["WallUpperB", "WallUpper", "WallUpperB", "WallUpper"]), (14, ["WallUpper"])]
+    rows = [(-10, ["WallA", "WallD", "WallB", "WallC"]), (2, ["WallUpperB", "WallUpper", "WallUpperB", "WallUpper"]), (14, ["WallUpper"])]
     for y, mods in rows:
         for k, z in enumerate(zs):
             put(mods[k % len(mods)], (72, y, z), FACE_NX)
@@ -194,9 +204,17 @@ def hall():
     put("PlatformRing", (rx, 0, rz))
     put("Bridge8", (13, 0, rz), 0, (10 / 8, 1, 1))
     put("Bridge8", (23, 0, rz), 0, (10 / 8, 1, 1))
-    for k, (dx, dz) in enumerate(((-18, -9), (18, 9), (-9, 18), (9, -18))):
-        yaw = {(-18, -9): FACE_PX, (18, 9): FACE_NX, (-9, 18): FACE_NZ, (9, -18): FACE_PZ}[(dx, dz)]
-        put("Console", (rx + dx, -10, rz + dz), yaw)
+    # capacitor banks on the diagonals, facing the reactor; two operator consoles
+    import math as _m
+
+    for deg in (45, 135, 225, 315):
+        a = _m.radians(deg)
+        cx, cz = rx + 19 * _m.cos(a), rz - 19 * _m.sin(a)
+        yaw = _m.degrees(_m.atan2(cx - rx, cz - rz))  # front (-Z) toward the reactor
+        put("CapacitorBank", (cx, -10, cz), yaw)
+        C.append({"kind": "Block", "name": "CapacitorBank", "center": [cx, -10 + 3.5, cz], "size": [6.2, 7.0, 4.2], "yaw": yaw})
+    put("Console", (rx + 17, -10, rz), FACE_NX)
+    put("Console", (rx - 17, -10, rz + 6), FACE_PX)
     # collision
     box((8, -11, -64), (72, -10, 8), "HallFloor")
     box((70.4, -10, -64), (73, 28, 8), "HallWallE")

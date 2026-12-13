@@ -16,7 +16,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
 | I | Kestrel body v3 (`assets/models/KestrelBody.fbx`, skinned), see [below](#step-i-kestrel-body-v3-skinned-third-person-body). Only visible in game once task C2 is merged; importing earlier is safe | ~5 min | to do |
 | J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | ready (H3 merged) |
-| K | **AAA visual benchmark kit**: 22 FBX files in `assets/models/benchmark/` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K](#step-k-aaa-visual-benchmark-kit) | ~10 min | to do |
+| K | **AAA visual benchmark kit**: 27 FBX files in `assets/models/benchmark/` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K](#step-k-aaa-visual-benchmark-kit) | ~10 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -31,16 +31,24 @@ its grey collision blocks only.
 
 1. In the Explorer, under `ReplicatedStorage → DriftlineAssets`, add a **Folder** named `Benchmark`.
 2. **Home → Import 3D** → pick one file from `assets\models\benchmark\` → in the import window
-   set **Merge Meshes OFF**, leave everything else default → **Import**. Do this for all 22 files:
-   `Beam16, Bridge8, CableTray8, CeilingBay, Column, Console, DuctJoint, Duct8, FloorPlate,
-   FloorTrench, FloorWalkway, HallPillar, MechDoor, PipeRun8, PlatformRing, Railing8, Reactor, WallA, WallB,
-   WallC, WallUpper, WallUpperB`. (The importer can take several files at once if you multi-select.)
+   set **Merge Meshes OFF**, leave everything else default → **Import**. Do this for all 27 files:
+   `Beam16, Bridge8, CableTray8, CapacitorBank, CeilingBay, CeilingGlass, Column, Console, DuctJoint,
+   Duct8, FloorEdge, FloorPlate, FloorTrench, FloorWalkway, HallPillar, MechDoor, PipeRun8, PlatformRing,
+   Railing8, Reactor, WallA, WallB, WallC, WallD, WallE, WallUpper, WallUpperB`. (The importer can take several files at once if you multi-select.)
 3. Move each imported model into `DriftlineAssets → Benchmark`. Its name must be the file name
    (`WallA`, `Reactor`, ...). Keep the `Marker_Root`, `Marker_Front` and `Marker_Top` parts.
-4. Check one: `Benchmark → WallA → Body_Baked` must contain a **SurfaceAppearance** with
+4. Paste this in the **Command Bar** (View → Command Bar) and press Enter. It gives every kit mesh
+   the cheapest collision (the benchmark collides with its own simple boxes) and keeps full detail
+   at distance on the three hero pieces:
+
+   ```lua
+   local hero = { Reactor = true, HallPillar = true, MechDoor = true }
+   for _, m in game.ReplicatedStorage.DriftlineAssets.Benchmark:GetChildren() do for _, d in m:GetDescendants() do if d:IsA("MeshPart") then d.CollisionFidelity = Enum.CollisionFidelity.Box; d.CanCollide = false; if hero[m.Name] then d.RenderFidelity = Enum.RenderFidelity.Precise end end end end
+   ```
+5. Check one: `Benchmark → WallA → Body_Baked` must contain a **SurfaceAppearance** with
    ColorMap, NormalMap, RoughnessMap and MetalnessMap filled in. `Reactor` has `Body_Baked`,
    `Cool_Glow` and `Window_Glass`.
-5. Save, press Play, step on the orange **TO AAA BENCHMARK** pad behind the spawn (left of the Coil
+6. Save, press Play, step on the orange **TO AAA BENCHMARK** pad behind the spawn (left of the Coil
    Station pad). In Studio: `-` (minus) cycles the gameplay cameras with the weapon in hand
    (Hero first), `=` cycles the clean photo cameras (`bench_*`).
 

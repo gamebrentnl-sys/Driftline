@@ -36,7 +36,7 @@ fictional Halvard Grid Authority); no names, art or signage from any existing ga
 | `materials.py` | 16 tileable PBR materials (numpy): paint white / light grey / blue-grey / navy / orange / red, graphite, brushed steel, polymer, rubber studs, tread plate, floor paint, grate, hazard, louver, underlay |
 | `signs.py` | original signage PNGs (warning plates, labels, floor arrows, stencils) |
 | `envkit.py` | module pipeline: beveled primitives -> merge -> hidden-face removal -> Tile UV (real-world scale) + unique Atlas UV -> Cycles bakes (colour, roughness, metalness, normal with Bevel node, edge/noise masks, AO with occluders) -> numpy compose (contact darkening, chipped paint on edges, cavity grime) -> FBX with embedded maps, split under 19k tris per MeshPart |
-| `modules.py` | the 20 module recipes |
+| `modules.py` | the 27 module recipes |
 | `layout.py` | placements, colliders, lights, cameras -> `src/shared/Benchmark/Layout.luau` + `build/benchmark/layout.json` |
 | `assemble.py` | Cycles review renders of the assembled facility from the same cameras |
 
@@ -45,8 +45,8 @@ visual/collision/lights/shell/zone), `src/server/BenchmarkMain.server.luau` (pad
 `FiringRange.buildBenchmark` (dummy), `src/client/Rendering/BenchmarkShot.luau` (`-` key),
 `PhotoCams` set `Benchmark`, `LightingZones.Profiles.Benchmark`.
 
-Budgets: 22 modules, 404 to 21,888 triangles each; 1K maps (512 for small pieces, 2K for reactor,
-door and ring); 427 placements; 74 colliders; 54 lights, 11 with shadows (cap 12).
+Budgets: 27 modules, 262 to 21,888 triangles each; 1K maps (512 for small pieces, 2K for reactor,
+door, ring and hall pier); 454 placements; 92 colliders; 54 lights, 11 with shadows (cap 12).
 
 ## Review loop
 
@@ -61,6 +61,7 @@ door and ring); 427 placements; 74 colliders; 54 lights, 11 with shadows (cap 12
 |---|---|---|---|---|
 | 0 | Cycles review render (not engine) | `docs/benchmark/renders/r0_*` | engine look unknown; hall walls a repetitive navy grid; close column plain | kit + layout v1 |
 | 1 | Cycles review render (not engine) | `docs/benchmark/renders/r1_*` | engine look still unknown | 38-stud hall piers every 16 studs, window-band upper wall alternating, column seams/label/conduit |
+| 2 | Cycles review render (not engine) | `docs/benchmark/renders/r2_*` | corridor wall rhythm too even, flat ceiling, empty hall floor | WallD (wall-mounted tank), WallE (recessed side door), CeilingGlass lightbox coffers alternating, FloorEdge base trim, 4 CapacitorBank machines around the reactor; benchmark zone EnvironmentSpecularScale 1 (indoor reflections, the black shell keeps the light grid sky-occluded) |
 
 ## Honest limits (Roblox, December 2026)
 
