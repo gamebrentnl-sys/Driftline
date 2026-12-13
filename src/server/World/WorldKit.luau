@@ -43,10 +43,10 @@ WorldKit.MAX_RAMP_DEGREES = 35
 
 -- Shared world palette (see docs/WORLD.md, "Material palette").
 WorldKit.Colors = {
-	Concrete = Color3.fromRGB(156, 158, 154),
-	ConcreteLight = Color3.fromRGB(178, 180, 176),
-	ConcreteDark = Color3.fromRGB(112, 116, 118),
-	ConcreteWet = Color3.fromRGB(84, 92, 98), -- tide-darkened lower band
+	Concrete = Color3.fromRGB(132, 134, 131),
+	ConcreteLight = Color3.fromRGB(154, 156, 151),
+	ConcreteDark = Color3.fromRGB(96, 100, 102),
+	ConcreteWet = Color3.fromRGB(74, 82, 88), -- tide-darkened lower band
 	Stain = Color3.fromRGB(70, 76, 80),
 	Steel = Color3.fromRGB(78, 90, 104),
 	SteelDark = Color3.fromRGB(46, 52, 62),

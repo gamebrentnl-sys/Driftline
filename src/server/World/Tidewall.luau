@@ -142,7 +142,7 @@ local function buildSeawall(ctx: Ctx)
 
 	-- Crown: paving lines, crane rails, edge stripes, parapets.
 	local crown = WorldKit.model(D, "Crown")
-	for _, x in { 78, 84 } do
+	for _, x in { 72.5, 89.5 } do
 		SciFiKit.decor(
 			crown,
 			"CraneRail",
@@ -239,6 +239,56 @@ local function buildSeawall(ctx: Ctx)
 		WorldKit.barrier(crown, at(87.5, CROWN, z) * CFrame.Angles(0, math.pi / 2, 0), 8)
 	end
 	SciFiKit.crate(crown, at(74, CROWN, -88), Vector3.new(5, 4, 5), C.Safety)
+	-- Crown gantry crane on the rails (legs are cover, the rest is detail).
+	for _, cz in { -100, 100 } do
+		for _, lx in { 72.5, 89.5 } do
+			for _, dz in { -3, 3 } do
+				box(
+					crown,
+					"CraneLeg",
+					lx - 0.6,
+					lx + 0.6,
+					CROWN,
+					CROWN + 14,
+					cz + dz - 0.6,
+					cz + dz + 0.6,
+					C.Safety,
+					METAL
+				)
+			end
+			SciFiKit.detail(
+				crown,
+				"Bogie",
+				Vector3.new(1.6, 1.4, 8),
+				at(lx, CROWN + 0.7, cz),
+				C.SteelDark,
+				METAL
+			)
+		end
+		box(crown, "CraneBeam", 71, 91, CROWN + 14, CROWN + 16.5, cz - 3.6, cz + 3.6, C.Safety, METAL).CanCollide =
+			false
+		SciFiKit.detail(
+			crown,
+			"CraneCab",
+			Vector3.new(4, 3, 3.6),
+			at(76, CROWN + 12.4, cz),
+			C.SteelDark,
+			METAL
+		)
+		SciFiKit.glow(crown, "CabGlass", Vector3.new(0.1, 1.2, 3), at(73.95, CROWN + 12.8, cz), C.LampWarm)
+		SciFiKit.cylinderBetween(
+			crown,
+			"Hoist",
+			pt(84, CROWN + 14, cz),
+			pt(84, CROWN + 6, cz),
+			0.25,
+			C.SteelDark,
+			METAL,
+			true
+		)
+		SciFiKit.detail(crown, "Hook", Vector3.new(1.4, 1.6, 0.6), at(84, CROWN + 5.4, cz), C.Safety, METAL)
+		WorldKit.beacon(crown, at(81, CROWN + 16.5, cz))
+	end
 	SciFiKit.crate(crown, at(88, CROWN, 92), Vector3.new(5, 4, 5), C.AuthorityTeal)
 
 	-- Storytelling on the sea face: the painted surge line of the 2071 storm,
@@ -385,7 +435,7 @@ local function buildGallery(ctx: Ctx)
 		"GalleryZone",
 		at(81, GALLERY_TOP / 2, 0),
 		Vector3.new(GALLERY_X1 - GALLERY_X0, GALLERY_TOP, length),
-		"Interior"
+		"Corridor"
 	)
 end
 
@@ -424,8 +474,69 @@ local function buildGateTowers(ctx: Ctx)
 				C.SteelDark,
 				METAL
 			)
-			-- Cap house and beacon.
-			box(D, "CapHouse", 87, 99, height, height + 5, zl + 1, zh - 1, C.ConcreteLight)
+			-- Articulation: pour bands that wrap the tower, buttress fins on
+			-- the sea face, a teal steel machinery level at the top with a
+			-- window strip, louvres, and a dark steel cap house.
+			for y = 10, height - 14, 10 do
+				SciFiKit.decor(
+					D,
+					"PourBand",
+					Vector3.new(14.3, 0.7, (zh - zl) + 0.3),
+					at(93, y, (zl + zh) / 2),
+					C.ConcreteDark,
+					CONCRETE
+				)
+			end
+			for _, fz in { zl + 2, zh - 2 } do
+				box(D, "Fin", 100, 101.6, 0, height * 0.7, fz - 0.8, fz + 0.8, C.Concrete)
+				SciFiKit.detail(
+					D,
+					"FinCap",
+					Vector3.new(1.6, 4, 1.6),
+					at(100.8, height * 0.7 - 1, fz) * CFrame.Angles(0, 0, math.rad(35)),
+					C.Concrete,
+					CONCRETE
+				)
+			end
+			local cladY = height - 12
+			box(D, "Cladding", 85.8, 100.2, cladY, height, zl - 0.2, zh + 0.2, C.AuthorityTeal, METAL).CanCollide =
+				false
+			for rz = zl + 1, zh - 1, 1.6 do
+				for _, rx in { 85.6, 100.4 } do
+					SciFiKit.decor(
+						D,
+						"CladRib",
+						Vector3.new(0.3, 12, 0.3),
+						at(rx, cladY + 6, rz),
+						C.SteelDark,
+						METAL
+					)
+				end
+			end
+			local strip = SciFiKit.glow(
+				D,
+				"WindowStrip",
+				Vector3.new(0.2, 1.6, (zh - zl) - 2),
+				at(85.6, cladY + 7, (zl + zh) / 2),
+				C.LampWarm
+			)
+			strip.Transparency = 0.25
+			SciFiKit.detail(
+				D,
+				"Louvre",
+				Vector3.new(0.3, 3, (zh - zl) - 3),
+				at(100.45, cladY + 4, (zl + zh) / 2),
+				C.SteelDark,
+				METAL
+			)
+			box(D, "CapHouse", 87, 99, height, height + 5, zl + 1, zh - 1, C.SteelDark, METAL)
+			SciFiKit.decor(
+				D,
+				"CapTrim",
+				Vector3.new(12.6, 0.5, (zh - zl) - 1.4),
+				at(93, height + 5.25, (zl + zh) / 2),
+				C.Safety
+			)
 			WorldKit.beacon(D, at(93, height + 5, (zl + zh) / 2))
 		end
 		-- Gantry: two deep trusses + deck spanning between the towers.
@@ -1021,7 +1132,8 @@ local function buildPumpStation(ctx: Ctx)
 		Vector3.new(48, 24, zi * 2),
 		"BrightInterior"
 	)
-	LightingZones.makeZone(inside, "ControlZone", at(14.5, 12, 0), Vector3.new(15, 24, zi * 2), "Interior")
+	LightingZones.makeZone(inside, "ElectricalZone", at(14.5, 6, 0), Vector3.new(15, 12, zi * 2), "Interior")
+	LightingZones.makeZone(inside, "ControlZone", at(14.5, 18, 0), Vector3.new(15, 12, zi * 2), "ControlRoom")
 end
 
 -- ─── Inland: cargo apron, tide office, transformer yard, pipe rack ─────────

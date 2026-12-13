@@ -286,6 +286,7 @@ function Arena.build(): Model
 
 	folder.Parent = Workspace
 	detailFolder.Parent = Workspace
+	World.Backdrop.build(center, size)
 	return folder
 end
 

@@ -16,6 +16,7 @@
 	Art bible and status: docs/WORLD.md.
 ]]
 
+local Backdrop = require(script.Backdrop)
 local Glasshouse = require(script.Glasshouse)
 local Observatory = require(script.Observatory)
 local Tidewall = require(script.Tidewall)
@@ -29,6 +30,9 @@ World.Locations = {
 }
 
 World.DetailModelName = "DriftlineWorldDetail"
+
+-- Distant scenery outside the arena (see Backdrop.luau).
+World.Backdrop = Backdrop
 
 function World.get(name: string)
 	return World.Locations[name]
