@@ -71,6 +71,32 @@ function Combat.setShield(character: Model, tier: number, fill: boolean?)
 	character:SetAttribute("Shield", math.min(current, info.Capacity))
 end
 
+function Combat.getArmorTier(character: Model): number
+	return character:GetAttribute("ShieldTier") or 0
+end
+
+-- Restores health, never above max. Returns the amount actually healed.
+function Combat.heal(character: Model, amount: number): number
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or not Combat.isAlive(character) or amount <= 0 then
+		return 0
+	end
+	local before = humanoid.Health
+	humanoid.Health = math.min(humanoid.MaxHealth, before + amount)
+	return humanoid.Health - before
+end
+
+-- Restores shield, never above the armor's capacity. Returns the amount added.
+function Combat.addShield(character: Model, amount: number): number
+	local shield, max = Combat.getShield(character)
+	if amount <= 0 or max <= 0 or not Combat.isAlive(character) then
+		return 0
+	end
+	local new = math.min(max, shield + amount)
+	character:SetAttribute("Shield", new)
+	return new - shield
+end
+
 function Combat.setupCharacter(character: Model, shieldTier: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then

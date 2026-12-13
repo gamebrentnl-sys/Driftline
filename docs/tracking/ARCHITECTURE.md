@@ -60,6 +60,7 @@ modules (below) or `WaitForChild`, never through globals.
 | Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
 | HUD + menu | — | `Hud/HudStyle`, `Minimap`, `MapZones`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`, `Prompts`; `Menu/Menu`, `MenuKit`, `Settings`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
+| Loot + inventory | `Loot/Inventory`, `LootRegistry`, `UseItems`, `LootService`, `TestRoom`, `LootMain.server` | (part D) | `Loot/ItemCatalog`, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, `LedgerSync` | loot |
 | Security | `Security/RemoteGuard`, `SecurityConfig`, `MovementMonitor`, `MovementCheck`, `SelfTest`; `Gunplay/HitValidation` | `SecurityProbe` (Studio only) | — | net |
 | Materials | — | — | `Graphics/MaterialLibrary` (uses MaterialVariants if imported, else built-in materials) | gfx |
 
@@ -72,6 +73,8 @@ modules (below) or `WaitForChild`, never through globals.
 | `Shared.Match.MovementHandoff` | match → movement | pause/resume the controller during drop ship and skydive |
 | `controller.state` / `.sprinting` / `.crouching` | movement → gunplay, abilities | public fields; names must not change |
 | `Combat.applyDamage(character, amount, {attacker, bypassShield, source})` | ring, abilities → gunplay | the only place health and shields change |
+| `Inventory.get(player)`, `Inventory.give`, `Inventory.takeAll`, player attributes `AmmoReserve<Type>` | loot → HUD, death box | inventory snapshot copy; give/take through `Inventory` only |
+| `GunplayServer.getLedger(player)` | gunplay → loot | the AmmoLedger; rebuilt on every spawn, never cache it |
 | Character attributes `Shield`, `MaxShield`, `ShieldTier` | Combat → HUDs | shield state; health is `Humanoid.Health` |
 | Player attributes `SquadId`, `PartyId` | match → abilities (`Targets`) | who is an enemy |
 | `ReplicatedStorage.DriftlineMatch` folder attributes | MatchService → match clients | `State`, `StateEndsAt`, ring phase (`RingPhase*`, `RingFrom*`, `RingTo*`), ship (`Ship*`), `PlayersLeft`, `SquadsLeft`, `Champion*`, `MapCenter` |
@@ -84,6 +87,7 @@ modules (below) or `WaitForChild`, never through globals.
 |---|---|---|
 | `ReplicatedStorage.GunplayRemotes` | `Equip`, `Reload`, `Fire`, `Hit` | `ShotFired`, `HitConfirmed`, `DamageTaken`, `AmmoCorrected` |
 | ability remotes (`AbilityRemotes`) | `Request`, `Debug` (legend select + test cheats) | `Result`, `Reveal`, `Effect` |
+| `ReplicatedStorage.DriftlineLoot` | `Pickup`, `Drop`, `Use`, `EquipSlot`, `BoxTake` | `InventorySnapshot`, `InventoryDiff`, `Feedback` (`LootNear` in part C) |
 | `ReplicatedStorage.DriftlineMatch.MatchRemote` | (see match-loop.md) | (see match-loop.md) |
 
 No `RemoteFunction`s. Every client→server remote goes through `Security/RemoteGuard` (argument

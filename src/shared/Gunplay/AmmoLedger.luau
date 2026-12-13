@@ -120,6 +120,11 @@ function AmmoLedger:_settleReload(now: number)
 	end
 end
 
+-- Applies a finished reload now (the ledger is otherwise lazy). Call before reading reserves.
+function AmmoLedger:settle(now: number)
+	self:_settleReload(now)
+end
+
 -- extraTolerance: the player's ping, added to the fixed tolerance.
 function AmmoLedger:equip(weaponId: string, now: number, extraTolerance: number): boolean
 	if not self:has(weaponId) then

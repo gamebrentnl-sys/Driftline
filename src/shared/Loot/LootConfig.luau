@@ -12,6 +12,11 @@
 
 local LootConfig = {}
 
+-- Master switch for loot in live matches. While false, matches keep the old behaviour
+-- (full loadout, endless ammo, purple shield) and the loot system only runs in the
+-- Studio test room (Workspace attribute DriftlineLootTest). Turned on when the UI exists.
+LootConfig.EnabledInMatches = false
+
 LootConfig.Inventory = {
 	BaseSlots = 10,
 	BackpackSlots = { 12, 14, 16 }, -- by backpack tier 1-3

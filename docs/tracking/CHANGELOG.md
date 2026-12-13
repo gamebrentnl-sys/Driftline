@@ -1,5 +1,14 @@
 # Changelog (main)
 
+## Loot and inventory, part B: server inventory (spec 02)
+- Server `Loot/`: `Inventory` (per-player table, replication, ledger and armor sync), `LootRegistry` (floor items,
+  spatial hash), `UseItems` (timed heals/shields), `LootService` (remotes through `RemoteGuard`), `TestRoom`
+  (Studio loot room), `LootMain.server`. Shared `LedgerSync` keeps inventory and AmmoLedger in step.
+- `Combat.heal`, `Combat.addShield`, `Combat.getArmorTier`; `GunplayServer.getLedger`/`sendAmmo`;
+  `AmmoLedger:settle`. Rate limits in `SecurityConfig`.
+- Loot is OFF in live matches (`LootConfig.EnabledInMatches = false`) until the UI lands in part D; only the
+  Studio loot room uses it. Matches behave exactly as before.
+
 ## Loot and inventory, part A: data and rules (spec 02)
 - New `src/shared/Loot/`: `ItemCatalog` (weapons, 5 ammo types, Patch/Field kit/Cell/Battery, armor tiers 1-5,
   backpacks 1-3), `LootConfig` (every number), `InventoryMath` (stacks, slots, two weapon slots, armor and

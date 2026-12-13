@@ -84,4 +84,23 @@ return function(t, place)
 		Combat.setShield(model, 99) -- unknown tier falls back to tier 0 capacity
 		t.eq(model:GetAttribute("MaxShield"), 0)
 	end)
+
+	t.test("heal and addShield stop at the maximum and report what was added", function()
+		local model, humanoid = character(2) -- 75 shield
+		Combat.applyDamage(model, 100, { source = "Weapon" }) -- 75 shield + 25 health
+		t.eq(humanoid.Health, 75)
+		t.eq(Combat.heal(model, 10), 10)
+		t.eq(Combat.heal(model, 100), 15)
+		t.eq(humanoid.Health, 100)
+		t.eq(Combat.addShield(model, 30), 30)
+		t.eq(Combat.addShield(model, 100), 45)
+		t.eq(model:GetAttribute("Shield"), 75)
+		t.eq(Combat.getArmorTier(model), 2)
+	end)
+	t.test("addShield does nothing without armor; heal and shield refuse the dead", function()
+		local model, humanoid = character(0)
+		t.eq(Combat.addShield(model, 25), 0)
+		humanoid.Health = 0
+		t.eq(Combat.heal(model, 25), 0)
+	end)
 end
