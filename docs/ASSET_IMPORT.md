@@ -8,6 +8,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 |---|---|---|---|
 | A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
+| C | Coil Station props: import `Reactor.fbx`, `Crate.fbx`, `Console.fbx` from `assets/models/props/` | ~5 min | to do (optional) |
 
 Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
 
@@ -25,6 +26,23 @@ Everything else (lighting, presets, interior, effects) is built by code and need
 5. Move the swatch model into `ReplicatedStorage > DriftlineAssets` (or delete it; the variants
    keep their textures). Save the place (Ctrl+S).
 6. Press Play and go to the Coil Station: walls, floors, ducts and pipes now show real textures.
+
+### Step C: Coil Station props (reactor, crate, console)
+
+These are Blender meshes with baked textures (wear and contact shadows painted in). Without
+them the Coil Station uses the block versions, so this step is optional.
+
+1. In the Explorer, make sure `ReplicatedStorage > DriftlineAssets` exists (it does after the
+   Kestrel import) and add a **Folder** in it named `Props`.
+2. **Home → Import 3D** → pick `assets\models\props\Reactor.fbx` → **Merge Meshes OFF** →
+   **Import**. Repeat for `Crate.fbx` and `Console.fbx`.
+3. Move each imported model into `DriftlineAssets > Props` and make sure it is named exactly
+   `Reactor`, `Crate` or `Console`. Keep the `Marker_...` parts inside (the game needs them).
+4. Check `Reactor > Reactor_Baked`: it should contain a **SurfaceAppearance** with four maps.
+5. Save, press Play, go to the Coil Station. The reactor, crates and consoles should now be the
+   detailed versions. Collision is still the simple block shape, so movement doesn't change.
+
+If something looks wrong, delete the model from `Props`: the game goes back to the block version.
 
 **If step 3 shows no SurfaceAppearance** (the importer didn't pick up the embedded textures):
 use the plain image files instead. Run `python tools/textures/generate_materials.py` to create

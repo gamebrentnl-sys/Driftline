@@ -1,5 +1,12 @@
 # Changelog (main)
 
+## PR 36 — Blender props with baked PBR
+- Reactor, crate and console as Blender meshes (tools/blender/build_props.py) with one baked
+  texture set each (color with ambient occlusion, roughness, metalness, normal) made from the
+  material library (tools/blender/prop_baker.py). FBX files in assets/models/props/.
+- PropLibrary swaps the Part version for the mesh once imported (Studio step C); collision and
+  lights stay from the Part version. Smoke test with a fake import (tools/luau-smoke/smoke_props.luau).
+
 ## PR 26 — Shield hit and break effects
 - Shooter sees the target glow in its shield tier's color with colored sparks on every shield
   hit, and a flash, expanding ring, shards and a light pulse when the shield breaks.

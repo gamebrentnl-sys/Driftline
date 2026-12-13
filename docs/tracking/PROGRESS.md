@@ -21,3 +21,4 @@ Times are Europe/Amsterdam.
 - 05:2x  PR 25: benchmark interior (corridor, sliding doors, reactor, observation windows),
   Luau smoke test + Blender review renders, graphics preset picker in settings.
 - 05:3x  PR 25 merged. PR 26: shield hit/break VFX.
+- 05:4x  PR 26 merged. Baked-PBR Blender props (reactor, crate, console) + PropLibrary loader.

@@ -22,3 +22,4 @@ implemented (on main, untested in Studio) / tested / blocked / completed.
 | 14 | Optimization | graphics | in progress | Decor tag + presets; shadowed lights 60 → 32 in Coil Station (PR 25) |
 | 15 | Regression testing | HUD thread | — | |
 | 16 | Final visual refinement | graphics | pending | |
+| 17 | Blender mesh props with baked PBR (reactor, crate, console) | graphics | implemented | PR 36. Needs Studio step C. Walls/floors/doors stay Part-built (variable sizes); next candidates: door frame, light fixture, vent |

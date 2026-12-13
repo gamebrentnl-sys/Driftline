@@ -12,6 +12,69 @@
       "stats": {},
       "version": 1
     },
+    "env.prop.console": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/Console.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          5.09,
+          5.28,
+          2.47
+        ],
+        "meshes": 3,
+        "textureSize": 1024,
+        "tris": 344
+      },
+      "version": 1
+    },
+    "env.prop.crate": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/Crate.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          5.1,
+          4.42,
+          5.12
+        ],
+        "meshes": 3,
+        "textureSize": 1024,
+        "tris": 756
+      },
+      "version": 1
+    },
+    "env.prop.reactor": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/Reactor.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          12.63,
+          18.6,
+          12.63
+        ],
+        "meshes": 7,
+        "textureSize": 2048,
+        "tris": 12812
+      },
+      "version": 1
+    },
     "mat.library": {
       "category": "material",
       "dependencies": [],
