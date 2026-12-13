@@ -88,7 +88,10 @@ else
 	armsClone = clone
 	armParts = meshParts(clone)
 	armBones = bonesOf(clone)
-	report("structure_arms", `INFO class={clone.ClassName} meshParts={#armParts} bones={#armBones} :: {describe(clone)}`)
+	report(
+		"structure_arms",
+		`INFO class={clone.ClassName} meshParts={#armParts} bones={#armBones} :: {describe(clone)}`
+	)
 	for _, p in armParts do
 		p.Anchored = true
 		p.CanCollide = false
@@ -105,8 +108,9 @@ end
 if armsClone and #armBones >= 2 and armsClone:IsA("Model") then
 	local probe = armBones[#armBones]
 	local before = probe.Position.Magnitude
+	local model = armsClone :: Model
 	local ok, err = pcall(function()
-		(armsClone :: Model):ScaleTo(1.2)
+		model:ScaleTo(1.2)
 	end)
 	task.wait()
 	local after = probe.Position.Magnitude
@@ -116,7 +120,7 @@ if armsClone and #armBones >= 2 and armsClone:IsA("Model") then
 		local ratio = if before > 0 then after / before else 0
 		local verdict = if math.abs(ratio - 1.2) < 0.02 then "PASS" else "FAIL"
 		report("scale", `{verdict} bone {probe.Name} Position {before} -> {after} (ratio {ratio}, want 1.2)`)
-		(armsClone :: Model):ScaleTo(1)
+		model:ScaleTo(1)
 	end
 elseif armsClone then
 	report("scale", `FAIL import gave a {armsClone.ClassName}, not a Model (no ScaleTo) or too few bones`)
@@ -141,7 +145,10 @@ RunService.RenderStepped:Connect(function()
 		armsMoved = true
 		local tr = armBones[1].Transform
 		local verdict = if tr ~= CFrame.new() then "PASS" else "FAIL"
-		report("arms", `{verdict} Bone.Transform written every frame ({#armBones} bones); look at the arms: tube must bend in a wave`)
+		report(
+			"arms",
+			`{verdict} Bone.Transform written every frame ({#armBones} bones); look at the arms: tube must bend in a wave`
+		)
 	end
 end)
 
@@ -153,7 +160,12 @@ if not bodySrc then
 	report("body", "FAIL SkinTestBody not found; children: " .. describe(spikes))
 	return
 end
-report("structure_body", `INFO class={bodySrc.ClassName} meshParts={#meshParts(bodySrc)} bones={#bonesOf(bodySrc)} :: {describe(bodySrc)}`)
+report(
+	"structure_body",
+	`INFO class={bodySrc.ClassName} meshParts={#meshParts(bodySrc)} bones={#bonesOf(bodySrc)} :: {describe(
+		bodySrc
+	)}`
+)
 
 local function setupBody(character: Model)
 	local hrp = character:WaitForChild("HumanoidRootPart") :: BasePart
@@ -210,7 +222,10 @@ local function setupBody(character: Model)
 			local verdict = if maxDelta > 0.15 and maxJump > 1 then "PASS" else "INFO"
 			report(
 				"body",
-				`{verdict} (motion data only, confirm by screenshot) LeftUpperLeg moved {string.format("%.2f", maxDelta)} studs vs rest, jump height {string.format("%.1f", maxJump)}. Walk and jump now if both are 0.`
+				`{verdict} (motion data only, confirm by screenshot) LeftUpperLeg moved {string.format(
+					"%.2f",
+					maxDelta
+				)} studs vs rest, jump height {string.format("%.1f", maxJump)}. Walk and jump now if both are 0.`
 			)
 		end
 	end)
@@ -244,7 +259,10 @@ task.spawn(function()
 	cam.Parent = vp
 
 	local ok, rig = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		return Players:CreateHumanoidModelFromDescription(
+			Instance.new("HumanoidDescription"),
+			Enum.HumanoidRigType.R15
+		)
 	end)
 	if not ok or not rig then
 		report("viewport", "FAIL could not create an R15 rig for the viewport: " .. tostring(rig))
@@ -285,5 +303,8 @@ task.spawn(function()
 			shoulder.Transform = CFrame.Angles(0, 0, math.sin(t * 2) * 1.0)
 		end
 	end)
-	report("viewport", `INFO built; bottom-left corner shows the body with legs swinging and the left arm raising. Skinned mesh must follow (screenshot). hip={hip ~= nil} shoulder={shoulder ~= nil}`)
+	report(
+		"viewport",
+		`INFO built; bottom-left corner shows the body with legs swinging and the left arm raising. Skinned mesh must follow (screenshot). hip={hip ~= nil} shoulder={shoulder ~= nil}`
+	)
 end)
