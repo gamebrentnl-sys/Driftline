@@ -7,6 +7,9 @@
 ## Visual art pass: fills for corridor, hall and catwalk
 - After PR 86: corridor p50 9, catwalk 3, hall/reactor just under target, reactor chroma 18.5. Corridor spots stronger and wider (range 24, angle 120) plus three mid-height point fills; hall spots wider/stronger (angle 85-90, range 32-38) plus four unshadowed fills; catwalk lamps range 18; energy lights pale cyan (170,215,255) at 1.0x. Corridor zone exposure +0.9, hall +0.6. Smoke light budget 44 (shadowed still 7).
 
+## Firing range FR-E: steel plates, carriages, long-field silhouettes
+- New pure `TargetMath` (deterministic carriage motion from server time, plate damage) and client `RangeTargets` (carriage motion near the player, hit flash, floating number, ping). `Projectiles` fires the additive event `RangeTargetHit` for own bullets hitting parts tagged `DriftlineRangeTarget`. Targets model now holds 138 parts.
+
 ## Hands and characters H1: CC0 human base pipeline
 - New `tools/blender/fetch_cc0_base.py` (pinned MPFB2 clone, CC0 check), `human_base_math.py` (pure Python: targets, macro weights, joints, R15 mapping, weight limits; `--selftest`) and `human_base.py` (bpy: skinned base, finger curl calibration, `fit_joints`/`repose`, cut, twist bone, `rebind_to_r15`, skinned FBX export + round-trip check, review renders).
 - Review renders and joint report in `docs/renders/hands/h1_*`; guide in `docs/characters/HUMAN_BASE.md`. No game code changed, no Studio step.

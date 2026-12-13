@@ -19,6 +19,7 @@ local RangeLayout = require(ReplicatedStorage.Shared.Range.RangeLayout)
 local RangeNet = require(ReplicatedStorage.Shared.Range.RangeNet)
 local RangeSettings = require(ReplicatedStorage.Shared.Range.RangeSettings)
 local DummyBars = require(script.Parent.DummyBars)
+local RangeTargets = require(script.Parent.RangeTargets)
 local RangeConsole = require(script.Parent.RangeConsole)
 local RangeDebug = require(script.Parent.RangeDebug)
 local RangeStatsStrip = require(script.Parent.RangeStatsStrip)
@@ -59,6 +60,7 @@ function RangeClient.start(gunplay: any)
 	end
 
 	DummyBars.start()
+	RangeTargets.start(gunplay)
 	RangeDebug.start()
 
 	local strip = RangeStatsStrip.new(isActive)

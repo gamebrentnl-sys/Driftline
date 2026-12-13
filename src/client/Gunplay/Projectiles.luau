@@ -19,7 +19,9 @@ local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local RangeNet = require(ReplicatedStorage.Shared.Range.RangeNet)
 local WeaponEffects = require(script.Parent.WeaponEffects)
+local WeaponEvents = require(script.Parent.WeaponEvents)
 
 local TRACER_BLEND_DISTANCE = 40 -- studs over which the tracer joins the real path
 
@@ -33,10 +35,29 @@ type Bullet = {
 	tracer: BasePart?,
 	onHit: ((RaycastResult, number) -> ())?,
 	params: RaycastParams,
+	weapon: any,
+	origin: Vector3,
 }
 
 local Projectiles = {}
 Projectiles.__index = Projectiles
+
+-- Range plates and silhouettes (FR-E): your own bullet hit one, so tell the range client.
+-- Purely visual, the server is never involved.
+local function reportRangeTarget(result: RaycastResult, bullet: Bullet)
+	local part = result.Instance
+	if not CollectionService:HasTag(part, RangeNet.Tags.RangeTarget) then
+		return
+	end
+	local zone = part:GetAttribute("TargetZone")
+	WeaponEvents.fire("RangeTargetHit", {
+		part = part,
+		position = result.Position,
+		weapon = bullet.weapon,
+		distance = (result.Position - bullet.origin).Magnitude,
+		zone = if zone == "Head" then "Head" else "Body",
+	})
+end
 
 -- True if the part belongs to an ability deployable (gate, post, wall...).
 local function isDeployable(instance: Instance): boolean
@@ -134,6 +155,8 @@ function Projectiles:spawn(
 			else nil,
 		onHit = onHit,
 		params = params,
+		weapon = weapon,
+		origin = origin,
 	})
 end
 
@@ -180,6 +203,9 @@ function Projectiles:step(dt: number)
 					bullet.onHit(result, flightTime)
 				end
 				self._effects:impact(result, isHitbox)
+				if bullet.onHit then
+					reportRangeTarget(result, bullet)
+				end
 				bullet.position = result.Position
 				finished = true
 			else

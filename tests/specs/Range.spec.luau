@@ -579,4 +579,79 @@ return function(t, place)
 		t.eq(RangeStats.opacity(stats, 5, 3, 0.4), 0.4)
 		t.eq(RangeStats.opacity(RangeStats.new(), 0, 3, 0.4), 0.4)
 	end)
+
+	-- ─── TargetMath (FR-E) ──────────────────────────────────────────────────
+	local TargetMath = shared("Range.TargetMath")
+	local TT = RangeConfig.Targets
+
+	t.test("targets: Off parks the carriage at the rail middle", function()
+		for _, time in { 0, 12.5, 99999.1 } do
+			t.eq(TargetMath.carriageX(5, time, "Off", TT), 0)
+		end
+	end)
+
+	t.test("targets: carriage motion is deterministic and stays on the rail", function()
+		for _, mode in { "Slow", "Fast", "Random" } do
+			for seed = 1, 6 do
+				for i = 0, 400 do
+					local time = 1.7e9 + i * 0.37
+					local x = TargetMath.carriageX(seed, time, mode, TT)
+					t.ok(math.abs(x) <= TT.CarriageHalfTravel + 1e-6, "off the rail: " .. mode)
+					t.eq(x, TargetMath.carriageX(seed, time, mode, TT))
+				end
+			end
+		end
+	end)
+
+	t.test("targets: speed never exceeds the mode's speed", function()
+		local dt = 0.01
+		for _, case in { { "Slow", TT.SlowSpeed }, { "Fast", TT.FastSpeed }, { "Random", TT.FastSpeed } } do
+			local prev = TargetMath.carriageX(3, 0, case[1], TT)
+			for i = 1, 6000 do
+				local x = TargetMath.carriageX(3, i * dt, case[1], TT)
+				t.ok(math.abs(x - prev) / dt <= case[2] + 0.5, case[1] .. " too fast")
+				prev = x
+			end
+		end
+	end)
+
+	t.test("targets: the cycle closes without a jump and segments are 0.45-1.3 s", function()
+		for _, mode in { "Slow", "Fast", "Random" } do
+			local cycle = TargetMath.cycle(2, mode, TT)
+			t.near(TargetMath.carriageX(2, 0, mode, TT), 0, 1e-6)
+			t.near(TargetMath.carriageX(2, cycle.length - 1e-6, mode, TT), 0, 0.05)
+			t.ok(cycle.length >= TT.CycleSeconds)
+			for i, seg in cycle.segments do
+				if i < #cycle.segments then
+					local duration = seg.t1 - seg.t0
+					t.ok(duration >= TT.Segment.Min - 1e-9 and duration <= TT.Segment.Max + 1e-9)
+				end
+			end
+		end
+	end)
+
+	t.test("targets: different seeds move differently", function()
+		local differs = false
+		for i = 1, 50 do
+			if
+				TargetMath.carriageX(1, i * 0.5, "Fast", TT) ~= TargetMath.carriageX(2, i * 0.5, "Fast", TT)
+			then
+				differs = true
+			end
+		end
+		t.ok(differs)
+	end)
+
+	t.test("targets: plate damage uses the head multiplier in studs, not metres", function()
+		local Kestrel = GunplayConfig.Weapons.Kestrel
+		local body = TargetMath.damage(Kestrel, "Body", 100)
+		local head, isHead = TargetMath.damage(Kestrel, "Head", 100)
+		t.eq(body, Kestrel.Damage)
+		t.ok(isHead)
+		t.eq(head, math.floor(Kestrel.Damage * Kestrel.HeadMultiplier))
+		-- Beyond the headshot range a head hit counts as body.
+		local far, farHead = TargetMath.damage(Kestrel, "Head", Kestrel.HeadshotMaxDistance + 1)
+		t.ok(not farHead)
+		t.eq(far, Kestrel.Damage)
+	end)
 end

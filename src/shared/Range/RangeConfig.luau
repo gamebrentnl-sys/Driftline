@@ -47,6 +47,19 @@ RangeConfig.Dummies = {
 }
 
 -- Shared dummy settings until FR-C adds the range console and leader.
+-- Steel plates, silhouettes and rail carriages (client-only, spec 7.7).
+RangeConfig.Targets = {
+	SlowSpeed = 12, -- studs/s
+	FastSpeed = 20,
+	CarriageHalfTravel = 52, -- carriage centre stays within +-this of the rail middle
+	CycleSeconds = 60, -- a carriage's motion repeats (and returns to x = 0) after about this long
+	Segment = { Min = 0.45, Max = 1.3 }, -- seconds between reversals
+	FlashSeconds = 0.25,
+	ActiveDistance = 400, -- carriages only move while the player is this close
+	HeadColor = Color3.fromRGB(255, 200, 60),
+	BodyColor = Color3.fromRGB(230, 70, 60),
+}
+
 RangeConfig.DummyDefaults = {
 	LaneMode = "Still", -- Still, Strafe, Random
 	YardMode = "Strafe",

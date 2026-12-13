@@ -26,6 +26,10 @@
 	  AttachmentsChanged weaponId, attachments ({ [slot] = attachmentId })
 	  HitConfirmed       confirms (server-confirmed hits, see GunplayServer)
 	  Rejected           weaponId?, reason, count (server refused shots or hits)
+	  RangeTargetHit     part, position, weapon, distance, zone   (your own bullet hit a
+	                     range plate/silhouette tagged DriftlineRangeTarget; client-only,
+	                     the server never hears about it. weapon = effective stats table,
+	                     distance in studs from the bullet origin, zone "Head" | "Body")
 ]]
 
 local WeaponEvents = {}

@@ -358,6 +358,115 @@ function RangeKit.plateStand(parent: Instance, base: CFrame): Model
 	return m
 end
 
+-- A shootable target part: anchored, queryable, tagged; feedback is client-only.
+local function targetPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	zone: string,
+	meters: number,
+	shape: Enum.PartType?
+): Part
+	local p = SciFiKit.part(parent, name, size, cframe, color, Enum.Material.Metal, shape)
+	p.Color = color
+	p.CanCollide = true
+	p.CanQuery = true
+	p.CastShadow = false
+	p:SetAttribute("TargetZone", zone)
+	p:SetAttribute("TargetDistance", meters)
+	p:SetAttribute("BaseColor", color)
+	p:AddTag("DriftlineRangeTarget")
+	return p
+end
+
+-- Torso plate (2.2 x 3.2) and head disc (diameter 1.2) hung on a plate stand.
+-- `base` is the stand's base (same frame as plateStand).
+function RangeKit.plates(parent: Instance, base: CFrame, meters: number): Model
+	local m = model(parent, "Plates")
+	targetPart(
+		m,
+		"TorsoPlate",
+		Vector3.new(2.2, 3.2, 0.2),
+		base * CFrame.new(0, 3, 0.6),
+		K.Galv,
+		"Body",
+		meters
+	)
+	targetPart(
+		m,
+		"HeadPlate",
+		Vector3.new(0.2, 1.2, 1.2),
+		base * CFrame.new(0, 5.4, 0.6) * CFrame.Angles(0, math.pi / 2, 0),
+		K.Galv,
+		"Head",
+		meters,
+		Enum.PartType.Cylinder
+	)
+	return m
+end
+
+--[[
+	A silhouette board (width x height) with a round head on top. `base` at
+	floor level (front = -Z). Used by carriages and the long-field targets.
+]]
+function RangeKit.silhouette(
+	parent: Instance,
+	base: CFrame,
+	meters: number,
+	width: number,
+	height: number,
+	lift: number
+): Model
+	local m = model(parent, "Silhouette")
+	local headSize = width * 0.55
+	local bodyHeight = height - headSize
+	targetPart(
+		m,
+		"Body",
+		Vector3.new(width, bodyHeight, 0.25),
+		base * CFrame.new(0, lift + bodyHeight / 2, 0),
+		K.Olive,
+		"Body",
+		meters
+	)
+	targetPart(
+		m,
+		"Head",
+		Vector3.new(0.25, headSize, headSize),
+		base * CFrame.new(0, lift + bodyHeight + headSize / 2, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		K.Olive,
+		"Head",
+		meters,
+		Enum.PartType.Cylinder
+	)
+	return m
+end
+
+-- Sled with a 2 x 5.5 silhouette that RangeTargets slides along the rail.
+-- The model's pivot is the rail point it starts at; attributes carry the motion seed.
+function RangeKit.carriage(parent: Instance, base: CFrame, meters: number, seed: number): Model
+	local m = model(parent, "Carriage")
+	local sled = SciFiKit.part(
+		m,
+		"Sled",
+		Vector3.new(3.4, 0.5, 2.4),
+		base * CFrame.new(0, 0.85, 0),
+		K.SteelDark,
+		Enum.Material.Metal
+	)
+	sled.CanCollide = false
+	sled.CanQuery = false
+	sled.CastShadow = false
+	RangeKit.silhouette(m, base, meters, 2, 5.5, 1.1)
+	m.PrimaryPart = sled
+	m:SetAttribute("CarriageSeed", seed)
+	m:SetAttribute("TargetDistance", meters)
+	m:AddTag("DriftlineRangeCarriage")
+	return m
+end
+
 --[[
 	Scaffold tower: four steel legs, cross braces, a grated 6 x 6 deck at
 	`top` with a railing on three sides. `base` = floor point under the
