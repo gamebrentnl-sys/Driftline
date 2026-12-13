@@ -191,6 +191,8 @@ end
 function TrainingPanel:setOpen(open: boolean)
 	self._open = open and self:_allowed()
 	self._panel.Visible = self._open
+	-- Clicking the bench must not fire the gun.
+	self._gunplay:setInputBlocked("TrainingBench", self._open)
 end
 
 function TrainingPanel:_refresh()

@@ -21,3 +21,6 @@ Times are Europe/Amsterdam.
 - 05:2x  PR 25: benchmark interior (corridor, sliding doors, reactor, observation windows),
   Luau smoke test + Blender review renders, graphics preset picker in settings.
 - 05:3x  PR 25 merged. PR 26: shield hit/break VFX.
+- 05:2x  PR 21: combat systems (state machine, server ammo ledger, attachments, hit validation
+  fixes, training bench, Coil Station dummies). Merged.
+- 05:3x  PR 29: G4/G6 security follow-up, no weapon input while a menu is open.

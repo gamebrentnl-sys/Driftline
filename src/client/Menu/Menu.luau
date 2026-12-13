@@ -780,6 +780,8 @@ function Menu:open(tab: string?)
 	local wasOpen = self._gui.Enabled
 	if not wasOpen then
 		self._gui.Enabled = true
+		-- Other client systems (movement) read this to ignore input while the menu is up.
+		self._player:SetAttribute("DL_MenuOpen", true)
 		self._window.Position = UDim2.new(0.5, 0, 0.5, 16)
 		TweenService:Create(self._window, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -808,6 +810,9 @@ function Menu:close()
 		return
 	end
 	self._gui.Enabled = false
+	self._player:SetAttribute("DL_MenuOpen", false)
+	-- The key that closed the menu (gamepad B) can reach other handlers after this one.
+	self._player:SetAttribute("DL_MenuClosedAt", os.clock())
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self._gui) then
 		GuiService.SelectedObject = nil
 	end

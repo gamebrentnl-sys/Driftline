@@ -13,7 +13,10 @@
 	  - Lumen's passive: direction marks around the crosshair
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local AudioEvents = require(ReplicatedStorage.Shared.Audio.AudioEvents)
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local Icons = require(script.Parent.Parent.Hud.Icons)
@@ -287,6 +290,7 @@ function AbilityHud.new(player: Player)
 end
 
 function AbilityHud:toast(text: string)
+	AudioEvents.emit("ActionDenied", { text = text })
 	self._toast.Text = text
 	self._toastUntil = os.clock() + 1.6
 end

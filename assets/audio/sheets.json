@@ -1,0 +1,66 @@
+[
+ {
+  "name": "sheet_abilities",
+  "file": "assets/audio/sheets/sheet_abilities.ogg",
+  "category": "Abilities",
+  "channels": 1,
+  "seconds": 17.025,
+  "sounds": 11
+ },
+ {
+  "name": "sheet_combat",
+  "file": "assets/audio/sheets/sheet_combat.ogg",
+  "category": "Combat",
+  "channels": 1,
+  "seconds": 4.959,
+  "sounds": 8
+ },
+ {
+  "name": "sheet_environment",
+  "file": "assets/audio/sheets/sheet_environment.ogg",
+  "category": "Environment",
+  "channels": 1,
+  "seconds": 9.999,
+  "sounds": 5
+ },
+ {
+  "name": "sheet_footsteps",
+  "file": "assets/audio/sheets/sheet_footsteps.ogg",
+  "category": "Footsteps",
+  "channels": 1,
+  "seconds": 14.794,
+  "sounds": 28
+ },
+ {
+  "name": "sheet_interface",
+  "file": "assets/audio/sheets/sheet_interface.ogg",
+  "category": "Interface",
+  "channels": 1,
+  "seconds": 4.872,
+  "sounds": 10
+ },
+ {
+  "name": "sheet_interface_stereo",
+  "file": "assets/audio/sheets/sheet_interface_stereo.ogg",
+  "category": "Interface",
+  "channels": 2,
+  "seconds": 5.661,
+  "sounds": 2
+ },
+ {
+  "name": "sheet_music_stereo",
+  "file": "assets/audio/sheets/sheet_music_stereo.ogg",
+  "category": "Music",
+  "channels": 2,
+  "seconds": 24.213,
+  "sounds": 3
+ },
+ {
+  "name": "sheet_weapons",
+  "file": "assets/audio/sheets/sheet_weapons.ogg",
+  "category": "Weapons",
+  "channels": 1,
+  "seconds": 20.173,
+  "sounds": 25
+ }
+]

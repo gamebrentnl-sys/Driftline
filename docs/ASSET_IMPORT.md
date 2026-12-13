@@ -8,8 +8,13 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 |---|---|---|---|
 | A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
+| C | Kestrel third-person character (`assets/models/KestrelCharacter.fbx`), see [below](#import-the-kestrel-character-third-person-hero-armor) | ~5 min | to do |
+| D | Sounds: 25 files from `assets\audio\upload\` into `ReplicatedStorage → DriftlineAudio`, see [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes) | ~10 min | to do |
+| E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Optional for now: no code reads it yet | ~3 min | optional |
 
-Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
+Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
+Without an import the game still runs: it falls back to placeholders, built-in materials, your own
+avatar, or silence.
 
 ### Step B: material library (12 PBR materials)
 
@@ -159,3 +164,9 @@ others (Merge Meshes OFF, Anchored ON), then put it at
 `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (make the `Arms` folder, rename the
 model to `Kestrel`). Until the viewmodel code reads `DriftlineAssets.Arms`, this model does
 nothing in game.
+
+## Import the sounds
+
+All game audio (25 files in `assets\audio\upload\`) is imported through Studio's Asset
+Manager into a `ReplicatedStorage → DriftlineAudio` folder. Step-by-step instructions and a
+command-bar check are in [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes).

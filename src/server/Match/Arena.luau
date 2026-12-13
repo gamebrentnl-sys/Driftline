@@ -14,6 +14,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
+local RunService = game:GetService("RunService")
+local World = require(script.Parent.Parent.World)
+local Validator = require(script.Parent.Parent.World.Validator)
 
 local Arena = {}
 
@@ -142,24 +145,51 @@ local function buildHill(
 	end
 end
 
--- A cluster of blocky buildings with flat roofs to land on.
-local function buildArea(folder: Instance, rng: Random, origin: Vector3, name: string, color: Color3)
+-- A cluster of blocky buildings with flat roofs to land on. Areas that have
+-- an authored location (World/) build that instead; the random numbers are
+-- still drawn so every other area, hill and rock stays exactly where it was.
+local function buildArea(
+	folder: Instance,
+	detailFolder: Instance,
+	rng: Random,
+	origin: Vector3,
+	name: string,
+	color: Color3
+)
 	local areaFolder = Instance.new("Folder")
 	areaFolder.Name = name
 	-- Read by the client HUD (minimap labels, "entering" banner).
 	areaFolder:SetAttribute("DriftlinePoi", name)
 	areaFolder:SetAttribute("DriftlinePoiPosition", origin)
 	areaFolder.Parent = folder
+	local location = World.get(name)
 	local count = rng:NextInteger(7, 11)
 	for _ = 1, count do
 		local offset = Vector3.new(rng:NextNumber(-130, 130), 0, rng:NextNumber(-130, 130))
 		local size = Vector3.new(rng:NextNumber(30, 70), rng:NextNumber(18, 60), rng:NextNumber(30, 70))
 		local yaw = CFrame.Angles(0, math.rad(rng:NextInteger(0, 3) * 90), 0)
-		local cframe = CFrame.new(origin + offset + Vector3.new(0, size.Y / 2, 0)) * yaw
-		makePart(areaFolder, "Building", size, cframe, color)
+		if not location then
+			local cframe = CFrame.new(origin + offset + Vector3.new(0, size.Y / 2, 0)) * yaw
+			makePart(areaFolder, "Building", size, cframe, color)
+		end
 	end
 	-- One tall landmark per area, easy to spot from the ship.
 	local towerHeight = rng:NextNumber(90, 140)
+	if location then
+		local started = os.clock()
+		-- Authored locations carry their own signage and landmark lettering.
+		location.build(areaFolder, detailFolder, CFrame.new(origin))
+		print(string.format("[World] %s built in %.2f s", name, os.clock() - started))
+		if RunService:IsStudio() and location.probes then
+			local detailModel = detailFolder:FindFirstChild(location.Name)
+			local roots = { areaFolder }
+			if detailModel then
+				table.insert(roots, detailModel)
+			end
+			task.defer(Validator.run, name, CFrame.new(origin), location.probes, roots)
+		end
+		return
+	end
 	makePart(
 		areaFolder,
 		"Landmark",
@@ -168,6 +198,21 @@ local function buildArea(folder: Instance, rng: Random, origin: Vector3, name: s
 		color:Lerp(Color3.new(1, 1, 1), 0.3)
 	)
 	makeSigns(areaFolder, name, origin, 16)
+end
+
+-- True if a point is inside an authored location's clear radius.
+local function nearAuthored(
+	authored: { { origin: Vector3, radius: number } },
+	point: Vector3,
+	extra: number
+): boolean
+	for _, info in authored do
+		local flat = Vector3.new(point.X - info.origin.X, 0, point.Z - info.origin.Z)
+		if flat.Magnitude < info.radius + extra then
+			return true
+		end
+	end
+	return false
 end
 
 function Arena.build(): Model
@@ -187,34 +232,60 @@ function Arena.build(): Model
 	local half = size / 2
 	local rng = Random.new(1207)
 
+	-- Detail of authored locations streams normally (only near you).
+	local existingDetail = Workspace:FindFirstChild(World.DetailModelName)
+	if existingDetail then
+		existingDetail:Destroy()
+	end
+	local detailFolder = Instance.new("Model")
+	detailFolder.Name = World.DetailModelName
+
 	buildGround(folder, center, size)
+
+	local authored = {}
+	for _, area in AREAS do
+		local origin = center + Vector3.new(area.position.X * half, 0, area.position.Y * half)
+		local location = World.get(area.name)
+		if location then
+			table.insert(authored, { origin = origin, radius = location.Radius })
+		end
+	end
 
 	for _, area in AREAS do
 		local origin = center + Vector3.new(area.position.X * half, 0, area.position.Y * half)
-		buildArea(folder, rng, origin, area.name, area.color)
+		buildArea(folder, detailFolder, rng, origin, area.name, area.color)
 	end
 
 	for _ = 1, 28 do
 		local x = rng:NextNumber(-half, half) * 0.9
 		local z = rng:NextNumber(-half, half) * 0.9
 		local width, height, length = rng:NextNumber(80, 220), rng:NextNumber(10, 40), rng:NextNumber(40, 160)
-		buildHill(folder, rng, center + Vector3.new(x, 0, z), width, height, length)
+		local position = center + Vector3.new(x, 0, z)
+		if nearAuthored(authored, position, math.max(width, length) / 2 + height * 2.5) then
+			-- Still draw the hill's yaw so the sequence doesn't shift.
+			rng:NextNumber(0, math.pi * 2)
+		else
+			buildHill(folder, rng, position, width, height, length)
+		end
 	end
 
 	for _ = 1, 160 do
 		local position = center + Vector3.new(rng:NextNumber(-half, half), 0, rng:NextNumber(-half, half))
 		local rockSize = Vector3.new(rng:NextNumber(6, 20), rng:NextNumber(4, 14), rng:NextNumber(6, 20))
-		makePart(
-			folder,
-			"Rock",
-			rockSize,
-			CFrame.new(position + Vector3.new(0, rockSize.Y / 2 - 1, 0))
-				* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
-			Color3.fromRGB(128, 126, 120)
-		)
+		local yaw = rng:NextNumber(0, math.pi)
+		if not nearAuthored(authored, position, 10) then
+			makePart(
+				folder,
+				"Rock",
+				rockSize,
+				CFrame.new(position + Vector3.new(0, rockSize.Y / 2 - 1, 0)) * CFrame.Angles(0, yaw, 0),
+				Color3.fromRGB(128, 126, 120)
+			)
+		end
 	end
 
 	folder.Parent = Workspace
+	detailFolder.Parent = Workspace
 	return folder
 end
 

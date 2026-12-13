@@ -24,6 +24,7 @@ local Classes = require(Shared.Classes)
 local Legends = require(Shared.Legends)
 local Targets = require(Shared.Targets)
 local MovementLink = require(ReplicatedStorage.Shared.MovementLink)
+local AudioEvents = require(ReplicatedStorage.Shared.Audio.AudioEvents)
 
 local AbilityEffects = require(script.Parent.AbilityEffects)
 local AbilityHud = require(script.Parent.AbilityHud)
@@ -289,6 +290,8 @@ function AbilityController:tryCast(slot: string)
 			warn(string.format("[Driftline] client %s failed: %s", def.id, tostring(result)))
 		end
 	end
+
+	AudioEvents.emit("AbilityCast", { slot = slot, abilityId = def.id, legendId = legend.id })
 
 	self._nextRequestId += 1
 	local entry: Pending = {
