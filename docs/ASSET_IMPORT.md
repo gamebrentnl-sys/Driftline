@@ -159,3 +159,9 @@ others (Merge Meshes OFF, Anchored ON), then put it at
 `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (make the `Arms` folder, rename the
 model to `Kestrel`). Until the viewmodel code reads `DriftlineAssets.Arms`, this model does
 nothing in game.
+
+## Import the sounds
+
+All game audio (25 files in `assets\audio\upload\`) is imported through Studio's Asset
+Manager into a `ReplicatedStorage → DriftlineAudio` folder. Step-by-step instructions and a
+command-bar check are in [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes).
