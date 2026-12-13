@@ -378,27 +378,23 @@ function SciFiKit.ceiling(parent: Instance, base: CFrame, width: number, depth: 
 			if (ix + iz) % 2 == 0 then
 				local x = -width / 2 + cw * (ix - 0.5)
 				local z = -depth / 2 + cd * (iz - 0.5)
-				local housing = detail(
-					m,
-					"Fixture",
-					Vector3.new(3.4, 0.4, 1.6),
-					base * CFrame.new(x, 0.3, z),
-					C.Dark,
-					Enum.Material.Metal
-				)
-				for _, off in { -0.4, 0.4 } do
-					glow(
-						m,
-						"Tube",
-						Vector3.new(3, 0.15, 0.3),
-						base * CFrame.new(x, 0.08, z + off),
-						C.LampWhite
-					)
-				end
-				light(housing, "SurfaceLight", C.LampWhite, 22, 1.4, Enum.NormalId.Bottom)
+				SciFiKit.lightFixture(m, base * CFrame.new(x, 0.3, z))
 			end
 		end
 	end
+	return m
+end
+
+-- Ceiling light fixture: housing, two glowing tubes and a downward
+-- SurfaceLight. base = housing center.
+function SciFiKit.lightFixture(parent: Instance, base: CFrame)
+	local m = model(parent, "LightFixture")
+	local housing = detail(m, "Fixture", Vector3.new(3.4, 0.4, 1.6), base, C.Dark, Enum.Material.Metal)
+	for _, off in { -0.4, 0.4 } do
+		glow(m, "Tube", Vector3.new(3, 0.15, 0.3), base * CFrame.new(0, -0.22, off), C.LampWhite)
+	end
+	light(housing, "SurfaceLight", C.LampWhite, 22, 1.4, Enum.NormalId.Bottom)
+	PropLibrary.swap(m, "LightFixture", base, nil, { glow = C.LampWhite })
 	return m
 end
 
@@ -633,6 +629,10 @@ function SciFiKit.doorFrame(parent: Instance, base: CFrame, width: number, heigh
 	local status =
 		glow(m, "Status", Vector3.new(2.4, 0.3, 0.15), base * CFrame.new(0, height + 0.8, -1.05), C.Glow)
 	light(status, "PointLight", C.Glow, 8, 1).Shadows = false
+	-- The mesh is built for a 10 x 11 opening; other sizes keep the Part frame.
+	if math.abs(width - 10) < 0.01 and math.abs(height - 11) < 0.01 then
+		PropLibrary.swap(m, "DoorFrame", base, nil, { glow = C.Glow })
+	end
 	return m
 end
 
@@ -827,6 +827,7 @@ function SciFiKit.vent(parent: Instance, base: CFrame, diameter: number)
 		nil,
 		Enum.PartType.Cylinder
 	)
+	PropLibrary.swap(m, "Vent", base, Vector3.one * (diameter / 4))
 	return m
 end
 

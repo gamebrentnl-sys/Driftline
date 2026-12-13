@@ -151,3 +151,12 @@ Latest set: `docs/renders/coil_station/`.
 Graphics presets can be picked in the settings menu (P): `GraphicsQuality.SupportsPlayerChoice`
 is on, the menu writes the player attribute `DL_GraphicsQuality` ("Auto" or a preset name) and
 `Graphics.client` applies it. "Auto" goes back to the device-based pick and the fps watchdog.
+
+## Mesh props and per-area light (PR 39 and later)
+
+`tools/blender/build_props.py` builds Reactor, Crate, Console, DoorFrame (10 x 11 openings
+only), LightFixture and Vent with one baked PBR set each; `PropLibrary` swaps them in when they
+are imported into `ReplicatedStorage.DriftlineAssets.Props` (ASSET_IMPORT step F). The Part
+version stays as invisible collision and keeps its lights. The Coil Station uses three lighting
+zone profiles (`Corridor`, `ReactorHall`, `ControlRoom` in `LightingZones.luau`) so bloom suits
+each space; other areas can keep using `Interior` / `BrightInterior` or add their own profile.
