@@ -10,8 +10,10 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
 | C | Kestrel third-person character (`assets/models/KestrelCharacter.fbx`), see [below](#import-the-kestrel-character-third-person-hero-armor) | ~5 min | to do |
 | D | Sounds: 25 files from `assets\audio\upload\` into `ReplicatedStorage → DriftlineAudio`, see [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes) | ~10 min | to do |
-| E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Optional for now: no code reads it yet | ~3 min | optional |
+| E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Replaces the gun's built-in arms with Kestrel's own | ~3 min | to do |
 | F | Coil Station props: import the 6 FBX files in `assets/models/props/` (Reactor, Crate, Console, DoorFrame, LightFixture, Vent) | ~5 min | to do (optional) |
+| G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | to do |
+| H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -39,6 +41,34 @@ MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_Pa
 pick its four images from that folder. Base material and studs-per-tile per material are in
 `assets/textures/materials.json`. This takes longer but always works.
 
+### Steps G and H: weapon viewmodels with baked textures
+
+The three guns now carry baked PBR textures (paint, chips, grime, engravings, knurling) inside
+the FBX. The 3D Importer uploads them and puts a SurfaceAppearance in every textured part.
+
+1. Pull the latest `main`, start Rojo.
+2. In the Explorer, open **ReplicatedStorage → DriftlineAssets → Viewmodels**, right-click the old
+   `Kestrel` → **Delete** (it is the old model; the new FBX replaces it).
+3. **Home → Import 3D** → pick `assets\models\Kestrel.fbx` → **Merge Meshes OFF**,
+   **Anchored ON** → **Import**. Wait until the upload finishes (textures take a minute).
+4. Drag the new `Kestrel` model into **DriftlineAssets → Viewmodels**. Name must be exactly `Kestrel`.
+5. Repeat 3–4 for `assets\models\Wisp.fbx` (name `Wisp`) and `assets\models\Breaker.fbx`
+   (name `Breaker`).
+6. Check: click a `Gun_Body` part inside `Kestrel`. It should contain a **SurfaceAppearance** with
+   four maps filled in. `Gun_Glow` and `Gun_Glass` parts have none on purpose (Neon/Glass).
+7. Save the place (Ctrl+S). Press Play: 1 = Kestrel, 2 = Wisp, 3 = Breaker.
+
+What you should see: Kestrel in deep blue with yellow plates and cyan coils, a live ammo
+counter on the left side of every gun, the bolt moving when you fire and locking back on an
+empty mag, the mag window turning amber when low, gloves in your hero's colors. Press T to
+inspect.
+
+**If a part has no SurfaceAppearance** (the importer dropped the textures): the gun still works
+with flat colors. To add textures by hand, upload the four PNGs from `assets\models\textures\`
+(for example `Kestrel_Gun_Color.png`, `_Normal`, `_Roughness`, `_Metalness`) with **Asset
+Manager → Bulk Import**, insert a SurfaceAppearance into one `Gun_*` part, set its four maps, then
+copy it into every other textured part of that gun (`Gun_*`, `Guard_*`, `Mag_*`, `Bolt_*`,
+`Charge_*`, `Trigger_*`, `Pump_*` except Glow/Glass). Arms use `Kestrel_Arms_*` the same way.
 
 ### Step F: Coil Station props (reactor, crate, console, door frame, light fixture, vent)
 
@@ -126,15 +156,22 @@ Hip position and tilt are in `GunplayConfig.Viewmodel.HipOffset` and `HipRotatio
 
 ## Rebuilding a model
 
-Edit `tools/blender/build_kestrel.py`, then run one of these from the repo folder:
+Weapon scripts: `build_kestrel.py`, `build_wisp.py`, `build_breaker.py` (shared helpers:
+`weapon_kit.py`, `viewmodel_arms.py`, `driftline_pbr.py` for the texture bake,
+`weapon_preview.py` for the review renders). Edit one, then run from the repo folder:
 
 ```
 blender --background --python tools/blender/build_kestrel.py -- --out assets/models --render
 python tools/blender/build_kestrel.py --out assets/models --render   # needs: pip install bpy (Python 3.11)
 ```
 
-`--render` also writes preview images next to the FBX. After rebuilding, import again (delete
-the old `Kestrel` model first, then follow the steps above).
+`--render` also writes review renders next to the FBX (first person, ADS, both sides, front,
+rear, three-quarter, close-up, neutral light). `--no-bake` skips the ~5 minute texture bake for a
+quick geometry check. After rebuilding, import again (delete the old model first).
+
+The viewmodel code has a smoke test that runs without Studio:
+`tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_viewmodel.luau`
+(build the runner once, see `tools/luau-smoke/README.md`).
 
 ## Limits to know about
 
@@ -142,7 +179,11 @@ the old `Kestrel` model first, then follow the steps above).
   are no hand-sculpted details or painted textures yet. Colors come from Roblox materials.
   That reads well for the clean sci-fi style, but a hand-made model by a 3D artist would have
   more detail.
-- Roblox caps a single mesh at 20,000 triangles. The Kestrel's largest part is about 2,500.
+- Roblox caps a single mesh at 20,000 triangles. Per-part triangle counts are in
+  `assets/models/<Weapon>_report.md` (Kestrel's largest part is about 8,000).
+- Textures are 2048² (gun) and 1024² (arms). They are baked from procedural materials, not
+  hand-painted; there is no separate sculpted high-poly model. Edge rounding, grain, knurling
+  and wear come from the bake.
 
 ## Import the Kestrel character (third-person hero armor)
 
@@ -182,8 +223,9 @@ again with Merge Meshes off. Rebuild with
 for the viewmodel's per-hero arms (convention in `docs/VIEWMODEL_ARMS.md`). Import it like the
 others (Merge Meshes OFF, Anchored ON), then put it at
 `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (make the `Arms` folder, rename the
-model to `Kestrel`). Until the viewmodel code reads `DriftlineAssets.Arms`, this model does
-nothing in game.
+model to `Kestrel`). The viewmodel then uses Kestrel's own hands and forearms on every gun
+instead of the gun's built-in arms (`src/client/Gunplay/HeroArms.luau`); remove the model to go
+back.
 
 ## Import the sounds
 

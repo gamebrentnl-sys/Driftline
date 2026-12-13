@@ -23,7 +23,7 @@ Thumbs.db
 # Blender scratch files (models are rebuilt from tools/blender)
 *.blend
 *.blend1
-/assets/models/*_preview*.png
+/assets/models/*.png
 __pycache__/
 
 # Generated texture PNGs (rebuild with tools/textures/generate_materials.py; they are embedded in assets/models/MaterialSwatches.fbx)
