@@ -26,6 +26,10 @@ cheap and copies nothing from the 3D scene. It rebuilds itself 2 s after parts a
 added or removed. Leave a part off the map with the attribute
 `DriftlineMinimapIgnore = true` or the CollectionService tag `DriftlineDecor`.
 
+Outside the match map the minimap switches to a **zone** when you stand in one
+(`HudConfig.Minimap.Zones`: Coil Station at a closer zoom with roofs left out, and the
+map slice). Anywhere else (the lobby course) it hides.
+
 Area names come from folders with the attributes `DriftlinePoi` (name) and
 `DriftlinePoiPosition` (Vector3), set by `server/Match/Arena.luau`.
 
@@ -48,3 +52,24 @@ and the drop ship. Enemies are never drawn.
   (live since 2026, `StarterGui.ClipsDescendantsSupportsRotation`). If a place turns
   that off, bars fall back to rectangles and the minimap stays north-up.
 - Icons are drawn from thin frames (no uploaded images), so no asset IDs are needed.
+
+## Menu (L = legends, P = settings)
+
+`src/client/Menu/`: `Menu.luau` (one shared menu with LEGENDS, ARSENAL and SETTINGS
+tabs), `MenuKit.luau` (buttons, toggles, sliders, pickers; mouse, touch and gamepad),
+`Settings.luau` (every setting, its default and what it changes). `MenuMain.client.luau`
+binds P / gamepad Select; L and D-pad up still open LEGENDS through the ability system.
+
+- LEGENDS: legend list, passive / tactical / ultimate with icons, cooldowns and class
+  perks, and Play (same server request as the old debug screen). Studio-only test
+  tools (ultimate accelerant, reset cooldowns) stay at the bottom of the list.
+- ARSENAL: the three loadout weapons with stat bars (damage, fire rate, damage per
+  second, magazine, reload, headshot) compared with each other.
+- SETTINGS: HUD size, rotating minimap, compass, field of view (applied to
+  `MovementConfig.BaseFieldOfView`, used by the camera and aiming), reduce flashes,
+  reduce camera motion (head bob / tilt / landing dip at 20%), reduce cinematic
+  cameras. Audio volumes appear when `Shared.Audio.AudioSettings` exists; a graphics
+  preset picker appears when `Shared.Graphics.GraphicsQuality.SupportsPlayerChoice` is
+  true. Settings last for the session; they are not saved between visits yet.
+- When the frontend's `Frontend/Stage` module exists, browsing a legend shows it on
+  the 3D stage and ARSENAL gets an Inspect button.

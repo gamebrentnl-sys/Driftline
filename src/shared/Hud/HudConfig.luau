@@ -27,6 +27,14 @@ HudConfig.Minimap = {
 	PoiLabels = true, -- show area names on the minimap
 	MinPartFootprint = 5, -- skip parts smaller than this (studs) when drawing the map
 	MaxParts = 2500, -- safety cap on drawn map pieces
+	-- Places outside the match map that get their own minimap while you are
+	-- inside them. name = an Instance anywhere in Workspace (first match),
+	-- range = zoom (studs across), ceiling = leave out parts that start this
+	-- high above the zone floor (so roofs don't cover interiors).
+	Zones = {
+		{ name = "CoilStation", label = "Coil Station", range = 260, ceiling = 14 },
+		{ name = "DriftlineMapSlice", label = "Map slice", range = 760 },
+	},
 }
 
 HudConfig.Compass = {
