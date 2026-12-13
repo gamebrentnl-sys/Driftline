@@ -42,6 +42,10 @@ local MovementModifiers = if modifiersModule and modifiersModule:IsA("ModuleScri
 	then require(modifiersModule) :: any
 	else nil
 
+-- Abilities (dashes, launch gates, slows) talk to movement through MovementLink.
+local linkModule = ReplicatedStorage.Shared:FindFirstChild("MovementLink")
+local MovementLink = if linkModule and linkModule:IsA("ModuleScript") then require(linkModule) :: any else nil
+
 local flatten = MovementMath.flatten
 local safeUnit = MovementMath.safeUnit
 
@@ -100,11 +104,23 @@ function MovementController:_resetState()
 	self._pendingHorizontal = nil :: Vector3?
 	self._pendingRootVelocity = nil :: Vector3?
 	self._pendingNormal = nil :: Vector3?
+	self._queuedImpulse = nil :: any -- from MovementLink.applyImpulse (abilities)
 	self._mantle:cancel()
 	self._cameraEffects:reset()
 end
 
 function MovementController:start()
+	if MovementLink then
+		self._unbindLink = MovementLink.bind({
+			applyImpulse = function(impulse)
+				self._queuedImpulse = impulse
+			end,
+			getState = function()
+				return self.state
+			end,
+		})
+	end
+
 	local function onCharacter(character: Model)
 		self:_setupCharacter(character)
 	end
@@ -375,6 +391,33 @@ function MovementController:_step(dt: number)
 		self:_onJump(now, wishDir, true)
 	end
 	self._wasJumping = jumping
+
+	-- ── Ability impulse (dash, launch gate): launch into the air with that velocity
+	local impulse = self._queuedImpulse
+	if impulse then
+		self._queuedImpulse = nil
+		local launch = if impulse.mode == "Add" then velocity + impulse.velocity else impulse.velocity
+		if self.state == "Mantle" then
+			self._mantle:cancel()
+			self._mantleJumpTime = nil
+		end
+		self.sprinting = false
+		self._moveVelocity = flatten(launch)
+		self._pendingRootVelocity = launch
+		self._lastVerticalVelocity = launch.Y
+		if launch.Y > 0 then
+			self.state = "Air"
+			self._airTime = 0
+			self._airPeakY = feetY
+			self._leftGroundByJump = true -- no coyote jump after a launch
+			self._touchingWall = false
+			self._wallBounceUsed = false
+			humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+		end
+		self:_applyHorizontal(flatten(launch))
+		self:_finishFrame(dt, camera, humanoid, root, grounded)
+		return
+	end
 
 	-- ── Mantle (overrides everything else while active) ─────────────────────
 	if self.state == "Mantle" then
@@ -702,6 +745,9 @@ function MovementController:_step(dt: number)
 	if MovementModifiers and type(MovementModifiers.speedMultiplier) == "number" then
 		targetSpeed *= MovementModifiers.speedMultiplier
 	end
+	if MovementLink then
+		targetSpeed *= MovementLink.getSpeedMultiplier() -- ability slows (e.g. Anchor Post)
+	end
 
 	horizontal = MovementMath.groundStep(
 		horizontal,
@@ -748,6 +794,9 @@ function MovementController:_finishFrame(
 end
 
 function MovementController:destroy()
+	if self._unbindLink then
+		self._unbindLink()
+	end
 	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
 	if self._preSimulation then
 		self._preSimulation:Disconnect()
