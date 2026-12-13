@@ -161,6 +161,13 @@ and rarity are read server-side. Limits: 2.5/s burst 6 (place), 5/s burst 10 (re
 not-own pings; cancels only by the owner. `PingEvent` goes to the pinger's squad only. Self-test case "ping validation refuses hostile payloads"
 and a ping section in `SecurityProbe`.
 
+### Range remotes (`ReplicatedStorage.DriftlineRange.Remotes`, spec firing-range 7.3)
+
+- `RangeSet(key, value)`: both short strings (key <= 24, value <= 16). `key` must be a shared setting (`RangeSettings.isShared`; personal keys such as hit markers, dynamic stats and the debug overlay are refused) and `value` one of that key's enum names (`RangeSettings.isValid`), so no number ever comes from the client. The sender must be the range leader, stand inside `RangeLayout.Bounds` and not be in a running match (`MatchAlive`). Token bucket 8/s, burst 12.
+- `RangeAction(action)`: `ResetDummies` (leader only, same location checks) or `TakeLead` (only while the leader has been outside the range for 20 s, or there is none). Token bucket 1/s, burst 2.
+- `RangeEvent` is server -> client only (knock time-to-kill to the shooter, notices and leader changes to players in the range).
+- Plate and carriage hits stay client-side cosmetic (FR-E) and never reach the server.
+
 ### Server → client remotes (no client input forwarded)
 | Remote | To | Payload origin |
 |---|---|---|

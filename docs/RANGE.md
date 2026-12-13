@@ -48,3 +48,16 @@ Looks, scale and lighting need a Play session (see the spec's Studio checklist, 
 - Defaults: lane dummies stand still, yard dummies strafe at run speed. The old per-pen walk/sprint speeds are now one shared setting.
 
 Tests: `Range.spec` covers DummyBrain (still, edges, speeds, pauses, seeds) and TrainingFrame (sizes, collision, hitboxes untouched, welded parts are non-colliding and massless, tier recolour).
+
+## FR-C: range console, leader, stats, debug overlay (merged)
+
+- **K** (gamepad D-pad left) in the range, or the "Range settings" prompt on the range console in the shed, opens the console. The mouse is free while it is open and the gun does not fire. B closes it on a gamepad.
+- Rows (from `Shared/Range/RangeSettings`): lane and yard movement (Still / Strafe / Random), strafe speed (Walk / Run / Random), direction changes (Fixed / Random), lane and yard shield (Preset or tier 0 to 5), respawn, target speed (used by FR-E), hit markers, infinite ammo (used by FR-D), dynamic stats, debug overlay (developer only), plus Reset dummies and Reset stats.
+- **Range leader**: the first player in the range. Only they change shared settings and reset the dummies; everyone else sees them read-only ("Set by <name>"). After 20 s outside the range the lead passes to whoever has been in longest, and others get a TAKE LEAD button while it is free. Solo in Studio you are the leader.
+- Shared settings are attributes `Range_<Key>` on `ReplicatedStorage.DriftlineRange`, plus `Range_Leader` (userId). Personal settings are `DL_Range<Key>` attributes on your player.
+- **Stats strip** (top right, under the counters): `SHOTS 120 · HITS 84 · ACC 70% · HS 12% · DMG 1,260 · TTK 1.12 s`. Fades after 3 s without shooting, resets when you equip another weapon or press Reset stats. Only server-confirmed hits count as hits. The N bench lost its accuracy block (it keeps attachments and the Studio debug lines).
+- **Debug overlay** (Studio, place owner, `DriftlineDeveloper`): the old distance, tier and mode labels over every dummy plus always-on bars, built on your client only.
+- Remotes `RangeSet` and `RangeAction` are listed in `docs/NETWORK_SECURITY.md` (enum names only, leader and range checks, rate limits).
+- The range sets Workspace attribute `DriftlineRangeReady = true` after building, and `RangeSpawn.sendToRange(player, character)` is exported, for the main lobby's ProvingYard mode.
+
+Tests: `Range.spec` covers the settings schema (everything outside the enum names refused, personal keys refused by the shared setter), the leader hand-over rules and the stats maths and strip text.

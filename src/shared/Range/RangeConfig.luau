@@ -10,6 +10,26 @@ local RangeConfig = {}
 
 RangeConfig.Enabled = true
 
+RangeConfig.Keys = {
+	Console = Enum.KeyCode.K,
+	ConsolePad = Enum.KeyCode.DPadLeft,
+}
+
+-- Range leader (shared settings): seconds outside the range before the lead moves on.
+RangeConfig.Leader = { AwaySeconds = 20 }
+
+-- Dynamic stats strip: fades after a quiet spell, resets on weapon change.
+RangeConfig.Stats = { FadeAfter = 3, FadeTo = 0.4, ResetOnWeaponChange = true }
+
+-- Remote limits (RemoteGuard token buckets: rate per second, burst).
+RangeConfig.Limits = {
+	Set = { rate = 8, burst = 12 },
+	Action = { rate = 1, burst = 2 },
+}
+
+-- How often the server checks who is in the range (seconds).
+RangeConfig.PresenceInterval = 0.5
+
 -- Dummy behaviour (docs/specs/firing-range.md 7.1, section 8). Respawn and
 -- regen times mirror GunplayConfig.Range.
 RangeConfig.Dummies = {

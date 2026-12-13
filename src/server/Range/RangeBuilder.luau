@@ -333,6 +333,7 @@ local function buildArmory(yard: Model)
 	local function console(position: Vector3, face: string, title: string, kind: string)
 		local c = RangeKit.consoleWithScreen(m, CFrame.new(position) * WorldKit.FACE[face], title)
 		c:SetAttribute("RangeConsole", kind)
+		c:AddTag("DriftlineRangeConsole")
 	end
 	console(a.RangeConsole, "E", "RANGE CONTROL", "Settings")
 	console(a.LegendConsole, "E", "LEGEND SELECT", "Legend")
@@ -854,6 +855,8 @@ function RangeBuilder.build(): (Model, Model)
 
 	yard.Parent = Workspace
 	targets.Parent = Workspace
+	-- The main lobby's ProvingYard mode checks this (docs/specs/main-lobby.md).
+	Workspace:SetAttribute("DriftlineRangeReady", true)
 
 	local count = 0
 	for _, item in yard:GetDescendants() do

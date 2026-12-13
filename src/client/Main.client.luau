@@ -12,6 +12,7 @@ local MovementController = require(script.Parent.Movement.MovementController)
 local GunplayController = require(script.Parent.Gunplay.GunplayController)
 local TrainingPanel = require(script.Parent.Gunplay.TrainingPanel)
 local CharacterPresentation = require(script.Parent.Characters.CharacterPresentation)
+local RangeClient = require(script.Parent.Range.RangeClient)
 
 local player = Players.LocalPlayer
 player.CameraMode = Enum.CameraMode.LockFirstPerson
@@ -24,6 +25,9 @@ gunplay:start()
 
 -- Training bench (N): attachments, accuracy, Studio debug. Outside matches only.
 TrainingPanel.new(gunplay):start()
+
+-- Proving Yard: dummy bars, range console (K), dynamic stats, debug overlay.
+RangeClient.start(gunplay)
 
 -- Third-person procedural animation layers and hero armor visibility.
 CharacterPresentation.start(controller)
