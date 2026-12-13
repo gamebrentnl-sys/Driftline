@@ -243,7 +243,7 @@ function MovementController:_stepSlide(
 		if normal and normal.Y > 0.2 then
 			local slopeAngle = math.deg(math.acos(math.clamp(normal.Y, -1, 1)))
 			if slopeAngle >= config.SlideSlopeMinAngle then
-				local downhill = MovementMath.slopeAcceleration(normal, workspace.Gravity) / normal.Y
+				local downhill = MovementMath.slopeAcceleration(normal, config.SlideSlopeGravity) / normal.Y
 				velocity += downhill * config.SlideSlopeGravityScale * dt
 			end
 		end

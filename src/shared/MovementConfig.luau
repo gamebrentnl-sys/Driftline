@@ -58,8 +58,13 @@ MovementConfig.SlideFrictionPerSpeed = 0.5 -- extra studs/s² lost per stud/s of
 MovementConfig.SlideEarlyFrictionScale = 0.5 -- friction multiplier at the start of a slide
 MovementConfig.SlideEarlyFrictionTime = 0.35 -- seconds the reduced friction lasts
 MovementConfig.SlideEndSpeed = 9 -- slide ends (becomes crouch) below this speed
-MovementConfig.SlideSlopeGravityScale = 1 -- 1 = full gravity along the slope
-MovementConfig.SlideMaxSpeed = 50 -- hard cap (about 650 hu/s, a very long steep slide)
+-- Gravity used for slope acceleration while sliding (studs/s²). Kept separate from
+-- world gravity: Apex's gravity scaled to our units is ~58, world gravity (125)
+-- made downhill slides hit top speed far too fast. 80 sits between the two so
+-- 10° slopes hold your speed, 15° builds it over a few seconds, 20°+ is fast.
+MovementConfig.SlideSlopeGravity = 80
+MovementConfig.SlideSlopeGravityScale = 1 -- multiplier on top, for quick tuning
+MovementConfig.SlideMaxSpeed = 42 -- hard cap (about 550 hu/s)
 MovementConfig.SlideSteerRate = 1.4 -- radians/s you can steer while sliding
 MovementConfig.SlideBrake = 10 -- extra studs/s² when holding against the slide direction
 MovementConfig.SlideSlopeMinAngle = 2 -- degrees; flatter than this counts as flat ground
