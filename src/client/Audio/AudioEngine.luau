@@ -731,22 +731,29 @@ end
 -- Load every uploaded file up front so the first shot isn't late.
 local preloaded: { [string]: boolean } = {}
 local function preload()
-	local ids = {}
+	-- PreloadAsync wants instances: bare id strings are treated as images ("Asset type does not match").
+	local holder = Instance.new("Folder")
+	holder.Name = "DriftlinePreload"
+	local sounds = {}
 	for _, cueName in SoundLibrary.allAssets() do
 		local id = AudioAssets.resolve(cueName)
 		if id and not preloaded[id] then
 			preloaded[id] = true
-			table.insert(ids, id)
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			sound.Parent = holder
+			table.insert(sounds, sound)
 		end
 	end
-	if #ids > 0 then
+	if #sounds > 0 then
 		local ok, err = pcall(function()
-			ContentProvider:PreloadAsync(ids)
+			ContentProvider:PreloadAsync(sounds)
 		end)
 		if not ok then
 			warn("[Audio] preload failed: " .. tostring(err))
 		end
 	end
+	holder:Destroy()
 end
 
 function AudioEngine.start()
