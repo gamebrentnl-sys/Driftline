@@ -267,3 +267,13 @@ Not reproduced in maths (the sprint pose is a pitch of -35 and a yaw of 25 degre
 the Lune test only covers lengths and pole side). To diagnose, in the command bar while sprinting, with
 a character selected: print `RightHand.CFrame` relative to `UpperTorso`, and the same for `RightLowerArm`
 and `RightUpperArm`, plus the `DriftlineHeldWeapon` first part's look vector relative to `UpperTorso`.
+
+## v3c: bone frames with the Y-up conversion
+
+Studio result for v3b: bending correct (knees and elbows), visor in front, but every bone frame read
+look (0,1,0) / up (0,0,1) in RootPart space, a +90 degree turn about X: the importer keeps the bone frames
+in Blender's Z-up axes and only the meshes get the Y-up conversion. v3c exports the bones pointing along
+-Z with roll 0, i.e. Rx(-90 degrees) in Blender, which should read as the identity in Roblox (asserted in
+`_roblox_axes`). The RootPart's own 45 degree yaw is the importer's and is cancelled by `HeroBody`
+(`hrp * RootPart^-1 * mesh`). Re-import and run the step I check; local X was already right, so only twists
+about Y and Z of hips and shoulders change.

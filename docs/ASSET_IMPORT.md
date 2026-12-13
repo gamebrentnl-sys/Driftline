@@ -271,7 +271,8 @@ named like the R15 parts. It replaces the rigid v2 set once the C2 runtime is me
    print("visor in RootPart space", root.CFrame:ToObjectSpace(visor.CFrame).Position)
    ```
    Wanted: every bone `look` = (0, 0, -1) and `up` = (0, 1, 0) in RootPart space, and the visor at
-   negative Z (in front). Anything else: send the output. `HeroBody` turns the body by itself when
+   negative Z (in front). (v3b measured look (0,1,0) / up (0,0,1): the importer keeps bone frames in
+   Blender's Z-up axes, so v3c exports the bones turned -90 degrees about X to land on the identity.) Anything else: send the output. `HeroBody` turns the body by itself when
    the visor ends up behind the spine axis, so a correct export needs no turn.
 4. `Body_Suit`, `Body_Armor` and `Body_Accent` must each have a **SurfaceAppearance** with four
    maps. `Body_Accent` looks light grey on purpose (the game tints it gold).
