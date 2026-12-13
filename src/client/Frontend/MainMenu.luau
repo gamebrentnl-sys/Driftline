@@ -343,7 +343,7 @@ local function para(
 	return Brand.text(parent, "Para", text, font or Brand.Fonts.Body, size or 15, color or C.Text, {
 		LayoutOrder = order,
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromScale(1, 0),
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		RichText = true,

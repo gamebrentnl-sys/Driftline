@@ -158,7 +158,7 @@ function MatchEnd.open()
 		local band = Brand.frame(root, "Shade", {
 			AnchorPoint = Vector2.new(0, spec[1]),
 			Position = UDim2.fromScale(0, spec[2]),
-			Size = UDim2.new(1, 0, 0.36, 0),
+			Size = UDim2.fromScale(1, 0.36),
 			BackgroundColor3 = C.Ink,
 			BackgroundTransparency = if Stage.current == "Lineup" then 0.25 else 0.1,
 		})

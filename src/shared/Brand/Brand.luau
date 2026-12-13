@@ -221,7 +221,7 @@ function Brand.cut(panel: GuiObject, corner: string, size: number, behind: Color
 	square.Size = UDim2.fromOffset(size * 1.42, size * 1.42)
 	square.Rotation = 45
 	square.AnchorPoint = Vector2.new(0.5, 0.5)
-	square.Position = if corner == "TopRight" then UDim2.new(1, 0, 0, 0) else UDim2.new(0, 0, 1, 0)
+	square.Position = if corner == "TopRight" then UDim2.fromScale(1, 0) else UDim2.fromScale(0, 1)
 	square.ZIndex = panel.ZIndex + 1
 	square.Parent = panel
 	return square

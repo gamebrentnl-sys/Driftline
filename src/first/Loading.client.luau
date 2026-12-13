@@ -187,7 +187,7 @@ shadeGradient.Parent = shade
 local logo = frame(root, {
 	Name = "Logo",
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 72, 0, 64),
+	Position = UDim2.fromOffset(72, 64),
 	Size = UDim2.fromOffset(600, 70),
 })
 local markLines = {}
@@ -238,7 +238,7 @@ for i, step in STEPS do
 	local box = frame(row, {
 		Name = "Box",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
+		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromOffset(10, 10),
 		BackgroundColor3 = LINE,
 	})
@@ -272,7 +272,7 @@ local track = frame(root, {
 	BackgroundColor3 = LINE,
 	ClipsDescendants = true,
 })
-local sweep = frame(track, { Size = UDim2.new(0.25, 0, 1, 0), BackgroundColor3 = CYAN })
+local sweep = frame(track, { Size = UDim2.fromScale(0.25, 1), BackgroundColor3 = CYAN })
 
 -- Tip and legend card on the right.
 local tipLabel = text(root, {

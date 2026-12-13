@@ -95,7 +95,7 @@ function MatchIntro.play()
 	-- Lower band across the screen (keeps the centre clear for the ship view).
 	local band = Brand.frame(root, "Band", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 0.78, 0),
+		Position = UDim2.fromScale(0, 0.78),
 		Size = UDim2.new(1, 0, 0, if short then 90 else 210),
 		BackgroundColor3 = C.Ink,
 		BackgroundTransparency = 0.25,
@@ -225,7 +225,7 @@ function MatchIntro.play()
 	else
 		band.Position = UDim2.new(0, 0, 0.78, 24)
 		UiKit.tween(root, Brand.Motion.Slow, { GroupTransparency = 0 })
-		UiKit.tween(band, Brand.Motion.Slow, { Position = UDim2.new(0, 0, 0.78, 0) })
+		UiKit.tween(band, Brand.Motion.Slow, { Position = UDim2.fromScale(0, 0.78) })
 	end
 
 	-- Any key/click dismisses (after a short grace so the drop keypress doesn't eat it instantly).

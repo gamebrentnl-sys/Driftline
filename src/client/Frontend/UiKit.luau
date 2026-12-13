@@ -195,7 +195,7 @@ function UiKit.panel(parent: Instance, name: string, size: UDim2, position: UDim
 	})
 	Brand.stroke(panel, C.Line, 0.2, 1)
 	Brand.frame(panel, "TopRule", {
-		Size = UDim2.new(0, 46, 0, 3),
+		Size = UDim2.fromOffset(46, 3),
 		Position = UDim2.fromOffset(0, -1),
 		BackgroundColor3 = C.Cyan,
 	})
