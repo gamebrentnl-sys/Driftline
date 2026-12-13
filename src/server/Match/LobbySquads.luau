@@ -57,6 +57,22 @@ function LobbySquads:_publish()
 	end
 end
 
+-- Re-publishes LobbySquadId / LobbySquadLeader (after a match reset them).
+function LobbySquads:refresh()
+	self:_publish()
+end
+
+-- Every lobby squad as { leader, members } (players alone are not listed).
+function LobbySquads:lobbyGroups(): { { leader: number, members: { number } } }
+	local list = {}
+	for _, userId in self._roster:allMembers() do
+		if self._roster:isLeader(userId) then
+			table.insert(list, { leader = userId, members = self._roster:membersOf(userId) })
+		end
+	end
+	return list
+end
+
 function LobbySquads:removePlayer(player: Player)
 	self._roster:removePlayer(player.UserId)
 	self:_publish()
