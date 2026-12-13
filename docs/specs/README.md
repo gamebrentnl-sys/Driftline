@@ -18,6 +18,7 @@ Written by the spec thread (2026-12-13) from `main` at `a5066f7`. Specs do not c
 | 05 | [Full battle royale map](full-map.md) (+ 18 packages in [map/](map/)) | Ready to build (start with P0-A) | 02 (loot markers contract) | new `src/shared/Map/*`, `src/server/Map/*`, `src/server/Traversal/*`, `Match/Arena`, `Match/Ring*`, HUD minimap/compass, new `World/<Location>` modules |
 | 06 | More weapons and legends | Planned | 02 | not written yet |
 | 07 | Server movement correction (MV1) | Planned | none | not written yet |
+| 09 | [HUD and interface design system](hud-interface.md) | Ready to build (H0 first) | none (coordinates with 08 firing range) | new `src/shared/Ui/*`, `src/client/Ui/*`, every HUD module under `Hud/`, `Abilities/AbilityHud`, `Match/MatchHud`, `Loot/InventoryHud`, `Gunplay/GunplayHud` (look only) |
 
 Build 01 and 02 as two threads at the same time only if the file-ownership table below is
 respected. Safer: start 01 first (smaller, no new UI system), then 02. Both only add; they must not
