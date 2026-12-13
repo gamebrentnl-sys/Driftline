@@ -229,7 +229,7 @@ local function buildLock(ctx: Ctx)
 		WorldKit.floodMast(D, at(p[1], 0, p[2]), 14)
 	end
 	WorldKit.hoistDrum(lock, at(21, 1.5, GATE1 + 0.0), C.Safety)
-	audio(lock, "Water")
+	audio(lock, "WaterFlow")
 end
 
 -- ─── Lock gantry (the landmark) ─────────────────────────────────────────────
@@ -658,7 +658,7 @@ local function buildWeir(ctx: Ctx)
 			Enum.Material.Fabric
 		)
 	end
-	audio(weir, "Water")
+	audio(weir, "WaterFlow")
 end
 
 -- ─── Pump house (south-east bank, between the freight line and the canal) ───
