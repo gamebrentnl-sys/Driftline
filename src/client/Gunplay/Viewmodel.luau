@@ -641,14 +641,14 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 			clipBones = self._clipBones
 			for name, track in tracks do
 				if name ~= "Root" and name ~= "Mag" and name ~= "Charge" and name ~= "LeftHand" then
-					local x, y, z, w = ClipPlayer.rotation(track, time)
-					if x then
+					local qx, qy, qz, qw = ClipPlayer.rotation(track, time)
+					if qx then
 						local q = clipBones[name]
 						if not q then
 							q = { 0, 0, 0, 1 }
 							clipBones[name] = q
 						end
-						q[1], q[2], q[3], q[4] = x, y, z, w
+						q[1], q[2], q[3], q[4] = qx, qy, qz, qw
 					end
 				end
 			end
