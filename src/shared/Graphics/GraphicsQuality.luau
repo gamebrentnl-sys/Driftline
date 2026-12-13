@@ -46,6 +46,12 @@ local GraphicsQuality = {}
 
 GraphicsQuality.Order = { "Ultra", "High", "Medium", "Low", "Cinematic" } :: { Tier }
 
+-- The settings menu (HUD, P key) shows a preset picker when this is true.
+-- It writes ChoiceAttribute on the LocalPlayer: "Auto" or a name from Order.
+-- Graphics.client applies it ("Auto" = device-based pick + fps watchdog).
+GraphicsQuality.SupportsPlayerChoice = true
+GraphicsQuality.ChoiceAttribute = "DL_GraphicsQuality"
+
 GraphicsQuality.Tiers = {
 	Cinematic = {
 		BloomScale = 1.25,

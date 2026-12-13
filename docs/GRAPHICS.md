@@ -130,3 +130,24 @@ Step on the blue **TO COIL STATION** pad behind the spawn to go there.
   player's graphics slider picks the starting preset. `[` cycles presets in Play mode.
 - Combat information (muzzle flash, tracers, hit sparks on players, shields) is the same on
   every preset.
+
+## Benchmark interior and review renders (PR 25)
+
+Coil Station now has an entry corridor (ceiling 10 vs the hall's 24), sliding doors on every
+opening, a hero reactor at the front of the hall and observation windows from the control
+room. Door leaves are visual only (`CanCollide` and `CanQuery` off), so a door can never block
+movement, abilities or bullets; the server opens them when a player is within 14 studs
+(`SciFiKit.runDoors`, started from `InteriorPoi.server.luau`).
+
+Review renders without Studio:
+
+    tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/dump_interior.luau > /tmp/interior.tsv
+    python tools/blender/render_interior.py /tmp/interior.tsv docs/renders/coil_station --fast
+
+The renders use the library materials as they look after the material import (step B) and
+Cycles lighting, so they show layout and material read, not exact Roblox brightness or bloom.
+Latest set: `docs/renders/coil_station/`.
+
+Graphics presets can be picked in the settings menu (P): `GraphicsQuality.SupportsPlayerChoice`
+is on, the menu writes the player attribute `DL_GraphicsQuality` ("Auto" or a preset name) and
+`Graphics.client` applies it. "Auto" goes back to the device-based pick and the fps watchdog.

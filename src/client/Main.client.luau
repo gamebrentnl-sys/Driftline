@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local MovementController = require(script.Parent.Movement.MovementController)
 local GunplayController = require(script.Parent.Gunplay.GunplayController)
+local TrainingPanel = require(script.Parent.Gunplay.TrainingPanel)
 local CharacterPresentation = require(script.Parent.Characters.CharacterPresentation)
 
 local player = Players.LocalPlayer
@@ -20,6 +21,9 @@ controller:start()
 
 local gunplay = GunplayController.new(player, controller)
 gunplay:start()
+
+-- Training bench (N): attachments, accuracy, Studio debug. Outside matches only.
+TrainingPanel.new(gunplay):start()
 
 -- Third-person procedural animation layers and hero armor visibility.
 CharacterPresentation.start(controller)

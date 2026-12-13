@@ -25,3 +25,10 @@ Thumbs.db
 *.blend1
 /assets/models/*_preview*.png
 __pycache__/
+
+# Generated texture PNGs (rebuild with tools/textures/generate_materials.py; they are embedded in assets/models/MaterialSwatches.fbx)
+/assets/textures/*/
+
+# Luau smoke runner build output
+/tools/luau-smoke/runner/target/
+/tools/luau-smoke/runner/Cargo.lock
