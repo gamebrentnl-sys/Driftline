@@ -1,0 +1,62 @@
+[
+  {
+    "name": "PaintedPanel",
+    "baseMaterial": "Metal",
+    "studsPerTile": 8
+  },
+  {
+    "name": "PaintedPanelDark",
+    "baseMaterial": "Metal",
+    "studsPerTile": 8
+  },
+  {
+    "name": "PaintedPanelRed",
+    "baseMaterial": "Metal",
+    "studsPerTile": 8
+  },
+  {
+    "name": "BrushedAluminum",
+    "baseMaterial": "Metal",
+    "studsPerTile": 4
+  },
+  {
+    "name": "RawSteel",
+    "baseMaterial": "Metal",
+    "studsPerTile": 6
+  },
+  {
+    "name": "TacticalPolymer",
+    "baseMaterial": "Plastic",
+    "studsPerTile": 2
+  },
+  {
+    "name": "Rubber",
+    "baseMaterial": "Plastic",
+    "studsPerTile": 2
+  },
+  {
+    "name": "Concrete",
+    "baseMaterial": "Concrete",
+    "studsPerTile": 12
+  },
+  {
+    "name": "TechFabric",
+    "baseMaterial": "Fabric",
+    "studsPerTile": 2
+  },
+  {
+    "name": "FloorPlate",
+    "baseMaterial": "DiamondPlate",
+    "studsPerTile": 8
+  },
+  {
+    "name": "RustedMetal",
+    "baseMaterial": "CorrodedMetal",
+    "studsPerTile": 8
+  },
+  {
+    "name": "Hazard",
+    "baseMaterial": "Plastic",
+    "studsPerTile": 4
+  }
+]

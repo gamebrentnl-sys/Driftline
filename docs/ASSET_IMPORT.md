@@ -1,5 +1,40 @@
 # Importing Blender models into Studio
 
+## Morning checklist (everything that needs Studio, in order)
+
+Save a copy of your place first (**File → Save to File As…**) so you can always go back.
+
+| Step | What | Time | Status |
+|---|---|---|---|
+| A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
+| B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
+
+Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
+
+### Step B: material library (12 PBR materials)
+
+1. Pull the latest `main` and start Rojo as usual.
+2. **Home → Import 3D** → pick `assets\models\MaterialSwatches.fbx` → **Merge Meshes OFF** → **Import**.
+   This uploads all textures (48 images) and creates 12 cubes named `Swatch_...`, each with a
+   SurfaceAppearance inside. It can take a few minutes.
+3. Check one cube in the Explorer: it should contain a **SurfaceAppearance** with ColorMap,
+   NormalMap, RoughnessMap and MetalnessMap filled in.
+4. **View → Command Bar**. Open `tools\studio\CreateMaterialVariants.lua` in VS Code, copy all of
+   it, paste it into the Command Bar and press **Enter**. The Output window should say
+   `Created/updated 12 MaterialVariants`.
+5. Move the swatch model into `ReplicatedStorage > DriftlineAssets` (or delete it; the variants
+   keep their textures). Save the place (Ctrl+S).
+6. Press Play and go to the Coil Station: walls, floors, ducts and pipes now show real textures.
+
+**If step 3 shows no SurfaceAppearance** (the importer didn't pick up the embedded textures):
+use the plain image files instead. Run `python tools/textures/generate_materials.py` to create
+them in `assets/textures/`, then in Studio open **View → Material Manager**, create a
+MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_PaintedPanel`) and
+pick its four images from that folder. Base material and studs-per-tile per material are in
+`assets/textures/materials.json`. This takes longer but always works.
+
+---
+
 Driftline's detailed models (first-person guns and arms, later the interior kit) are built by
 Python scripts in `tools/blender/`, not by hand. The scripts export FBX files to
 `assets/models/`, and those files are committed, so you don't need Blender to use them.
