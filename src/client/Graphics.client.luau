@@ -211,6 +211,9 @@ applyChoice()
 -- on screen (and current) the whole time photo mode is on.
 if RunService:IsStudio() then
 	ZoneLighting.ZoneChanged:Connect(function()
+		if ZoneLighting.currentZone() == "Yard" or ZoneLighting.currentZone() == "Shed" then
+			return
+		end
 		showStatus(3)
 	end)
 	task.spawn(function()

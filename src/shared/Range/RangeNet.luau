@@ -27,6 +27,8 @@ RangeNet.Remotes = {
 }
 
 RangeNet.Actions = {
+	RecoveryDrill = true,
+	RestoreVitals = true,
 	ResetDummies = true,
 	TakeLead = true,
 	InfiniteOn = true, -- personal: your own ammo setting (any player in the range)

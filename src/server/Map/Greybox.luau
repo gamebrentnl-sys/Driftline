@@ -63,6 +63,20 @@ local function makePart(parent: Instance, name: string, size: Vector3, cframe: C
 	part.CFrame = cframe
 	part.Color = color
 	part.Material = Enum.Material.SmoothPlastic
+	if parent.Name == "Headwater" then
+		-- Keep the original contact properties even on the sloped walkways.
+		part.CustomPhysicalProperties = part.CurrentPhysicalProperties
+		if name == "Roof" or name == "Floor" then
+			part.Material = Enum.Material.Concrete
+			part.Color = Color3.fromRGB(128, 121, 108)
+		elseif name == "Wall" or name == "Landmark" then
+			part.Material = Enum.Material.CorrodedMetal
+			part.Color = Color3.fromRGB(127, 85, 63)
+		elseif name == "Ramp" or name == "RampLanding" or name == "GateDeck" then
+			part.Material = Enum.Material.DiamondPlate
+			part.Color = Color3.fromRGB(71, 81, 84)
+		end
+	end
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Parent = parent

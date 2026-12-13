@@ -59,6 +59,10 @@ local ViewmodelFov = require(ReplicatedStorage.Shared.Gunplay.ViewmodelFov)
 local ViewmodelLooks = require(script.Parent.ViewmodelLooks)
 local WeaponModels = require(script.Parent.WeaponModels)
 
+local Motion = require(ReplicatedStorage.Shared.Range.YardMotion)
+local YardCollection = require(script.Parent.YardCollection)
+local YardMeshes = require(script.Parent.YardMeshes)
+local YardFinish = require(script.Parent.YardFinish)
 local VM = GunplayConfig.Viewmodel
 local ANIM = VM.Animation
 
@@ -196,6 +200,14 @@ function Viewmodel:_connectEvents()
 		end
 		table.insert(
 			self._connections,
+			player:GetAttributeChangedSignal("DL_InPractice"):Connect(function()
+				if self._built and self._weaponId then
+					self:setWeapon(self._weaponId, self._weapon)
+				end
+			end)
+		)
+		table.insert(
+			self._connections,
 			player:GetAttributeChangedSignal("Legend"):Connect(function()
 				-- Rebuild: the new hero may bring its own arm meshes.
 				if self._built and self._weaponId then
@@ -228,11 +240,15 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._weapon = weapon
 	self._weaponId = weaponId
 	self._built = WeaponModels.build(weaponId, weapon)
-	ViewmodelLooks.prepare(self._built, weapon, self._player)
+	ViewmodelLooks.prepare(self._built, weapon, self._player, weaponId)
+	YardMeshes.start(self._built, weaponId)
+	YardCollection.start(self._built, weaponId)
 	self._built.model.Parent = Workspace.CurrentCamera
 	self._appliedScale = nil
 	self._baseSizes = {}
 	self._mapped = {}
+	-- BulkMoveTo requires one transform per part, even after switching to a smaller model.
+	table.clear(self._cframes)
 	self._kickPosition:reset()
 	self._kickRotation:reset()
 	self._pumpTime = math.huge
@@ -240,6 +256,8 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._heat = 0
 	self._lastAmmo = nil
 	self._weights.inspect = 0
+	self._yardTransition = {}
+	table.clear(self._clipBones)
 	-- Settle wobble once the gun comes up (a clip has its own settle).
 	local clipSet = if VM.Ik.ClipsEnabled then Clips.forWeapon(weaponId) else nil
 	if not (clipSet and clipSet.Equip) then
@@ -319,6 +337,7 @@ function Viewmodel:_applyScale(s: number)
 	if built.skinned then
 		built.skinned:setScale(s)
 	end
+	YardFinish.scale(built, s, self._mapped, pivot)
 end
 
 -- World CFrame of the muzzle (for tracers and the flash).
@@ -349,6 +368,12 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local built = self._built
 	if not built or dt <= 0 then
 		return
+	end
+	if built.pendingFinish and YardCollection.install(built) then
+		self._appliedScale = nil
+	end
+	if (built.waitForHands or built.waitForTrim) and YardMeshes.install(built) then
+		self._appliedScale = nil
 	end
 	self._frame += 1
 	local weapon = self._weapon
@@ -411,7 +436,11 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local pivot = fov.Pivot
 
 	-- ── Layer 1: base pose ──
-	local hipOffset = ViewmodelFov.hipOffset(perWeapon.HipOffset or VM.HipOffset, fovScale, pivot)
+	local origin = perWeapon.HipOffset or VM.HipOffset
+	if built.yard then
+		origin += Vector3.new(-0.104, -0.024, -0.115)
+	end
+	local hipOffset = ViewmodelFov.hipOffset(origin, fovScale, pivot)
 	local hipRot = perWeapon.HipRotation or VM.HipRotation
 	local hip = CFrame.new(hipOffset) * angles(hipRot)
 	local adsPose = CFrame.new(0, 0, -VM.AdsDistance)
@@ -591,8 +620,12 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	-- Inspect: show the left side, flip to the right side, check the mag.
 	local inspect = info.inspectProgress
 	if inspect then
-		local offset, rotation = sampleTrack(ANIM.InspectTrack, inspect)
-		action *= CFrame.new(offset) * angles(rotation)
+		if built.yard and not clip then
+			action *= Motion.inspect(self._weaponId, inspect)
+		else
+			local offset, rotation = sampleTrack(ANIM.InspectTrack, inspect)
+			action *= CFrame.new(offset) * angles(rotation)
+		end
 		if inspect > 0.68 and inspect < 0.9 and built.magGrab then
 			local tap = bump(inspect, 0.7, 0.86)
 			magReach = tap
@@ -612,6 +645,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		local time = math.clamp(clipProgress, 0, 1) * length
 		if self._clipName ~= clipName then
 			self._clipName = clipName
+			table.clear(self._clipBones)
 			self._clipLast = -1
 		end
 		-- Events (MagSeat knocks the gun, the rest go to the sound hook).
@@ -637,8 +671,12 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		if tracks.Charge then
 			chargeOffset = ClipPlayer.cframe(tracks.Charge, time)
 		end
-		if built.skinned then
-			leftArmOffset = CFrame.identity -- the clip's arm bones carry the hand
+		if built.skinned or built.fingers then
+			if built.skinned then
+				leftArmOffset = CFrame.identity
+			elseif tracks.LeftHand then
+				leftArmOffset = ClipPlayer.cframe(tracks.LeftHand, time)
+			end
 			clipWeight = ClipPlayer.blendWeight(time, length, VM.Ik.ClipBlend)
 			clipBones = self._clipBones
 			for name, track in tracks do
@@ -680,6 +718,17 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		action *= pose(ANIM.Ability.Offset, ANIM.Ability.Rotation, g)
 	end
 
+	if built.yard then
+		action *= Motion.performance(
+			draw,
+			inspect,
+			w.sprint * self._bobWeight,
+			phase,
+			(1 - ads) * (1 - w.lower)
+		)
+		action, leftArmOffset, magOffset =
+			Motion.transition(self._yardTransition, inspect ~= nil, dt, action, leftArmOffset, magOffset)
+	end
 	local actionKnock = self._actionSpring:step(dt)
 	action *= CFrame.new(0, actionKnock.Y, 0) * CFrame.Angles(
 		math.rad(actionKnock.Z),
@@ -716,6 +765,9 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	-- Dynamic offsets (design units) scaled like everything else, so the support hand and
 	-- the magazine it reaches for stay together at any FOV.
 	local function scaled(cf: CFrame): CFrame
+		if built.yard then
+			return Motion.mapTransform(cf, fovScale, pivot)
+		end
 		return CFrame.new(cf.Position * fovScale) * cf.Rotation
 	end
 	local magScaled = scaled(magOffset)
@@ -728,10 +780,37 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local mapped = self._mapped
 	local groups = built.groups
 	local looks = built.looks
+	local leftFrame, rightFrame
+	local leftPose = if built.leftGroup == "Pump" then leftScaled * pumpScaled else leftScaled
+	if built.yard and built.joints then
+		local function forearm(side, hand)
+			local joint = built.joints[side]
+			if not joint then
+				return hand
+			end
+			local wrist = self:_map(joint.wrist)
+			local elbow = self:_map(joint.elbow)
+			local home = hip * elbow
+			local drift = if side == "Left" then -1 else 1
+			local shift = Vector3.new(
+				drift * (0.13 + 0.045 * math.sin(phase * 0.5) * self._bobWeight),
+				0.035 * breath * breathWeight,
+				0
+			) * fovScale
+			local target = root:PointToObjectSpace(camera.CFrame * (home + shift))
+			return Motion.sleeve(hand, wrist, elbow, target)
+		end
+		leftFrame = forearm("Left", leftPose)
+		rightFrame = forearm("Right", CFrame.identity)
+	end
 	for i, offset in mapped do
 		local group = groups[i]
 		local cf
-		if group == "Mag" then
+		if leftFrame and built.sleeves[i] then
+			cf = root * (if built.sleeves[i] == "Left" then leftFrame else rightFrame) * offset
+		elseif built.yard and group == "Pump" and built.parts[i]:GetAttribute("HeroArm") then
+			cf = root * leftPose * offset
+		elseif group == "Mag" then
 			cf = root * magScaled * offset
 		elseif group == "Pump" then
 			-- A pump-action support hand rides the pump and also reaches during reloads.
@@ -759,6 +838,18 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		local leftChain = if built.leftGroup == "Pump" then leftArmOffset * pumpOffset else leftArmOffset
 		skinned:setLeftPose(perWeapon.LeftHandPose or "Handguard")
 		skinned:update(leftChain, self._triggerPull, magReach, clipBones, clipWeight)
+	end
+	if built.fingers then
+		YardMeshes.animate(built, dt, {
+			draw = draw,
+			inspect = inspect,
+			gesture = self._abilityTime / ANIM.Ability.Duration,
+			reach = magReach,
+			pull = self._triggerPull,
+			pose = perWeapon.LeftHandPose or "Handguard",
+			bones = clipBones,
+			weight = clipWeight,
+		})
 	end
 	if Workspace:GetAttribute("DL_ViewmodelDebug") then
 		ViewmodelDebug.update(self, camera, dt)

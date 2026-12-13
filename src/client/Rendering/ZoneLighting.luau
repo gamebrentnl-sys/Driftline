@@ -154,7 +154,7 @@ function ZoneLighting.apply()
 	end
 	local cc = Lighting:FindFirstChild("DriftlineColorCorrectionEffect") :: ColorCorrectionEffect?
 	if cc then
-		local cinematic = if tierSettings.CinematicPost then 1 else 0
+		local cinematic = if tierSettings.CinematicPost then 1 - a else 0
 		local contrast = if p then tunedNumber("Contrast", p.Contrast) else post.ColorCorrection.Contrast
 		local saturation = if p
 			then tunedNumber("Saturation", p.Saturation)

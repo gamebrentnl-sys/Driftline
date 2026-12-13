@@ -39,6 +39,7 @@ local RangeSettings = require(ReplicatedStorage.Shared.Range.RangeSettings)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 local Inventory = require(script.Parent.Parent.Loot.Inventory)
 local RangeDummies = require(script.Parent.RangeDummies)
+local Combat = require(script.Parent.Parent.Gunplay.Combat)
 local Armory = require(script.Parent.Armory)
 local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 
@@ -296,6 +297,39 @@ local function onAction(player: Player, action: any)
 	end
 	if not limiters.Action:allow(player) then
 		return RemoteGuard.reject(player, "Range.Action", "rate limit")
+	end
+	if action == "RecoveryDrill" or action == "RestoreVitals" then
+		local stateFolder = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+		local character = player.Character
+		if
+			not stateFolder
+			or stateFolder:GetAttribute("State") ~= MatchShared.States.Waiting
+			or inMatch(player)
+			or not modes[player]
+			or not Inventory.isActive(player)
+			or not inRange(player)
+			or not character
+			or not Combat.isAlive(character)
+		then
+			return RemoteGuard.reject(player, "Range.Action", "practice session required")
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or character:GetAttribute("DriftlineUsing") then
+			return
+		end
+		local text
+		if action == "RecoveryDrill" then
+			humanoid.Health = math.min(humanoid.Health, math.max(1, humanoid.MaxHealth * 0.5))
+			character:SetAttribute("Shield", 0)
+			text = "Recovery drill  /  Use a medical or shield item"
+		else
+			Combat.heal(character, humanoid.MaxHealth)
+			local _, capacity = Combat.getShield(character)
+			Combat.addShield(character, capacity)
+			text = "Health and equipped shield restored"
+		end
+		remotes.RangeEvent:FireClient(player, { kind = "Notice", text = text })
+		return
 	end
 	if action == "ResetKit" then
 		if inMatch(player) or not inRange(player) or not modes[player] then

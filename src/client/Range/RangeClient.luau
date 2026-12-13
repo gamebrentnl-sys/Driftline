@@ -62,6 +62,16 @@ function RangeClient.start(gunplay: any, bench: any?)
 	end
 
 	DummyBars.start()
+	require(script.Parent.FieldStore).start(isActive)
+	task.spawn(function()
+		while player.Parent do
+			local active = isActive()
+			if player:GetAttribute("DL_InPractice") ~= active then
+				player:SetAttribute("DL_InPractice", active)
+			end
+			task.wait(0.2)
+		end
+	end)
 	-- Legend and bench consoles in the armory shed.
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
 		if who ~= player or not isActive() then

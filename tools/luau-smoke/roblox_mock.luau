@@ -473,6 +473,9 @@ local function newInstance(class, path)
 		},
 		Inst
 	)
+	if class == "PointLight" or class == "SpotLight" or class == "SurfaceLight" then
+		o._props.Shadows = false
+	end
 	return o
 end
 methods.IsA = function(self, class)
@@ -717,6 +720,11 @@ methods.GetTagged = function()
 end
 local MaterialService = service("MaterialService")
 methods.FillBlock = function() end -- Workspace.Terrain
+methods.FillCylinder = function() end
+methods.IsStudio = function() return false end
+methods.FillBall = function() end
+methods.FillWedge = function() end
+methods.FillRegion = function() end
 warn = warn or print
 game = setmetatable({}, {
 	__index = function(_, k)

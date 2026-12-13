@@ -1,0 +1,10 @@
+{
+ "name":"Driftline Lock Review",
+ "tree":{
+  "$className":"DataModel",
+  "Lighting":{"$className":"Lighting","$properties":{"Technology":"Future","LightingStyle":"Realistic","PrioritizeLightingQuality":true}},
+  "ReplicatedStorage":{"ReviewRendering":{"$path":"src/client/Rendering"},"Shared":{"$path":"src/shared"}},
+  "ServerScriptService":{"Benchmark":{"$path":"src/server/Benchmark"},"Review":{"$path":"tools/lock/review/start.server.luau"}},
+  "StarterPlayer":{"StarterPlayerScripts":{"Review":{"$path":"tools/lock/review/view.client.luau"}}}
+ }
+}

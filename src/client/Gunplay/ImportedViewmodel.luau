@@ -98,7 +98,7 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		if descendant:IsA("BasePart") then
 			local markerName = string.match(descendant.Name, "^Marker_(%w+)")
 			if markerName then
-				markers[markerName] = descendant.Position
+				markers[markerName] = descendant.CFrame.Position
 			else
 				table.insert(meshes, descendant)
 			end

@@ -1,0 +1,33 @@
+# Driftline · Kelvin-9 · 13 December 2026
+
+## Ownership and recovery
+
+Local branch astra/aaa-visual-overhaul from main 0221333. Restore point astra/pre-visual-0221333. Original checkout and active play session preserved. Local backup in work/baseline-place.rbxl (SHA256 DFC26D43A5B026023217BBAEB17E216CEAA22C81D648297D516AB33983527F90) and work/checkpoint-art. No publishing, paid tools, live data edits, pushes or uploads. The branch bundle requires 0221333. Fetch into a new local branch with git fetch <bundle> refs/heads/astra/aaa-visual-overhaul:refs/heads/kelvin-review.
+
+Rojo owns scripts. The saved place has 335 ModuleScripts compared with 356 on the starting branch. Its 243 MeshParts and 78 SurfaceAppearance objects include Studio-owned content. The benchmark kit was absent. Preserve the Studio place separately. Never connect lock.project.json to the game. Both Studio and Blender MCP were unavailable from this session. Used local Studio with Rojo 7.7.1 and Blender 5.2.3 background mode.
+
+## What failed and what changed
+
+The supplied Headwater view shows a pale roof and featureless wall against a cyan sky with little middle-distance relief. Map/Greybox used SmoothPlastic throughout. The health display loses contrast on this roof. The reference uses cliff silhouettes, worn surfaces, layered vegetation and a dark HUD base. The visual distance is primarily geometry, dressing and lighting. See [environment reference](https://deadecko.artstation.com/projects/mzW3Dy) and [Roblox developer interviews](https://about.roblox.com/newsroom/2026/07/roblox-studio-fidelity-creator-interviews-twin-atlas-fluorlite-maximillian-ecos).
+
+In the benchmark, a missing Studio kit exposed the collision hull, fixtures sat above the fallback ceiling and the cinematic grade overlapped the zone. Adjusted fixtures, light gain, interior exposure and bloom. Default project requests Realistic lighting. The Headwater material pass preserves contact properties. Vitals now has dark backing. Both changes need full-match visual review.
+
+## Art registry
+
+Seven original Blender modules in assets/models/lock. One source unit per stud. Lock01 6420 triangles, ServiceWall 3194, DrainDeck 2300, ReturnAir 7336, Desk 1104, Pier 1006 and LightWell 644. Shared 1024 square trim sheet with reusable UVs. Four active maps cover colour, normal, metalness and roughness. Emission is reserved. The 16 source swatches include cells repurposed for K9, A1 and air signage. Scanned input from [Poly Haven Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) under CC0. Five Cycles renders and seven topology sheets in docs/benchmark/lock. These are inspection views. UVs overlap intentionally and do not provide a unique bake layout.
+
+From the repo root run Python 3.12 tools/lock/surface.py with NumPy, Pillow and Windows Arial Bold, then blender --background --python tools/lock/build.py, then Python tools/lock/pack.py with Pillow and zstandard. Commit generated server data, FBX files, atlas, renders and the packed blend. Studio uses the directly packed geometry. Independent FBX reimport remains unverified.
+
+## Review and tests
+
+Open Kelvin9-Review.rbxl and use F5. B switches the preview and its bounce lights against the collision shell. N cycles three views and free movement. P toggles post effects. In the full Studio build, minus selects the lock first. Existing imported kits retain priority. Server collision stays intact. Only Studio receives the local preview data. Live deployment still needs an approved asset import workflow.
+
+Studio Play with Rojo sync verified in the isolated review place. Earlier trials exposed a hidden wall, gray consoles and an EditableMesh allocation failure. Five mesh resources now share UVs and normals and include seven designs. Three local bounce lights were reduced to 38 percent after the bright trial. Review shots in outputs show baseline.jpg, studio.jpg, raw.jpg and angle.jpg. First view FOV 70, eye (1,5.2,-50). Baseline shows the shell in this test, not the original outdoor game. The post toggle leaves scene lighting and exposure active. Approximate 8-bit luma p5/median/p95 over x 12–1474 and y 255–879 was 22/56/171 for the shell, 6/95/218 graded and 17/71/196 with effects off. Graded pixels below 20 reached 10.7 percent. Below 0.01 percent reached 250 or above.
+
+Studio on RTX 3060 Ti showed 16.7 ms mean, 60 fps, 2314 MB total over a two-second sample. No isolated GPU timing, sustained load, mobile or multiplayer measurements. Baseline and final Lune 512/512, security 16/16 final, Selene clean on changed handwritten Luau, Rojo builds succeeded. Lune initially lacked EncodingService, now requested at decode time.
+
+## Remaining work
+
+Hold wider deployment. Improve contact shadows and black trim, reduce repeated panels, resolve side gaps and check alignment while walking. Recheck the full match with the Studio library at Headwater and the first-person camera. Compare the same rooftop before and after at matched quality. Validate HUD scaling, inspect clipping and profile a populated match. The full outdoor landscape, first-person models, Kestrel character, animation, effects and broad HUD redesign remain unfinished.
+- 2026-12-13. See PRACTICE.md for the headless weighted glove and Yard display pass. Review EditableMesh allocation, wrist seams, finger clipping and render cost in Studio before rollout.
+- 2026-12-13. See PRACTICE.md for the full Yard exterior and shared PBR atlas pass. Live Studio allocation, visual and performance checks remain open.

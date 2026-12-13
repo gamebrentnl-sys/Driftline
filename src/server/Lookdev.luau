@@ -456,7 +456,8 @@ local function buildDistantCliffs(folder: Folder)
 	for i, cliff in cliffs do
 		local position, size, yaw = cliff[1], cliff[2], cliff[3]
 		-- Sunk 40 studs into the ground so there's no visible gap below.
-		local cframe = CFrame.new(position + Vector3.new(0, size.Y / 2 - 40, 0))
+		-- Keep the haze samples east of the Proving Yard. The old third block covered every lane.
+		local cframe = CFrame.new(position + Vector3.new(1300, size.Y / 2 - 40, 1700))
 			* CFrame.Angles(0, math.rad(yaw), 0)
 		local color = if i % 2 == 0 then PALETTE.rock else PALETTE.rockDark
 		makePart(folder, "Cliff" .. i, size, cframe, color, Enum.Material.Rock)

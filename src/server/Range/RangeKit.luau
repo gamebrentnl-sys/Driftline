@@ -26,12 +26,12 @@ local RangeKit = {}
 local C = WorldKit.Colors
 
 RangeKit.Colors = {
-	Slab = Color3.fromRGB(62, 62, 60),
+	Slab = Color3.fromRGB(119, 108, 91),
 	Wear = Color3.fromRGB(92, 92, 88),
-	Floor = Color3.fromRGB(82, 82, 80),
+	Floor = Color3.fromRGB(110, 106, 98),
 	Number = Color3.fromRGB(150, 146, 138),
-	Apron = Color3.fromRGB(80, 80, 72),
-	Rock = Color3.fromRGB(92, 88, 82),
+	Apron = Color3.fromRGB(130, 105, 78),
+	Rock = Color3.fromRGB(140, 101, 75),
 	RockDark = Color3.fromRGB(70, 68, 64),
 	Galv = Color3.fromRGB(150, 156, 162),
 	SteelDark = Color3.fromRGB(50, 54, 60),
@@ -47,7 +47,7 @@ local K = RangeKit.Colors
 
 -- Warm sodium practical (2900 K) and cool flood (5600 K) for the shed.
 RangeKit.Light = {
-	Sodium = Color3.fromRGB(255, 186, 110),
+	Sodium = Color3.fromRGB(255, 216, 167),
 	Flood = Color3.fromRGB(226, 236, 255),
 }
 
@@ -92,7 +92,7 @@ function RangeKit.signPlate(
 		label.BackgroundTransparency = 1
 		label.Size = UDim2.fromScale(0.9, 0.7)
 		label.Position = UDim2.fromScale(0.05, 0.15)
-		label.Font = Enum.Font.GothamBlack
+		label.Font = Enum.Font.RobotoCondensed
 		label.Text = text
 		label.TextScaled = true
 		label.TextColor3 = foreground or K.Stencil

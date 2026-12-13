@@ -43,16 +43,25 @@ function RangeStatsStrip.new(isActive: () -> boolean)
 		Name = "Strip",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -HudStyle.Margin, 0, HudStyle.Margin + 46),
-		Size = UDim2.fromOffset(520, 30),
+		Size = UDim2.new(0.42, 0, 0, 38),
 		Visible = false,
 	})
 	self._panel = panel
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(565, 38)
+	limit.Parent = panel
+	HudStyle.frame(panel, { Name = "Rule", Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = COLORS.Amber })
 	self._label = HudStyle.text(panel, {
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
+		Position = UDim2.fromOffset(8, 0),
+		Size = UDim2.new(1, -16, 1, 0),
+		TextScaled = true,
+		TextSize = 18,
 		FontFace = HudStyle.MonoFont,
 		TextColor3 = COLORS.Text,
 	})
+	local size = Instance.new("UITextSizeConstraint")
+	size.MaxTextSize = 17
+	size.Parent = self._label
 	self._lastText = ""
 	return self
 end
@@ -68,15 +77,21 @@ end
 function RangeStatsStrip:start()
 	local stats = self.stats
 	WeaponEvents.connect("Fire", function(data)
+		if not self._isActive() then
+			return
+		end
 		local weapon = GunplayConfig.Weapons[data.weaponId]
 		RangeStats.addShots(stats, if weapon then weapon.Pellets else 1, Workspace:GetServerTimeNow())
 	end)
 	WeaponEvents.connect("Equip", function(data)
-		if data.weaponId then
+		if self._isActive() and data.weaponId then
 			RangeStats.onEquip(stats, data.weaponId, RangeConfig.Stats.ResetOnWeaponChange)
 		end
 	end)
 	WeaponEvents.connect("HitConfirmed", function(data)
+		if not self._isActive() then
+			return
+		end
 		for _, confirm in data.confirms do
 			if not confirm.deployable then
 				RangeStats.addHit(stats, confirm.damage or 0, confirm.headshot == true)
@@ -85,15 +100,27 @@ function RangeStatsStrip:start()
 	end)
 	RunService.RenderStepped:Connect(function()
 		local enabled = self._player:GetAttribute(RangeSettings.personalAttribute("DynamicStats")) ~= "Off"
+		local active = self._isActive()
+		if not active and self._wasActive then
+			self:reset()
+		end
+		self._wasActive = active
 		local visible = enabled
-			and self._isActive()
+			and active
 			and self._player:GetAttribute("DL_MenuOpen") ~= true
 			and not HudStyle.presentationActive()
 		self._panel.Visible = visible
 		if not visible then
 			return
 		end
-		local text = RangeStats.format(stats)
+		local text = if self._panel.AbsoluteSize.X < 345
+			then string.format(
+				"%d HITS   %d%%   %d DMG",
+				stats.hits,
+				math.floor(RangeStats.accuracy(stats) * 100 + 0.5),
+				math.floor(stats.damage + 0.5)
+			)
+			else RangeStats.format(stats)
 		if text ~= self._lastText then
 			self._lastText = text
 			self._label.Text = text
@@ -102,7 +129,7 @@ function RangeStatsStrip:start()
 			stats,
 			Workspace:GetServerTimeNow(),
 			RangeConfig.Stats.FadeAfter,
-			RangeConfig.Stats.FadeTo
+			math.max(0.78, RangeConfig.Stats.FadeTo)
 		)
 		self._panel.BackgroundTransparency = HudStyle.PanelTransparency
 			+ (1 - opacity) * (1 - HudStyle.PanelTransparency)

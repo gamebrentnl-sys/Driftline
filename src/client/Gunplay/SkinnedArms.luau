@@ -189,7 +189,7 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		if descendant:IsA("BasePart") then
 			local markerName = string.match(descendant.Name, "^Marker_(%w+)")
 			if markerName then
-				markers[markerName] = descendant.Position
+				markers[markerName] = descendant.CFrame.Position
 			elseif descendant:IsA("MeshPart") and descendant.Name ~= "RootPart" then
 				table.insert(meshes, descendant)
 			elseif not holder and descendant:FindFirstChildWhichIsA("Bone", true) then
@@ -260,7 +260,7 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		end
 	end
 
-	HeroArms.dropWeaponArms(built)
+	local leftGroup = HeroArms.leftGroupOf(built)
 
 	local model = Instance.new("Model")
 	model.Name = "SkinnedArms"
@@ -314,13 +314,7 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		end
 		table.insert(self.parts, entry)
 
-		local lookName = string.match(sourcePart.Name, "_(%w+)$") or "Glove"
-		table.insert(built.parts, part)
-		table.insert(built.offsets, offset)
-		table.insert(built.groups, "Skinned")
-		if built.looks then
-			table.insert(built.looks, lookName)
-		end
+		entry.offset = offset
 	end
 	if math.abs(scale - 1) > 1e-3 then
 		model:ScaleTo(scale)
@@ -341,6 +335,16 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		end
 	end
 
+	-- Only commit the swap once all chains pass validation.
+	HeroArms.dropWeaponArms(built)
+	for _, entry in self.parts do
+		table.insert(built.parts, entry.part)
+		table.insert(built.offsets, entry.offset)
+		table.insert(built.groups, "Skinned")
+		if built.looks then
+			table.insert(built.looks, string.match(entry.part.Name, "_(%w+)$") or "Glove")
+		end
+	end
 	self.leftPose = "Handguard"
 	self.fist = false
 	self.last = {}
@@ -350,7 +354,7 @@ function SkinnedArms.apply(built, player: Player?): boolean
 	self.fingerKey = {}
 	self.fingerPose = nil :: string?
 	built.skinned = self
-	built.leftGroup = HeroArms.leftGroupOf(built)
+	built.leftGroup = leftGroup
 	return true
 end
 
@@ -485,6 +489,17 @@ end
 function SkinnedArms:_applyClip(clipBones: { [string]: { number } }?, weight: number)
 	local previous = self.clipBones
 	if clipBones and weight > 0 then
+		for name in previous do
+			if not clipBones[name] then
+				for _, entry in self.parts do
+					local info = entry.bones[name]
+					if info then
+						info.bone.Transform = self.base[name] or IDENTITY
+					end
+				end
+				previous[name] = nil
+			end
+		end
 		for name, q in clipBones do
 			local base = self.base[name] or IDENTITY
 			for _, entry in self.parts do

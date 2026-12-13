@@ -34,6 +34,7 @@ local LootClient = require(script.Parent.LootClient)
 local KEY = Enum.KeyCode.F
 local PAD_KEY = Enum.KeyCode.DPadRight
 
+local Focus = require(ReplicatedStorage.Shared.Range.PickupFocus)
 local LootScanner = {}
 
 local KIND_ICONS = {
@@ -89,6 +90,7 @@ function LootScanner.start(player: Player)
 	end
 
 	local candidate: any = nil
+	local heldId = nil
 	local holding = false
 	local holdStart = 0
 	local swapOffer: number? = nil -- floor id the server said needs a hold to swap
@@ -112,7 +114,10 @@ function LootScanner.start(player: Player)
 			if distance <= LootConfig.Pickup.ScanDistance then
 				local look = (entry.pos - camera.CFrame.Position).Unit:Dot(camera.CFrame.LookVector)
 				-- near beats far; items you look at beat items behind you
-				local score = distance + (1 - look) * 6
+				local practice = player:GetAttribute("DL_InPractice")
+				local score = if practice
+					then Focus.score(distance, look, LootConfig.Pickup.MaxDistance)
+					else distance + (1 - look) * 6
 				if score < bestScore then
 					best, bestScore = entry, score
 				end
@@ -174,6 +179,9 @@ function LootScanner.start(player: Player)
 			task.wait(0.1)
 			if loot:isActive() and not blocked() then
 				candidate = choose()
+				if not candidate or candidate.id ~= heldId then
+					holding = false
+				end
 				if candidate == nil or (swapOffer and swapOffer ~= candidate.id) then
 					swapOffer = nil
 				end
@@ -201,7 +209,34 @@ function LootScanner.start(player: Player)
 		end
 	end)
 
-	loot.feedback:Connect(function(kind, a)
+	local receipt = HudStyle.text(gui, {
+		Name = "Receipt",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.71),
+		Size = UDim2.fromOffset(248, 30),
+		BackgroundColor3 = Color3.fromRGB(24, 28, 30),
+		BackgroundTransparency = 0.12,
+		Visible = false,
+	})
+	local serial = 0
+	loot.feedback:Connect(function(kind, a, count)
+		if player:GetAttribute("DL_InPractice") and kind == "Pickup" and ItemCatalog.Items[a] then
+			local item = ItemCatalog.Items[a]
+			serial += 1
+			local sequence = serial
+			receipt.TextColor3 = ItemCatalog.rarityColor(item.Rarity)
+			receipt.Text = string.format("+%d    %s", count or 1, string.upper(item.Name))
+			receipt.Visible = true
+			receipt.Position = UDim2.fromScale(0.5, 0.73)
+			game:GetService("TweenService")
+				:Create(receipt, TweenInfo.new(0.16), { Position = UDim2.fromScale(0.5, 0.70) })
+				:Play()
+			task.delay(1.25, function()
+				if serial == sequence then
+					receipt.Visible = false
+				end
+			end)
+		end
 		if
 			kind == "Rejected"
 			and (a == "BetterArmorEquipped" or a == "BetterBackpackEquipped")
@@ -222,6 +257,7 @@ function LootScanner.start(player: Player)
 			return
 		end
 		if input.KeyCode == KEY or input.KeyCode == PAD_KEY then
+			heldId = if candidate then candidate.id else nil
 			holding = true
 			holdStart = os.clock()
 			if candidate and candidate.kind == "Box" then
