@@ -1,5 +1,9 @@
 # Changelog (main)
 
+## Main lobby LB-A..LB-E (spec 11)
+- Queue: only players who press PLAY go into the match (`LobbyConfig.RequireQueue`); pure `LobbyQueue`, `LobbyService`, requests `SetReady` / `Queue` / `SetMode` / `Requeue`.
+- Scene: squad lineup in the hangar (`LobbyLineup`, `Stage.show("Lobby")`, lobby lights, idle layer, ready gesture). UI: tab bar, play panel, mode select, name plates, squad side panel, chat line, last match card. Flow: deploy fade, QUEUE AGAIN / LOBBY on the end screen, Proving Yard hand-off. Details and deviations: docs/LOBBY.md.
+
 ## Visual art pass: undo the overshoot, add live tuning
 - PR 95 overshot (hall p50 50, bright 30 %). Hall spots set about 45 % of the way between PR 86 and PR 95, two soft fills instead of four, H6 shortened so it doesn't light the control room through the glass, catwalk lamps back to range 14, reactor zone +0.5, corridor stronger (zone +1.1, spots 4.4-4.8, fills 2.2). Control room values unchanged.
 - Studio-only live tuning: Workspace attributes `DL_Gain_<Room>` (server, `Interior/Tuning.luau`) and `DL_Zone_<Profile>_<Field>` (client, `ZoneLighting.luau`). See docs/GRAPHICS.md.

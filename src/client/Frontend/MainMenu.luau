@@ -109,6 +109,10 @@ function MainMenu:_build()
 		onChangeLegend = function()
 			self:showPage("Legends")
 		end,
+		onEnterRange = function()
+			-- Proving Yard: the server moves the squad, the menu closes behind the fade.
+			self._onPlay()
+		end,
 	})
 
 	self:_buildLegendsPage(root)
@@ -541,7 +545,7 @@ function MainMenu:open(withFlythrough: boolean?)
 	if withFlythrough then
 		Stage.flythrough()
 	end
-	UiKit.music("MainMenu")
+	UiKit.music(if withFlythrough then "MainMenu" else "Lobby")
 	ContextActionService:BindActionAtPriority(BACK_ACTION, function(_, inputState)
 		if inputState == Enum.UserInputState.Begin then
 			self:back()

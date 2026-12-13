@@ -128,7 +128,7 @@ return function(t, place)
 	t.test("photo cameras: five Coil Station shots with distinct names and valid values", function()
 		local PhotoCams = place.require(place.find("ReplicatedStorage.Shared.Graphics.PhotoCams"))
 		local list = PhotoCams.flatten()
-		t.eq(#list, 5, "five shots")
+		t.eq(#list, 7, "five Coil Station shots and two lobby shots")
 		local seen = {}
 		for _, entry in list do
 			t.ok(not seen[entry.cam.name], `{entry.cam.name} is unique`)
@@ -137,6 +137,8 @@ return function(t, place)
 		end
 		t.eq(list[1].cam.name, "corridor")
 		t.eq(list[5].cam.name, "control_room")
+		t.eq(list[6].cam.name, "lineup")
+		t.eq(list[6].set.id, "Lobby")
 		range(PhotoCams.FieldOfView, 30, 120, "FieldOfView")
 	end)
 	t.test("interior zone profiles are low-ambient, desaturated and prioritise lighting quality", function()

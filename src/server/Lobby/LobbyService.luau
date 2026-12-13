@@ -18,6 +18,7 @@ local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
 local LobbyQueue = require(ReplicatedStorage.Shared.Lobby.LobbyQueue)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local RangeSpawn = require(script.Parent.Parent.Range.RangeSpawn)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 
 local PlayerAttributes = MatchShared.PlayerAttributes
@@ -26,7 +27,6 @@ local Requests = MatchShared.Requests
 local States = MatchShared.States
 
 local STEP = 0.25
-local RANGE_SPAWN_ATTRIBUTE = "DriftlineRangeSpawn" -- CFrame on Workspace, set by the firing range build
 
 local LobbyService = {}
 LobbyService.__index = LobbyService
@@ -311,21 +311,13 @@ function LobbyService:_modeUsable(modeId: string): boolean
 	return true
 end
 
--- Moves ready group members to the range entry (only when the range build published a spawn).
+-- Moves the group to the Proving Yard entry (the range build sets DriftlineRangeReady first).
 function LobbyService:_enterRange(userIds: { number })
-	local spawn = Workspace:GetAttribute(RANGE_SPAWN_ATTRIBUTE)
-	if typeof(spawn) ~= "CFrame" then
-		return
-	end
-	for index, userId in userIds do
+	for _, userId in userIds do
 		local player = Players:GetPlayerByUserId(userId)
 		local character = player and player.Character
 		if player and character then
-			local target = (spawn :: CFrame) * CFrame.new((index - 1) * 4, 0, 0)
-			pcall(function()
-				player:RequestStreamAroundAsync(target.Position)
-			end)
-			character:PivotTo(target)
+			RangeSpawn.sendToRange(player, character)
 		end
 	end
 end
