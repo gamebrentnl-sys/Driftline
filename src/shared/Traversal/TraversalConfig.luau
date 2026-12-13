@@ -25,12 +25,15 @@ TraversalConfig.Zipline = {
 	ServerAttachRange = 8, -- studs (server's view of the root)
 	ServerAttachLagSlack = 0.15, -- seconds of server-measured speed added to the range (ping)
 	ServerOffCableRange = 10, -- studs: further than this while riding is "off cable"
-	AimCone = 35, -- degrees between aim and the cable (either way) to show the prompt
+	AimCone = 35, -- degrees: aiming along a cable within this breaks ties between nearby cables
 	AttachesPerAirtime = 3,
 	AirtimeReset = 3, -- seconds off a line that also reset the attach counter
 	HangOffset = 3.2, -- root hangs this far below the cable
 	VerticalAngle = 45, -- degrees: steeper cables are "vertical"
-	RoofPush = 8, -- studs/s forward when popping off the top of a vertical cable
+	RoofPush = 8, -- studs/s forward when stepping off the top of a vertical cable onto the roof
+	DismountRise = 3.5, -- studs: the roof dismount lifts you this much (clears the roof edge)...
+	DismountForward = 5.5, -- ...and carries you this far toward the roof (anchor LookVector)
+	DismountTime = 0.35, -- seconds
 	ReattachDelay = 0.3, -- seconds after any exit before you can grab again
 	StuckTime = 0.35, -- seconds of little progress (blocked by geometry) before you drop off
 }
@@ -48,8 +51,10 @@ TraversalConfig.Balloon = {
 	MinRiseRate = 30, -- studs/s average the server expects while rising
 	RiseSlack = 12, -- studs of allowance on that average (lag, mount)
 	MaxHorizontalDrift = 10, -- studs from the cable while rising
-	LaunchUpSpeed = 18, -- studs/s upward pop at the top before the skydive takes over
-	LaunchForwardSpeed = 20, -- studs/s along your aim at the top
+	-- Launch at the top: an upward throw along your aim; the skydive keeps the speed and
+	-- turns it toward where you fly (SkydiveClient approach), giving a real launch, not a drop.
+	LaunchUpSpeed = 40, -- studs/s (≈ 11 m/s)
+	LaunchForwardSpeed = 25, -- studs/s along your aim (≈ 7 m/s)
 	CableBottom = 7.5, -- studs above the ring where the cable starts
 }
 

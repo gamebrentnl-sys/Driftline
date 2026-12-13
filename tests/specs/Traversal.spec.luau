@@ -195,7 +195,7 @@ return function(t, place)
 		t.eq(TraversalService.risingOk(3, 200, 15), false, "drifted off the cable")
 	end)
 
-	t.test("client: grab search respects range, aim cone and balloons", function()
+	t.test("client: grab search is by proximity, aim breaks ties, balloons at the bottom", function()
 		ZiplineRider._reset()
 		local function add(id, a, b, balloon)
 			local config = Instance.new("Configuration")
@@ -215,8 +215,14 @@ return function(t, place)
 		local standing = Vector3.new(100, 3, 1)
 		t.eq((ZiplineRider.findCandidate(standing, Vector3.new(1, 0, 0), false)), "line")
 		t.eq((ZiplineRider.findCandidate(standing, Vector3.new(-0.9, 0.3, 0.1), false)), "line", "either way")
-		t.eq((ZiplineRider.findCandidate(standing, Vector3.new(0, 0, 1), false)), nil, "looking across")
-		t.eq((ZiplineRider.findCandidate(standing, Vector3.new(0, 0, 1), true)), "line", "mid-air: any aim")
+		-- Proximity decides: looking across still grabs (Studio feedback after PR 98).
+		t.eq((ZiplineRider.findCandidate(standing, Vector3.new(0, 0, 1), false)), "line", "looking across")
+		-- Aim breaks near-ties: a parallel line 1 stud further wins when you aim along it.
+		add("cross", Vector3.new(100, 8, -150), Vector3.new(100, 8, 150))
+		local between = Vector3.new(100.5, 5.5, 1)
+		t.eq((ZiplineRider.findCandidate(between, Vector3.new(0, 0, 1), false)), "cross", "aim along cross")
+		t.eq((ZiplineRider.findCandidate(between, Vector3.new(1, 0, 0), false)), "line", "aim along line")
+		ZiplineRider.removeCable("cross")
 		t.eq(
 			(ZiplineRider.findCandidate(Vector3.new(100, 3, 9), Vector3.new(1, 0, 0), false)),
 			nil,

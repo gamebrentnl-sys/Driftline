@@ -5,9 +5,9 @@
 	(docs/specs/map/p0b-traversal.md section 6).
 
 	- Each frame (when not riding) it looks for the nearest cable within
-	  AttachRange of your reach point (root + ReachHeight; 64-stud spatial grid) and shows the "E Zipline"
-	  prompt when you aim within AimCone of the cable (either way), or always
-	  when you're in the air or the cable is vertical.
+	  AttachRange of your reach point (root + ReachHeight; 64-stud spatial grid)
+	  and shows the "E Zipline" prompt. Proximity decides; aiming along a cable
+	  (within AimCone, either way) only breaks near-ties between cables.
 	- E attaches at once (client prediction) and tells the server; a refusal
 	  ("Detach" from the server) drops you where you are.
 	- Riding drives the root with a LinearVelocity (like SkydiveClient) plus an
@@ -53,6 +53,8 @@ local SKYDIVING_ATTRIBUTE = "DriftlineSkydiving"
 local DOWNED_ATTRIBUTE = "DriftlineDowned"
 local SUSPENDED_ATTRIBUTE = "DriftlineMovementSuspended"
 local TOP_WAIT = 2 -- seconds a balloon rider waits at the top for the server's launch
+local MAX_STEP = 0.25 -- seconds: longest frame the ride trusts
+local AIM_TIE_BREAK = 1.5 -- studs: a cable you aim along wins over one this much closer
 
 export type Exit = {
 	velocity: Vector3,
@@ -79,9 +81,13 @@ type Ride = {
 	stuckTime: number,
 	topTime: number,
 	loopCued: boolean,
+	dismount: number?, -- seconds into the roof dismount (vertical lines), nil before
+	dismountFrom: Vector3?,
+	dismountTo: Vector3?,
 }
 
 local ZiplineRider = {}
+local dismountStep: (Ride, BasePart, number) -> boolean
 
 local cables: { [string]: CableInfo } = {}
 local grid: { [string]: { string } } = {}
@@ -246,10 +252,11 @@ end
 -- ─── Finding a cable to grab ────────────────────────────────────────────────
 
 --[[
-	The best cable to grab from `position` with aim `look`, or nil.
+	The best cable to grab from `position` (the reach point) with aim `look`, or nil.
+	The closest cable in AttachRange wins; one you aim along gets AIM_TIE_BREAK studs of credit.
 	Pure apart from the registry; exposed for tests.
 ]]
-function ZiplineRider.findCandidate(position: Vector3, look: Vector3, inAir: boolean): (string?, number?)
+function ZiplineRider.findCandidate(position: Vector3, look: Vector3, _inAir: boolean?): (string?, number?)
 	local list = grid[cellKey(position.X, position.Z)]
 	if not list then
 		return nil, nil
@@ -269,21 +276,22 @@ function ZiplineRider.findCandidate(position: Vector3, look: Vector3, inAir: boo
 				continue
 			end
 		end
-		if distance > ZIP.AttachRange or distance >= bestDistance then
+		if distance > ZIP.AttachRange then
 			continue
 		end
-		if not cable.vertical and not inAir then
+		-- Proximity decides; aiming along a (non-vertical) cable only breaks near-ties.
+		local score = distance
+		if not cable.vertical then
 			local direction = Cable.direction(cable, t)
-			if math.abs(direction:Dot(look.Unit)) < cosCone then
-				-- Compare flat directions too: looking slightly up or down shouldn't hide it.
-				local flatDir = flatUnit(direction)
-				local flatLook = flatUnit(look)
-				if math.abs(flatDir:Dot(flatLook)) < cosCone then
-					continue
-				end
+			local alignment = math.abs(flatUnit(direction):Dot(flatUnit(look)))
+			if alignment >= cosCone then
+				score -= AIM_TIE_BREAK
 			end
 		end
-		bestId, bestT, bestDistance = id, t, distance
+		if score >= bestDistance then
+			continue
+		end
+		bestId, bestT, bestDistance = id, t, score
 	end
 	return bestId, bestT
 end
@@ -490,9 +498,9 @@ local function exitVelocity(current: Ride, reason: string, root: BasePart): (Vec
 			velocity = velocity.Unit * ZIP.Speed
 		end
 		if cable.vertical and current.sign * cable.chord.Y > 0 then
-			-- Top of a vertical line: pop up and onto the roof.
+			-- After the roof dismount: step onto the roof with a small forward push.
 			local push = current.info.topLook or flatUnit(look)
-			velocity += flatUnit(push) * ZIP.RoofPush
+			return flatUnit(push) * ZIP.RoofPush, false
 		end
 		return velocity, false
 	elseif reason == "Launch" then
@@ -534,9 +542,7 @@ function ZiplineRider.exit(reason: string, tellServer: boolean?)
 	if humanoid then
 		humanoid.AutoRotate = true
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-		if reason ~= "Launch" then
-			humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-		end
+		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 	end
 	pendingExit = { velocity = velocity, jumped = jumped, reason = reason }
 
@@ -546,6 +552,35 @@ function ZiplineRider.exit(reason: string, tellServer: boolean?)
 	if root then
 		cue(if reason == "Launch" then CUES.BalloonLaunch else CUES.ZipDetach, root.Position)
 	end
+end
+
+-- One frame of the roof dismount. Returns true when it is done.
+dismountStep = function(current: Ride, root: BasePart, dt: number): boolean
+	if not current.dismount then
+		local push = current.info.topLook or flatUnit(cameraLook())
+		push = flatUnit(push)
+		current.dismount = 0
+		current.dismountFrom = root.Position
+		current.dismountTo = root.Position + Vector3.new(0, ZIP.DismountRise, 0) + push * ZIP.DismountForward
+	end
+	local from = current.dismountFrom :: Vector3
+	local to = current.dismountTo :: Vector3
+	current.dismount = (current.dismount :: number) + dt
+	local alpha = math.clamp((current.dismount :: number) / ZIP.DismountTime, 0, 1)
+	-- Rise early (ease out), move over late (ease in-out): clears the roof edge first.
+	local rise = 1 - (1 - alpha) ^ 3
+	local over = alpha * alpha * (3 - 2 * alpha)
+	local delta = to - from
+	local target = from + Vector3.new(0, delta.Y * rise, 0) + Vector3.new(delta.X, 0, delta.Z) * over
+	local l = linear
+	if l then
+		local velocity = (target - root.Position) * POSITION_GAIN * 1.5
+		if velocity.Magnitude > MAX_CORRECTION then
+			velocity = velocity.Unit * MAX_CORRECTION
+		end
+		l.VectorVelocity = velocity
+	end
+	return alpha >= 1
 end
 
 local function rideStep(current: Ride, dt: number)
@@ -591,6 +626,13 @@ local function rideStep(current: Ride, dt: number)
 				ZiplineRider.exit("End")
 				return
 			end
+		elseif cable.vertical and current.sign * cable.chord.Y > 0 then
+			-- Top of a vertical line: a short scripted climb up and over onto the roof,
+			-- like Apex's zipline-top pop, so you always land on the ledge.
+			if dismountStep(current, root, dt) then
+				ZiplineRider.exit("End")
+			end
+			return
 		else
 			ZiplineRider.exit("End")
 			return
@@ -640,8 +682,7 @@ local function idleStep()
 		updatePrompt(nil, nil)
 		return
 	end
-	local inAir = humanoid.FloorMaterial == Enum.Material.Air
-	local id, t = ZiplineRider.findCandidate(ZiplineRider.reachPoint(root), cameraLook(), inAir)
+	local id, t = ZiplineRider.findCandidate(ZiplineRider.reachPoint(root), cameraLook())
 	updatePrompt(id, t)
 end
 
@@ -746,7 +787,9 @@ function ZiplineRider.start(localPlayer: Player, event: RemoteEvent)
 
 	-- Before the movement controller (Camera + 1), so an exit is picked up the same frame.
 	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value, function(dt)
-		dt = math.min(dt, 1 / 20)
+		-- Real frame time (capped only against long hitches): at low frame rates a tight cap
+		-- slowed the whole ride (Z1 took 25 s at ~35 studs/s in Studio).
+		dt = math.min(dt, MAX_STEP)
 		local current = ride
 		if current then
 			rideStep(current, dt)
@@ -778,6 +821,14 @@ function ZiplineRider.debugNearest()
 		local _, _, distance = Cable.closest(info.cable, reach)
 		if distance < bestDistance then
 			bestId, bestDistance = id, distance
+		end
+	end
+	local character, humanoid = characterParts()
+	if character and humanoid then
+		local ok, why = grabState(character, humanoid, os.clock())
+		if not ok then
+			debugPrint("E: can't grab right now:", why)
+			return
 		end
 	end
 	if bestId then
