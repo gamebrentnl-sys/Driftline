@@ -45,7 +45,6 @@ local CharacterAttributes = MatchShared.CharacterAttributes
 local COLORS = HudStyle.Colors
 local T = UiTheme.Color
 local MARGIN = HudStyle.Margin
-local RING_COLOR = UiTheme.Color.Ring
 local ARENA_NAME = "DriftlineArena"
 local TOPBAR_GAP = 12
 
@@ -187,13 +186,6 @@ end
 
 function MatchHud:_place()
 	local rects = HudRects.all()
-	local function put(object: GuiObject, id: string)
-		local rect = rects[id]
-		if rect then
-			HudRects.place(object, rect)
-		end
-		object.Visible = object.Visible and rect ~= nil
-	end
 	local map = rects.Minimap
 	if map then
 		self._minimap.frame.Position = UDim2.fromOffset(map.x, map.y)
