@@ -142,7 +142,7 @@ MapLayout.Locations = {
 		"Custom",
 		"Concrete",
 		{ 130, 130, 150 },
-		false
+		true
 	),
 	loc("Saltworks", -1180, -1070, 4, 200, "Medium", "Mid", "Flat", "Sand", { 196, 186, 160 }, false),
 	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, false),
@@ -372,10 +372,36 @@ MapLayout.Landforms = {
 	GalePlateau = { x = 1000, z = -250, topR = 300, minY = 24, maxY = 34, slope = 20 },
 	GannetHead = { x = 1500, z = 1850, plateauR = 220, plateauY = 30, seaX = 1650, cliff = 55 },
 	CinderBench = { x = -1290, z = 750, r = 260, y = 8 },
+	-- Low Line Station: a flat saddle over the hall (plateau y 44 inside the rectangle), 30 degree skirts.
+	StationMound = { x0 = -785, x1 = -535, z0 = 75, z1 = 225, y = 44, blend = 40, skirt = 30 },
 }
 
 -- Walls and tunnels cut out of the terrain later (P4, P6, P7, P9). Oriented boxes.
 MapLayout.TerrainVoids = {} :: { Void }
+
+-- Low Line Station (P4): boxes in the station's local frame (x east, z north, y above the saddle at
+-- 44), cut out of the terrain; src/server/World/LowLineStation.luau builds the rooms inside them.
+do
+	local function void(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
+		table.insert(MapLayout.TerrainVoids, {
+			cx = -650 + (x0 + x1) / 2,
+			cy = 44 + (y0 + y1) / 2,
+			cz = 150 + (z0 + z1) / 2,
+			sx = x1 - x0,
+			sy = y1 - y0,
+			sz = z1 - z0,
+			yaw = 0,
+		})
+	end
+	void(-94.5, 94.5, -44, -13, -24, 24) -- platform hall and concourse
+	void(90, 152, -44, -17, -24, 24) -- east bore
+	void(-152, -90, -44, -17, -24, 24) -- west bore
+	void(150, 192, -44, 40, -25, 25) -- east portal trench
+	void(-226, -150, -44, 40, -25, 25) -- west portal trench
+	void(-31, -15, -45, 6, 21, 47) -- stair shaft west
+	void(15, 31, -45, 6, 21, 47) -- stair shaft east
+	void(96, 104, -23, 6, -18, -10) -- vent shaft
+end
 -- Filled by the ring package (P0-C).
 -- Final-circle candidates (docs/specs/map/p0c-ring-endzones.md section 4), numbered 1-36 in this order.
 MapLayout.EndZones = {
@@ -485,6 +511,22 @@ function MapLayout.toWorld(x: number, y: number, z: number): Vector3?
 		return result
 	end
 	return nil
+end
+
+-- True when (x, z) lies in a terrain void that opens through the ground at height `ground`
+-- (portal trenches, shafts): nothing may stand on the terrain there.
+function MapLayout.inOpenVoid(x: number, z: number, ground: number, margin: number?): boolean
+	local m = margin or 0
+	for _, void in MapLayout.TerrainVoids do
+		if
+			void.cy + void.sy / 2 >= ground
+			and math.abs(x - void.cx) <= void.sx / 2 + m
+			and math.abs(z - void.cz) <= void.sz / 2 + m
+		then
+			return true
+		end
+	end
+	return false
 end
 
 return MapLayout

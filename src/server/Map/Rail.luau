@@ -87,7 +87,7 @@ function Rail.build(silhouette: Instance, streamed: Instance, centre: Vector3): 
 		-- Piers under open stretches (the deck bottom is 2 below the top).
 		local clearance = a.deck - DECK_THICKNESS - a.ground
 		-- No piers in water: Pumpline carries the deck over the river end on its own truss.
-		if clearance > 4 and a.ground > -3 then
+		if clearance > 4 and a.ground > -3 and not MapLayout.inOpenVoid(a.x, a.z, a.ground, 3) then
 			local height = clearance + 3
 			part(
 				detail,

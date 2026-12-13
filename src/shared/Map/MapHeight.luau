@@ -388,6 +388,23 @@ local function cinderBench(x: number, z: number): number
 	return c.y - math.max(0, d - c.r * 0.75) * 0.14
 end
 
+-- Low Line Station mound: exactly flat inside its rectangle (the hall is dug under it), blended into
+-- the old ground over `blend` studs, with `skirt` degree slopes where the old ground is lower.
+local function stationMound(x: number, z: number, h: number): number
+	local m = L.StationMound
+	local dx = math.max(m.x0 - x, 0, x - m.x1)
+	local dz = math.max(m.z0 - z, 0, z - m.z1)
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d > 140 then
+		return h
+	end
+	if d <= 0 then
+		return m.y
+	end
+	local outer = math.max(h, m.y - d * math.tan(math.rad(m.skirt)))
+	return lerp(m.y, outer, smoothstep(0, m.blend, d))
+end
+
 -- Basalt Cut pit: replaces the ground inside its rim. Benches of 15 studs, 25 wide.
 local PIT_WALL_RUN = 15 / math.tan(math.rad(52))
 local PIT_STRIDE = PIT_WALL_RUN + 25
@@ -456,6 +473,7 @@ local function shape(x: number, z: number): number
 		h = math.max(h, southHills(x, z))
 	end
 	h = math.max(h, shelf(x, z), relayHill(x, z), terraces(x, z), gale(x, z), gannet(x, z), cinderBench(x, z))
+	h = stationMound(x, z, h)
 	local pit = L.BasaltPit
 	if math.abs(x - pit.x) < pit.rimR + 100 and math.abs(z - pit.z) < pit.rimR + 100 then
 		local pitHeight, inside = basaltPit(x, z)

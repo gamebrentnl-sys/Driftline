@@ -213,6 +213,31 @@ over the river end on a steel truss (no piers in water), and R5 crosses it on br
 - Gate 2 jammed half shut with a fault tag; sandbags where the river overtopped the north bank.
 - A pump motor lifted out and left hanging from the gantry hook.
 
+## 4e. Low Line Station (Medium, Mid loot, built)
+
+A disused underground freight and passenger station dug into the Shelf ridge (local centre
+(-650, 150), saddle y 44, radius 180). A flat mound (`MapLayout.Landforms.StationMound`) makes the
+saddle; boxes in `MapLayout.TerrainVoids` cut the hall, concourse, shafts, bores and portal trenches
+out of it, and `World/LowLineStation.luau` builds the rooms inside. The landmark is the **vent tower**
+(18 x 26 base, balcony at 30, core and louvred shell up to 60, red aircraft lights); the persistent
+parts (22) are the shell, louvres and beacons. The freight line (P0-E) crosses overhead on its
+viaduct (deck 56, no piers inside the portal trenches).
+
+### Room by room (local studs, y relative to the saddle)
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Saddle plaza** | Open ring fights | All sides | Two stair shafts, canopy | White canopy 60 x 22 (roof 10) | Concrete, white metal | Daylight | Kiosk, bollards | LOW LINE, FREIGHT ONLY | Kiosk and shaft walls |
+| **Stair shafts** x -30..-16 and 16..30, z 22..46 | Choke into the station | Surface landing (the stairwell is open to the sky), door S to the concourse | Three 30 degree flights (-28 to 0) | none | Concrete | Interior | Lamps | PLATFORMS | Corners |
+| **Concourse** mezzanine -28, 80 x 40 | Mid fights over the tracks | Both shaft doors, end ramps (33 degrees) to the platform | Ticket office (rack), central void with balcony rails, two cross bridges | Ticket barriers | Light concrete | Bright interior | Fare gates, timetable | TICKETS, FREIGHT TIMETABLE | Office and gates as cover |
+| **Platform hall** x -90..90, z -20..20, floor -40 | Close fights, the dark core | Concourse ramps, four bore mouths | Island platform at -39 | Parked freight wagon (north track) | Concrete, tile | Dark interior zone | Benches, columns every 15 | PLATFORM 1 and 2 | Wagon, columns, benches |
+| **Bores** x 90..150 and -150..-90 (18 wide, 20 high) | Long sightlines | Hall, portal trenches | Maintenance walkways at -37, cross passages at +-105 and +-145 | Portal head walls | Concrete | Corridor zone | Maintenance cart (east) | LOW LINE, LINE CLOSED | Divider wall, cart |
+| **Vent shaft head** x 92..108, z -22..-6 | Surface access | Open | Vertical zipline `LowLine.VentShaft` from the east bore (rail-guarded shaft) | Louvres, beam | Steel | Daylight | none | VENT SHAFT 2 | Railing |
+| **Vent tower** x -64..-40, z -56..-30 | High point | Door S, balcony | Three flights (0 to 30), vertical zipline `LowLine.TowerOutside` on the south face with a bridge | Tower core, shell, beacons | Concrete | Interior | none | VENT 1 | Balcony ring of 3 studs plus a 3 stud parapet |
+
+### Environmental storytelling
+- Passenger service suspended; the timetable lists only freight movements.
+- A flood line on the platform walls, a maintenance cart left in the east bore.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -223,6 +248,7 @@ over the river end on a steel truss (no piers in water), and R5 crosses it on br
 | Cinder Yard | Built (section 4b, `World/CinderYard.luau`, spec P1). Not yet tested in Studio by a person. |
 | Ferrous Quay | Built (section 4c, `World/FerrousQuay.luau`, spec P3). Not yet tested in Studio by a person. |
 | Pumpline | Built (section 4d, `World/Pumpline.luau`, spec P2). Not yet tested in Studio by a person. |
+| Low Line Station | Built (section 4e, `World/LowLineStation.luau`, spec P4). Not yet tested in Studio by a person. |
 | Saltworks, Relay Ridge | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
