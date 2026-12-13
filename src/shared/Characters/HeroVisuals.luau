@@ -70,8 +70,10 @@ Heroes.Kestrel = {
 		Rubber = look("#15171B", "Rubber"),
 		Metal = look("#5A616B", "Metal"),
 		Visor = look("#0B1220", "Glass", 0.25),
-		Glove = look("#2B2F36", "Fabric"),
-		Sleeve = look("#1B2A4A", "Fabric"),
+		-- Spec 10 section 5.3 (arms v3): mid-value warm-grey glove, navy sleeve. The v3 arms
+		-- carry baked textures; these tint the weapon-built fallback arms.
+		Glove = look("#4E4A45", "Fabric"),
+		Sleeve = look("#24324F", "Fabric"),
 	},
 	energy = hex("#3FD8FF"),
 	uiAccent = hex("#F0B03C"),

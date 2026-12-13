@@ -23,15 +23,28 @@ page says "mesh: built".
 
 ## Kestrel (Crosswind) - Mobility / Skirmisher
 
-- Glove: graphite `#2B2F36` technical fabric, synthetic-suede palm with perforated grip pads;
-  segmented low-profile knuckle guard in graphite polymer `#2E3238`; gold `#F0B03C` pull tab at the
-  cuff. Index and thumb tips thin touch-sensitive (slightly lighter `#3A3F47`).
-- Sleeve: navy `#1B2A4A` stretch fabric, tight cut, diagonal ribbed panel on the top of the
-  forearm (airflow motif), seam piping in bone `#D9DEE5`.
-- Armor / signature: **left forearm "gate emitter"**, a slim graphite bracer with a swept-back
-  fin and a cyan `#3FD8FF` slot light (it projects Crosswind Gate). Right forearm: a thin
-  aerodynamic splint only, so the right side stays clean.
-- Mesh: third-person bracers built (see `KESTREL.md`); first-person arm meshes: planned.
+Values from spec 10 section 5.3 (arms v3; gun and glove in different value bands, accents small).
+Baked into `assets/models/KestrelArmsV3.fbx` by `tools/blender/build_kestrel_arms_v3.py`; measured
+per panel in `assets/models/KestrelArmsV3_report.txt`.
+
+| Part | Colour (sRGB) | L* | Roughness |
+| --- | --- | --- | --- |
+| Glove back: technical fabric, slight warm grey, fine weave | `#4E4A45` | ~31 | 0.72 |
+| Palm and finger pads: synthetic suede, perforated grip pads | `#2A2A2C` | ~17 | 0.85 |
+| Knuckle guard: 4 segmented graphite polymer plates | `#3A3E45` | ~26 | 0.48 |
+| Index and thumb touch tips | `#5A5E66` | ~39 | 0.6 |
+| Cuff band (neoprene, under the sleeve hem) | `#3A3E45` | ~26 | 0.62 |
+| Sleeve: navy stretch fabric, diagonal ribbed top panel | `#24324F` | ~21 | 0.8 |
+| Seam piping along the ribbed panel | `#9AA0A8` | ~66 | 0.6 |
+| Cuff pull tab and emitter fin (Kestrel gold, muted) | `#B98A3A` | ~61 | 0.5 |
+| Left gate-emitter bracer (graphite, part metal) | `#30343A` | ~21 | 0.42, metallic 0.6 |
+| Emitter slot light | `#3FD8FF` Neon | - | - |
+
+- Signature: **left forearm "gate emitter"**, a slim graphite bracer on the side the player sees,
+  with a swept gold fin on its outer edge and a cyan slot light (it projects Crosswind Gate).
+  Right forearm: a thin aerodynamic splint only, so the right side stays clean.
+- Mesh: third-person bracers built (see `KESTREL.md`); first-person arms **v3 built** (skinned,
+  finger bones, `docs/VIEWMODEL_ARMS.md`). The v2 rigid set (`KestrelArms.fbx`) stays as fallback.
 
 ## Lumen (Fathom) - Recon
 

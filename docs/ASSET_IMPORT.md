@@ -15,6 +15,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | to do |
 | H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
 | I | Kestrel body v3 (`assets/models/KestrelBody.fbx`, skinned), see [below](#step-i-kestrel-body-v3-skinned-third-person-body). Only visible in game once task C2 is merged; importing earlier is safe | ~5 min | to do |
+| J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | waits for H3 |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -266,6 +267,22 @@ others (Merge Meshes OFF, Anchored ON), then put it at
 model to `Kestrel`). The viewmodel then uses Kestrel's own hands and forearms on every gun
 instead of the gun's built-in arms (`src/client/Gunplay/HeroArms.luau`); remove the model to go
 back.
+
+## Import the Kestrel first-person arms v3 (skinned, spec 10 H2)
+
+`assets/models/KestrelArmsV3.fbx`: one skinned rig (39 bones, fingers included) with the meshes
+`Arms_Glove`, `Arms_Sleeve`, `Arms_Armor`, `Arms_Energy` and the `Marker_*` cubes; textures are
+embedded. **Import it together with task H3** (the runtime that drives the bones): before H3 the
+current `HeroArms` code would show it rigid, in its rest pose.
+
+1. Studio: **Home → Import 3D** (or Asset Manager → Bulk Import) → `assets/models/KestrelArmsV3.fbx`.
+2. In the import window: **Rig General → Rig Type: Custom** (keeps the bones; R15 breaks them, see
+   the H0 results), **Merge Meshes: off**, **Import Only As Model: on**. Do not delete the Bones.
+3. Move the old `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (v2) to `ServerStorage`
+   and rename it `Kestrel_v2` (rollback).
+4. Rename the new model to `Kestrel` and put it in `ReplicatedStorage → DriftlineAssets → Arms`.
+5. Check: the model contains 39 `Bone` objects and four MeshParts with a `SurfaceAppearance` each
+   except `Arms_Energy`. Play solo and take the spec 10 section 11 screenshots once H3 is in.
 
 ## Import the sounds
 

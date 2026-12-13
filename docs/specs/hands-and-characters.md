@@ -715,6 +715,33 @@ No Roblox upload is needed (local Studio import only).
 
 **Decision for C1/C2:** import skinned bodies with rig type **Custom** and keep the Bones.
 
+### 14b. H2 results (Kestrel arms v3, filled in by the H2 builder)
+
+Built by `tools/blender/build_kestrel_arms_v3.py`; numbers in `assets/models/KestrelArmsV3_report.txt`,
+renders in `assets/renders/hands/kestrel_v3_*.png`, conventions in `docs/VIEWMODEL_ARMS.md` (v3).
+
+- Rig 39 bones as 6.1; meshes `Arms_Glove` / `Arms_Sleeve` / `Arms_Armor` / `Arms_Energy`, 15.9k
+  tris total, max 4 influences, FBX round trip OK. Panel colours of the baked texture land on the
+  5.3 table (median L* within the tolerance for every panel).
+- Deviations, reported instead of guessed:
+  1. **Bind pose = the Kestrel AR hold**, not a neutral hand: right `GripPistol`, left `Handguard`
+     with the palm at Kestrel's `Marker_LeftHand`. `HandPoses` stores every pose relative to it
+     (rest poses are identity), so the arms look right even before H3 drives fingers.
+  2. **IK shoulder points in section 10 are unreachable** with anatomical arm lengths (left hand
+     about 3.3 studs from `ShoulderLeft`, arm 1.71 studs long). H3 should derive the shoulder points
+     from `Marker_<Side>Shoulder` (bind pose) through the hip pose instead of stretching.
+  3. **Framing:** with today's `HipOffset (0.68, -0.66, -1.5)` gun + arms cover about 9 % at 70°.
+     Proposal for H3: `HipOffset ≈ (0.95, -0.31, -1.10)` (HipRotation unchanged) gives about 19 %
+     with the muzzle at 60 % / 55 %; the support hand then sits at about 64 % x / 65 % y, a bit above
+     the 70-85 % y window, which H3 can settle with HipRotation pitch.
+  4. **Glove vs gun ΔL\*:** measured against the current Kestrel v2 gun (blue body, L\* ≈ 25 in
+     albedo) the glove back (L\* ≈ 31) is only ~6 above; W1's gunmetal body (L\* 18-24) restores
+     ≥ 7. Arm chroma on the lit hip view ≈ 9.6 (≤ 12).
+  5. Knuckle guards and the emitter bracer are rigid on `hand_X` / `lowerarm_twist_X`; the sleeve
+     ends are closed above the elbow so no open tube shows if the IK brings the upper arm into view.
+- Not verified in Studio yet (needs H3): that bone-local frames survive the Custom-rig import so the
+  `HandPoses` quaternions apply as `Bone.Transform` unchanged (check with `Fist`).
+
 ---
 
 ## 15. Open decisions
