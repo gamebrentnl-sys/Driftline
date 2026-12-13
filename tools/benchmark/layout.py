@@ -172,13 +172,22 @@ def hall():
             put("Duct8", (x, 28, z))
     for x in xs:
         put("CableTray8", (x, 28, -20))
-    rows = [(-10, ["WallA", "WallB", "WallC"]), (2, ["WallUpper"]), (14, ["WallUpper"])]
+    rows = [(-10, ["WallA", "WallB", "WallC"]), (2, ["WallUpperB", "WallUpper", "WallUpperB", "WallUpper"]), (14, ["WallUpper"])]
     for y, mods in rows:
         for k, z in enumerate(zs):
             put(mods[k % len(mods)], (72, y, z), FACE_NX)
         for k, x in enumerate(xs):
             put(mods[(k + 1) % len(mods)], (x, y, 8), FACE_NZ)
             put(mods[(k + 2) % len(mods)], (x, y, -64), FACE_PZ)
+    # structural piers on the module seams, every 16
+    for z in (0, -16, -32, -48):
+        put("HallPillar", (72, -10, z), FACE_NX)
+        box((68.4, -10, z - 2.9), (72, 28, z + 2.9), "Pier")
+    for x in (24, 40, 56):
+        put("HallPillar", (x, -10, 8), FACE_NZ)
+        put("HallPillar", (x, -10, -64), FACE_PZ)
+        box((x - 2.9, -10, 4.4), (x + 2.9, 28, 8), "Pier")
+        box((x - 2.9, -10, -64), (x + 2.9, 28, -60.4), "Pier")
     # reactor, observation ring, bridge
     rx, ry, rz = REACTOR
     put("Reactor", REACTOR)
@@ -355,6 +364,14 @@ def write_luau():
     os.makedirs(os.path.dirname(LUAU), exist_ok=True)
     with open(LUAU, "w") as f:
         f.write("\n".join(out) + "\n")
+    # CI checks formatting; format the generated file when StyLua is on PATH.
+    import shutil
+    import subprocess
+
+    if shutil.which("stylua"):
+        subprocess.run(["stylua", LUAU], check=False)
+    else:
+        print("note: run `stylua src/shared/Benchmark/Layout.luau` before committing")
 
 
 if __name__ == "__main__":
