@@ -245,3 +245,6 @@
 
 ## HUD U3 bottom left and centre (spec 12)
 - Vitals, portrait, name row, tactical, ultimate ring, squad cards, comms feed restyled on the design system; HudRects added.
+
+## HUD U4 bottom right and crosshair (spec 12)
+- WeaponCard/WeaponTabs, consumables and ordnance plates, pickup feed, toast reuse, crosshair/hitmarker/damage-number restyle with DL_DamageNumbers.
