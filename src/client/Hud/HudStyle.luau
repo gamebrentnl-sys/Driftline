@@ -224,6 +224,50 @@ function HudStyle.screenGui(player: Player, name: string, displayOrder: number, 
 	return gui
 end
 
+-- ─── Presentation gate ──────────────────────────────────────────────────────
+-- The frontend's Shared.Frontend.PresentationGate is active while a 3D stage
+-- owns the camera (main menu, inspect, end lineup); the HUD hides then.
+
+local gate: any = nil
+local gateLooked = 0
+
+function HudStyle.presentationGate(): any
+	if gate == nil and os.clock() - gateLooked > 5 then
+		gateLooked = os.clock()
+		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
+		local folder = shared and shared:FindFirstChild("Frontend")
+		local module = folder and folder:FindFirstChild("PresentationGate")
+		if module and module:IsA("ModuleScript") then
+			local ok, result = pcall(require, module)
+			if ok and type(result) == "table" then
+				gate = result
+			end
+		end
+	end
+	return gate
+end
+
+function HudStyle.presentationActive(): boolean
+	local g = HudStyle.presentationGate()
+	return g ~= nil and g.active == true
+end
+
+-- Keeps a ScreenGui hidden while the presentation gate is active.
+function HudStyle.hideDuringPresentation(gui: ScreenGui)
+	local g = HudStyle.presentationGate()
+	if not g then
+		return
+	end
+	local function refresh()
+		gui.Enabled = g.active ~= true
+	end
+	refresh()
+	local changed = g.Changed
+	if typeof(changed) == "RBXScriptSignal" or (type(changed) == "table" and changed.Connect) then
+		changed:Connect(refresh)
+	end
+end
+
 function HudStyle.reducedEffects(): boolean
 	local player = Players.LocalPlayer
 	return HudConfig.ReducedEffects

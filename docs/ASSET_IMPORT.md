@@ -10,6 +10,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
 | C | Kestrel v2 (premium model with baked PBR textures): replace the old `Kestrel` | ~5 min | to do |
 | D | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`) | ~5 min | to do |
+| E | Kestrel's own first-person arms (`KestrelArms.fbx` → `DriftlineAssets.Arms.Kestrel`), see "Import the Kestrel first-person arms" below | ~3 min | to do |
 
 Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
 
@@ -160,3 +161,51 @@ The viewmodel code has a smoke test that runs without Studio:
 - Textures are 2048² (gun) and 1024² (arms). They are baked from procedural materials, not
   hand-painted; there is no separate sculpted high-poly model. Edge rounding, grain, knurling
   and wear come from the bake.
+
+## Import the Kestrel character (third-person hero armor)
+
+This dresses every Kestrel player in the Kestrel suit and armor in third person (what other
+players see, and you in skydive/orbit camera). Without it, players keep their own Roblox avatar.
+Hitboxes, collisions and movement are the same either way.
+
+1. Studio, Rojo connected as usual. **Home → Import 3D**, pick
+   `assets\models\KestrelCharacter.fbx`.
+2. Same settings as the viewmodel: **Merge Meshes OFF**, **Anchored ON**, scale/axes default.
+   Warnings about the three tiny `Marker_` cubes are fine.
+3. Click **Import**. A model `KestrelCharacter` appears (65 parts plus 3 markers).
+4. In **Explorer**, under `ReplicatedStorage → DriftlineAssets` (made for the viewmodel), add a
+   **Folder** named `Characters`. Drag the imported model into it and **rename it to `Kestrel`**
+   (exactly the legend id).
+5. **File → Save to Roblox** (the meshes live in the place, not in Git).
+6. Press **Play** and switch the camera out of your head, or use **Test → Clients and Servers**
+   with 2 players and look at the other player. With the debug legend menu (L) you can switch to
+   Lumen and back: Lumen shows the normal avatar, Kestrel the armor.
+
+```
+ReplicatedStorage
+  DriftlineAssets
+    Viewmodels
+      Kestrel           (the gun + arms)
+    Characters
+      Kestrel           (the character armor: Head_Armor, UpperTorso_Suit, ..., Marker_Root)
+```
+
+If the output says the markers are missing, the import merged or dropped them: delete and import
+again with Merge Meshes off. Rebuild with
+`python tools/blender/build_kestrel_character.py --out assets/models --render`.
+
+## Import the Kestrel first-person arms (hands + forearms, weapon-independent)
+
+`assets/models/KestrelArms.fbx` holds Kestrel's own gloves and sleeves, separate from any gun,
+for the viewmodel's per-hero arms (convention in `docs/VIEWMODEL_ARMS.md`). Import it like the
+others (Merge Meshes OFF, Anchored ON), then put it at
+`ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (make the `Arms` folder, rename the
+model to `Kestrel`). The viewmodel then uses Kestrel's own hands and forearms on every gun
+instead of the gun's built-in arms (`src/client/Gunplay/HeroArms.luau`); remove the model to go
+back.
+
+## Import the sounds
+
+All game audio (25 files in `assets\audio\upload\`) is imported through Studio's Asset
+Manager into a `ReplicatedStorage → DriftlineAudio` folder. Step-by-step instructions and a
+command-bar check are in [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes).

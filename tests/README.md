@@ -10,6 +10,7 @@ this folder ships in the game: `default.project.json` only maps `src/`.
 | Unit tests (Lune) | `lune run tests/run Driftline.rbxl` | any failing test |
 | Static analysis (luau-lsp) | `bash tests/static/analyze.sh globalTypes.d.luau` | syntax errors, unknown require paths, unknown globals |
 | Format / lint / build | StyLua, Selene, Rojo (existing CI job) | as before |
+| Interior smoke test (Roblox mock, graphics thread) | `tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_interior.luau` | the Coil Station builder erroring or a door leaf colliding |
 
 The unit tests load the **real place built by Rojo**, so every module sits at
 the same instance path as in Studio and `require(script.Parent.X)` resolves the

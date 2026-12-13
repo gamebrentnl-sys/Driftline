@@ -65,6 +65,13 @@ GunplayConfig.Effects = {
 	ShellColor = Color3.fromRGB(200, 45, 40),
 	CasingLifetime = 1.6,
 	MaxCasings = 30,
+	-- Shield hits (shooter's screen): a flash on the body in the shield tier's
+	-- color and colored sparks; a bigger burst when the shield breaks.
+	ShieldFlashTime = 0.12, -- seconds the target glows per hit
+	ShieldFlashFill = 0.55, -- Highlight fill transparency at the start of the glow
+	ShieldHitSparks = 8,
+	ShieldBreakShards = 28,
+	ShieldBreakTime = 0.35,
 }
 
 -- ─── Aiming down sights ─────────────────────────────────────────────────────
@@ -154,11 +161,12 @@ GunplayConfig.Feedback = {
 	HitmarkerTime = 0.14,
 	HeadshotColor = Color3.fromRGB(255, 220, 60),
 	KillColor = Color3.fromRGB(255, 60, 60),
-	-- Placeholder sounds that ship with every Roblox client. Swap for real
-	-- sounds (rbxassetid://...) later; leave "" to disable.
-	HitSound = "rbxasset://sounds/electronicpingshort.wav",
+	-- Hit, shield-break and kill sounds now come from the audio system
+	-- (src/client/Audio/CombatAudio.luau, SoundLibrary "Hit.*" cues). These
+	-- legacy hooks stay "" so nothing plays twice.
+	HitSound = "",
 	HeadshotSoundPitch = 1.45,
-	ShieldBreakSound = "rbxasset://sounds/electronicpingshort.wav",
+	ShieldBreakSound = "",
 	ShieldBreakSoundPitch = 0.6,
 	FireSound = "", -- per-weapon FireSound overrides this
 }

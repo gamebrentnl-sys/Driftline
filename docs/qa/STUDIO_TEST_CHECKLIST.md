@@ -55,6 +55,12 @@ Keys: WASD, Shift sprint, Ctrl crouch/slide, Space jump, 1/2/3 weapons, R reload
 | W13 | Multiple players | Test > Clients and Servers > 2 players, shoot each other | Tracers visible on the other client, damage matches, kill registers | UNTESTED |
 | W14 | Rejected hits | Output with `LogRejectedHits = true` during W13 | Few or no rejected hits at normal ping | UNTESTED |
 
+### 2b. Combat state machine, attachments and hit validation
+
+Run cases **S1-S14** in `docs/COMBAT_TEST_MATRIX.md` (gunplay thread, PR 21): empty-mag reload, double R, cancelled vs completed reload, death while firing, ADS vs sprint, inspect, shield hitmarkers, TTK readout, attachment bench, wall-blocked hit refusal, Coil Station range and moving dummies. Record results in that file's table; all UNTESTED as of 2026-12-13.
+
+Security fixes to confirm in Studio (unit tests already cover the maths): firing is refused in the drop ship and while skydiving (G5); the L menu legend switch refuses mid-match (B4/A1); Output shows at most one `[Security] refused ...` line per 10 s per reason.
+
 ## 3. Abilities
 
 | # | Test | Steps | Expected | Result |

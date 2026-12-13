@@ -54,6 +54,7 @@ local Viewmodel = require(script.Parent.Viewmodel)
 local Projectiles = require(script.Parent.Projectiles)
 local GunplayHud = require(script.Parent.GunplayHud)
 local WeaponEvents = require(script.Parent.WeaponEvents)
+local Menu = require(script.Parent.Parent.Menu.Menu)
 
 local AIM_STEP_NAME = "DriftlineGunplayAim"
 local VIEWMODEL_STEP_NAME = "DriftlineGunplayViewmodel"
@@ -86,6 +87,7 @@ function GunplayController.new(player: Player, movement)
 	self._shotCounter = 0
 	self._pendingHits = {}
 	self._connections = {}
+	self._inputBlockers = {} :: { [string]: boolean }
 
 	self._fireMode = {}
 	self._attachments = {} :: { [string]: { [string]: string } }
@@ -210,6 +212,16 @@ function GunplayController:_applyAttachments(weaponId: string, selection: { [str
 end
 
 -- ─── Input ──────────────────────────────────────────────────────────────────
+-- Another UI that frees the mouse (training bench) can pause weapon input.
+function GunplayController:setInputBlocked(key: string, blocked: boolean)
+	self._inputBlockers[key] = if blocked then true else nil
+end
+
+-- True while a menu or panel has the mouse: no firing, reloading or switching.
+function GunplayController:_inputBlocked(): boolean
+	return next(self._inputBlockers) ~= nil or Menu.get():isOpen()
+end
+
 function GunplayController:_bindInput()
 	local loadoutKeys = {
 		[Enum.KeyCode.One] = 1,
@@ -219,7 +231,7 @@ function GunplayController:_bindInput()
 	table.insert(
 		self._connections,
 		UserInputService.InputBegan:Connect(function(input, gameProcessed)
-			if gameProcessed then
+			if gameProcessed or self:_inputBlocked() then
 				return
 			end
 			if TRIGGER_INPUTS[input.UserInputType] or input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -265,7 +277,11 @@ function GunplayController:_bindInput()
 	table.insert(
 		self._connections,
 		UserInputService.InputChanged:Connect(function(input, gameProcessed)
-			if not gameProcessed and input.UserInputType == Enum.UserInputType.MouseWheel then
+			if
+				not gameProcessed
+				and not self:_inputBlocked()
+				and input.UserInputType == Enum.UserInputType.MouseWheel
+			then
 				self:_cycle(if input.Position.Z > 0 then -1 else 1)
 			end
 		end)
@@ -614,6 +630,13 @@ function GunplayController:_aimStep(dt: number)
 	local flags = MatchShared.CharacterAttributes
 	local noFire = character:GetAttribute(flags.InShip) == true
 		or character:GetAttribute(flags.Skydiving) == true
+	if self:_inputBlocked() then
+		-- A menu opened mid-spray: let go of the trigger and aim.
+		noFire = true
+		self._triggerHeld = false
+		self._adsHeld = false
+		self._adsToggled = false
+	end
 	self:_updateFiring(camera, mantling or noFire, spreadNow)
 	self:_updateCamera(dt, camera)
 
@@ -728,6 +751,7 @@ function GunplayController:start()
 		self._remotes.HitConfirmed.OnClientEvent:Connect(function(confirms)
 			self._hud:onHitsConfirmed(confirms)
 			WeaponEvents.fire("HitConfirmed", { confirms = confirms })
+			self:_shieldEffects(confirms)
 		end)
 	)
 	table.insert(
@@ -795,6 +819,29 @@ function GunplayController:destroy()
 	MovementModifiers.speedMultiplier = 1
 	MovementModifiers.sprintBlocked = false
 	UserInputService.MouseDeltaSensitivity = 1
+end
+
+-- Shield VFX for confirmed hits (shooter's screen): glow + sparks in the
+-- shield tier's color, and a burst when the shield breaks.
+function GunplayController:_shieldEffects(confirms: any)
+	if type(confirms) ~= "table" then
+		return
+	end
+	local effects = self._projectiles:effects()
+	for _, confirm in confirms do
+		if type(confirm) ~= "table" or typeof(confirm.target) ~= "Instance" then
+			continue
+		end
+		if typeof(confirm.position) ~= "Vector3" or (tonumber(confirm.shieldDamage) or 0) <= 0 then
+			continue
+		end
+		local tier = GunplayConfig.ShieldTiers[confirm.tierBefore or 0] or GunplayConfig.ShieldTiers[0]
+		if confirm.shieldBroken then
+			effects:shieldBreak(confirm.target, confirm.position, tier.Color)
+		else
+			effects:shieldHit(confirm.target, confirm.position, tier.Color)
+		end
+	end
 end
 
 return GunplayController

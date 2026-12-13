@@ -1,15 +1,17 @@
 # Overdracht: ochtendrapport
 
-> **Tussenversie** (2026-12-13, 05:15). Dit bestand wordt in de loop van de nacht bijgewerkt naarmate
+> **Tussenversie** (2026-12-13, 05:35). Dit bestand wordt in de loop van de nacht bijgewerkt naarmate
 > de andere threads hun werk mergen. De laatste versie staat altijd op `main`.
 
 ## In het kort
 
-Er is nog **geen vertical slice die af is**. Wel staat er een werkend prototype op `main`
-(movement, schieten, drie legends, de battle royale-loop, lichtpresets, de Kestrel AR in Blender,
-wapeneffecten en het Coil Station-interieur). De AAA-overhaul loopt in parallelle threads. Niets van
-wat vannacht is gebouwd is in Roblox Studio getest, want Claude heeft geen Studio: alleen de
-automatische controles (opmaak, lint en build) zijn gedraaid.
+Er is nog **geen vertical slice die af is**, maar er is veel bijgekomen. Op `main` staan nu ook het
+benchmark-interieur in Coil Station (gang, schuifdeuren, reactor, observatieramen), een PBR-materiaal-
+bibliotheek, schild-effecten, een nieuwe HUD met minimap en kompas, een menu (P) met legends,
+wapens en instellingen, een wapen-state-machine met attachments, en beveiliging van alle remotes.
+Er draaien nu 119 automatische tests en 16 beveiligingstests bij elke PR, en die slagen allemaal.
+Niets van wat vannacht is gebouwd is in Roblox Studio gespeeld, want Claude heeft geen Studio.
+"Getest" betekent hier dus: automatische tests, niet gespeeld.
 
 ## Wat er echt op `main` staat
 
@@ -20,6 +22,9 @@ Zie [PROJECT_STATE.md](PROJECT_STATE.md) voor de tabel per onderdeel en
 
 - Het lookdev-gebied (de testballen, container en het huisje) stond midden in de schietbaan, tussen
   jou en de dummies. Het staat nu rechts achter de spawn, naast de schietbaan.
+- Met het menu open sloot gamepad-B het menu én ging je hurken. Nu negeert de movement alle
+  invoer zolang het menu open is. (Schieten met het menu open wordt door de gunplay-thread opgelost.)
+- Een beveiligingslek waarmee een speler de cooldown van abilities kon resetten (networking-thread).
 
 ## Wat jij moet doen (volgorde)
 

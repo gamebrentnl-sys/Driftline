@@ -1,5 +1,7 @@
 # First-person viewmodel
 
+Arms convention: [../VIEWMODEL_ARMS.md](../VIEWMODEL_ARMS.md).
+
 Code: `src/client/Gunplay/Viewmodel.luau` (motion), `ViewmodelLooks.luau` (hero colors, energy
 indicators, ammo screen), `HeroArms.luau` (hero arm meshes), `ImportedViewmodel.luau` (reads the
 imported FBX), `WeaponModels.luau` (block placeholders when nothing is imported).
