@@ -21,6 +21,8 @@ local Ballistics = require(ReplicatedStorage.Shared.Gunplay.Ballistics)
 local Combat = require(script.Parent.Combat)
 local Hitboxes = require(script.Parent.Hitboxes)
 local LagCompensation = require(script.Parent.LagCompensation)
+local Deployables = require(script.Parent.Parent.Abilities.Deployables)
+local Targets = require(ReplicatedStorage.Shared.Abilities.Targets)
 
 local LAG = GunplayConfig.LagCompensation
 local MAX_HITS_PER_BATCH = 48
@@ -276,7 +278,68 @@ type Confirm = {
 	tierBefore: number,
 	shieldLeft: number,
 	healthLeft: number,
+	deployable: boolean?,
 }
+
+-- Bullets can break enemy ability deployables (gates, posts, walls). They don't
+-- move once placed, so the check is the bullet path, walls, and the model's box.
+local function validateDeployableHit(
+	player: Player,
+	record: ShotRecord,
+	pellet: number,
+	deployable: Model,
+	hitPosition: Vector3,
+	flightTime: number
+): (Confirm?, Model?)
+	if not Deployables.isAlive(deployable) then
+		return nil, nil
+	end
+	if Targets.squadOfTagged(deployable) == Targets.squadOfPlayer(player) then
+		return nil, nil -- your own squad's deployables can't be shot
+	end
+	local weapon = GunplayConfig.Weapons[record.weaponId]
+	local gravity = Ballistics.gravityFor(GunplayConfig, weapon)
+	local velocity = record.directions[pellet] * weapon.ProjectileSpeed
+	local expected = Ballistics.positionAt(record.origin, velocity, gravity, flightTime)
+	if (expected - hitPosition).Magnitude > LAG.PathTolerance then
+		reject(player, "deployable hit is off the bullet path")
+		return nil, nil
+	end
+	local boxCFrame, boxSize = deployable:GetBoundingBox()
+	local localHit = boxCFrame:PointToObjectSpace(hitPosition)
+	local half = boxSize / 2 + Vector3.one * LAG.HitTolerance
+	if math.abs(localHit.X) > half.X or math.abs(localHit.Y) > half.Y or math.abs(localHit.Z) > half.Z then
+		reject(player, "deployable was not at the hit point")
+		return nil, nil
+	end
+	worldParams.FilterDescendantsInstances = { player.Character :: Model, deployable }
+	if blockedByWorld(record.origin, velocity, gravity, flightTime) then
+		reject(player, "a wall blocks the shot")
+		return nil, nil
+	end
+
+	record.usedPellets[pellet] = true
+	local before = deployable:GetAttribute("Health")
+	local damage = weapon.Damage
+	Deployables.damage(deployable, damage)
+	local after = deployable:GetAttribute("Health")
+	local destroyed = type(after) == "number" and after <= 0
+	return {
+		target = deployable,
+		position = hitPosition,
+		damage = if type(before) == "number" then math.min(damage, math.max(before, 0)) else damage,
+		shieldDamage = 0,
+		healthDamage = damage,
+		headshot = false,
+		shieldBroken = false,
+		killed = destroyed,
+		tierBefore = 0,
+		shieldLeft = 0,
+		healthLeft = if type(after) == "number" then math.max(after, 0) else 0,
+		deployable = true,
+	},
+		deployable
+end
 
 local function validateHit(player: Player, state: PlayerState, hit: any): (Confirm?, Model?)
 	if type(hit) ~= "table" then
@@ -305,6 +368,10 @@ local function validateHit(player: Player, state: PlayerState, hit: any): (Confi
 
 	local zone, target = Hitboxes.resolve(hitPart)
 	if not zone or not target then
+		local deployable = Deployables.fromPart(hitPart)
+		if deployable then
+			return validateDeployableHit(player, record, pellet, deployable, hitPosition, flightTime)
+		end
 		reject(player, "hit part is not a hitbox")
 		return nil, nil
 	end

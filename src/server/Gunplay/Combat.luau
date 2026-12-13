@@ -10,6 +10,7 @@
 	  MaxShield   capacity of the current tier
 	  ShieldTier  0-5 (see GunplayConfig.ShieldTiers)
 	  LastDamaged server time of the last hit (for dummy regen)
+	  DamageTakenMultiplier (optional) scales incoming damage (Fortified passives)
 	Health is Humanoid.Health (MaxHealth from GunplayConfig).
 
 	Combat.Died fires (victimCharacter, killerPlayer?, weaponId?) when damage
@@ -102,6 +103,15 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 	local victimPlayer = Players:GetPlayerFromCharacter(character)
 	if sameSquad(info.attacker, victimPlayer) then
 		return nil
+	end
+
+	-- Passives like Fortified set DamageTakenMultiplier (e.g. 0.85). Ring damage ignores it.
+	local multiplier = character:GetAttribute("DamageTakenMultiplier")
+	if type(multiplier) == "number" and info.source ~= "Ring" then
+		amount = math.floor(amount * multiplier + 0.5)
+		if amount <= 0 then
+			return nil
+		end
 	end
 
 	local shield, _, tier = Combat.getShield(character)

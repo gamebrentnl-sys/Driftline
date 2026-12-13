@@ -13,6 +13,7 @@
 	at the camera) over the first few studs, so they look right in first person.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -36,6 +37,18 @@ type Bullet = {
 
 local Projectiles = {}
 Projectiles.__index = Projectiles
+
+-- True if the part belongs to an ability deployable (gate, post, wall...).
+local function isDeployable(instance: Instance): boolean
+	local current: Instance? = instance
+	while current and current ~= Workspace do
+		if CollectionService:HasTag(current, GunplayNet.DeployableTag) then
+			return true
+		end
+		current = current.Parent
+	end
+	return false
+end
 
 function Projectiles.new()
 	local self = setmetatable({}, Projectiles)
@@ -107,7 +120,7 @@ end
 	Spawns a bullet.
 	  origin, direction   the real path (camera for your own shots)
 	  muzzle              where the tracer should appear to start
-	  onHit               called with (raycastResult, flightTime) when it hits a hitbox;
+	  onHit               called with (raycastResult, flightTime) when it hits a hitbox or a deployable;
 	                      nil for other players' bullets (visual only)
 	  ignore              extra instance to ignore (the shooter's character for remote shots)
 ]]
@@ -178,7 +191,7 @@ function Projectiles:step(dt: number)
 					/ math.max(displacement.Magnitude, 1e-4)
 				local flightTime = bullet.age + h * partial
 				local isHitbox = result.Instance:GetAttribute("DriftlineZone") ~= nil
-				if isHitbox and bullet.onHit then
+				if (isHitbox or isDeployable(result.Instance)) and bullet.onHit then
 					bullet.onHit(result, flightTime)
 				end
 				self:_impact(result.Position, result.Normal, isHitbox)

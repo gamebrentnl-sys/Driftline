@@ -43,6 +43,10 @@ GunplayNet.CollisionGroups = {
 	Effects = "DriftlineEffects", -- tracers, viewmodel, impact sparks
 }
 
+-- Ability deployables (gates, posts, walls) carry this CollectionService tag.
+-- Bullets that hit them report the hit so the server can damage them.
+GunplayNet.DeployableTag = "DriftlineDeployable"
+
 -- Returns the remotes table (name -> RemoteEvent). Creates them on the server.
 function GunplayNet.get(): { [string]: RemoteEvent }
 	local folder

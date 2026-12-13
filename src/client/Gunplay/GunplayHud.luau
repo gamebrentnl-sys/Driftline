@@ -400,6 +400,7 @@ function GunplayHud:onHitsConfirmed(confirms)
 	local bestColor = Color3.new(1, 1, 1)
 	local thickness = 2
 	local anyHead, anyBreak, anyKill = false, false, false
+	local killedDeployable = false
 	for _, confirm in confirms do
 		local color
 		if confirm.shieldDamage > 0 and confirm.healthDamage == 0 then
@@ -412,6 +413,7 @@ function GunplayHud:onHitsConfirmed(confirms)
 		anyHead = anyHead or confirm.headshot
 		anyBreak = anyBreak or confirm.shieldBroken
 		anyKill = anyKill or confirm.killed
+		killedDeployable = killedDeployable or (confirm.killed and confirm.deployable == true)
 		if confirm.shieldBroken then
 			local tier = GunplayConfig.ShieldTiers[confirm.tierBefore]
 			bestColor = if tier then tier.Color else bestColor
@@ -420,7 +422,7 @@ function GunplayHud:onHitsConfirmed(confirms)
 	if anyKill then
 		bestColor = FEEDBACK.KillColor
 		thickness = 4
-		self._killText.Text = "ELIMINATED"
+		self._killText.Text = if killedDeployable then "DESTROYED" else "ELIMINATED"
 		self._killTextUntil = os.clock() + 1.2
 	elseif anyBreak then
 		thickness = 4
