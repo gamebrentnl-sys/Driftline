@@ -55,6 +55,9 @@ jobs:
       - name: Unit tests (Lune)
         run: lune run tests/run Driftline.rbxl
 
+      - name: Security self-test (Lune)
+        run: lune run tests/run_security_tests.luau
+
       - name: Static analysis (luau-lsp)
         run: |
           curl -sSfL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.62.0/scripts/globalTypes.d.luau
