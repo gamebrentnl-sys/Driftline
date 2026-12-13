@@ -474,7 +474,8 @@ def build_armor(body, k):
                 thickness=0.05,
                 bevel=0.012,
                 joint="UpperTorso",
-                smooth=2,
+                smooth=4,
+                relax=12,  # C2 follow-up: 4 relax passes left the plates lumpy
             ),
         )
     k.add(
@@ -490,7 +491,8 @@ def build_armor(body, k):
             thickness=0.04,
             bevel=0.01,
             joint="UpperTorso",
-            smooth=2,
+            smooth=3,
+            relax=10,
         ),
     )
     for side in (1, -1):
@@ -542,9 +544,9 @@ def build_armor(body, k):
             thickness=0.045,
             bevel=0.012,
             joint="UpperTorso",
-            smooth=1,
-            decimate=0.4,
-            relax=2,
+            smooth=3,
+            decimate=0.55,
+            relax=8,
         ),
     )
     # Belt (rubber) around the waist.
