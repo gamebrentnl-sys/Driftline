@@ -1,4 +1,4 @@
-# 11 · HUD and interface: an AAA-grade design system
+# 12 · HUD and interface: an AAA-grade design system
 
 Status: ready for builders · Author: spec thread (Opus) · Written 2026-12-13 from `main` at `f0017a9`
 Builders: Sonnet, one thread per task in section 12. Builders follow this spec and report
