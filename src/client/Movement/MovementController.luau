@@ -35,6 +35,13 @@ local Mantle = require(script.Parent.Mantle)
 local CameraEffects = require(script.Parent.CameraEffects)
 local DebugHud = require(script.Parent.DebugHud)
 
+-- Optional hooks from other systems (gunplay: ADS slow, no sprint while firing).
+-- Looked up defensively so movement works without that module.
+local modifiersModule = ReplicatedStorage.Shared:FindFirstChild("MovementModifiers")
+local MovementModifiers = if modifiersModule and modifiersModule:IsA("ModuleScript")
+	then require(modifiersModule) :: any
+	else nil
+
 local flatten = MovementMath.flatten
 local safeUnit = MovementMath.safeUnit
 
@@ -665,8 +672,9 @@ function MovementController:_step(dt: number)
 	local canSprint = not self.crouching
 		and inputAmount > 0.1
 		and forwardAmount >= config.SprintMinForwardInput
-	self.sprinting = canSprint and not stunned and input:wantsSprint()
-	if inputAmount <= 0.1 then
+	local sprintBlocked = MovementModifiers ~= nil and MovementModifiers.sprintBlocked == true
+	self.sprinting = canSprint and not stunned and not sprintBlocked and input:wantsSprint()
+	if inputAmount <= 0.1 or sprintBlocked then
 		input:cancelSprintToggle()
 	end
 
@@ -683,6 +691,9 @@ function MovementController:_step(dt: number)
 	end
 	if stunned then
 		targetSpeed *= config.FallStunSpeedMultiplier
+	end
+	if MovementModifiers and type(MovementModifiers.speedMultiplier) == "number" then
+		targetSpeed *= MovementModifiers.speedMultiplier
 	end
 
 	horizontal = MovementMath.groundStep(
