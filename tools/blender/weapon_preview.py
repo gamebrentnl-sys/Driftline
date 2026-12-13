@@ -181,7 +181,7 @@ def read_config(weapon_id=None, preset="Frontier"):
         ads_zoom=1.25,
     )
     if weapon_id:
-        m = re.search(r"\n" + weapon_id + r"\s*=\s*\{(.*?)\n\}", gp, re.S)
+        m = re.search(r"Weapons\." + weapon_id + r"\s*=\s*\{(.*?)\n\}", gp, re.S)
         block = m.group(1) if m else ""
         cfg["ads_zoom"] = _num(block, r"AdsZoom\s*=\s*([-\d.]+)", 1.25)
     lp = open(os.path.join(REPO, "src/shared/Graphics/LightingPresets.luau")).read()
