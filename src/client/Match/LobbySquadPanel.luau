@@ -29,6 +29,7 @@ LobbySquadPanel.__index = LobbySquadPanel
 
 function LobbySquadPanel.new(folder: Folder, remote: RemoteEvent)
 	local self = setmetatable({}, LobbySquadPanel)
+	LobbySquadPanel.current = self -- the lobby's SQUAD button toggles it until LB-D replaces the panel
 	self._folder = folder
 	self._remote = remote
 	self._player = Players.LocalPlayer
@@ -267,6 +268,11 @@ function LobbySquadPanel:_update()
 	if panel.Visible then
 		self:_rebuild()
 	end
+end
+
+function LobbySquadPanel:toggle()
+	self._open = not self._open
+	self._signature = ""
 end
 
 function LobbySquadPanel:start()

@@ -1,6 +1,6 @@
 # Main lobby (spec: docs/specs/main-lobby.md)
 
-Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built.** LB-C UI shell,
+Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built. LB-C UI shell: built.**
 LB-D side panel/chat, LB-E flow/sound: not built yet (see the spec).
 
 ## LB-A: queue and ready (server)
@@ -74,6 +74,28 @@ Use a 1920x1080 window and High graphics. Press Play (F5), wait for the menu.
 
 Lune tests: `LineupMath`, `LobbyIdle`, `HangarLayout.LobbySlots` in `tests/specs/Lobby.spec.luau`.
 
+## LB-C: UI shell (tab bar, play panel, mode select, name plates)
+
+| File | What it does |
+|---|---|
+| `src/shared/Lobby/LobbyLayout.luau` | pure: every rect (tab bar, tabs, SQUAD/SETTINGS, play stack, side panel, chat) for a viewport; breakpoints full/narrow/compact; tab bar always below the Roblox top bar |
+| `src/shared/Lobby/LobbyView.luau` | pure: what the big button and mode card show for each queue state (spec table 6.1) |
+| `src/client/Lobby/LobbyStyle.luau` | design tokens with UiTheme's names, mapped on Brand (swap for UiTheme when it lands) |
+| `src/client/Lobby/TabBar.luau`, `PlayPanel.luau`, `ModeSelect.luau`, `NamePlates.luau` | the components, each with one constructor and `set`/`layout` |
+| `src/client/Lobby/Lobby.luau` | the shell: layout, state polling, requests, keys (Q/E, 1/2/3, G, Space/Enter), Back |
+| `src/client/Frontend/MainMenu.luau` | the old Home nav, status line, nameplate and Back button are gone; LEGENDS and ARSENAL are the tabs; `Menu:open("Settings")` from the gear |
+
+Keys: Q/E or LB/RB switch tabs, 1/2/3 jump, G or Y opens the mode select (only when there is more than
+one usable mode), Space/Enter or A presses the big button, Backspace or B cancels a queue / closes the
+mode select / leaves a tab.
+
+### Studio checklist (A6 to A8, A11)
+
+- **A6:** the tab bar (logo, PLAY LEGENDS ARSENAL, SQUAD, gear) sits fully below Roblox's top buttons. Resize the Studio window (or use the device emulator) to 1280x720, 1024x768 and a phone in landscape: nothing may overlap.
+- **A7:** bottom left: mode card (TRIOS), the big PLAY button and the "Fill teammates" chip. Click PLAY: the button turns to CANCEL, the card shows MATCHMAKING 0:xx (debug: MATCH STARTING 0:02 and the match starts). With a squad: the leader's PLAY shows "Waiting for squad 0/2 ready" until the members press READY.
+- **A8:** a name plate hangs over each head: ready badge (hollow, green with a tick when ready, cyan when queued), the name, the lead marks for the squad leader, the legend under it, and "Change legend" (you) or "View profile" (others). Empty slots show "+ INVITE".
+- **A11:** everything works with the mouse, with a gamepad (Studio's emulation) and by touch (device emulator). The mode select appears when more than one mode exists (Proving Yard only appears once the range sets `DriftlineRangeReady`).
+
 ## Deviations
 
 - Squad requests (Invite, Accept, Decline, Kick, LeaveSquad) are allowed while a match runs when both
@@ -95,3 +117,11 @@ Lune tests: `LineupMath`, `LobbyIdle`, `HangarLayout.LobbySlots` in `tests/specs
   keeps the characters brighter than the hall. Revisit with the screenshot metric if A3 fails.
 - LB-B: the camera pitch of 3 degrees looks slightly down from the focus (the shot solver measures
   pitch above the focus); the focus is lifted so the feet land at 93 % of the screen height.
+- LB-C: the tab slant is only a slanted separator line (no clipped slanted plate edge); the ScreenGui
+  already starts below Roblox's top bar (`CoreUISafeInsets`), the layout still accepts a top-bar inset.
+- LB-C: the SQUAD button and "+ INVITE" toggle the existing J squad panel until LB-D replaces it.
+- LB-C: the mode select only opens when more than one mode is usable, so with the range missing the
+  mode card has no click action.
+- LB-C: the hero bio plate of the old Home page was dropped (LEGENDS has the bio).
+- LB-C: new UI sounds (`Tab`, `Select`, `Confirm`, `Back`, `Hover`) go through `UiKit.sound`, which is
+  silent for names the audio thread does not have.

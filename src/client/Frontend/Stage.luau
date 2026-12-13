@@ -584,6 +584,16 @@ function Stage.heroPreview()
 	return hero or (if lobby then lobby:centre() else nil)
 end
 
+-- The lobby lineup's slots for the name plates (empty list when the Lobby shot is not up).
+function Stage.lobbySlots(): { any }
+	return if lobby then lobby:slots() else {}
+end
+
+-- The lobby side panel opens or closes: the lineup slides over (spec 11, 6.4).
+function Stage.setLobbyPanelOpen(open: boolean)
+	lobbyPanelOpen = open
+end
+
 function Stage.weaponPreview()
 	return weapon
 end
