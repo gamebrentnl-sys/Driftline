@@ -1,5 +1,15 @@
 # Changelog (main)
 
+## Loot and inventory, part A: data and rules (spec 02)
+- New `src/shared/Loot/`: `ItemCatalog` (weapons, 5 ammo types, Patch/Field kit/Cell/Battery, armor tiers 1-5,
+  backpacks 1-3), `LootConfig` (every number), `InventoryMath` (stacks, slots, two weapon slots, armor and
+  backpack swaps, drops, conservation), `LootTables` (seeded spawn rolls per zone tier, hot zone, `simulate`),
+  `LootNet` (remote names, snapshot/diff).
+- `AmmoLedger` and `WeaponStateMachine` got reserve ammo (`setReserve`, `grantAmmo`, `setLoadout`, refusal on an
+  empty reserve, partial reloads). Default stays infinite, so training, lobby and Studio are unchanged.
+  Weapons in `GunplayConfig` now carry an `AmmoType`. Nothing is wired into a match yet (parts B-E).
+- 41 new Lune tests (`tests/specs/Loot.spec.luau`).
+
 ## Tidewall machinery meshes
 - Sluice gate leaf (21 and 11 wide), gantry hoist drum (pedestals, gear, motor, brake), handwheel
   valve and 45-degree flanged pipe elbow as baked-PBR props, via new WorldKit builders

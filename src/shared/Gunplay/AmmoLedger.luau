@@ -6,6 +6,11 @@
 	have been firing. Pure Luau (time passed in) so the anti-exploit rules can be
 	unit-tested headless (see tests/gunplay).
 
+	Reserve ammo (loot spec 02): `reserve[ammoType]` is the player's spare ammo. While
+	`infiniteReserve` is true (the default; training, lobby, Studio) reloads always fill
+	the magazine. In a match the inventory turns it off, a reload takes
+	min(missing rounds, reserve) at MagIn and a reload with an empty reserve is refused.
+
 	Rules
 	  - Firing needs: the weapon equipped, drawn, not mid-reload, a round in the
 	    mag, and a fire rate within tolerance (shots counted over the last second).
@@ -18,6 +23,7 @@
 
 export type Stats = {
 	MagSize: number,
+	AmmoType: string?,
 	TacticalReload: number,
 	EmptyReload: number,
 	ReloadAmmoAt: number,
@@ -51,6 +57,8 @@ function AmmoLedger.new(
 		end
 	end
 	self.equipped = loadout[1]
+	self.reserve = {} :: { [string]: number }
+	self.infiniteReserve = true
 	self.reloadWeapon = nil :: string?
 	self.reloadReadyAt = 0
 	self.drawReadyAt = 0
@@ -62,11 +70,51 @@ function AmmoLedger:has(weaponId: string): boolean
 	return self.ammo[weaponId] ~= nil
 end
 
+-- Reserve ammo of one type (inventory is the source of truth; this is its mirror).
+function AmmoLedger:setReserve(ammoType: string, amount: number)
+	self.reserve[ammoType] = math.max(0, math.floor(amount))
+end
+
+function AmmoLedger:reserveOf(ammoType: string): number
+	return self.reserve[ammoType] or 0
+end
+
+function AmmoLedger:grantAmmo(ammoType: string, amount: number)
+	self.reserve[ammoType] = (self.reserve[ammoType] or 0) + math.max(0, math.floor(amount))
+end
+
+-- Replaces the weapon list. Weapons that stay keep their magazine; new ones get
+-- mags[weaponId] (rounds) or a full magazine. Equipped weapon stays if still held.
+function AmmoLedger:setLoadout(loadout: { string }, mags: { [string]: number }?)
+	local old = self.ammo
+	self.ammo = {}
+	for _, weaponId in loadout do
+		local stats = self._getStats(weaponId)
+		if stats then
+			local mag = old[weaponId] or (mags and mags[weaponId]) or stats.MagSize
+			self.ammo[weaponId] = math.clamp(math.floor(mag), 0, stats.MagSize)
+		end
+	end
+	if self.equipped and self.ammo[self.equipped] == nil then
+		self.equipped = nil
+		self.reloadWeapon = nil
+	end
+end
+
 function AmmoLedger:_settleReload(now: number)
 	if self.reloadWeapon and now >= self.reloadReadyAt then
-		local stats = self._getStats(self.reloadWeapon)
+		local weaponId = self.reloadWeapon
+		local stats = self._getStats(weaponId)
 		if stats then
-			self.ammo[self.reloadWeapon] = stats.MagSize
+			local ammoType = stats.AmmoType
+			if self.infiniteReserve or ammoType == nil then
+				self.ammo[weaponId] = stats.MagSize
+			else
+				local have = self.reserve[ammoType] or 0
+				local take = math.min(stats.MagSize - (self.ammo[weaponId] or 0), have)
+				self.ammo[weaponId] = (self.ammo[weaponId] or 0) + take
+				self.reserve[ammoType] = have - take
+			end
 		end
 		self.reloadWeapon = nil
 	end
@@ -96,6 +144,9 @@ function AmmoLedger:reload(weaponId: string, now: number, extraTolerance: number
 	end
 	local ammo = self.ammo[weaponId]
 	if ammo >= stats.MagSize then
+		return false
+	end
+	if not self.infiniteReserve and stats.AmmoType and (self.reserve[stats.AmmoType] or 0) <= 0 then
 		return false
 	end
 	local duration = if ammo > 0 then stats.TacticalReload else stats.EmptyReload

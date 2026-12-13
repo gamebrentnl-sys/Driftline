@@ -39,6 +39,7 @@
 
 export type WeaponStats = {
 	MagSize: number,
+	AmmoType: string?,
 	TacticalReload: number,
 	EmptyReload: number,
 	ReloadAmmoAt: number,
@@ -61,6 +62,10 @@ function WeaponStateMachine.new(getStats: (weaponId: string) -> WeaponStats, emi
 	self.state = "Unequipped"
 	self.weaponId = nil :: string?
 	self.ammo = {} :: { [string]: number }
+	-- Reserve ammo per ammo type (client mirror of the server inventory). While
+	-- infiniteReserve is true (training, lobby) reloads never run dry.
+	self.reserve = {} :: { [string]: number }
+	self.infiniteReserve = true
 	self._equipEnd = 0
 	self._equippedBefore = {} :: { [string]: boolean }
 	self._reload = nil :: {
@@ -113,6 +118,24 @@ function WeaponStateMachine:setAmmo(weaponId: string, ammo: number)
 end
 
 -- ─── Interruptions ──────────────────────────────────────────────────────────
+function WeaponStateMachine:setInfiniteReserve(infinite: boolean)
+	self.infiniteReserve = infinite
+end
+
+-- Mirrors the server's reserve for one ammo type (display and reload gating).
+function WeaponStateMachine:setReserve(ammoType: string, amount: number)
+	self.reserve[ammoType] = math.max(0, math.floor(amount))
+end
+
+function WeaponStateMachine:reserveOf(ammoType: string): number
+	return self.reserve[ammoType] or 0
+end
+
+function WeaponStateMachine:_reserveFor(weaponId: string): (string?, boolean)
+	local ammoType = self._getStats(weaponId).AmmoType
+	return ammoType, self.infiniteReserve or ammoType == nil
+end
+
 function WeaponStateMachine:_cancelReload(reason: string)
 	if self._reload then
 		self._reload = nil
@@ -212,6 +235,10 @@ function WeaponStateMachine:reload(now: number): (boolean, string?)
 	if ammo >= stats.MagSize then
 		return false, "full"
 	end
+	local ammoType, infinite = self:_reserveFor(weaponId)
+	if not infinite and (self.reserve[ammoType :: string] or 0) <= 0 then
+		return false, "no reserve"
+	end
 	self:_cancelInspect(true)
 	local empty = ammo == 0
 	local duration = if empty then stats.EmptyReload else stats.TacticalReload
@@ -310,7 +337,16 @@ function WeaponStateMachine:update(now: number)
 			if marker.name == "MagIn" and not reload.gaveAmmo then
 				reload.gaveAmmo = true
 				local weaponId = self.weaponId :: string
-				self.ammo[weaponId] = self._getStats(weaponId).MagSize
+				local magSize = self._getStats(weaponId).MagSize
+				local ammoType, infinite = self:_reserveFor(weaponId)
+				if infinite then
+					self.ammo[weaponId] = magSize
+				else
+					local have = self.reserve[ammoType :: string] or 0
+					local take = math.min(magSize - (self.ammo[weaponId] or 0), have)
+					self.ammo[weaponId] = (self.ammo[weaponId] or 0) + take
+					self.reserve[ammoType :: string] = have - take
+				end
 			end
 			self._emit("ReloadMarker", { weaponId = self.weaponId, marker = marker.name })
 		end

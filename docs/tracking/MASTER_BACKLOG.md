@@ -230,3 +230,13 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | Q-03 | Bug tracker | qa | P0 | — | S/L | Integrated | — | Every known bug listed with status |
 | Q-04 | Visual quality rubric score vs reference (graphics brief §56) per milestone | integ + gfx | P1 | VS | S/L | Planned | — | Honest 0–10 scores, weaknesses listed |
 | Q-05 | Multiplayer test (Studio "2 players" local server) | person + qa | P1 | — | S/M | Blocked | — | Needs Studio (X-05) |
+
+## E13 · Loot and inventory (loot, spec 02)
+
+| ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
+|---|---|---|---|---|---|---|---|---|
+| L-01 | Item catalog, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, reserve ammo in `AmmoLedger` / `WeaponStateMachine` (PR A) | loot | P0 | — | M/L | Integrated | unit (`Loot.spec`) | Pure rules tested; training/lobby keep infinite ammo |
+| L-02 | Server inventory, pickup/drop/use/equip remotes, armor, match start state, test room (PR B) | loot | P0 | L-01 | L/M | Planned | unit + Studio | Spec 02 section 10 criteria 1, 3-7 |
+| L-03 | World loot: spawner, zones, hot zone, bins, `LootNear` stream (PR C) | loot | P0 | L-02 | L/M | Planned | unit + Studio | Arena loot under the part budget |
+| L-04 | Loot UI: scanner prompt, inventory screen, HUD, audio events (PR D) | loot | P0 | L-02 | L/M | Planned | Studio | Spec 02 section 9 |
+| L-05 | Death box and balance pass (PR E) | loot | P1 | L-03 | M/M | Planned | unit + Studio | Spec 02 criterion 8 |
