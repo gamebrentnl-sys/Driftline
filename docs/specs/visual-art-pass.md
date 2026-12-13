@@ -27,7 +27,7 @@ Nine small tasks fix this. Four are **code only** and give most of the win with 
 | T4 | Training dummies look like Driftline, not default avatars (**moved to firing-range.md FR-B**) | code | – | none (better with step C done) |
 | T5 | Grime card kit (Blender atlas + placement module) | Blender + code | T3 | import 1 FBX + paste 1 script |
 | T6 | Material library v2 (rougher, macro variation, worn variants) | Blender/Python + code | T3 | re-run step B |
-| T7 | Weapon look v3 (gunmetal, less gloss, accents ≤ 5 %) | Blender | – | re-run steps G/H |
+| T7 | ~~Weapon look v3~~ **superseded by [spec 09 weapon models](weapon-models.md)**, do not build | – | – | – |
 | T8 | Coil Station props re-bake in the new palette with wear | Blender | T3 | re-run step F (6 props) |
 
 Order: T0 → T1 → T2 → T3 strictly sequential (T2 and T3 both edit `SciFiKit.luau`). T4 and T7 can
@@ -472,6 +472,8 @@ Grime.dress(folder: Instance, options: { seed: number, density: number? })  -- r
 ---
 
 ## 9. Weapon look v3 (T7)
+
+> **Superseded (2026-12-13)** by [weapon-models.md](weapon-models.md) sections 7-8. Kept for history.
 
 In `tools/blender/weapon_kit.py` `define_standard_looks`:
 
