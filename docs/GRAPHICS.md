@@ -93,3 +93,18 @@ Roblox doesn't let scripts set texture maps on `SurfaceAppearance` or `MaterialV
 runtime, so textured materials will come in as assets (meshes with SurfaceAppearance from
 Blender, or MaterialVariants in `MaterialService`) once we have original texture art
 uploaded. The lookdev area uses Roblox's built-in materials, which are already PBR.
+
+## Sci-fi interiors (Coil Station)
+
+`src/server/Interior/SciFiKit.luau` is a modular kit for clean sci-fi industrial interiors
+(wall panels with a red base band and blue light strips, tiled floors, coffered ceilings with
+light fixtures, ribbed blue ducts, pipes, cables, glowing energy coils, door frames with orange
+trim, hazard plates, consoles, crates, railings, vents). `Interior/CoilStation.luau` uses it
+for one interior POI: a power hall with three coils, a catwalk, and a control room.
+
+The style rules: chunky shapes with lots of medium detail, a cool white/steel/navy palette lit
+mostly blue-white, and a few warm orange/red accents so they pop. Neon strips and coils are
+the visible lamps; each has a real light next to it so bloom and lighting agree. Only every
+third wall strip has a real light, to keep the light count reasonable.
+
+Step on the blue **TO COIL STATION** pad behind the spawn to go there.
