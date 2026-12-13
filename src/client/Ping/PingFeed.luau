@@ -36,6 +36,7 @@ function PingFeed.new(player: Player)
 		Name = "Feed",
 		BackgroundTransparency = 1,
 	})
+	self._lines = {} :: { TextLabel } -- must exist before place() runs (it calls _layout)
 	local function place()
 		local rect = HudRects.get("CommsFeed")
 		if rect then
@@ -46,7 +47,6 @@ function PingFeed.new(player: Player)
 	end
 	place()
 	HudRects.Changed:Connect(place)
-	self._lines = {} :: { TextLabel }
 	return self
 end
 
@@ -99,6 +99,9 @@ end
 
 -- Newest at the bottom.
 function PingFeed:_layout()
+	if not self._lines then
+		return
+	end
 	local count = #self._lines
 	for index, label in self._lines do
 		label.Position = UDim2.fromOffset(0, (CONFIG_LINES - (count - index) - 1) * LINE_HEIGHT)
