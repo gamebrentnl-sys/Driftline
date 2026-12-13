@@ -115,3 +115,12 @@ ReplicatedStorage
 If the output says the markers are missing, the import merged or dropped them: delete and import
 again with Merge Meshes off. Rebuild with
 `python tools/blender/build_kestrel_character.py --out assets/models --render`.
+
+## Import the Kestrel first-person arms (hands + forearms, weapon-independent)
+
+`assets/models/KestrelArms.fbx` holds Kestrel's own gloves and sleeves, separate from any gun,
+for the viewmodel's per-hero arms (convention in `docs/VIEWMODEL_ARMS.md`). Import it like the
+others (Merge Meshes OFF, Anchored ON), then put it at
+`ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (make the `Arms` folder, rename the
+model to `Kestrel`). Until the viewmodel code reads `DriftlineAssets.Arms`, this model does
+nothing in game.
