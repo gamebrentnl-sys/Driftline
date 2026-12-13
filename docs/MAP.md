@@ -126,3 +126,11 @@ detail to streamed models.
   care package sites, following the contract in `docs/specs/full-map.md` section 7. To see them in Studio set the
   Workspace attribute `DriftlineShowMarkers = true` (Low grey, Mid blue, High purple, beacons green, consoles orange).
   Built locations take their numbers from `src/server/World/Markers/<Location>.luau` (hand-placed `extra` spots go there).
+
+## Ring end zones and out of bounds (P0-C)
+
+With terrain on, each match picks one of 36 end zones (`MapLayout.EndZones`, weighted) and builds the rings backwards
+from it, so every ring contains the next and keeps at least 60% playable ground. Output prints
+`[Ring] end zone #N (Kind) at x, z`. In Studio, set Workspace attribute `DriftlineForceEndZone` to 1-36 to force one.
+Standing out of bounds (west uplands above the cliff line, north ridge outside the gorge, the sea, above y 260) shows
+"RETURN TO THE COMBAT AREA" and eliminates you after 15 s; skydiving and the ship are exempt.

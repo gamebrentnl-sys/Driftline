@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Full map P0-C: end zones, backward ring, out of bounds
+- `MapLayout.EndZones` (36) and `OutOfBounds`, `MapHeight.isPlayable` / `playableShare`, `RingMath.buildScheduleBackward`,
+  server `Match/EndZones` (zone pick, roof-free final point, `DriftlineForceEndZone` debug attribute) and `Match/OutOfBounds`
+  (15 s countdown, attribute `DriftlineOOBUntil`), client `Hud/OutOfBoundsWarning`. Forward schedule stays as the fallback.
+
 ## Full map P0-E: greybox, camps, rail, markers
 - `Map/Greybox` (deterministic block-outs for the 12 unbuilt locations and 12 camps), `Map/Rail` + shared `RailPath`
   (freight line with piers, parapets, stairs, wagons), `Map/Markers` + shared `MarkerPlan` (loot spots, beacon / console /

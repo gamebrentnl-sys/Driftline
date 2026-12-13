@@ -26,6 +26,7 @@ local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local Minimap = require(script.Parent.Parent.Hud.Minimap)
 local Compass = require(script.Parent.Parent.Hud.Compass)
+local OutOfBoundsWarning = require(script.Parent.Parent.Hud.OutOfBoundsWarning)
 local Locations = require(script.Parent.Parent.Hud.Locations)
 local MapZones = require(script.Parent.Parent.Hud.MapZones)
 
@@ -140,6 +141,7 @@ function MatchHud:_build()
 
 	-- Top centre: compass and area banner.
 	self._compass = Compass.new(gui)
+	self._oob = OutOfBoundsWarning.new(gui)
 	local area = HudStyle.frame(gui, {
 		Name = "AreaBanner",
 		BackgroundTransparency = 1,
@@ -602,6 +604,7 @@ function MatchHud:_step()
 	self._compass.frame.Visible = HudConfig.Compass.Enabled
 		and self._player:GetAttribute("DL_ShowCompass") ~= false
 	self._compass:update(heading)
+	self._oob:update(character and character:GetAttribute("DriftlineOOBUntil"), now)
 	local mapShown = self:_updateMap(root, heading)
 	self:_updateArea(root, inMatch)
 
