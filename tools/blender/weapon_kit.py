@@ -314,6 +314,7 @@ def export_weapon_v2(
     embed_limit_mb=60,
     texture_dir=None,
     write_fbx=True,
+    margin_px=None,
 ):
     """Pipeline v2: UV (4K sheet, density control) -> HIGH->LOW bakes ->
     numpy composer -> textures -> FBX with custom normals.
@@ -340,7 +341,8 @@ def export_weapon_v2(
 
     t = time.time()
     # 16 px at 4K (spec 09 section 4.3); same fraction of the sheet at other sizes.
-    margin_px = max(8, round(16 * size / 4096))
+    # margin_px overrides it (W1 Kestrel uses the 8 px hard minimum, see PIPELINE_V2.md).
+    margin_px = margin_px or max(8, round(16 * size / 4096))
     density = hs.unwrap_and_pack(textured, size, margin_px=margin_px)
     density["margin_px"] = margin_px
     uv_seconds = time.time() - t

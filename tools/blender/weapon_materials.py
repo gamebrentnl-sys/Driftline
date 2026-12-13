@@ -31,7 +31,7 @@ Fields
 
 LIBRARY = {
     "GunmetalAnodised": dict(
-        base=(46, 48, 52), metal=0.85, rough=0.42, breakup="brushed", category="neutral",
+        base=(96, 100, 106), metal=0.5, rough=0.34, breakup="brushed", category="neutral",
         paint=True, primer=(92, 94, 98), scratch=0.6,
     ),
     "GraphitePaint": dict(

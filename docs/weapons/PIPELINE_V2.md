@@ -145,3 +145,54 @@ should stay well inside the 25-minute budget.
   attributes onto the faces it creates.
 - FBX: `mesh_smooth_type="OFF"` writes the custom normals as-is. Studio check S2 (edges smooth,
   not facetted) is still open; fallback per spec section 11.
+
+## W1 results (Kestrel AR v3) and what they changed
+
+Full report: `assets/models/Kestrel_report.md`. Sheet: `docs/weapons/sheets/Kestrel.md`.
+
+- **Build time.** `python tools/blender/build_kestrel.py --render` takes about 59 min in the 4-CPU
+  container (5 bakes of 8-12 min each at 4K, the Kestrel has 19 MeshParts and 115k HIGH
+  triangles; W0 measured 75-100 s per map on the small block, so bake time does **not** scale only with
+  the sheet size). Over the 25 min budget of spec 6.3. Material or wear changes do not need a
+  re-bake: `python tools/blender/build_kestrel.py --recompose --render` re-runs only the composer
+  on `build/kestrel/_work/Kestrel_maps.npz` (about 2 min + renders). `--blockout` (20 s) renders
+  the LOW sheet, `--uvtest --margin N` (20 s) prints the UV numbers.
+- **Gunmetal decision (W0 open item 1).** Judged on the Kestrel in the daylight rig. The spec
+  value (46 sRGB, metal 0.85) reads as black. `GunmetalAnodised` is now base (96, 100, 106), metal
+  0.5, rough 0.34 (a coated alloy: some diffuse, dielectric-like Fresnel highlights). Daylight fp L*
+  p95 went 40.0 (spec value) to 48.7, p50 18.8 to 27.5, neutral side p50 31.5 (target 24-40). The
+  hard limit (p95 >= 45) now passes; the 55 target is still missed. The targets in
+  `weapon_metrics.py` were **not** changed. Highlight continuity is still below the hard limit
+  (33 % at 1080p, 56 % in a 960x540 test: the 2-6 px band depends on the render size). Proposal for
+  the coordinator: judge it in Studio (S1/S3), and for W2/W3 either add a bright edge-wear pass or
+  lower the hard limit to 30 % for guns that are mostly dark paint and polymer.
+- **UV use (W0 open item 2).** 59.5 % (hard limit 65 %, target 70 %): **not met**. The first build
+  with 16 px padding gave 47.9 %. Measured with `--uvtest`: padding 8 px (the spec hard minimum)
+  is +11 points (59.6 %); packer settings (`PACK_ROTATE_METHOD`, `PACK_SHAPE_METHOD` in
+  `hardsurface.py`: AABB, CONVEX, CONCAVE, axis-aligned, cardinal) change nothing; moving
+  vents and slits to HIGH-only (450 to 419 islands) gives +0.3. The 450 islands are the cause (60
+  small parts, box faces at 90 degrees each become an island, every island pays its padding).
+  The Kestrel therefore uses 8 px padding. A real fix is a UV step that merges the faces of
+  small box-like parts into one net, or larger parts: a follow-up for W2/W3 (not started).
+  Density is 959 px/stud median, 1199 hero (target 900-1100): on target.
+- **Smooth edges in Studio (W0 open item 3).** Still unverified: no Studio here. Step G (W1) in
+  `docs/ASSET_IMPORT.md` has the S2 check for the RC session.
+- **Projection misses** 6.0 % of covered texels (limit 0.5 %). They are whole islands in the debug
+  image (`build/kestrel/_work/bake_debug.png`), most on faces covered by another part (the
+  bake ray hits the neighbour); the review renders show no streaks on visible surfaces. Not
+  separated per island, so treat the 6 % as unexplained until checked in Studio.
+- **LOW triangles** 6.3k (target 18-28k, not a hard limit): the 4K bake carries the detail, and the
+  v2 pipeline chamfers only edges with a HIGH radius >= 0.009. The old v2 gun had 29k.
+- **Glow.** The coil band, sight insert, peep ring and mag window stay untextured `*_Glow` parts
+  (the game drives their colour). The Emissive map is therefore empty (0 %); the W4 route switches
+  them to the mask.
+- **Accent 5.8 %** (target 8-18 %): the navy plates and shroud panels as specified are smaller than
+  the target; signal 3.1 % (target 1-3 %, mag floor plate in gold).
+- **Arms** are no longer in `Kestrel.fbx` (hands spec). Wisp and Breaker keep their v1 FBX with
+  arms until W2/W3.
+- **Hand markers.** `Marker_LeftHandFwd` = LeftHand + (0, 0, -0.1), `Marker_LeftHandUp` =
+  LeftHand + (0, 0.1, 0): the gun axes, so `SkinnedArms.leftFrame` stays the identity and the
+  H3 poses (authored on the Kestrel AR hold) are unchanged. Handguard is 0.356 wide at
+  `Marker_LeftHand` (0.178 each side, spec 0.33-0.36). All other markers: delta 0.0000.
+- **Small defects seen in the renders:** the `DL-0427-A` stencil on the lower receiver is partly
+  hidden by the mag release; the `FLUX COIL 5.7` text on the shroud panel is small.
