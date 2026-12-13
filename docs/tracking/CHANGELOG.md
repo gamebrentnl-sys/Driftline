@@ -1,5 +1,17 @@
 # Changelog (main)
 
+## Tidewall machinery meshes
+- Sluice gate leaf (21 and 11 wide), gantry hoist drum (pedestals, gear, motor, brake), handwheel
+  valve and 45-degree flanged pipe elbow as baked-PBR props, via new WorldKit builders
+  (`radialGate`, `hoistDrum`, `valveWheel`, `pipeElbow`) that Tidewall now calls. The Part
+  versions are unchanged until the FBX files are imported (step F). Untested in Studio.
+- Baked-PBR pump housing (28 x 8, flanges, saddles, foundation, hatch) for the Tidewall pump hall.
+  `WorldKit.pumpHousing` swaps it in after import (step F) only at 28 x 8; body, saddles and
+  foundation stay as invisible colliders and the pulsing status light stays a Part. Untested in Studio.
+- Fix: Reactor.fbx (and the pump) carried an empty first UV channel from a source mesh, so the
+  baked textures would map wrong in Roblox (first channel). The baker now keeps only the Atlas UV;
+  Reactor.fbx rebuilt. If Reactor was already imported, re-import it.
+
 ## Weapons and viewmodel pass (branch claude/project-thread-vgq3ns)
 - Kestrel AR v2: layered receiver, two-tier side plates, recessed hex screws, engraved markings,
   vents, flared magwell, fluted barrel, aperture + hooded post sights, moving bolt, trigger and
@@ -11,6 +23,7 @@
   equip overshoot, reload with mag drop and seat knock, empty charge, inspect track, ability
   gesture, damage flinch, bolt/trigger mechanics, coil heat, mag window, live ammo screen.
 - Gloves/sleeves/armor take the hero's colors (HeroVisuals). Smoke test: tools/luau-smoke/smoke_viewmodel.luau.
+
 ## PR 43 — More mesh props, per-area bloom
 - Door frame (10 x 11 openings), ceiling light fixture and wall vent as baked-PBR Blender props,
   swapped in by PropLibrary after import (step F). Light fixtures are now their own SciFiKit

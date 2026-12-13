@@ -146,6 +146,10 @@ def bake_body(name, textures, resolution=1024, ao_strength=0.65, samples_ao=48):
     mesh = bpy.data.meshes.new(name + "_Baked")
     bm.to_mesh(mesh)
     bm.free()
+    # Source meshes can bring their own UV layers (e.g. "UVMap"); keep only
+    # ours, so Roblox (first UV channel) and the bake both read Atlas/Tile.
+    for layer in [u for u in mesh.uv_layers if u.name not in ("Tile", "Atlas")]:
+        mesh.uv_layers.remove(layer)
     for mat in materials:
         mesh.materials.append(mat)
     obj = bpy.data.objects.new(name + "_Baked", mesh)
@@ -241,6 +245,8 @@ def bake_body(name, textures, resolution=1024, ao_strength=0.65, samples_ao=48):
     for poly in mesh.polygons:
         poly.material_index = 0
     mesh.uv_layers.remove(mesh.uv_layers["Tile"])
+    mesh.uv_layers.active = mesh.uv_layers["Atlas"]
+    mesh.uv_layers["Atlas"].active_render = True
     return obj, images
 
 

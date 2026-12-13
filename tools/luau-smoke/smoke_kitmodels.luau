@@ -47,10 +47,14 @@ local function check(name, model, functionalNames)
 				end
 			end
 		elseif p:IsA("BasePart") then
-			assert(p.CanCollide == false and p.CanQuery == false, name .. ": detail " .. p.Name .. " is solid")
+			assert(
+				p.CanCollide == false and p.CanQuery == false,
+				name .. ": detail " .. p.Name .. " is solid"
+			)
 		end
 	end
-	local grow = math.max(lo0.X - loA.X, lo0.Y - loA.Y, lo0.Z - loA.Z, hiA.X - hi0.X, hiA.Y - hi0.Y, hiA.Z - hi0.Z)
+	local grow =
+		math.max(lo0.X - loA.X, lo0.Y - loA.Y, lo0.Z - loA.Z, hiA.X - hi0.X, hiA.Y - hi0.Y, hiA.Z - hi0.Z)
 	print(string.format("%s: %d parts, bounding box grows by %.3f", name, #model:GetChildren(), grow))
 	assert(grow < 0.01, name .. " details grow the bounding box")
 end
@@ -59,6 +63,14 @@ local color = Color3.fromRGB(80, 170, 230)
 local spot = CFrame.new(10, 0, 5) * CFrame.Angles(0, 0.7, 0)
 check("gate", KitModels.gate(spot, 8, 9, color), { Pylon = true, Bar = true, Field = true })
 check("wall", KitModels.wall(spot, 10, 6, 1.2, color), { Slab = true, Trim = true })
-check("stake", KitModels.stake("SonarDart", Vector3.new(1, 2, 3), Vector3.new(0.3, 1, 0.2), 1.6, color), { Body = true, Light = true })
-check("post", KitModels.stake("AnchorPost", Vector3.new(1, 2, 3), Vector3.yAxis, 3.5, color), { Body = true, Light = true })
+check(
+	"stake",
+	KitModels.stake("SonarDart", Vector3.new(1, 2, 3), Vector3.new(0.3, 1, 0.2), 1.6, color),
+	{ Body = true, Light = true }
+)
+check(
+	"post",
+	KitModels.stake("AnchorPost", Vector3.new(1, 2, 3), Vector3.yAxis, 3.5, color),
+	{ Body = true, Light = true }
+)
 print("KITMODELS SMOKE OK")

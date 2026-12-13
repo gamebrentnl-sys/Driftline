@@ -75,6 +75,27 @@
       },
       "version": 1
     },
+    "env.prop.hoistdrum": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/HoistDrum.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          10.1,
+          4.31,
+          4.0
+        ],
+        "meshes": 3,
+        "textureSize": 1024,
+        "tris": 4664
+      },
+      "version": 1
+    },
     "env.prop.lightfixture": {
       "category": "environment",
       "dependencies": [
@@ -96,6 +117,48 @@
       },
       "version": 1
     },
+    "env.prop.pipeelbow45": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/PipeElbow45.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          5.4,
+          5.61,
+          4.51
+        ],
+        "meshes": 1,
+        "textureSize": 512,
+        "tris": 2288
+      },
+      "version": 1
+    },
+    "env.prop.pumphousing": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/PumpHousing.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          30.0,
+          9.9,
+          10.0
+        ],
+        "meshes": 2,
+        "textureSize": 2048,
+        "tris": 7816
+      },
+      "version": 3
+    },
     "env.prop.reactor": {
       "category": "environment",
       "dependencies": [
@@ -114,6 +177,69 @@
         "meshes": 7,
         "textureSize": 2048,
         "tris": 12812
+      },
+      "version": 1
+    },
+    "env.prop.sluicegatenarrow": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/SluiceGateNarrow.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          4.22,
+          18.42,
+          11.36
+        ],
+        "meshes": 2,
+        "textureSize": 1024,
+        "tris": 2200
+      },
+      "version": 1
+    },
+    "env.prop.sluicegatewide": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/SluiceGateWide.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          4.22,
+          18.42,
+          21.36
+        ],
+        "meshes": 2,
+        "textureSize": 2048,
+        "tris": 2596
+      },
+      "version": 1
+    },
+    "env.prop.valvewheel": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/ValveWheel.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          2.42,
+          1.1,
+          2.42
+        ],
+        "meshes": 3,
+        "textureSize": 512,
+        "tris": 1260
       },
       "version": 1
     },

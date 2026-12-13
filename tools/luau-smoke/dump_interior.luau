@@ -17,10 +17,24 @@ for _, d in folder:GetDescendants() do
 		print(table.concat({
 			"PART",
 			d.Name,
-			f(cf.Position.X), f(cf.Position.Y), f(cf.Position.Z),
-			f(r[1]), f(r[2]), f(r[3]), f(r[4]), f(r[5]), f(r[6]), f(r[7]), f(r[8]), f(r[9]),
-			f(s.X), f(s.Y), f(s.Z),
-			f(c.R), f(c.G), f(c.B),
+			f(cf.Position.X),
+			f(cf.Position.Y),
+			f(cf.Position.Z),
+			f(r[1]),
+			f(r[2]),
+			f(r[3]),
+			f(r[4]),
+			f(r[5]),
+			f(r[6]),
+			f(r[7]),
+			f(r[8]),
+			f(r[9]),
+			f(s.X),
+			f(s.Y),
+			f(s.Z),
+			f(c.R),
+			f(c.G),
+			f(c.B),
 			d.Material.Name,
 			f(d.Transparency),
 			if d.ClassName == "WedgePart" then "Wedge" elseif shape then shape.Name else "Block",
@@ -29,8 +43,16 @@ for _, d in folder:GetDescendants() do
 		local p = d.Parent.CFrame
 		local c = d.Color
 		print(table.concat({
-			"LIGHT", d.ClassName, f(p.Position.X), f(p.Position.Y), f(p.Position.Z),
-			f(c.R), f(c.G), f(c.B), f(d.Range), f(d.Brightness),
+			"LIGHT",
+			d.ClassName,
+			f(p.Position.X),
+			f(p.Position.Y),
+			f(p.Position.Z),
+			f(c.R),
+			f(c.G),
+			f(c.B),
+			f(d.Range),
+			f(d.Brightness),
 		}, "\t"))
 	end
 end

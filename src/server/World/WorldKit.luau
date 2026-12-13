@@ -23,6 +23,7 @@
 ]]
 
 local SciFiKit = require(script.Parent.Parent.Interior.SciFiKit)
+local PropLibrary = require(script.Parent.Parent.Interior.PropLibrary)
 
 local part = SciFiKit.part
 local detail = SciFiKit.detail
@@ -820,6 +821,132 @@ function WorldKit.pumpHousing(
 	)
 	status:AddTag(WorldKit.Tags.Pulse)
 	status:SetAttribute("Period", 2.2)
+	-- Baked mesh (ASSET_IMPORT step F) is modelled at 28 x 8 only. Body,
+	-- saddles and foundation keep colliding (invisible); the pulsing
+	-- status light stays a Part so the animator still drives it.
+	if math.abs(length - 28) < 0.01 and math.abs(diameter - 8) < 0.01 then
+		PropLibrary.swap(m, "PumpHousing", base, nil, { accent = col, keep = { Status = true } })
+	end
+	return m
+end
+
+--[[
+	Radial sluice gate leaf (faceted Parts, all non-colliding detail).
+	`base` = bottom centre of the leaf at its crest line; the leaf bulges
+	toward local +X and spans `width` along local Z, 4 x 4.2 high. Swaps to
+	the baked SluiceGateWide/Narrow mesh at widths 21 / 11.
+]]
+function WorldKit.radialGate(parent: Instance, base: CFrame, width: number, color: Color3?): Model
+	local m = model(parent, "RadialGate")
+	local col = color or C.AuthorityTeal
+	for k = 0, 3 do
+		local y = k * 4.2
+		local back = math.abs(k - 1.5) * 0.9
+		detail(
+			m,
+			"GateLeaf",
+			Vector3.new(1, 4.4, width),
+			base * CFrame.new(-back, y + 2.1, 0) * CFrame.Angles(0, 0, math.rad((k - 1.5) * 9)),
+			col,
+			Enum.Material.Metal
+		)
+		decor(
+			m,
+			"GateRib",
+			Vector3.new(1.2, 0.5, width),
+			base * CFrame.new(0.2 - back, y + 4.2, 0),
+			C.SteelDark,
+			Enum.Material.Metal
+		)
+	end
+	local variant = if math.abs(width - 21) < 0.01
+		then "SluiceGateWide"
+		elseif math.abs(width - 11) < 0.01 then "SluiceGateNarrow"
+		else nil
+	if variant then
+		PropLibrary.swap(m, variant, base, nil, { accent = col })
+	end
+	return m
+end
+
+--[[
+	Gantry hoist drum: `base` = drum centre, drum axis along local X
+	(length 6, diameter 3.2). Non-colliding detail. The baked HoistDrum mesh
+	adds bearing pedestals (down to 2.3 below the axis), gear, motor, brake.
+]]
+function WorldKit.hoistDrum(parent: Instance, base: CFrame, color: Color3?): Model
+	local m = model(parent, "HoistDrum")
+	local col = color or C.Safety
+	detail(m, "Drum", Vector3.new(6, 3.2, 3.2), base, col, Enum.Material.Metal, Enum.PartType.Cylinder)
+	PropLibrary.swap(m, "HoistDrum", base, nil, { accent = col })
+	return m
+end
+
+--[[
+	Handwheel valve: `base` = wheel centre, wheel axis along local Y. Stem
+	runs down `diameter / 2` (1.2 at the default 2.4). Non-colliding detail;
+	the baked ValveWheel mesh (yoke + bonnet) scales with the diameter.
+]]
+function WorldKit.valveWheel(parent: Instance, base: CFrame, diameter: number?, color: Color3?): Model
+	local m = model(parent, "ValveWheel")
+	local d = diameter or 2.4
+	local col = color or C.Signal
+	detail(
+		m,
+		"Valve",
+		Vector3.new(0.3, d, d),
+		base * CFrame.Angles(0, 0, math.pi / 2),
+		col,
+		Enum.Material.Metal,
+		Enum.PartType.Cylinder
+	)
+	decor(
+		m,
+		"ValveStem",
+		Vector3.new(0.3, d / 2, 0.3),
+		base * CFrame.new(0, -d / 4, 0),
+		C.SteelDark,
+		Enum.Material.Metal
+	)
+	PropLibrary.swap(m, "ValveWheel", base, Vector3.one * (d / 2.4), { accent = col })
+	return m
+end
+
+--[[
+	Pipe elbow at `corner` where a pipe arriving along `dirIn` turns to
+	`dirOut` (directions of flow). Part version: a ball of 1.1 x diameter.
+	Bends within 4 degrees of 45 swap to the baked flanged PipeElbow45 (scaled by
+	diameter / 4). Non-colliding detail; the pipes keep their own collision.
+]]
+function WorldKit.pipeElbow(
+	parent: Instance,
+	corner: Vector3,
+	dirIn: Vector3,
+	dirOut: Vector3,
+	diameter: number,
+	color: Color3?
+): Model
+	local m = model(parent, "PipeElbow")
+	local col = color or C.SteelDark
+	detail(
+		m,
+		"Elbow",
+		Vector3.one * diameter * 1.1,
+		CFrame.new(corner),
+		col,
+		Enum.Material.Metal,
+		Enum.PartType.Ball
+	)
+	local d1, d2 = dirIn.Unit, dirOut.Unit
+	local cosA = d1:Dot(d2)
+	-- Within 4 degrees of 45 (Tidewall's discharge rises at ~47.7).
+	if math.abs(math.deg(math.acos(math.clamp(cosA, -1, 1))) - 45) < 4 then
+		local back = -d1
+		local up = (d2 - d1 * cosA).Unit
+		local right = up:Cross(back)
+		local base = CFrame.fromMatrix(corner, right, up, back)
+		PropLibrary.swap(m, "PipeElbow45", base, Vector3.one * (diameter / 4))
+	end
 	return m
 end
 

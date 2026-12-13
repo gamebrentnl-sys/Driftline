@@ -155,8 +155,10 @@ is on, the menu writes the player attribute `DL_GraphicsQuality` ("Auto" or a pr
 ## Mesh props and per-area light (PR 39, PR 43)
 
 `tools/blender/build_props.py` builds Reactor, Crate, Console, DoorFrame (10 x 11 openings
-only), LightFixture and Vent with one baked PBR set each; `PropLibrary` swaps them in when they
+only), LightFixture, Vent, and for Tidewall PumpHousing (28 x 8 only), SluiceGateWide/Narrow (21 / 11 wide),
+HoistDrum, ValveWheel and PipeElbow45 (WorldKit builders) with one baked PBR set each; `PropLibrary` swaps them in when they
 are imported into `ReplicatedStorage.DriftlineAssets.Props` (ASSET_IMPORT step F). The Part
-version stays as invisible collision and keeps its lights. The Coil Station uses three lighting
+version stays as invisible collision and keeps its lights; `options.keep` names parts the swap
+leaves alone (the pump's animated status light). The Coil Station uses three lighting
 zone profiles (`Corridor`, `ReactorHall`, `ControlRoom` in `LightingZones.luau`) so bloom suits
 each space; other areas can keep using `Interior` / `BrightInterior` or add their own profile.
