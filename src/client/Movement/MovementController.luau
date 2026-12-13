@@ -96,6 +96,7 @@ function MovementController:_resetState()
 	self._airPeakY = 0
 	self._stunUntil = 0
 	self._mantleJumpTime = nil :: number?
+	self._climbUsed = false -- one wall climb per jump
 	self._pendingHorizontal = nil :: Vector3?
 	self._pendingRootVelocity = nil :: Vector3?
 	self._pendingNormal = nil :: Vector3?
@@ -583,8 +584,13 @@ function MovementController:_step(dt: number)
 				feetY = feetY,
 				groundY = self._groundFeetY,
 				params = self._rayParams,
+				canClimb = not self._climbUsed,
+				verticalVelocity = velocity.Y,
 			})
 			if started then
+				if self._mantle:isClimbing() then
+					self._climbUsed = true
+				end
 				self.state = "Mantle"
 				self._lastVerticalVelocity = 0
 				self.sprinting = false
@@ -614,6 +620,7 @@ function MovementController:_step(dt: number)
 	-- ── Grounded ────────────────────────────────────────────────────────────
 	self._groundFeetY = feetY
 	self._leftGroundByJump = false
+	self._climbUsed = false
 
 	if self.state == "Air" then
 		-- Landed: keep the speed we had in the air (unless we hit something).

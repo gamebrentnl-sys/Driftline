@@ -88,6 +88,9 @@ MovementConfig.MantleReach = 4.2 -- a ledge this far above your feet gets vaulte
 MovementConfig.WallClimbMaxHeight = 21 -- max ledge height above the ground you jumped from (about 6 m)
 MovementConfig.WallClimbSpeed = 19 -- studs/s upward while climbing
 MovementConfig.WallClimbMaxTime = 1.3 -- seconds before you give up and fall
+MovementConfig.WallClimbSpeedFade = 0.45 -- climb speed drops by this share toward the end
+MovementConfig.WallClimbMaxFallSpeed = 25 -- studs/s; falling faster than this, you can only vault, not climb
+-- You get ONE wall climb per jump; it resets when you land.
 MovementConfig.MantleVaultTime = 0.22 -- seconds for the final pull-up over the ledge
 MovementConfig.MantleExitSpeed = 10 -- forward speed after a vault
 MovementConfig.MantleMinForwardInput = 0.5 -- must be holding forward to climb
