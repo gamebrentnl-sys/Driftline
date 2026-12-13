@@ -3,6 +3,11 @@
 ## Visual art pass: neutral hall, lit control room
 - Reactor/coil energy lights back to ~1.2x (range 28/18) so the hall stops reading blue; WorkCool light and zone ambient/tint/haze made neutral. Control room had fixtures with range 14/18 under a 13-stud ceiling (nothing reached the floor): now four fixtures range 26-30, exposure +0.8. Corridor spots brighter (range 20, 2.5-2.8 x GAIN).
 
+## Firing range FR-B: training frames and dummy behaviour
+- New `Shared/Characters/TrainingFrame`, `Shared/Range/DummyBrain` + `RangeNet`, `Server/Range/RangeDummies`, `Client/Range/DummyBars` + `RangeMain.client`. The dummy code moved out of `FiringRange`, which now just builds the yard and spawns dummies (lane, tower, pit, yard, Coil Station).
+- No more server-made bars, time-to-kill labels or range labels; bars show for 4 s on the shooter's screen after a hit. TTK goes to the shooter through `RangeEvent`.
+- The old flat range and the `UseProvingYard` flag are removed (it had been on since FR-A). `TestRange` and the debug-match dummies are dressed with `TrainingFrame` (T4 of the visual art pass is done here).
+
 ## Firing range FR-A: Proving Yard environment
 - New `Shared/Range/RangeLayout` (all coordinates, zones, forbidden areas) and `RangeConfig`; `Server/Range/RangeKit` (gantry, mantlet, sandbags, racks, scaffold towers, fences...), `RangeBuilder` (approach road + gate, armory shed, firing line + lanes, yard pens, height towers + pit, long field, perimeter berms) and `RangeSpawn` ("PROVING YARD" pad behind the spawn, Studio attribute `DriftlineRangeSpawn`).
 - `GunplayConfig.Range.UseProvingYard = true`: `FiringRange.build` builds the Proving Yard; the old floor, distance lines, labels and backstops are gone from that path (kept only when the flag is false). Dummies stand on the lane pads and in the yard pens until FR-B.

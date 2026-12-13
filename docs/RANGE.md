@@ -18,9 +18,9 @@ A Directorate weapons-proving ground behind the lobby spawn. Downrange is -Z, th
 | Long field | z -846..-1160 | Terrain ground, two berm platforms (250 m, 300 m), a rock backstop |
 | Perimeter | x +-130..170 | Rock berms (52 degrees, not climbable), containers, sandbags, barriers, floodmasts, signs |
 
-Everything is code-built on Play into `Workspace.DriftlineProvingYard` (Default streaming, attribute `RangeOrigin`) and `Workspace.DriftlineRangeTargets` (Persistent). Dummies live in `Workspace.DriftlineRangeDummies`. `GunplayConfig.Range.UseProvingYard = false` brings back the old flat range for one release.
+Everything is code-built on Play into `Workspace.DriftlineProvingYard` (Default streaming, attribute `RangeOrigin`) and `Workspace.DriftlineRangeTargets` (Persistent). Dummies live in `Workspace.DriftlineRangeDummies`. The old flat range is gone (FR-B removed its code; the `UseProvingYard` flag no longer exists).
 
-No floating text: the old labels are gone. The dummies' bars and time-to-kill labels stay until FR-B.
+No floating text: the old labels are gone.
 
 ### Getting there
 
@@ -38,3 +38,13 @@ Yard 1246 parts, targets model 97 parts (budget 2500 / 200). Lights: 32, of whic
 ### Not tested in Studio yet
 
 Looks, scale and lighting need a Play session (see the spec's Studio checklist, section 11.3). Lune covers the layout maths and the smoke test covers the builder.
+
+## FR-B: training frames and dummy behaviour (merged)
+
+- `Shared/Characters/TrainingFrame`: `dress(model, tier)` makes a dummy a Directorate training frame (matte grey body, dark limbs, chest plate and visor in the shield tier colour, orange target ring, no face or accessories). With the imported Kestrel model it uses Kestrel's armor, recoloured. `setTier` only recolours. Never changes part sizes, CFrames, collision or the Hitboxes. The ability test range dummies are dressed with it; the debug-match dummies get the plate and visor but keep their squad colour.
+- `Shared/Range/DummyBrain` (pure): Still / Strafe / Random movement, Walk / Run / Random speed, Fixed / Random intervals, seeded so tests are deterministic. Random mode pauses and re-rolls speed each segment.
+- `Server/Range/RangeDummies`: spawns lane dummies (10/25/50/75/100 m), tower dummies (25/50/100 m, short strafe on the deck), the pit dummy and the yard dummies, plus the Coil Station dummies (group "Coil", fixed run strafe). Same respawn (2 s) and regen (3 s) as before. Time to kill goes to the shooter only (`RangeEvent` `Knock`: ttk, tier, distance, damage). Settings (movement mode per group, speed, intervals, shield override, respawn) come from `RangeConfig.DummyDefaults` until FR-C adds the console (`RangeDummies.applySettings`, `resetAll`).
+- `Client/Range/DummyBars`: shield cells and a health bar appear over a dummy for 4 s after you hit it, and nowhere else. The server makes no BillboardGuis any more.
+- Defaults: lane dummies stand still, yard dummies strafe at run speed. The old per-pen walk/sprint speeds are now one shared setting.
+
+Tests: `Range.spec` covers DummyBrain (still, edges, speeds, pauses, seeds) and TrainingFrame (sizes, collision, hitboxes untouched, welded parts are non-colliding and massless, tier recolour).

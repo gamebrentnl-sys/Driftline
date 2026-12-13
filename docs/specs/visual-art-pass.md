@@ -24,7 +24,7 @@ Nine small tasks fix this. Four are **code only** and give most of the win with 
 | T1 | Interior lighting foundation (zone profiles, shadow budget, debug readout) | code | T0 | none |
 | T2 | Coil Station light rig (pools of light instead of a lamp grid) | code | T1 | none |
 | T3 | Palette pass (desaturate kit colours, kill the blue checkerboard) | code | T2 | none |
-| T4 | Training dummies look like Driftline, not default avatars (**moved to firing-range.md FR-B**) | code | – | none (better with step C done) |
+| T4 | Training dummies look like Driftline, not default avatars (**done in firing-range FR-B**) | code | – | none (better with step C done) |
 | T5 | Grime card kit (Blender atlas + placement module) | Blender + code | T3 | import 1 FBX + paste 1 script |
 | T6 | Material library v2 (rougher, macro variation, worn variants) | Blender/Python + code | T3 | re-run step B |
 | T7 | ~~Weapon look v3~~ **superseded by [spec 09 weapon models](weapon-models.md)**, do not build | – | – | – |
