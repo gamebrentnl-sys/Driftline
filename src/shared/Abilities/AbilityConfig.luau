@@ -54,7 +54,7 @@ AbilityConfig.GamepadComboWindow = 0.12
 -- Attribute names. Player attributes replicate to every client automatically.
 AbilityConfig.Attr = {
 	Legend = "Legend",
-	SquadId = "SquadId",
+	SquadId = "SquadId", -- owned by the match loop (number, 0 = no squad)
 	TacCharges = "TacCharges",
 	TacNextAt = "TacNextAt",
 	TacUses = "TacUses", -- counts accepted casts; lets the client match predictions

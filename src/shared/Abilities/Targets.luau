@@ -3,8 +3,9 @@
 
 	Who counts as an enemy for abilities: other players' characters in a
 	different squad, plus anything tagged DriftlineTarget (test dummies).
-	Squads are a SquadId attribute on the Player (or on a tagged model). The
-	match/squad system can set it; until then every player is their own squad.
+	Squads come from the match loop's SquadId attribute on the Player (a number,
+	0 = not in a match). Outside a match every player is their own squad. A
+	tagged model can carry its own SquadId (number or string).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,23 +19,30 @@ local Targets = {}
 
 function Targets.squadOfPlayer(player: Player): string
 	local squad = player:GetAttribute(Attr.SquadId)
-	if type(squad) == "string" and squad ~= "" then
-		return squad
+	if type(squad) == "number" and squad ~= 0 then
+		return "squad:" .. squad
 	end
 	return "player:" .. player.UserId
 end
 
 -- Squad of a model (a character or a tagged target), or nil if it is neither.
-function Targets.squadOfModel(model: Model): string?
+function Targets.squadOfModel(model: Model): string
 	local player = Players:GetPlayerFromCharacter(model)
 	if player then
 		return Targets.squadOfPlayer(player)
 	end
+	return Targets.squadOfTagged(model)
+end
+
+-- Squad of a tagged non-player model ("dummies" if it has none).
+function Targets.squadOfTagged(model: Instance): string
 	local squad = model:GetAttribute(Attr.SquadId)
-	if type(squad) == "string" then
+	if type(squad) == "number" then
+		return "squad:" .. squad
+	elseif type(squad) == "string" and squad ~= "" then
 		return squad
 	end
-	return nil
+	return "dummies"
 end
 
 local function isAlive(model: Model): boolean
@@ -53,8 +61,7 @@ function Targets.enemiesOf(squad: string): { Model }
 	end
 	for _, model in CollectionService:GetTagged(AbilityConfig.Tags.Target) do
 		if model:IsA("Model") and model:IsDescendantOf(workspace) and isAlive(model) then
-			local modelSquad = model:GetAttribute(Attr.SquadId)
-			if modelSquad ~= squad then
+			if Targets.squadOfTagged(model) ~= squad then
 				table.insert(list, model)
 			end
 		end

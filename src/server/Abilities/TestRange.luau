@@ -1,7 +1,8 @@
 --[[
 	TestRange
 
-	A small ability test area behind the spawn (toward -Z), so scans, slows and
+	A small ability test area behind the spawn and to the left of the firing
+	range (turn around, then walk left to x = -200), so scans, slows and
 	walls have something to work on. Four enemy dummies walk back and forth;
 	one of them runs fast enough for Lumen's passive to hear it. Rebuilt on
 	every Play, like the movement greybox.
@@ -24,14 +25,14 @@ local Attr = AbilityConfig.Attr
 local TestRange = {}
 
 local FOLDER_NAME = "DriftlineAbilityRange"
-local CENTER = Vector3.new(0, 0, -80)
+local CENTER = Vector3.new(-200, 0, -100)
 
 local DUMMIES = {
 	-- name, from, to, walk speed (studs/s)
-	{ "Walker A", Vector3.new(-30, 0, -60), Vector3.new(30, 0, -60), 12 },
-	{ "Walker B", Vector3.new(-30, 0, -100), Vector3.new(30, 0, -100), 10 },
-	{ "Runner", Vector3.new(-40, 0, -130), Vector3.new(40, 0, -130), 20 },
-	{ "Far", Vector3.new(-120, 0, -200), Vector3.new(-60, 0, -200), 12 },
+	{ "Walker A", CENTER + Vector3.new(-30, 0, 30), CENTER + Vector3.new(30, 0, 30), 12 },
+	{ "Walker B", CENTER + Vector3.new(-30, 0, -10), CENTER + Vector3.new(30, 0, -10), 10 },
+	{ "Runner", CENTER + Vector3.new(-40, 0, -40), CENTER + Vector3.new(40, 0, -40), 20 },
+	{ "Far", CENTER + Vector3.new(-100, 0, -70), CENTER + Vector3.new(-50, 0, -70), 12 },
 }
 
 local function makeLabel(parent: Instance, text: string, position: Vector3)
@@ -66,15 +67,16 @@ local function ensureFloor(folder: Folder)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { folder }
-	local hit = workspace:Raycast(CENTER + Vector3.new(0, 20, -60), Vector3.new(0, -40, 0), params)
+	local hit = workspace:Raycast(CENTER + Vector3.new(0, 20, 0), Vector3.new(0, -40, 0), params)
 	if hit then
 		return
 	end
 	local floor = Instance.new("Part")
 	floor.Name = "Floor"
 	floor.Anchored = true
-	floor.Size = Vector3.new(300, 2, 260)
-	floor.CFrame = CFrame.new(CENTER + Vector3.new(-30, -1, -60))
+	floor.Size = Vector3.new(260, 2, 200)
+	-- A hair below y = 0 so it never flickers against the greybox ground.
+	floor.CFrame = CFrame.new(CENTER + Vector3.new(-20, -1.03, -20))
 	floor.Color = Color3.fromRGB(120, 124, 130)
 	floor.Material = Enum.Material.SmoothPlastic
 	floor.Parent = folder
@@ -130,8 +132,9 @@ function TestRange.build()
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
 	folder.Parent = workspace
+	task.wait(1) -- let the movement greybox build its ground first
 	ensureFloor(folder)
-	makeLabel(folder, "ABILITY RANGE (turn around)", Vector3.new(0, 9, -30))
+	makeLabel(folder, "ABILITY RANGE", CENTER + Vector3.new(0, 9, 60))
 	for _, entry in DUMMIES do
 		spawnDummy(folder, entry[1], entry[2], entry[3], entry[4])
 	end

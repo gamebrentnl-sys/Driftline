@@ -60,15 +60,13 @@ function AbilityInput.new(callbacks: Callbacks)
 	table.insert(
 		self._connections,
 		UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if gameProcessed then
+				return -- typing in chat, clicking UI, ...
+			end
 			local key = input.KeyCode
 			if menu[key] then
 				callbacks.onMenu()
-				return
-			end
-			if gameProcessed then
-				return
-			end
-			if tactical[key] then
+			elseif tactical[key] then
 				callbacks.onTactical()
 			elseif ultimate[key] then
 				callbacks.onUltimate()

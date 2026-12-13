@@ -78,7 +78,13 @@ function KitModels.stake(
 	local model = Instance.new("Model")
 	model.Name = name
 	local up = if normal.Magnitude > 0.5 then normal.Unit else Vector3.yAxis
-	local cframe = CFrame.lookAt(position, position + up) * CFrame.Angles(math.rad(-90), 0, 0)
+	-- Rotate the part's Y axis onto the surface normal.
+	local axis = Vector3.yAxis:Cross(up)
+	local rotation = if axis.Magnitude > 1e-4
+		then CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(up.Y, -1, 1)))
+		elseif up.Y < 0 then CFrame.Angles(math.pi, 0, 0)
+		else CFrame.identity
+	local cframe = CFrame.new(position) * rotation
 	local body = part(
 		model,
 		"Body",

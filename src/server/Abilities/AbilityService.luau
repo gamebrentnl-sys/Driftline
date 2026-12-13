@@ -410,9 +410,6 @@ local function onDebug(player: Player, action: any, value: any)
 end
 
 local function onPlayerAdded(player: Player)
-	if player:GetAttribute(Attr.SquadId) == nil then
-		player:SetAttribute(Attr.SquadId, "player:" .. player.UserId)
-	end
 	AbilityService.setLegend(player, AbilityConfig.DefaultLegend)
 	player.CharacterAdded:Connect(function()
 		player:SetAttribute(Attr.CastUntil, 0)
