@@ -19,3 +19,8 @@ globalTypes.d.luau
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Blender scratch files (models are rebuilt from tools/blender)
+*.blend
+*.blend1
+/assets/models/*_preview*.png

@@ -142,7 +142,8 @@ GunplayConfig.Feedback = {
 
 -- ─── Viewmodel ──────────────────────────────────────────────────────────────
 GunplayConfig.Viewmodel = {
-	HipOffset = Vector3.new(0.75, -0.75, -1.9), -- gun position relative to the camera (studs)
+	HipOffset = Vector3.new(0.6, -0.6, -1.6), -- gun position relative to the camera (studs)
+	HipRotation = Vector3.new(2, 8, -3), -- pitch, yaw, roll (degrees): muzzle turned a bit toward the center
 	AdsDistance = 1.35, -- how far in front of the eye the sight sits when aiming
 	SprintOffset = Vector3.new(0.35, -0.35, 0.15),
 	SprintRotation = Vector3.new(-12, 35, 18), -- pitch, yaw, roll while sprinting
@@ -153,6 +154,21 @@ GunplayConfig.Viewmodel = {
 	BobAdsScale = 0.12,
 	KickSpring = { Frequency = 16, Damping = 0.65 }, -- visual kick spring
 	LowerOffset = Vector3.new(0, -1.4, 0.4), -- while drawing or mantling
+
+	-- Colors and materials for imported (Blender) viewmodels, by the <Look> part
+	-- of each mesh name. Color "Body"/"Accent"/"Glow" use the weapon's colors.
+	Looks = {
+		Body = { Color = "Body", Material = "SmoothPlastic", Reflectance = 0.05 },
+		Dark = { Color = Color3.fromRGB(24, 26, 31), Material = "Metal" },
+		Accent = { Color = "Accent", Material = "SmoothPlastic" },
+		Glow = { Color = "Glow", Material = "Neon" },
+		Rubber = { Color = Color3.fromRGB(20, 21, 24), Material = "Rubber" },
+		Glove = { Color = Color3.fromRGB(176, 182, 192), Material = "Fabric" },
+		Sleeve = { Color = Color3.fromRGB(34, 42, 62), Material = "Fabric" },
+		Armor = { Color = Color3.fromRGB(52, 58, 70), Material = "SmoothPlastic" },
+		Brass = { Color = Color3.fromRGB(214, 162, 70), Material = "Metal" },
+	},
+	DefaultGlowColor = Color3.fromRGB(90, 200, 255), -- energy coils and sights
 }
 
 -- ─── Weapons ────────────────────────────────────────────────────────────────
