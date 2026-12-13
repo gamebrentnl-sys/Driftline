@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local CoilStation = require(script.Parent.Interior.CoilStation)
 local SciFiKit = require(script.Parent.Interior.SciFiKit)
+local Tuning = require(script.Parent.Interior.Tuning)
 
 local FOLDER_NAME = "DriftlineInterior"
 local ORIGIN = CFrame.new(-1500, 40, 200)
@@ -64,6 +65,7 @@ folder.Name = FOLDER_NAME
 
 local started = os.clock()
 local _, arrival = CoilStation.build(folder, ORIGIN)
+Tuning.attach(folder, ORIGIN, CoilStation.WIDTH, CoilStation.DEPTH) -- Studio only: live DL_Gain_<Room> hook
 -- Gunplay places its training dummies relative to this (FiringRange.buildCoilStation).
 folder:SetAttribute("CoilStationOrigin", ORIGIN)
 pad(folder, "PadToCoilStation", Vector3.new(-18, 0.2, -24), "TO COIL STATION", arrival)

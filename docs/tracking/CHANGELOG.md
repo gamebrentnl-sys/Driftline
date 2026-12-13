@@ -1,5 +1,9 @@
 # Changelog (main)
 
+## Visual art pass: undo the overshoot, add live tuning
+- PR 95 overshot (hall p50 50, bright 30 %). Hall spots set about 45 % of the way between PR 86 and PR 95, two soft fills instead of four, H6 shortened so it doesn't light the control room through the glass, catwalk lamps back to range 14, reactor zone +0.5, corridor stronger (zone +1.1, spots 4.4-4.8, fills 2.2). Control room values unchanged.
+- Studio-only live tuning: Workspace attributes `DL_Gain_<Room>` (server, `Interior/Tuning.luau`) and `DL_Zone_<Profile>_<Field>` (client, `ZoneLighting.luau`). See docs/GRAPHICS.md.
+
 ## Visual art pass: fills for corridor, hall and catwalk
 - After PR 86: corridor p50 9, catwalk 3, hall/reactor just under target, reactor chroma 18.5. Corridor spots stronger and wider (range 24, angle 120) plus three mid-height point fills; hall spots wider/stronger (angle 85-90, range 32-38) plus four unshadowed fills; catwalk lamps range 18; energy lights pale cyan (170,215,255) at 1.0x. Corridor zone exposure +0.9, hall +0.6. Smoke light budget 44 (shadowed still 7).
 

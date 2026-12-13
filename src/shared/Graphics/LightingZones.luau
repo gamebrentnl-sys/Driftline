@@ -56,7 +56,7 @@ LightingZones.Profiles = {
 	-- (docs/specs/visual-art-pass.md section 6.2). Bloom threshold is high so
 	-- only real emitters (neon, lamp tubes, reactor glass) glow, never paint.
 	Corridor = {
-		ExposureOffset = 0.9,
+		ExposureOffset = 1.1,
 		Ambient = Color3.fromRGB(44, 45, 47),
 		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.55,
@@ -67,7 +67,7 @@ LightingZones.Profiles = {
 		PrioritizeLightingQuality = true,
 	},
 	ReactorHall = {
-		ExposureOffset = 0.6,
+		ExposureOffset = 0.5,
 		Ambient = Color3.fromRGB(44, 44, 46),
 		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.6,

@@ -144,7 +144,7 @@ return function(t, place)
 		for _, name in { "Interior", "Corridor", "ReactorHall", "ControlRoom" } do
 			local p = Zones.Profiles[name]
 			t.ok(p ~= nil, `{name} exists`)
-			t.ok(p.ExposureOffset > -1 and p.ExposureOffset < 1, `{name} exposure offset in a sane range`)
+			t.ok(p.ExposureOffset > -1 and p.ExposureOffset < 1.5, `{name} exposure offset in a sane range`)
 			t.ok(p.Saturation < 0, `{name} saturation is negative`)
 			t.ok(p.Ambient.R < 0.25 and p.Ambient.G < 0.25 and p.Ambient.B < 0.25, `{name} ambient stays low`)
 			t.ok(p.Bloom.Threshold >= 1.5, `{name} bloom only on real emitters`)
@@ -154,5 +154,13 @@ return function(t, place)
 		t.eq(Zones.Profiles.Presentation.ExposureOffset, 0.15, "Presentation untouched")
 		local a = Zones.Profiles.ReactorHall.Atmosphere
 		t.ok(a ~= nil and a.Density == 0.32, "hall haze present")
+	end)
+	t.test("interior tuning assigns every light to exactly one room", function()
+		local Tuning = place.require(place.find("ServerScriptService.Server.Interior.Tuning"))
+		t.eq(Tuning.roomFor("Fixture", 0, 0, 64, 96), "Hall")
+		t.eq(Tuning.roomFor("CorridorLamp", 0, -60, 64, 96), "Corridor")
+		t.eq(Tuning.roomFor("Fixture", -43, 5, 64, 96), "ControlRoom")
+		t.eq(Tuning.roomFor("CoreLight", 0, -16, 64, 96), "Energy")
+		t.eq(Tuning.roomFor("LightSource", -14, 14, 64, 96), "Energy")
 	end)
 end
