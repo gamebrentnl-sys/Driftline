@@ -38,6 +38,7 @@ fake("Reactor", "Reactor_Baked", Vector3.new(0, 9.3, 0), Vector3.new(12.6, 18.6,
 fake("DoorFrame", "DoorFrame_Baked", Vector3.new(0, 6.2, 0), Vector3.new(12.9, 12.4, 2.4))
 fake("LightFixture", "LightFixture_Baked", Vector3.new(0, 0.06, 0), Vector3.new(3.4, 0.7, 1.6))
 fake("Vent", "Vent_Baked", Vector3.new(0, 0, 0.43), Vector3.new(5, 5, 1.54))
+fake("PumpHousing", "PumpHousing_Baked", Vector3.new(0, 4.95, 0), Vector3.new(30, 9.9, 10))
 
 runFile(root .. "/src/server/InteriorPoi.server.luau", game:GetService("ServerScriptService"))
 local folder = game:GetService("Workspace"):FindFirstChild("DriftlineInterior")
@@ -74,7 +75,10 @@ end
 for name, n in swapped do
 	print("swapped", name, n)
 end
-assert(swapped.DoorFrameMesh and swapped.LightFixtureMesh and swapped.VentMesh, "door/fixture/vent not swapped")
+assert(
+	swapped.DoorFrameMesh and swapped.LightFixtureMesh and swapped.VentMesh,
+	"door/fixture/vent not swapped"
+)
 -- Door frames: only 10 x 11 openings swap; leaves must survive the swap.
 for _, d in folder:GetDescendants() do
 	if d.Name == "SlidingDoor" then
@@ -87,5 +91,24 @@ for _, d in folder:GetDescendants() do
 		assert(leaves == 2, "sliding door lost its leaves")
 	end
 end
+-- World pump housing (Tidewall pump hall): 28 x 8 swaps, keeps the
+-- colliding body/saddles/foundation and the animated status light.
+local WorldKit = require(game:GetService("ServerScriptService").World.WorldKit)
+local hall = Instance.new("Folder")
+hall.Parent = game:GetService("Workspace")
+local pump = WorldKit.pumpHousing(hall, CFrame.new(40, 0, 12), 28, 8)
+local other = WorldKit.pumpHousing(hall, CFrame.new(0, 0, 0), 20, 6)
+assert(pump:FindFirstChild("PumpHousingMesh"), "pump not swapped")
+assert(not other:FindFirstChild("PumpHousingMesh"), "odd-size pump swapped")
+local status = pump:FindFirstChild("Status")
+assert(status and status.Transparency < 1, "pump status light hidden")
+for _, n in { "Body", "Saddle", "Foundation" } do
+	local p = pump:FindFirstChild(n)
+	assert(p and p.CanCollide and p.Transparency == 1, "pump " .. n .. " not kept as invisible collider")
+end
+assert(not pump:FindFirstChild("Flange"), "pump flange detail left visible")
+local pb = pump.PumpHousingMesh:FindFirstChild("PumpHousing_Baked")
+local off = (pb.Position - Vector3.new(40, 4.95, 12)).Magnitude
+assert(off < 0.6, string.format("pump mesh %.2f studs off", off))
 print("meshes placed", meshes, "crates", crates)
 print("PROPS SMOKE OK")

@@ -34,6 +34,8 @@ local PropLibrary = {}
 export type Style = {
 	glow: Color3?,
 	accent: Color3?,
+	-- swap only: parts with these names stay as they are (animated glows).
+	keep: { [string]: boolean }?,
 }
 
 type Prepared = {
@@ -170,8 +172,9 @@ function PropLibrary.swap(built: Model, name: string, base: CFrame, scale: Vecto
 	if not PropLibrary.has(name) then
 		return false
 	end
+	local keep = options and options.keep or {}
 	for _, d in built:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and not keep[d.Name] then
 			local holdsLight = d:FindFirstChildWhichIsA("Light") ~= nil
 			if d.CanCollide or holdsLight then
 				d.Transparency = 1

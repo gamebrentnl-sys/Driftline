@@ -23,6 +23,7 @@
 ]]
 
 local SciFiKit = require(script.Parent.Parent.Interior.SciFiKit)
+local PropLibrary = require(script.Parent.Parent.Interior.PropLibrary)
 
 local part = SciFiKit.part
 local detail = SciFiKit.detail
@@ -820,6 +821,12 @@ function WorldKit.pumpHousing(
 	)
 	status:AddTag(WorldKit.Tags.Pulse)
 	status:SetAttribute("Period", 2.2)
+	-- Baked mesh (ASSET_IMPORT step F) is modelled at 28 x 8 only. Body,
+	-- saddles and foundation keep colliding (invisible); the pulsing
+	-- status light stays a Part so the animator still drives it.
+	if math.abs(length - 28) < 0.01 and math.abs(diameter - 8) < 0.01 then
+		PropLibrary.swap(m, "PumpHousing", base, nil, { accent = col, keep = { Status = true } })
+	end
 	return m
 end
 

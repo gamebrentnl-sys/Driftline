@@ -1,5 +1,13 @@
 # Changelog (main)
 
+## Pump housing mesh (Tidewall)
+- Baked-PBR pump housing (28 x 8, flanges, saddles, foundation, hatch) for the Tidewall pump hall.
+  `WorldKit.pumpHousing` swaps it in after import (step F) only at 28 x 8; body, saddles and
+  foundation stay as invisible colliders and the pulsing status light stays a Part. Untested in Studio.
+- Fix: Reactor.fbx (and the pump) carried an empty first UV channel from a source mesh, so the
+  baked textures would map wrong in Roblox (first channel). The baker now keeps only the Atlas UV;
+  Reactor.fbx rebuilt. If Reactor was already imported, re-import it.
+
 ## PR 43 — More mesh props, per-area bloom
 - Door frame (10 x 11 openings), ceiling light fixture and wall vent as baked-PBR Blender props,
   swapped in by PropLibrary after import (step F). Light fixtures are now their own SciFiKit

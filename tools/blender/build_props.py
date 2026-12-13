@@ -11,6 +11,7 @@ Part version for the mesh once it's imported (src/server/Interior/PropLibrary.lu
     DoorFrame opening 10 x 11 (SciFiKit.doorFrame; only swapped at that size)
     LightFixture  3.4 x 0.4 x 1.6 ceiling fixture (SciFiKit.lightFixture)
     Vent      diameter 4 (SciFiKit.vent; scaled uniformly)
+    PumpHousing  length 28, diameter 8 (WorldKit.pumpHousing; shell tinted in game)
 
 Mesh names: <Group>_<Look>. Look = Baked (textured), Glow (Neon in game),
 Glass, Accent (tinted in game). Marker_Root/Front/Top give position,
@@ -278,6 +279,62 @@ def vent():
         if half > 0.2:
             pb.part(kit.box(f"Grille{i}", (0, y, -0.12), (2 * half, 0.07, 0.07)), "RawSteel")
 
+# --------------------------------------------------------------------------
+# Pump housing (WorldKit.pumpHousing at length 28, diameter 8; axis along X,
+# origin = floor point under the center). The shell is an Accent mesh so the
+# game tints it per pump (teal / galvanized); everything else is baked.
+# --------------------------------------------------------------------------
+
+
+def pump_housing():
+    length, d = 28.0, 8.0
+    r = d / 2
+    ay = r + 1.2
+    shell = kit.smooth(kit.cylinder("Shell", (-length / 2 + 0.8, ay, 0), (length / 2 - 0.8, ay, 0), r, segments=48))
+    kit.add("Shell_Accent", shell)
+    for side in (-1, 1):
+        kit.add(
+            "Shell_Accent",
+            kit.smooth(kit.cylinder(f"Bell{side}", (side * (length / 2 - 0.8), ay, 0), (side * length / 2, ay, 0), r, r * 0.82, segments=48)),
+        )
+        pb.part(kit.cylinder(f"EndPlate{side}", (side * length / 2, ay, 0), (side * (length / 2 + 0.25), ay, 0), r * 0.7, segments=32), "RawSteel")
+        bolt_x = side * (length / 2 + 0.25)
+        for k in range(10):
+            a = TAU * k / 10
+            y, z = ay + r * 0.58 * math.sin(a), r * 0.58 * math.cos(a)
+            pb.part(kit.cylinder(f"EndBolt{side}{k}", (bolt_x, y, z), (bolt_x + side * 0.12, y, z), 0.12, segments=8), "RawSteel")
+    # Flanges with bolt rings.
+    for i, f in enumerate((-0.5, -0.17, 0.17, 0.5)):
+        x = f * (length - 0.8)
+        pb.part(kit.bevel(kit.cylinder(f"Flange{i}", (x - 0.4, ay, 0), (x + 0.4, ay, 0), r + 0.4, segments=48), 0.05, 2), "PaintedPanelDark")
+        for k in range(20):
+            a = TAU * k / 20
+            y, z = ay + (r + 0.2) * math.sin(a), (r + 0.2) * math.cos(a)
+            for sx in (-1, 1):
+                pb.part(kit.cylinder(f"FBolt{i}{k}{sx}", (x + sx * 0.4, y, z), (x + sx * 0.52, y, z), 0.1, segments=6), "RawSteel")
+    # Saddles with gussets and anchor bolts.
+    for i, f in enumerate((-0.32, 0.32)):
+        x = f * length
+        pb.part(kit.bevel(kit.box(f"Saddle{i}", (x, ay / 2, 0), (2, ay, d * 0.8)), 0.05), "PaintedPanelDark")
+        for side in (-1, 1):
+            pb.part(kit.box(f"Gusset{i}{side}", (x + side * 1.1, 1.6, 0), (0.2, 1.6, d * 0.6)), "RawSteel")
+        for zx in (-1, 1):
+            for zz in (-1, 1):
+                pb.part(kit.cylinder(f"Anchor{i}{zx}{zz}", (x + zx * 0.7, 0.8, zz * d * 0.32), (x + zx * 0.7, 1.05, zz * d * 0.32), 0.14, segments=8), "RawSteel")
+    # Foundation plinth.
+    pb.part(kit.bevel(kit.box("Foundation", (0, 0.4, 0), (length + 2, 0.8, d + 2)), 0.08, 2), "Concrete")
+    # Inspection hatch with bolts, lifting lugs, an instrument box with a gauge.
+    hx, hy = length * 0.12, ay + 0.4
+    pb.part(kit.bevel(kit.box("Hatch", (hx, hy, -r - 0.05), (3, 2.4, 0.3)), 0.04), "FloorPlate")
+    for bx in (-1.3, 1.3):
+        for by in (-1.0, 1.0):
+            pb.part(kit.cylinder(f"HatchBolt{bx}{by}", (hx + bx, hy + by, -r - 0.2), (hx + bx, hy + by, -r - 0.3), 0.09, segments=6), "RawSteel")
+    for x in (-length * 0.22, length * 0.22):
+        pb.part(kit.bevel(kit.box(f"Lug{x}", (x, ay + r + 0.3, 0), (0.4, 0.8, 1.2)), 0.04), "RawSteel")
+    pb.part(kit.bevel(kit.box("Instrument", (-length * 0.1, ay + 1.4, -r - 0.35), (1.6, 1.4, 0.7)), 0.05), "PaintedPanelDark")
+    pb.part(kit.cylinder("Gauge", (-length * 0.1, ay + 1.5, -r - 0.7), (-length * 0.1, ay + 1.5, -r - 0.78), 0.45, segments=24), "BrushedAluminum")
+    pb.part(kit.tube("Conduit", [(-length * 0.1, ay + 0.7, -r - 0.4), (-length * 0.1, 1.6, -r - 0.6), (-length * 0.1 - 1, 0.9, -r - 0.8)], 0.12, 8), "Rubber")
+
 
 PROPS = {
     "Reactor": (reactor, 2048),
@@ -286,6 +343,7 @@ PROPS = {
     "DoorFrame": (door_frame, 1024),
     "LightFixture": (light_fixture, 512),
     "Vent": (vent, 512),
+    "PumpHousing": (pump_housing, 2048),
 }
 
 def build(name, res, out_dir, render):
