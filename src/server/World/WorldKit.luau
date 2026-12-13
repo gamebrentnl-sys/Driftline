@@ -355,7 +355,7 @@ function WorldKit.ramp(
 	)
 	plank.CastShadow = true
 	-- Tread nosings every ~1.6 studs along the slope (paint only).
-	local treads = math.floor(length / 1.6)
+	local treads = if opts.noNosing then 0 else math.floor(length / 1.6)
 	for i = 1, treads - 1 do
 		local z = -length / 2 + i * (length / treads)
 		decor(

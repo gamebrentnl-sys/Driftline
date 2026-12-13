@@ -262,6 +262,19 @@ gaps, one drained with a parked excavator), two climbable brine tanks, the offic
 (beacon and console), and the warehouse (mezzanine ramp, bagged-salt cover, loading dock).
 Storytelling: salt crust, harvest schedule board, load-shedding notice from Corvane Power.
 
+## 4h. Highstep (Medium, Mid loot, built)
+
+The map's residential district (local centre (-1650, -250), pad y 20 = the bottom terrace, radius
+200): five terraces (terrain landform `Terraces`, faces now linear so the retaining wall panels lie
+flat), each with a street and rows of two-unit houses facing east (2 floors of 12, internal
+switchback stair to the roof in the first unit, 25 deep). Public stairways (8 wide, 34.5 degrees)
+climb every face at z -150, 0 and 150. T3 has the corner shop and clinic, T5 the plaza (kiosk,
+benches, bus shelter) and the **water tower** (landmark: teal-banded tank on four legs, gallery at
+100, top 132). The vertical zipline `Highstep.Tower` runs plaza to gallery; the long line Z4 starts
+on the gallery; the funicular `Highstep.Funicular` runs T1 to T5 from masts at y 24 and 100.
+Storytelling: washing lines, a boarded-up row with an eviction notice, chalk drawings, surge relief
+notices.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -275,6 +288,7 @@ Storytelling: salt crust, harvest schedule board, load-shedding notice from Corv
 | Low Line Station | Built (section 4e, `World/LowLineStation.luau`, spec P4). Not yet tested in Studio by a person. |
 | Basalt Cut | Built (section 4f, `World/BasaltCut.luau`, spec P6). Not yet tested in Studio by a person. |
 | Saltworks | Built (section 4g, `World/Saltworks.luau`, spec P5). Not yet tested in Studio by a person. |
+| Highstep | Built (section 4h, `World/Highstep.luau`, spec P8). Not yet tested in Studio by a person. |
 | Relay Ridge | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 

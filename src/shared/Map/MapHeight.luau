@@ -350,7 +350,8 @@ local function terraces(x: number, z: number): number
 		if index < steps then
 			-- Rise to the next terrace over the last `run` studs of this one.
 			local into = fromEast - (index - 1) * t.depth
-			local rise = smoothstep(t.depth - run, t.depth, into)
+			-- Linear, so Highstep's retaining walls lie flat on the face.
+			local rise = math.clamp((into - (t.depth - run)) / run, 0, 1)
 			h = lerp(h, t.levels[index + 1], rise)
 		end
 	end

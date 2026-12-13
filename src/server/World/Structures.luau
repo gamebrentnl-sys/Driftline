@@ -348,6 +348,7 @@ function Structures.building(env: Env, o: { [string]: any }): Model
 		WorldKit.ramp(m, env.pt(r.a[1], ya, r.a[2]), env.pt(r.b[1], ya + fh, r.b[2]), r.width, {
 			name = "Ramp" .. i,
 			color = C.SteelDark,
+			noNosing = o.noNosing,
 		})
 		local half = r.width / 2 + 0.4
 		local rx0, rx1 = math.min(r.a[1], r.b[1]), math.max(r.a[1], r.b[1])
