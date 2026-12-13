@@ -3,11 +3,16 @@
 
 	Builds a shooting range behind the spawn (turn around after spawning) with
 	target dummies at 10, 25, 50, 75 and 100 m, each wearing a different shield
-	tier, plus one dummy that strafes left and right at sprint speed so you can
-	practise leading moving targets with projectile bullets.
+	tier, plus moving dummies (walk and sprint speed, random A-D strafes) at
+	15, 30 and 60 m to practise leading projectile bullets.
 
-	Dummies refill their shield and health a few seconds after the last hit, and
-	stand back up shortly after being "eliminated". Everything is rebuilt on Play.
+	The same dummies also stand inside the Coil Station interior (vertical
+	slice), so shots and hit feedback can be judged under its lighting.
+
+	Every dummy shows its shield and health, and the time to kill of the last
+	elimination (from the first hit on a full dummy to the knock). Dummies
+	refill a few seconds after the last hit and stand back up shortly after
+	being eliminated. Everything is rebuilt on Play.
 ]]
 
 local Players = game:GetService("Players")
@@ -108,6 +113,19 @@ local function setDowned(character: Model, downed: boolean)
 	end
 end
 
+type DummyEntry = {
+	model: Model,
+	tier: number,
+	downUntil: number,
+	firstHitAt: number?,
+	ttkLabel: TextLabel?,
+	strafe: { center: Vector3, axis: Vector3, width: number, speed: number, dir: number, nextTurn: number }?,
+}
+
+local dummies: { DummyEntry } = {}
+local heartbeat: RBXScriptConnection? = nil
+local random = Random.new()
+
 local function makeDummy(parent: Instance, name: string, position: Vector3, facing: Vector3): Model
 	local description = Instance.new("HumanoidDescription")
 	description.HeadColor = Color3.fromRGB(200, 200, 205)
@@ -146,6 +164,106 @@ local function makeLabel(parent: Instance, text: string, position: Vector3, colo
 	anchor.CanTouch = false
 	local billboard = makeBillboard(anchor, UDim2.fromOffset(200, 36), Vector3.zero)
 	makeText(billboard, text, color)
+end
+
+-- Adds a dummy with a shield tier, bars and a time-to-kill readout. Moving
+-- dummies strafe along `strafeAxis` around their spawn point.
+local function addDummy(
+	folder: Instance,
+	registerCharacter: (Model, number) -> (),
+	name: string,
+	position: Vector3,
+	facing: Vector3,
+	tier: number,
+	strafe: { axis: Vector3, width: number, speed: number }?
+): DummyEntry
+	local dummy = makeDummy(folder, name, position, facing)
+	registerCharacter(dummy, tier)
+	local entry: DummyEntry = { model = dummy, tier = tier, downUntil = 0 }
+	local head = dummy:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		attachBars(dummy, head)
+		local billboard = makeBillboard(head, UDim2.fromOffset(120, 18), Vector3.new(0, 3.6, 0))
+		billboard.Name = "TimeToKill"
+		local label = makeText(billboard, "", Color3.fromRGB(255, 225, 140))
+		entry.ttkLabel = label
+	end
+	if strafe then
+		entry.strafe = {
+			center = position,
+			axis = strafe.axis.Unit,
+			width = strafe.width,
+			speed = strafe.speed,
+			dir = 1,
+			nextTurn = 0,
+		}
+	end
+	table.insert(dummies, entry)
+	return entry
+end
+
+local function stepDummy(entry: DummyEntry, t: number)
+	local model = entry.model
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not humanoid or not model.Parent then
+		return
+	end
+	local lastDamaged = model:GetAttribute("LastDamaged") or 0
+	if entry.downUntil > 0 then
+		humanoid:Move(Vector3.zero, false)
+		if t >= entry.downUntil then
+			entry.downUntil = 0
+			entry.firstHitAt = nil
+			setDowned(model, false)
+			Combat.setupCharacter(model, entry.tier)
+		end
+		return
+	end
+	-- Time to kill: from the first hit on a full dummy to the knock.
+	if not entry.firstHitAt and lastDamaged > 0 and t - lastDamaged < 0.5 then
+		entry.firstHitAt = lastDamaged
+	end
+	if humanoid.Health <= 0 then
+		entry.downUntil = t + RANGE.DummyRespawnTime
+		setDowned(model, true)
+		if entry.firstHitAt and entry.ttkLabel then
+			entry.ttkLabel.Text = string.format("TTK %.2f s", math.max(0, lastDamaged - entry.firstHitAt))
+		end
+		return
+	end
+	local shield, maxShield = Combat.getShield(model)
+	if t - lastDamaged > RANGE.DummyRegenDelay then
+		entry.firstHitAt = nil
+		if shield < maxShield or humanoid.Health < humanoid.MaxHealth then
+			Combat.setupCharacter(model, entry.tier)
+		end
+	end
+
+	-- Strafe: random left/right changes, like a player dodging (A-D strafing).
+	local strafe = entry.strafe
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if strafe and root then
+		local offset = (root.Position - strafe.center):Dot(strafe.axis)
+		local outside = math.abs(offset) > strafe.width / 2
+		if t >= strafe.nextTurn or outside then
+			strafe.dir = if outside then -math.sign(offset) else -strafe.dir
+			strafe.nextTurn = t + random:NextNumber(0.45, 1.3)
+		end
+		humanoid.WalkSpeed = strafe.speed
+		humanoid:Move(strafe.axis * strafe.dir, false)
+	end
+end
+
+local function startBehaviour()
+	if heartbeat then
+		return
+	end
+	heartbeat = RunService.Heartbeat:Connect(function()
+		local t = Workspace:GetServerTimeNow()
+		for _, entry in dummies do
+			stepDummy(entry, t)
+		end
+	end)
 end
 
 function FiringRange.build(registerCharacter: (Model, number) -> ())
@@ -193,6 +311,7 @@ function FiringRange.build(registerCharacter: (Model, number) -> ())
 	-- Static dummies with shield tiers.
 	local spacing = 12
 	local count = #RANGE.DummyDistancesMeters
+	local forward = Vector3.new(0, 0, 1)
 	for i, meters in RANGE.DummyDistancesMeters do
 		local tier = RANGE.DummyShieldTiers[i] or 0
 		local tierInfo = GunplayConfig.ShieldTiers[tier]
@@ -207,89 +326,91 @@ function FiringRange.build(registerCharacter: (Model, number) -> ())
 			CFrame.new(x, origin.Y + 5, z - 6),
 			Color3.fromRGB(70, 74, 82)
 		)
-		local dummy = makeDummy(folder, string.format("Dummy%dm", meters), position, Vector3.new(0, 0, 1))
-		registerCharacter(dummy, tier)
+		addDummy(folder, registerCharacter, string.format("Dummy%dm", meters), position, forward, tier)
 		local label = string.format("%d m · %s %d", meters, tierInfo.Name, tierInfo.Capacity)
 		makeLabel(folder, label, position + Vector3.new(0, 9, 0), tierInfo.Color)
 	end
 
-	-- The strafing dummy.
-	local strafeZ = origin.Z - RANGE.StrafeDummyDistanceMeters * METER
-	local strafeTier = 3
-	local strafer = makeDummy(
-		folder,
-		"StrafeDummy",
-		Vector3.new(origin.X + 40, origin.Y + 0.05, strafeZ),
-		Vector3.new(0, 0, 1)
-	)
-	registerCharacter(strafer, strafeTier)
-	makeLabel(
-		folder,
-		string.format("%d m · moving target", RANGE.StrafeDummyDistanceMeters),
-		Vector3.new(origin.X + 40, origin.Y + 9, strafeZ),
-		Color3.fromRGB(255, 205, 50)
-	)
-
-	-- Behaviour: bars, regen, down/up, strafing.
-	local dummies = {}
-	for _, child in folder:GetChildren() do
-		if child:IsA("Model") and child:GetAttribute("DriftlineDummy") then
-			local head = child:FindFirstChild("Head")
-			if head and head:IsA("BasePart") then
-				attachBars(child, head)
-			end
-			table.insert(dummies, { model = child, downUntil = 0, tier = child:GetAttribute("ShieldTier") })
-		end
+	-- Moving dummies, to the right of the static lane.
+	local moving = {
+		{
+			Meters = RANGE.StrafeDummyDistanceMeters,
+			Speed = RANGE.StrafeDummySpeed,
+			Width = RANGE.StrafeWidth,
+			Tier = 3,
+		},
+	}
+	for _, spec in RANGE.MovingDummies or {} do
+		table.insert(moving, spec)
+	end
+	for _, spec in moving do
+		local z = origin.Z - spec.Meters * METER
+		local center = Vector3.new(origin.X + 40, origin.Y + 0.05, z)
+		addDummy(
+			folder,
+			registerCharacter,
+			string.format("StrafeDummy%dm", spec.Meters),
+			center,
+			forward,
+			spec.Tier,
+			{ axis = Vector3.xAxis, width = spec.Width, speed = spec.Speed }
+		)
+		local speedName = if spec.Speed >= 18 then "sprint" else "walk"
+		makeLabel(
+			folder,
+			string.format("%d m · moving (%s)", spec.Meters, speedName),
+			center + Vector3.new(0, 9, 0),
+			Color3.fromRGB(255, 205, 50)
+		)
 	end
 
-	local strafeDir = 1
-	local nextTurn = 0
-	local random = Random.new()
-	RunService.Heartbeat:Connect(function()
-		local t = Workspace:GetServerTimeNow()
-		for _, entry in dummies do
-			local model = entry.model
-			local humanoid = model:FindFirstChildOfClass("Humanoid")
-			if not humanoid or not model.Parent then
-				continue
-			end
-			if entry.downUntil > 0 then
-				if t >= entry.downUntil then
-					entry.downUntil = 0
-					setDowned(model, false)
-					Combat.setupCharacter(model, entry.tier)
-				end
-			elseif humanoid.Health <= 0 then
-				entry.downUntil = t + RANGE.DummyRespawnTime
-				setDowned(model, true)
-			else
-				local lastDamaged = model:GetAttribute("LastDamaged") or 0
-				local shield, maxShield = Combat.getShield(model)
-				if
-					t - lastDamaged > RANGE.DummyRegenDelay
-					and (shield < maxShield or humanoid.Health < humanoid.MaxHealth)
-				then
-					Combat.setupCharacter(model, entry.tier)
-				end
-			end
-		end
+	startBehaviour()
+end
 
-		-- Strafe: random left/right changes, like a player dodging (A-D strafing).
-		local humanoid = strafer:FindFirstChildOfClass("Humanoid")
-		local root = strafer:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if humanoid and root then
-			local offset = root.Position.X - (origin.X + 40)
-			if t >= nextTurn or math.abs(offset) > RANGE.StrafeWidth / 2 then
-				if math.abs(offset) > RANGE.StrafeWidth / 2 then
-					strafeDir = -math.sign(offset)
-				else
-					strafeDir = -strafeDir
-				end
-				nextTurn = t + random:NextNumber(0.45, 1.3)
-			end
-			humanoid.WalkSpeed = RANGE.StrafeDummySpeed
-			humanoid:Move(Vector3.new(strafeDir, 0, 0), false)
+--[[
+	Dummies inside the Coil Station interior (built by InteriorPoi, which
+	marks its folder with the CoilStationOrigin attribute). Waits for the
+	interior; does nothing if it isn't in the place.
+]]
+function FiringRange.buildCoilStation(registerCharacter: (Model, number) -> ())
+	if not RANGE.Enabled or not RANGE.CoilStationDummies then
+		return
+	end
+	task.spawn(function()
+		local interior = Workspace:WaitForChild("DriftlineInterior", 30)
+		if not interior then
+			return
 		end
+		local origin = interior:GetAttribute("CoilStationOrigin")
+		if typeof(origin) ~= "CFrame" then
+			return
+		end
+		local folder = Instance.new("Folder")
+		folder.Name = "CoilStationDummies"
+		folder.Parent = interior
+		-- Face the front door (-Z in hall space).
+		local facing = origin:VectorToWorldSpace(Vector3.new(0, 0, -1))
+		for i, spec in RANGE.CoilStationDummies do
+			local position = origin:PointToWorldSpace(spec.Position + Vector3.new(0, 0.05, 0))
+			addDummy(folder, registerCharacter, string.format("CoilDummy%d", i), position, facing, spec.Tier)
+		end
+		local strafer = RANGE.CoilStationStrafer
+		if strafer then
+			addDummy(
+				folder,
+				registerCharacter,
+				"CoilStrafeDummy",
+				origin:PointToWorldSpace(strafer.Position + Vector3.new(0, 0.05, 0)),
+				facing,
+				strafer.Tier,
+				{
+					axis = origin:VectorToWorldSpace(Vector3.xAxis),
+					width = strafer.Width,
+					speed = strafer.Speed,
+				}
+			)
+		end
+		startBehaviour()
 	end)
 end
 

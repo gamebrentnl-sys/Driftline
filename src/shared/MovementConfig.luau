@@ -164,6 +164,6 @@ MovementConfig.LandingDipMax = 0.7
 MovementConfig.LandingDipRecovery = 9
 
 -- ─── Debug ──────────────────────────────────────────────────────────────────
-MovementConfig.ShowDebugHud = true -- speed and state readout in the top-left corner
+MovementConfig.ShowDebugHud = true -- allow the developer overlay (hidden until you press F3, see HudConfig.Debug)
 
 return MovementConfig
