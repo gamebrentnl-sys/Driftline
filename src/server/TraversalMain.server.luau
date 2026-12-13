@@ -37,7 +37,7 @@ if RunService:IsStudio() then
 		if type(value) ~= "string" or value == "" then
 			return
 		end
-		local command = string.split(value, "#")[1]
+		local command = TestRig.parse(value)
 		print("[Traversal] test command:", command)
 		if command == "list" then
 			TestRig.list()

@@ -21,14 +21,17 @@ local Nameplates = require(script.Parent.Hud.Nameplates)
 local folder = MatchShared.waitForFolder()
 local remote = folder:WaitForChild(MatchShared.REMOTE_NAME) :: RemoteEvent
 
-local drop = DropClient.new(folder, remote)
+-- The skydive first: balloon redeploys (Traversal) need it even when another match
+-- client part fails to start.
 local skydive = SkydiveClient.new(remote)
+skydive:start()
+
+local drop = DropClient.new(folder, remote)
 local ring = RingClient.new(folder)
 local hud = MatchHud.new(folder, ring, drop, skydive)
 local legendSelect = LegendSelectClient.new(folder, remote)
 
 drop:start()
-skydive:start()
 ring:start()
 hud:start()
 legendSelect:start()
