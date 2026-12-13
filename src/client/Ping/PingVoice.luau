@@ -149,7 +149,7 @@ function PingVoice:onAdded(record: any, isLocalPrediction: boolean)
 	self:_line(record.ownerUserId, key, record.label, record.quiet, kind ~= nil and kind.slot == "Enemy")
 end
 
-function PingVoice:onReplied(record: any, replyUserId: number, replyKind: string?)
+function PingVoice:onReplied(_record: any, replyUserId: number, replyKind: string?)
 	if self._client.isMuted(replyUserId) or not replyKind then
 		return
 	end

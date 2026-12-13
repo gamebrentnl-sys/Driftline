@@ -13,7 +13,6 @@
 	  wheel.selected                       current sector index or nil
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PingConfig = require(ReplicatedStorage.Shared.Ping.PingConfig)

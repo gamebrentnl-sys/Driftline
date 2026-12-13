@@ -30,7 +30,6 @@ export type Result = { kind: string, pos: Vector3, target: Instance? }
 
 local TAG = PingConfig.Attributes.Tag
 local cache: { [Instance]: boolean } = {}
-local cacheCount = 0
 local started = false
 
 function PingTarget.start()

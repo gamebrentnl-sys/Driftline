@@ -56,10 +56,10 @@ PingConfig.Attributes = {
 -- Generic genre rarity colours (index = rarity 0..4); used if Shared.Loot has no palette.
 PingConfig.RarityColors = {
 	[0] = Color3.fromRGB(220, 224, 230),
-	Color3.fromRGB(80, 160, 255),
-	Color3.fromRGB(175, 95, 255),
-	Color3.fromRGB(255, 200, 60),
-	Color3.fromRGB(255, 95, 70),
+	[1] = Color3.fromRGB(80, 160, 255),
+	[2] = Color3.fromRGB(175, 95, 255),
+	[3] = Color3.fromRGB(255, 200, 60),
+	[4] = Color3.fromRGB(255, 95, 70),
 }
 
 -- UI sounds. Dedicated cues do not exist yet; these existing names are played instead.
