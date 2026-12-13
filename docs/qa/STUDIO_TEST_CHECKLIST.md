@@ -219,3 +219,28 @@ Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` invento
 | Q20 | Leave match | Hold Backspace 1.5 s while spectating | Ring fills, you are back in the lobby, squad plays on, no more spectate | UNTESTED |
 | Q21 | Squad out | Kill the last squadmate while you spectate | Spectate ends, end flow / placement as before | UNTESTED |
 | Q22 | Legend select stage | Start a match with a menu open | Hovered legend appears on the stage, lineup during the 3 s reveal | UNTESTED |
+
+## 12. Proving Yard firing range (specs firing-range, `docs/RANGE.md`)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| R1 | Spawn and pad | Press Play, turn around, stand on the PROVING YARD pad | Pad with sign behind the spawn; you land at the shed entry, no streaming pause over 1 s | UNTESTED |
+| R2 | Gate and shed | Walk the road to the gate and into the shed | Under 10 s sprinting; warm and cool lights, racks left, shelves and armor right, three consoles; no floating text anywhere | UNTESTED |
+| R3 | Photo cams | Press `=` repeatedly in the range | Cams yard_firing_line, yard_shed, yard_gate, yard_overview show, HUD hidden; save 4 screenshots and run `tools/art/screenshot_metrics.py --region=full --sky` | UNTESTED |
+| R4 | Pick up loot | In the shed press F on a rack gun, a shelf item, armor and a backpack | Items go into the inventory (empty before); the slot refills within 3 s | UNTESTED |
+| R5 | Use items | Use the Shield battery and a Patch | They are consumed like in a match; armor tier shows on the shield bar | UNTESTED |
+| R6 | Range mode ends | Walk outside the bounds for 3 s, or die | Back to the plain lobby loadout; no inventory UI | UNTESTED |
+| R7 | Console K | Press K in the range | Panel opens, mouse free, gun does not fire; K or Esc closes it | UNTESTED |
+| R8 | Leader only | Solo you are the leader: set Lane movement = Strafe, speed = Run, Lane shield = Red. With 2 clients, the second sees the rows read-only | Lane dummies strafe at run speed with a red shield; the second client cannot change anything and can press TAKE LEAD only after the leader was away 20 s | UNTESTED |
+| R9 | Dummy bars | Shoot a lane dummy, then stop | Shield and health bars over it for 4 s, then gone; nothing over dummies you did not hit | UNTESTED |
+| R10 | Dummy distances | Look at the lanes, towers, pit and yard pens | Lane dummies at 10/25/50/75/100 m, tower dummies at 12/24/36 high, one in the pit, yard dummies strafe; none inside props | UNTESTED |
+| R11 | Steel plates | Shoot the plate stands at 50 m and 200 m | Head disc flashes gold, torso red, a damage number appears, steel tink; the stats strip counts shots but not hits | UNTESTED |
+| R12 | Carriages | Watch the rails at 20/40/80 m; set Target speed Off/Slow/Fast/Random | Silhouettes slide with random reversals; Off parks them in the middle; two clients see the same positions | UNTESTED |
+| R13 | Long field | Shoot the silhouettes on the 250 m and 300 m berms | They flash and show a number (damage drops with range as for the weapon) | UNTESTED |
+| R14 | Stats strip | Fire 10 shots, knock a dummy, then press Reset stats | Strip shows SHOTS, HITS, ACC, HS, DMG, TTK; fades after 3 s without shooting; resets when you equip another weapon | UNTESTED |
+| R15 | Infinite ammo | Console You > Infinite ammo On, reload several times, then Off | On: panel shows no reserve number and reloads never run dry; Off: ammo comes only from ammo items | UNTESTED |
+| R16 | Legend console | Use the Change legend prompt, pick another legend | Legend select opens; inventory and weapons stay; abilities reset | UNTESTED |
+| R17 | Bench console | Use the Attachments prompt in the shed | The N bench opens (attachments); N still works anywhere in the range | UNTESTED |
+| R18 | Debug match | In the range press F6, then F7 | F6 starts the match with a fresh match inventory and no range items on the floor; F7 returns to the lobby; walking into the range re-enters range mode | UNTESTED |
+| R19 | Coil Station | Go to the Coil Station pad (combat matrix S13) | Dummies spawn and look like training frames | UNTESTED |
+| R20 | Performance | Stand on the firing line and in the shed, F3 overlay, High preset | 60 FPS or more; part count under 2,500 | UNTESTED |

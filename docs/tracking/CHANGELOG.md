@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Firing range FR-F: photo cams, sky metric, Studio checklist
+- PhotoCams set `ProvingYard` (yard_firing_line, yard_shed, yard_gate, yard_overview); `screenshot_metrics.py --sky`; Studio checklist section 12 (R1-R20), combat matrix S15-S20, Dutch short checklist in `docs/RANGE.md`.
+
 ## Firing range FR-D: armory loot, range inventory mode, infinite ammo, consoles
 - New pure `ArmoryPlan`, server `Armory` (17 slots as `LootRegistry` floor items, restock, drop despawn, cap, cleared when the range empties or a match starts). `RangeService` activates an empty loot inventory for players in the range and ends it on leaving, death or match start; legend and bench console prompts; infinite ammo through `RangeAction` plus the additive `Inventory.setInfiniteAmmo`.
 
