@@ -33,7 +33,12 @@ export type HeroVisual = {
 }
 
 local function hex(value: string): Color3
-	return Color3.fromHex(value)
+	local digits = string.gsub(value, "#", "")
+	return Color3.fromRGB(
+		tonumber(string.sub(digits, 1, 2), 16) or 0,
+		tonumber(string.sub(digits, 3, 4), 16) or 0,
+		tonumber(string.sub(digits, 5, 6), 16) or 0
+	)
 end
 
 local function look(color: string, material: string, reflectance: number?): Look

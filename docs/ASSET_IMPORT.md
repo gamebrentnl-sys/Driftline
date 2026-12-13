@@ -83,3 +83,35 @@ the old `Kestrel` model first, then follow the steps above).
   That reads well for the clean sci-fi style, but a hand-made model by a 3D artist would have
   more detail.
 - Roblox caps a single mesh at 20,000 triangles. The Kestrel's largest part is about 2,500.
+
+## Import the Kestrel character (third-person hero armor)
+
+This dresses every Kestrel player in the Kestrel suit and armor in third person (what other
+players see, and you in skydive/orbit camera). Without it, players keep their own Roblox avatar.
+Hitboxes, collisions and movement are the same either way.
+
+1. Studio, Rojo connected as usual. **Home → Import 3D**, pick
+   `assets\models\KestrelCharacter.fbx`.
+2. Same settings as the viewmodel: **Merge Meshes OFF**, **Anchored ON**, scale/axes default.
+   Warnings about the three tiny `Marker_` cubes are fine.
+3. Click **Import**. A model `KestrelCharacter` appears (65 parts plus 3 markers).
+4. In **Explorer**, under `ReplicatedStorage → DriftlineAssets` (made for the viewmodel), add a
+   **Folder** named `Characters`. Drag the imported model into it and **rename it to `Kestrel`**
+   (exactly the legend id).
+5. **File → Save to Roblox** (the meshes live in the place, not in Git).
+6. Press **Play** and switch the camera out of your head, or use **Test → Clients and Servers**
+   with 2 players and look at the other player. With the debug legend menu (L) you can switch to
+   Lumen and back: Lumen shows the normal avatar, Kestrel the armor.
+
+```
+ReplicatedStorage
+  DriftlineAssets
+    Viewmodels
+      Kestrel           (the gun + arms)
+    Characters
+      Kestrel           (the character armor: Head_Armor, UpperTorso_Suit, ..., Marker_Root)
+```
+
+If the output says the markers are missing, the import merged or dropped them: delete and import
+again with Merge Meshes off. Rebuild with
+`python tools/blender/build_kestrel_character.py --out assets/models --render`.

@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local MovementController = require(script.Parent.Movement.MovementController)
 local GunplayController = require(script.Parent.Gunplay.GunplayController)
+local CharacterPresentation = require(script.Parent.Characters.CharacterPresentation)
 
 local player = Players.LocalPlayer
 player.CameraMode = Enum.CameraMode.LockFirstPerson
@@ -19,3 +20,6 @@ controller:start()
 
 local gunplay = GunplayController.new(player, controller)
 gunplay:start()
+
+-- Third-person procedural animation layers and hero armor visibility.
+CharacterPresentation.start(controller)
