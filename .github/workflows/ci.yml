@@ -62,3 +62,24 @@ jobs:
         run: |
           curl -sSfL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.62.0/scripts/globalTypes.d.luau
           bash tests/static/analyze.sh globalTypes.d.luau
+
+  luau-smoke:
+    name: Interior build smoke test (Roblox mock)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache the smoke runner build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/luau-smoke/runner/target
+          key: luau-smoke-${{ runner.os }}-${{ hashFiles('tools/luau-smoke/runner/Cargo.toml', 'tools/luau-smoke/runner/src/**') }}
+
+      - name: Build the smoke runner (mlua + vendored Luau)
+        run: cargo build --release --manifest-path tools/luau-smoke/runner/Cargo.toml
+
+      - name: Run the Coil Station interior smoke test
+        run: tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_interior.luau
