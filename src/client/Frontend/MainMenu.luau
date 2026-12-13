@@ -564,7 +564,7 @@ function MainMenu:showPage(page: string)
 	self._back.Visible = page ~= "Home"
 	self._previewing = nil
 	if page == "Home" then
-		Stage.show("Hangar", { legendId = player:GetAttribute("Legend") })
+		Stage.show("Lobby")
 		self:_updatePlate()
 		self:_select(self._playButton)
 	elseif page == "Legends" then
@@ -663,7 +663,7 @@ function MainMenu:open(withFlythrough: boolean?)
 	end
 	self._open = true
 	self.gui.Enabled = true
-	Stage.setBase("Hangar")
+	Stage.setBase("Lobby")
 	self:showPage("Home")
 	if withFlythrough then
 		Stage.flythrough()
@@ -678,7 +678,7 @@ function MainMenu:open(withFlythrough: boolean?)
 	self._legendConn = player:GetAttributeChangedSignal("Legend"):Connect(function()
 		self:_refreshChosen()
 		if self._page == "Home" then
-			Stage.show("Hangar", { legendId = player:GetAttribute("Legend") })
+			Stage.show("Lobby")
 			self:_updatePlate()
 		end
 	end)

@@ -293,4 +293,96 @@ return function(t, place)
 		clock = limit.window
 		t.eq(limiter:allow("p"), true, "refills over the window")
 	end)
+
+	-- ─── LB-B: lineup math and idle layer ──────────────────────────────────────
+
+	local LineupMath = place.require(place.find("ReplicatedStorage.Shared.Lobby.LineupMath"))
+	local LobbyIdle = place.require(place.find("ReplicatedStorage.Shared.Lobby.LobbyIdle"))
+
+	t.test("LineupMath.order: you are centre; leader first; stable sides", function()
+		local solo = LineupMath.order(5, { 5 }, 5)
+		t.eq(solo.centre, 5)
+		t.eq(solo.left, nil)
+		t.eq(solo.right, nil)
+		local duo = LineupMath.order(5, { 9, 5 }, 9)
+		t.eq(duo.centre, 5)
+		t.eq(duo.left, 9, "one mate goes left")
+		t.eq(duo.right, nil)
+		local trio = LineupMath.order(5, { 5, 12, 9 }, nil)
+		t.eq(trio.left, 9, "lower user id first when nobody leads")
+		t.eq(trio.right, 12)
+		local led = LineupMath.order(5, { 5, 12, 9 }, 12)
+		t.eq(led.left, 12, "the leader stands left")
+		t.eq(led.right, 9)
+		-- Every client agrees on the order of the two mates: swap who is "me".
+		local other = LineupMath.order(9, { 5, 12, 9 }, 12)
+		t.eq(other.left, 12)
+		t.eq(other.right, 5)
+		local many = LineupMath.order(1, { 1, 2, 3, 4, 5 }, nil)
+		t.eq(many.left, 2)
+		t.eq(many.right, 3, "never more than two sides")
+	end)
+
+	t.test("LineupMath.fit: rig fills 72-76 percent, head top at 17-24 percent, feet at 90-96", function()
+		for _, height in { 5, 5.5, 6.2 } do
+			for _, share in { 0.72, 0.74, 0.76 } do
+				local fit = LineupMath.fit(height, share, 0.93)
+				t.near(fit.height * share, height, 1e-6)
+				local headTop = LineupMath.headTopShare(height, share, 0.93)
+				t.ok(headTop >= 0.17 and headTop <= 0.24, "head top share " .. headTop)
+			end
+		end
+	end)
+
+	local IDLE = LobbyConfig.Idle
+	local function run(seed, seconds)
+		local idle = LobbyIdle.new(seed, IDLE)
+		local list = {}
+		for _ = 1, seconds * 20 do
+			table.insert(list, idle:step(0.05))
+		end
+		return list
+	end
+
+	t.test("LobbyIdle: breathing stays inside its amplitude, looks happen, fidgets happen", function()
+		local list = run(7, 60)
+		local maxBreath, maxYaw, looked, fidgeted = 0, 0, false, false
+		for _, out in list do
+			maxBreath = math.max(maxBreath, math.abs(out.breath))
+			maxYaw = math.max(maxYaw, math.abs(out.lookYaw))
+			looked = looked or math.abs(out.lookYaw) > 1
+			fidgeted = fidgeted or out.fidget > 0.5
+			t.ok(out.fidget >= 0 and out.fidget <= 1)
+			t.ok(math.abs(out.lookYaw) <= IDLE.LookYaw + 1e-6)
+			t.ok(math.abs(out.lookPitch) <= IDLE.LookPitch + 1e-6)
+		end
+		t.ok(maxBreath <= IDLE.BreathDeg + 1e-6)
+		t.ok(maxBreath > IDLE.BreathDeg * 0.5, "breath actually moves")
+		t.ok(looked, "at least one look-around in 60 s")
+		t.ok(fidgeted, "at least one fidget in 60 s")
+	end)
+
+	t.test("LobbyIdle: different seeds are never in sync, same seed repeats", function()
+		local a, b, c = run(1, 20), run(2, 20), run(1, 20)
+		local differs = 0
+		for i = 1, #a do
+			if math.abs(a[i].breath - b[i].breath) > 0.05 then
+				differs += 1
+			end
+			t.near(a[i].breath, c[i].breath, 1e-9, "same seed, same motion")
+			t.near(a[i].lookYaw, c[i].lookYaw, 1e-9)
+		end
+		t.ok(differs > #a * 0.5, "breathing phases differ")
+	end)
+
+	t.test("HangarLayout: lobby slots are on the platform and the sides sit behind the centre", function()
+		local HangarLayout = place.require(place.find("ReplicatedStorage.Shared.Frontend.HangarLayout"))
+		local slots = HangarLayout.Points.LobbySlots
+		t.ok(slots.Left.Z < slots.Centre.Z and slots.Right.Z < slots.Centre.Z)
+		t.near(slots.Left.X, -slots.Right.X)
+		for _, key in { "Centre", "Left", "Right" } do
+			t.ok(math.sqrt(slots[key].X ^ 2 + slots[key].Z ^ 2) < 6.3, key .. " is on the deck")
+			t.ok(HangarLayout.LobbyYaw[key] ~= nil)
+		end
+	end)
 end
