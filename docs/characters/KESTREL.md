@@ -203,3 +203,13 @@ origami panel pattern, white and red; legendary).
   degrees and turns it 25 degrees. The world LOD (`DriftlineAssets.WorldWeapons.<Weapon>`,
   weapon-models W5) replaces the blocks later (`WeaponHold.findWorldModel`).
 - Hitboxes are untouched (cosmetic parts are non-queryable); matrix cases S21/S22.
+
+## Training frame with the skinned body (C5)
+
+`TrainingFrame.dress` keeps its API and palette. With the skinned Kestrel body imported, `HeroArmor`
+puts the `Body_*` meshes into the dummy and `TrainingFrame` tints them: `Body_Armor` frame grey,
+`Body_Suit` and `Body_Accent` dark, `Body_Visor` and `Body_Energy` in the tier colour (these two carry
+`TrainingTierPart`, so `setTier` recolours only them). Tints go through `SurfaceAppearance.Color`, so the
+baked maps stay. Not done: switching the energy glow off (spec 7.4 says "energy off", FR-B's palette
+says tier colour; the tier colour was kept, one line to change in `recolorSkinned`). Without the
+imported body the rigid or simple frame is used as before.
