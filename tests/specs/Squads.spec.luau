@@ -288,6 +288,8 @@ return function(t, place)
 		t.ok(MatchConfig.resolve().legendTurnTime > 0)
 		t.ok(MatchConfig.Debug.LegendTurnTime < MatchConfig.LegendSelect.TurnTime)
 		t.eq(MatchShared.States.LegendSelect, "LegendSelect")
+		t.ok(MatchConfig.Spectate.LeaveHoldTime > 0)
+		t.eq(MatchShared.PlayerAttributes.Spectating, "Spectating")
 		for _, name in
 			{ "Invite", "AcceptInvite", "DeclineInvite", "LeaveSquad", "Kick", "SetFill", "PickLegend" }
 		do

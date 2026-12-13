@@ -8,7 +8,7 @@
 	Enter / gamepad A on the hovered one) on your turn to lock it in; the server
 	decides, this only shows and asks.
 
-	Minimal first version: Stage lineup shots and the reveal polish come later.
+	The Stage shows the hovered legend, then the squad lineup during the reveal.
 ]]
 
 local Players = game:GetService("Players")
@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local Legends = require(ReplicatedStorage.Shared.Abilities.Legends)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local Stage = require(script.Parent.Parent.Frontend.Stage)
 
 local States = MatchShared.States
 local A = MatchShared.PlayerAttributes
@@ -40,7 +41,28 @@ function LegendSelectClient.new(folder: Folder, remote: RemoteEvent)
 	self._slots = {} :: { { frame: Frame, name: TextLabel, mark: TextLabel } }
 	self._timer = nil :: TextLabel?
 	self._hovered = nil :: string?
+	self._shotKey = ""
 	return self
+end
+
+-- Keeps the 3D stage in step: the hovered (or current) legend, then the squad lineup.
+function LegendSelectClient:_updateStage(squad: { Player })
+	if not Stage.isReady() then
+		return
+	end
+	local key, name, args
+	if self._folder:GetAttribute("LegendReveal") == true then
+		key, name = "lineup", "Lineup"
+		args = { players = squad, pose = "Braced" }
+	else
+		local legendId = self._hovered or self._player:GetAttribute("Legend")
+		key, name = "legend:" .. tostring(legendId), "Legend"
+		args = { legendId = legendId }
+	end
+	if key ~= self._shotKey then
+		self._shotKey = key
+		pcall(Stage.show, name, args)
+	end
 end
 
 -- Squadmates (including you) in pick order.
@@ -237,6 +259,7 @@ function LegendSelectClient:_refresh()
 		self._slots[#squad].mark.Text = "LEAD"
 	end
 
+	self:_updateStage(squad)
 	if self._timer then
 		self._timer.Text = if current then string.format("%d", math.max(0, math.ceil(earliest - now))) else ""
 	end
@@ -258,6 +281,7 @@ function LegendSelectClient:_show(visible: boolean)
 		end)
 	elseif not visible and self._gui then
 		RunService:UnbindFromRenderStep(STEP_NAME)
+		self._shotKey = ""
 		self._gui:Destroy()
 		self._gui = nil
 		self._cards = {}

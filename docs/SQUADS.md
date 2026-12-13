@@ -58,3 +58,19 @@ and `...:FireServer("AcceptInvite", <inviterUserId>)` on the other client.
 Deviations in PR B: legend icons on the cards are replaced by the legend name (no Legend icons exist yet);
 default names are hidden on the client instead of the server; no "Nobody to hand off to" message yet; the
 per-mate ping mute lives in PR C with the Menu tab. Config `Trails`/`Nameplates` added to `MatchConfig`.
+
+## PR C (spectating, lobby panel, Stage)
+- **Spectating** (`server/Match/Spectate`, client `client/Downed/Spectate`, reusing the downed build's module):
+  when you are out and a squadmate is still in the fight (or you await a respawn) the server sets player attributes
+  `Spectating` / `SpectateTarget` (always a living squadmate), points `Player.ReplicationFocus` at their root so the
+  area streams in, and clears both when it ends. Requests: `SpectateNext(1 | -1)` (arrow keys / bumpers),
+  `LeaveMatch` (hold Backspace / gamepad B for 1.5 s): back to the lobby; if a banner could still bring you
+  back, leaving gives that up. Top bar "SPECTATING · name" in the mate's slot colour.
+- **Lobby panel** (`Match/LobbySquadPanel`): key `J` / D-pad right in the lobby. Squad rows (leader star, Kick),
+  Leave squad, Fill on/off, Invite buttons for other players, invite toast with Accept / Decline.
+- **Legend select Stage**: hovered legend on the 3D stage, squad lineup (pose "Braced") during the 3 s reveal.
+
+Deviations in PR C: the leave key is Backspace / B because Esc belongs to the Roblox menu; the spectate camera is
+Roblox's default follow camera on the mate (not the spec's custom over-shoulder camera with replicated aim); the
+per-mate ping mute tab is not built because the ping system is not on main yet; the dead player stays without a
+character (the downed build keeps CharacterAutoLoads off), so no lobby anchoring is needed while spectating.

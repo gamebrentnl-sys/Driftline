@@ -44,6 +44,8 @@ MatchShared.PlayerAttributes = {
 	PickLocked = "PickLocked", -- boolean, you have locked in a legend
 	LobbySquadId = "LobbySquadId", -- number, 0 = not in a lobby squad
 	LobbySquadLeader = "LobbySquadLeader", -- boolean
+	Spectating = "Spectating", -- boolean: the server has you watching a squadmate
+	SpectateTarget = "SpectateTarget", -- UserId of the squadmate you watch, 0 = nobody
 	FillSquad = "DL_FillSquad", -- boolean (default true): accept strangers to fill the squad
 }
 
@@ -66,6 +68,8 @@ MatchShared.Requests = {
 	Kick = "Kick", -- (userId) lobby squad leader removes a member
 	SetFill = "SetFill", -- (boolean) fill the squad with strangers
 	PickLegend = "PickLegend", -- (legendId) lock in a legend on your turn
+	SpectateNext = "SpectateNext", -- (1 | -1) watch the next / previous living squadmate
+	LeaveMatch = "LeaveMatch", -- stop spectating and go back to the lobby
 }
 
 -- Server -> client events.
