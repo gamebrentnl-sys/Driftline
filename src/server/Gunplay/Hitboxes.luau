@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local StandardBody = require(ReplicatedStorage.Shared.Characters.StandardBody)
+local StanceHitboxes = require(ReplicatedStorage.Shared.Characters.StanceHitboxes)
 
 local GROUPS = GunplayNet.CollisionGroups
 local FOLDER_NAME = "Hitboxes"
@@ -106,9 +107,12 @@ function Hitboxes.attach(character: Model)
 				box.Transparency = 1
 			end
 
-			local weld = Instance.new("WeldConstraint")
+			-- A Weld (not WeldConstraint) so setStance can move the box by changing C0.
+			local weld = Instance.new("Weld")
+			weld.Name = "HitboxWeld"
 			weld.Part0 = limb
 			weld.Part1 = box
+			weld.C0 = CFrame.identity
 			weld.Parent = box
 			box.Parent = folder
 		end
@@ -119,6 +123,37 @@ function Hitboxes.attach(character: Model)
 		setCharacterGroup(descendant)
 	end
 	character.DescendantAdded:Connect(setCharacterGroup)
+end
+
+-- Lowers the head, torso and arm hitboxes by `drop` studs (0 = standing), for the
+-- crouch and slide stances (see Shared.Characters.StanceHitboxes). Legs stay.
+-- Returns true if anything moved.
+function Hitboxes.setStance(character: Model, drop: number): boolean
+	local folder = character:FindFirstChild(FOLDER_NAME)
+	if not folder then
+		return false
+	end
+	local moved = false
+	for _, box in folder:GetChildren() do
+		local limbName = string.gsub(box.Name, "^Hitbox_", "")
+		local weld = box:FindFirstChild("HitboxWeld")
+		local limb = character:FindFirstChild(limbName)
+		if
+			StanceHitboxes.LoweredLimbs[limbName]
+			and weld
+			and weld:IsA("Weld")
+			and limb
+			and limb:IsA("BasePart")
+		then
+			-- Straight down in the world, expressed in the limb's own axes.
+			local offset = limb.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))
+			if (weld.C0.Position - offset).Magnitude > 1e-3 then
+				weld.C0 = CFrame.new(offset)
+				moved = true
+			end
+		end
+	end
+	return moved
 end
 
 -- Returns the zone name if `part` is a hitbox, plus the character it belongs to.

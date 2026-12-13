@@ -80,6 +80,8 @@ Start Play in Studio (Rojo serving `main`).
 | S20 | Start the F6 debug match from the range | Fresh match inventory, no range items on the floor |
 | S21 | Two players, A holds Kestrel (aims at B's head, B stands still); then A sprints, then A ADS | B sees the gun in A's hands with both hands on it; sprint lowers and turns the gun. In every state A's shots on B's head/body register the same damage zones as before the held gun (the gun and arm poses are cosmetic; hitboxes follow the limbs) |
 | S22 | A downs B, B is revived | B's hands are empty while downed; the gun returns after the revive |
+| S23 | A crouches (C held) in front of B at 20 m; B aims where A's head was standing, then at A's visible head | The shot over the crouched head misses (no hit marker); a shot at the visible head scores a headshot |
+| S24 | A slides past B, B tracks the visible head | Head/body zones follow the lowered body; A sprints and holds C: nothing lowers beyond the real pose |
 
 ## Known limits
 

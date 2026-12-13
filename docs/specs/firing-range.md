@@ -138,7 +138,7 @@ top tier), Can Stand / Can Crouch, Random Intervals. [apexherozone 2026 guide][a
 |---|---|---|
 | Weapons + gear grouped by ammo type in one area | Armory shed with racks by ammo type, real loot items that restock | "Flow" is the core idea of the S17 redesign |
 | Dummy settings: still / strafe / random, speed walk/run/random, random intervals, shield level | Same options, two dummy groups (lane, yard) | Same training value |
-| Crouching dummies | **Not in v1** | Our player hitboxes stay standing when crouching (`PresentationConfig.FullBodyStances = false`). A crouching dummy would teach a hitbox players don't have. Add with stance-matched hitboxes later. |
+| Crouching dummies | **Not in v1** | Our player hitboxes stay standing when crouching (was `PresentationConfig.FullBodyStances = false`; player hitboxes now follow crouch and slide, dummies still do not crouch). A crouching dummy would teach a hitbox players don't have. Add with stance-matched hitboxes later. |
 | Helmets (head damage reduction) | Not in v1 | Driftline has no helmets (ShieldTiers only) |
 | Targets light up head/body/miss, show damage | Steel plates + carriage targets, client feedback | Same feedback |
 | Dynamic stats, manual reset | Stats strip + reset | Already half built in the N bench |
