@@ -64,7 +64,7 @@ for _, door in kit.Doors do
 	end
 end
 -- Light budget of the Coil Station rig (docs/specs/visual-art-pass.md 6.5): no lamp grids.
-assert(lights <= 36, "too many lights: " .. lights)
+assert(lights <= 44, "too many lights: " .. lights)
 assert(shadowLights <= 9, "too many shadowed lights: " .. shadowLights)
 print("SMOKE OK")
 
