@@ -81,10 +81,10 @@ Lune tests: `LineupMath`, `LobbyIdle`, `HangarLayout.LobbySlots` in `tests/specs
 | `src/shared/Lobby/LobbyView.luau` | pure: what the big button and mode card show for each queue state (spec table 6.1) |
 | `src/client/Lobby/LobbyStyle.luau` | design tokens with UiTheme's names, mapped on Brand (swap for UiTheme when it lands) |
 | `src/client/Lobby/TabBar.luau`, `PlayPanel.luau`, `ModeSelect.luau`, `NamePlates.luau` | the components, each with one constructor and `set`/`layout` |
-| `src/client/Lobby/Lobby.luau` | the shell: layout, state polling, requests, keys (Q/E, 1/2/3, G, Space/Enter), Back |
+| `src/client/Lobby/Lobby.luau` | the shell: layout, state polling, requests, keys (Q/E, 1/2/3, V, Space/Enter), Back |
 | `src/client/Frontend/MainMenu.luau` | the old Home nav, status line, nameplate and Back button are gone; LEGENDS and ARSENAL are the tabs; `Menu:open("Settings")` from the gear |
 
-Keys: Q/E or LB/RB switch tabs, 1/2/3 jump, G or Y opens the mode select (only when there is more than
+Keys: Q/E or LB/RB switch tabs, 1/2/3 jump, V or Y opens the mode select (not G: ping owns G) (only when there is more than
 one usable mode), Space/Enter or A presses the big button, Backspace or B cancels a queue / closes the
 mode select / leaves a tab.
 
@@ -133,7 +133,7 @@ Window 1920x1080, High graphics, Test > Clients and Servers for the multi-player
 5. **A13 three clients, debug off:** set Workspace attribute `DriftlineDebugMatch` to false. Clients 1 and 2 press PLAY (1 alone shows MATCHMAKING, 1 in queue, need 2). Client 3 never presses PLAY: it stays in the lobby, can walk around and respawns after dying.
 6. **A14 party:** client 1 invites client 2 and they join one squad. Client 1's PLAY shows "Waiting for squad 0/1 ready" and the server answers "Squad not ready". Client 2 presses READY (badge turns green, gesture plays on every client); now PLAY queues both. Client 2 pressing CANCEL dequeues both.
 7. **A15 after a match:** the end screen shows QUEUE AGAIN and LOBBY. QUEUE AGAIN: the lobby opens and the button already says CANCEL with MATCHMAKING.
-8. **A16 Proving Yard:** G (or click the mode card): pick PROVING YARD; the big button says ENTER; pressing it fades and puts you at the range entry. M returns to the lobby.
+8. **A16 Proving Yard:** V (or click the mode card): pick PROVING YARD; the big button says ENTER; pressing it fades and puts you at the range entry. M returns to the lobby.
 
 ## Deviations
 
@@ -168,3 +168,13 @@ Window 1920x1080, High graphics, Test > Clients and Servers for the multi-player
 - LB-D: the LAST MATCH card is remembered on the client (this session only).
 - LB-E: the music duck (-6 dB) while the countdown runs is not done (the music API has no duck call yet).
 - LB-E: the end screen shows QUEUE AGAIN only for players who were in the match; others only get LOBBY.
+
+## Fixes after the first Studio test
+
+- Mode select key is V (G belongs to ping). "/" is also read straight from UserInputService.
+- Chat shows the Roblox name colour (RichText on, message body escaped).
+- The lighting/graphics status label only shows with F3 debug labels, photo mode or the [ ] test keys.
+- Name plates never rise above the tab bar; the lineup frames the centre rig at 66-70 % of the height with the feet at 88 %, so the feet stay in view at 1485x781 with the panel open.
+- Arsenal: detail panel is as tall as the screen allows, the close-up buttons sit between the list and the panel, the weapon is framed at 47 % of the width. The cyan arc at the bottom is not found yet.
+- Ship: the Jumpmaster panel sits at the bottom edge, below the DROP ZONE band.
+- A queued player the match did not take (no character in time) is dequeued, so no second match starts by itself after LOBBY.

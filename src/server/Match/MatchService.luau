@@ -404,12 +404,17 @@ end
 function MatchService:_runMatch()
 	local settings = self.settings
 	local rng = Random.new()
-	local players = ensureCharacters(self.lobby:startPlayers(self._startIds))
+	local startIds = self._startIds
+	local players = ensureCharacters(self.lobby:startPlayers(startIds))
 	self._startIds = nil
+	if #players > 0 then
+		self.lobby:matchStarted(players)
+	end
+	-- Anybody queued but not taken must not start a second match on their own.
+	self.lobby:dropStart(startIds)
 	if #players == 0 then
 		return
 	end
-	self.lobby:matchStarted(players)
 
 	-- Dead players stay dead until a beacon respawns them (or the match ends).
 	Players.CharacterAutoLoads = false

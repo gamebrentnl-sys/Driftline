@@ -371,6 +371,21 @@ function LobbyQueue:consume(userIds: { number })
 	self._lockAt = 0
 end
 
+-- Drops the queue flag of people the match did not take (no character in time), so they do not
+-- start a second match by themselves when the lobby opens again.
+function LobbyQueue:dequeue(userIds: { number })
+	for _, userId in userIds do
+		local record = self._players[userId]
+		if record and not record.inMatch then
+			record.queued = false
+			record.since = 0
+			record.ready = false
+		end
+	end
+	self._startsAt = 0
+	self._lockAt = 0
+end
+
 -- The match is over. Groups where everybody pressed QUEUE AGAIN queue again; members who
 -- pressed it alone stay ready; everything else is cleared.
 function LobbyQueue:matchEnded(now: number)

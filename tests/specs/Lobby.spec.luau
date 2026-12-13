@@ -32,6 +32,18 @@ return function(t, place)
 		q:setGroups({ { leader = leader, members = members } })
 	end
 
+	t.test("dequeue drops people the match did not take", function()
+		local q = newQueue(2)
+		q:queue(1, 10, false)
+		q:queue(2, 10, false)
+		q:consume({ 1 })
+		q:dequeue({ 1, 2 })
+		t.eq(q:flags(2).queued, false, "not taken: no second match")
+		t.eq(q:flags(1).queued, false)
+		q:matchEnded(50)
+		t.eq(q:tick(60, ctx({ minPlayers = 1 })).state, "Idle")
+	end)
+
 	t.test("solo player queues and cancels", function()
 		local q = newQueue(1)
 		t.eq(q:queue(1, 10, false), true)
