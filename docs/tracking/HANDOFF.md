@@ -1,6 +1,6 @@
 # Overdracht: ochtendrapport
 
-> Stand van **2026-12-13, 07:10** (`main` op `446df39`). Als er daarna nog PR's zijn gemerged,
+> Stand van **2026-12-13, 08:41** (`main` op `3b5b3b6`). Als er daarna nog PR's zijn gemerged,
 > staat dat onderaan in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
 ## In het kort
@@ -80,6 +80,7 @@ getest is: [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 7. Stuur een screenshot van de reactorzaal, je FPS en alles wat raar is in de projectchat.
 
 Er is ook een uitgebreidere checklist voor alles: [docs/qa/STUDIO_TEST_CHECKLIST.md](../qa/STUDIO_TEST_CHECKLIST.md).
+Het QA-rapport van vannacht (alle tests en wat er nog open staat): [docs/qa/QA_REPORT.md](../qa/QA_REPORT.md).
 
 ## Nog open bugs
 
