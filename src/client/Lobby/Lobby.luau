@@ -1,0 +1,400 @@
+--[[
+	Lobby
+
+	The main lobby's interface shell (spec 11, LB-C): tab bar, play panel, mode select and name
+	plates over the Lobby shot. MainMenu owns one and shows its LEGENDS and ARSENAL pages when
+	the matching tab is chosen; PLAY is this shell's own page.
+
+	Everything the big button shows comes from attributes the server writes (LobbyService) and
+	goes through LobbyView.derive; the buttons only send the four requests of spec 6.7.
+
+	  local lobby = Lobby.new(gui, { onTab = fn(name), onChangeLegend = fn() })
+	  lobby:setOpen(true)       -- shows it, binds the keys, starts updating
+	  lobby:setTab("PLAY")
+	  lobby:back()              -- true if it handled Back (closed mode select, cancelled queue)
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SocialService = game:GetService("SocialService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Brand = require(ReplicatedStorage.Shared.Brand.Brand)
+local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
+local LobbyLayout = require(ReplicatedStorage.Shared.Lobby.LobbyLayout)
+local LobbyView = require(ReplicatedStorage.Shared.Lobby.LobbyView)
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local FrontendSettings = require(script.Parent.Parent.Frontend.FrontendSettings)
+local Stage = require(script.Parent.Parent.Frontend.Stage)
+local UiKit = require(script.Parent.Parent.Frontend.UiKit)
+local LobbySquadPanel = require(script.Parent.Parent.Match.LobbySquadPanel)
+local ModeSelect = require(script.Parent.ModeSelect)
+local NamePlates = require(script.Parent.NamePlates)
+local PlayPanel = require(script.Parent.PlayPanel)
+local TabBar = require(script.Parent.TabBar)
+
+local A = MatchShared.PlayerAttributes
+local Requests = MatchShared.Requests
+local Q = MatchShared.QueueAttributes
+
+local player = Players.LocalPlayer
+local KEY_ACTION = "DriftlineLobbyKeys"
+local KEYS = LobbyConfig.Keys
+
+local Lobby = {}
+Lobby.__index = Lobby
+
+function Lobby.new(gui: ScreenGui, handlers: { onTab: (string) -> (), onChangeLegend: () -> () })
+	local self = setmetatable({}, Lobby)
+	self._handlers = handlers
+	self._gui = gui
+	self._tab = "PLAY"
+	self._open = false
+	self._panelOpen = false
+	self._lastSize = Vector2.zero
+	self._stateTimer = 0
+
+	local root = Brand.frame(gui, "LobbyRoot", {
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	self._root = root
+	self._scale = FrontendSettings.bindScale(root)
+
+	self._tabBar = TabBar.new(root, {
+		onTab = function(name)
+			UiKit.sound("Tab")
+			self:_chooseTab(name)
+		end,
+		onSquad = function()
+			UiKit.sound("Select")
+			local panel = LobbySquadPanel.current
+			if panel then
+				panel:toggle()
+			end
+		end,
+		onSettings = function()
+			UiKit.sound("Select")
+			local ok, menu = pcall(function()
+				return require(script.Parent.Parent.Menu.Menu).get()
+			end)
+			if ok and menu then
+				menu:open("Settings")
+			end
+		end,
+	})
+	self._playPanel = PlayPanel.new(root, {
+		onPress = function(kind)
+			self:_press(kind)
+		end,
+		onMode = function()
+			self:_openModes()
+		end,
+		onFill = function(on)
+			self:_send(Requests.SetFill, on)
+		end,
+	})
+	self._plates = NamePlates.new(root, {
+		onChangeLegend = function()
+			self:_chooseTab("LEGENDS")
+		end,
+		onInvite = function()
+			-- Until the squad side panel (LB-D): open the existing panel, else Roblox's invite prompt.
+			local panel = LobbySquadPanel.current
+			if panel then
+				panel:toggle()
+			else
+				pcall(function()
+					SocialService:PromptGameInvite(player)
+				end)
+			end
+		end,
+		onKick = function(userId)
+			self:_send(Requests.Kick, userId)
+		end,
+	})
+	self._modes = ModeSelect.new(root, {
+		onPick = function(modeId)
+			self:_send(Requests.SetMode, modeId)
+		end,
+	})
+	return self
+end
+
+-- ─── Requests ───────────────────────────────────────────────────────────────
+
+function Lobby:_send(request: string, arg: any)
+	local folder = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+	local remote = folder and folder:FindFirstChild(MatchShared.REMOTE_NAME)
+	if remote and remote:IsA("RemoteEvent") then
+		remote:FireServer(request, arg)
+	end
+end
+
+function Lobby:_press(kind: string)
+	if kind == "play" or kind == "enter" then
+		UiKit.sound("Confirm")
+		self:_send(Requests.Queue, true)
+	elseif kind == "cancel" then
+		UiKit.sound("Back")
+		self:_send(Requests.Queue, false)
+	elseif kind == "ready" then
+		UiKit.sound("Confirm")
+		self:_send(Requests.SetReady, true)
+	elseif kind == "unready" then
+		UiKit.sound("Back")
+		self:_send(Requests.SetReady, false)
+	end
+end
+
+-- Modes the mode select shows: enabled, and available right now.
+function Lobby:_usableModes(): { any }
+	local list = {}
+	for _, mode in LobbyConfig.Modes do
+		local needs = mode.requiresWorkspaceAttribute
+		if mode.enabled and (not needs or Workspace:GetAttribute(needs) == true) then
+			table.insert(list, mode)
+		end
+	end
+	return list
+end
+
+function Lobby:_openModes()
+	if self._tab ~= "PLAY" or player:GetAttribute(A.Queued) == true then
+		return
+	end
+	if player:GetAttribute(A.LobbySquadId) ~= 0 and player:GetAttribute(A.LobbySquadLeader) ~= true then
+		return
+	end
+	local modes = self:_usableModes()
+	if #modes < 2 then
+		return -- one mode only: nothing to choose
+	end
+	UiKit.sound("Select")
+	self._modes:open(modes, self:_modeId())
+end
+
+function Lobby:_modeId(): string
+	local id = player:GetAttribute(A.LobbyMode)
+	return if type(id) == "string" then id else LobbyConfig.DefaultMode
+end
+
+-- ─── Tabs and keys ──────────────────────────────────────────────────────────
+
+function Lobby:_chooseTab(name: string)
+	self._modes:close()
+	self:setTab(name)
+	self._handlers.onTab(name)
+end
+
+function Lobby:setTab(name: string)
+	self._tab = name
+	self._tabBar:setActive(name)
+	local onPlay = name == "PLAY"
+	self._playPanel.frame.Visible = onPlay
+	self._plates:setVisible(onPlay)
+end
+
+function Lobby:tab(): string
+	return self._tab
+end
+
+function Lobby:_cycleTab(step: number)
+	local order = TabBar.Tabs
+	local index = table.find(order, self._tab) or 1
+	self:_chooseTab(order[(index - 1 + step) % #order + 1])
+end
+
+function Lobby:_onKey(_, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	if UserInputService:GetFocusedTextBox() then
+		return Enum.ContextActionResult.Pass
+	end
+	local key = input.KeyCode
+	local pad = KEYS.Gamepad
+	if key == KEYS.TabPrev or key == pad.TabPrev then
+		self:_cycleTab(-1)
+	elseif key == KEYS.TabNext or key == pad.TabNext then
+		self:_cycleTab(1)
+	elseif key == Enum.KeyCode.One then
+		self:_chooseTab("PLAY")
+	elseif key == Enum.KeyCode.Two then
+		self:_chooseTab("LEGENDS")
+	elseif key == Enum.KeyCode.Three then
+		self:_chooseTab("ARSENAL")
+	elseif self._tab == "PLAY" then
+		if key == KEYS.Mode or key == pad.Mode then
+			self:_openModes()
+		elseif key == pad.Play or table.find(KEYS.Play, key) then
+			if self._modes:isOpen() then
+				return Enum.ContextActionResult.Pass
+			end
+			self._playPanel:flash()
+			self:_press(self._lastKind or "play")
+		else
+			return Enum.ContextActionResult.Pass
+		end
+	else
+		return Enum.ContextActionResult.Pass
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+-- Back (Backspace / B): closes the mode select, else cancels a queue. True when handled.
+function Lobby:back(): boolean
+	if self._modes:isOpen() then
+		self._modes:close()
+		return true
+	end
+	if self._tab == "PLAY" and player:GetAttribute(A.Queued) == true then
+		self:_press("cancel")
+		return true
+	end
+	return false
+end
+
+-- ─── State ──────────────────────────────────────────────────────────────────
+
+function Lobby:_view(): (any, boolean)
+	local folder = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+	local function number(name: string): number
+		local value = folder and folder:GetAttribute(name)
+		return if type(value) == "number" then value else 0
+	end
+	local mode = LobbyConfig.mode(self:_modeId()) or LobbyConfig.mode(LobbyConfig.DefaultMode)
+	local squadId = player:GetAttribute(A.LobbySquadId)
+	local inSquad = type(squadId) == "number" and squadId > 0
+	local squadSize, squadReady = 1, 0
+	if inSquad then
+		squadSize = 0
+		for _, other in Players:GetPlayers() do
+			if other:GetAttribute(A.LobbySquadId) == squadId then
+				squadSize += 1
+				if other:GetAttribute(A.LobbyReady) == true then
+					squadReady += 1
+				end
+			end
+		end
+	end
+	local state = folder and folder:GetAttribute(Q.State)
+	local fill = player:GetAttribute(A.FillSquad) ~= false
+	local view = LobbyView.derive({
+		queueState = if type(state) == "string" then state else "Idle",
+		queued = player:GetAttribute(A.Queued) == true,
+		ready = player:GetAttribute(A.LobbyReady) == true,
+		isLeader = not inSquad or player:GetAttribute(A.LobbySquadLeader) == true,
+		squadSize = squadSize,
+		squadReady = squadReady,
+		modeTitle = mode.title,
+		modeSub = mode.sub,
+		modeKind = mode.kind,
+		queueCount = number(Q.Count),
+		queueNeeded = number(Q.Needed),
+		squadsLeft = number("SquadsLeft"),
+		since = if type(player:GetAttribute(A.QueueSince)) == "number"
+			then player:GetAttribute(A.QueueSince)
+			else 0,
+		startsAt = number(Q.StartsAt),
+		lockAt = number(Q.LockAt),
+		now = Workspace:GetServerTimeNow(),
+		fill = fill,
+	})
+	if inSquad then
+		self._tabBar:setSquadCount(squadSize, 3)
+	else
+		self._tabBar:setSquadCount(1, 3)
+	end
+	return view, fill
+end
+
+function Lobby:_layout()
+	local size = self._gui.AbsoluteSize
+	local scale = self._scale.Scale
+	local width, height = math.floor(size.X / scale), math.floor(size.Y / scale)
+	local key = Vector2.new(width, height)
+	if key == self._lastSize and self._laidOutPanel == self._panelOpen then
+		return
+	end
+	self._lastSize = key
+	self._laidOutPanel = self._panelOpen
+	self._root.Size = UDim2.fromOffset(width, height)
+	self._root.Position = UDim2.fromOffset(0, 0)
+	-- The ScreenGui already starts below Roblox's top bar (CoreUISafeInsets); if it does not,
+	-- keep clear of it anyway.
+	local topbar = GuiService.TopbarInset
+	local rootTop = self._gui.AbsolutePosition.Y
+	local inset = math.max(topbar.Max.Y - rootTop, 0) / scale
+	self._layout_ =
+		LobbyLayout.solve(width, height, { top = 0, left = 0, right = 0, bottom = 0 }, inset, self._panelOpen)
+	self._tabBar:layout(self._layout_)
+	self._playPanel:layout(self._layout_)
+	Stage.setLobbyPanelOpen(self._panelOpen)
+end
+
+function Lobby:_step(dt: number)
+	if not self._open then
+		return
+	end
+	self:_layout()
+	self._stateTimer -= dt
+	if self._stateTimer <= 0 then
+		self._stateTimer = 0.1
+		local view, fill = self:_view()
+		self._lastKind = view.buttonKind
+		self._playPanel:set(view, fill)
+	end
+	self._playPanel:step(dt)
+	if self._tab == "PLAY" then
+		self._plates:update(Stage.lobbySlots(), self._scale.Scale, self._root)
+	end
+end
+
+function Lobby:setOpen(on: boolean)
+	if on == self._open then
+		return
+	end
+	self._open = on
+	self._root.Visible = on
+	if on then
+		self._lastSize = Vector2.zero
+		self._stateTimer = 0
+		ContextActionService:BindActionAtPriority(
+			KEY_ACTION,
+			function(name, state, input)
+				return self:_onKey(name, state, input)
+			end,
+			false,
+			3200,
+			KEYS.TabPrev,
+			KEYS.TabNext,
+			KEYS.Mode,
+			KEYS.Play[1],
+			KEYS.Play[2],
+			Enum.KeyCode.One,
+			Enum.KeyCode.Two,
+			Enum.KeyCode.Three,
+			KEYS.Gamepad.TabPrev,
+			KEYS.Gamepad.TabNext,
+			KEYS.Gamepad.Mode,
+			KEYS.Gamepad.Play
+		)
+		self._connection = RunService.RenderStepped:Connect(function(dt)
+			self:_step(dt)
+		end)
+	else
+		ContextActionService:UnbindAction(KEY_ACTION)
+		if self._connection then
+			self._connection:Disconnect()
+			self._connection = nil
+		end
+		self._modes:close()
+	end
+end
+
+return Lobby

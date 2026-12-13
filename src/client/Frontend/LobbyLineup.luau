@@ -226,6 +226,20 @@ function LobbyLineup:centreHeight(): number
 	return if preview then preview:height() else 5.5
 end
 
+-- The three slots in order Left, Centre, Right for the name plates:
+-- { key, userId?, who?, preview?, ready }.
+function LobbyLineup:slots(): { any }
+	local list = {}
+	for _, key in { "Left", "Centre", "Right" } do
+		local slot = self._slots[key]
+		table.insert(
+			list,
+			{ key = key, userId = slot.userId, who = slot.who, preview = slot.preview, ready = slot.ready }
+		)
+	end
+	return list
+end
+
 -- Rigs by slot key, for name plates: { Centre = preview?, Left = ..., Right = ... }.
 function LobbyLineup:previews(): { [string]: any }
 	local list = {}

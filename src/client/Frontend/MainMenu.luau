@@ -6,8 +6,8 @@
 	Stage directly; this menu gives the frontend a working front door until
 	then, and every button in it does something real:
 
-	  PLAY      leave the menu and go to the lobby. The match loop starts the
-	            next match on its own and pulls everyone in the lobby along.
+	  PLAY      the lobby shell (client/Lobby): your squad lineup, the play panel and
+	            the queue. Only players who press PLAY go into the next match.
 	  LEGENDS   look at each legend on the platform (intro, pose, bio, kit) and
 	            pick one (sent to the ability server, the same request the
 	            debug legend menu uses).
@@ -23,7 +23,6 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
 
 local Brand = require(ReplicatedStorage.Shared.Brand.Brand)
 local AbilityRemotes = require(ReplicatedStorage.Shared.Abilities.AbilityRemotes)
@@ -31,10 +30,10 @@ local Classes = require(ReplicatedStorage.Shared.Abilities.Classes)
 local Legends = require(ReplicatedStorage.Shared.Abilities.Legends)
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local LegendPresentation = require(ReplicatedStorage.Shared.Frontend.LegendPresentation)
-local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local FrontendSettings = require(script.Parent.FrontendSettings)
 local Stage = require(script.Parent.Stage)
 local UiKit = require(script.Parent.UiKit)
+local Lobby = require(script.Parent.Parent.Lobby.Lobby)
 
 local C = Brand.Colors
 local player = Players.LocalPlayer
@@ -42,11 +41,6 @@ local BACK_ACTION = "DriftlineMenuBack"
 
 local MainMenu = {}
 MainMenu.__index = MainMenu
-
-local function clockText(seconds: number): string
-	seconds = math.max(math.ceil(seconds), 0)
-	return string.format("%d:%02d", seconds // 60, seconds % 60)
-end
 
 local function weaponClass(id: string, weapon): string
 	local name = weapon.DisplayName or id
@@ -59,6 +53,10 @@ local function weaponClass(id: string, weapon): string
 	end
 	return "Weapon"
 end
+
+-- Lobby tab names and the page each one shows.
+local TAB_PAGES = { PLAY = "Home", LEGENDS = "Legends", ARSENAL = "Arsenal" }
+local PAGE_TABS = { Home = "PLAY", Legends = "LEGENDS", Arsenal = "ARSENAL" }
 
 function MainMenu.new(onPlay: () -> ())
 	local self = setmetatable({}, MainMenu)
@@ -101,87 +99,20 @@ function MainMenu:_build()
 	})
 	fade.Parent = shade
 
-	local logo = Brand.logo(root, 46, true)
-	logo.Position = UDim2.fromOffset(56, 48)
-
-	-- Home navigation.
-	local nav = Brand.frame(root, "Nav", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(320, 300),
-		Position = UDim2.new(0, 56, 0.5, -110),
+	-- The lobby shell (tab bar, play panel, name plates) is the PLAY page; the pages below
+	-- are the LEGENDS and ARSENAL tabs.
+	self._shade = shade
+	self._lobby = Lobby.new(gui, {
+		onTab = function(name)
+			self:showPage(TAB_PAGES[name] or "Home")
+		end,
+		onChangeLegend = function()
+			self:showPage("Legends")
+		end,
 	})
-	Brand.list(nav, 10)
-	self._nav = nav
-	self._playButton = UiKit.navButton(nav, "Play", "Enter the lobby · next match starts automatically", 1)
-	self._legendsButton = UiKit.navButton(nav, "Legends", "Meet the roster and choose your legend", 2)
-	self._arsenalButton = UiKit.navButton(nav, "Arsenal", "Inspect every weapon in the game", 3)
-	self._playButton.Activated:Connect(function()
-		-- Temporary (LB-A) until the lobby tab bar lands: PLAY queues, pressing it again cancels.
-		UiKit.sound("Confirm")
-		local match = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
-		local remote = match and match:FindFirstChild(MatchShared.REMOTE_NAME)
-		if remote and remote:IsA("RemoteEvent") then
-			local queued = player:GetAttribute(MatchShared.PlayerAttributes.Queued) == true
-			remote:FireServer(MatchShared.Requests.Queue, not queued)
-		end
-	end)
-	self._legendsButton.Activated:Connect(function()
-		UiKit.sound("Select")
-		self:showPage("Legends")
-	end)
-	self._arsenalButton.Activated:Connect(function()
-		UiKit.sound("Select")
-		self:showPage("Arsenal")
-	end)
-
-	-- Status line at the bottom left: real match state.
-	self._status = Brand.text(root, "Status", "", Brand.Fonts.Heading, 17, C.Text, {
-		Position = UDim2.new(0, 56, 1, -78),
-		Size = UDim2.fromOffset(560, 22),
-	})
-	self._hint = Brand.text(root, "Hint", "", Brand.Fonts.Body, 14, C.Muted, {
-		Position = UDim2.new(0, 56, 1, -52),
-		Size = UDim2.fromOffset(700, 18),
-	})
-
-	-- Hero nameplate (bottom right) on the home page.
-	local plate = Brand.frame(root, "Nameplate", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -64, 1, -64),
-		Size = UDim2.fromOffset(420, 130),
-	})
-	self._plateMark =
-		Brand.frame(plate, "MarkHolder", { BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) })
-	self._plateName = Brand.text(plate, "Name", "", Brand.Fonts.Display, 40, C.White, {
-		Position = UDim2.fromOffset(56, -4),
-		Size = UDim2.new(1, -56, 0, 50),
-	})
-	self._plateClass = Brand.text(plate, "Class", "", Brand.Fonts.Heading, 16, C.Amber, {
-		Position = UDim2.fromOffset(58, 46),
-		Size = UDim2.new(1, -58, 0, 20),
-	})
-	self._plateTag = Brand.text(plate, "Tagline", "", Brand.Fonts.Light, 16, C.Text, {
-		Position = UDim2.fromOffset(58, 70),
-		Size = UDim2.new(1, -58, 0, 20),
-	})
-	self._plateNote = Brand.text(plate, "Note", "", Brand.Fonts.Body, 13, C.Muted, {
-		Position = UDim2.fromOffset(58, 96),
-		Size = UDim2.new(1, -58, 0, 18),
-	})
-	self._plate = plate
 
 	self:_buildLegendsPage(root)
 	self:_buildArsenalPage(root)
-
-	-- Back button (pages only).
-	local back = UiKit.navButton(root, "Back", nil, 0, 160)
-	back.Position = UDim2.new(0, 56, 1, -140)
-	back.Visible = false
-	back.Activated:Connect(function()
-		self:back()
-	end)
-	self._back = back
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
@@ -557,16 +488,13 @@ end
 
 function MainMenu:showPage(page: string)
 	self._page = page
-	self._nav.Visible = page == "Home"
-	self._plate.Visible = page == "Home"
 	self._legendsPage.Visible = page == "Legends"
 	self._arsenalPage.Visible = page == "Arsenal"
-	self._back.Visible = page ~= "Home"
+	self._shade.Visible = page ~= "Home"
+	self._lobby:setTab(PAGE_TABS[page] or "PLAY")
 	self._previewing = nil
 	if page == "Home" then
 		Stage.show("Lobby")
-		self:_updatePlate()
-		self:_select(self._playButton)
 	elseif page == "Legends" then
 		local current = player:GetAttribute("Legend")
 		local id = if type(current) == "string" then current else Legends.order[1]
@@ -579,10 +507,14 @@ function MainMenu:showPage(page: string)
 	end
 end
 
+-- Back (Backspace / B): from a page to the lobby; on the lobby page the lobby handles it
+-- (closes the mode select, cancels a queue).
 function MainMenu:back()
 	if self._page ~= "Home" then
 		UiKit.sound("Back")
 		self:showPage("Home")
+	else
+		self._lobby:back()
 	end
 end
 
@@ -590,65 +522,6 @@ function MainMenu:_select(button: GuiObject?)
 	if button and UserInputService.GamepadEnabled then
 		GuiService.SelectedObject = button
 	end
-end
-
-function MainMenu:_updatePlate()
-	local id = player:GetAttribute("Legend")
-	local legend = Legends.get(id)
-	for _, child in self._plateMark:GetChildren() do
-		child:Destroy()
-	end
-	if not legend then
-		self._plateName.Text = ""
-		self._plateClass.Text = ""
-		self._plateTag.Text = ""
-		self._plateNote.Text = ""
-		return
-	end
-	Brand.roleMark(self._plateMark, legend.class, 44, legend.color)
-	self._plateName.Text = string.upper(legend.displayName)
-	self._plateClass.Text = string.upper(legend.class)
-	self._plateClass.TextColor3 = legend.color
-	self._plateTag.Text = legend.tagline
-	local preview = Stage.heroPreview()
-	self._plateNote.Text = if preview and preview.standIn
-		then "Shown on your avatar: hero model in production"
-		else ""
-end
-
--- Real match status for the status line.
-function MainMenu:_updateStatus()
-	local match = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
-	local state = match and match:GetAttribute("State")
-	local now = Workspace:GetServerTimeNow()
-	local text, hint = "", ""
-	local queued = player:GetAttribute(MatchShared.PlayerAttributes.Queued) == true
-	local since = player:GetAttribute(MatchShared.PlayerAttributes.QueueSince) or 0
-	local queueState = match and match:GetAttribute(MatchShared.QueueAttributes.State)
-	local count = match and match:GetAttribute(MatchShared.QueueAttributes.Count) or 0
-	local needed = match and match:GetAttribute(MatchShared.QueueAttributes.Needed) or 1
-	if state == MatchShared.States.Waiting then
-		local endsAt = match:GetAttribute("StateEndsAt") or 0
-		if endsAt > 0 then
-			text = "MATCH STARTING " .. clockText(endsAt - now)
-			hint = if queued then "Press PLAY again to cancel." else "Press PLAY to join this match."
-		elseif queued or queueState == "Searching" then
-			text = if queued
-				then "MATCHMAKING  " .. clockText(now - since)
-				else string.format("%d IN QUEUE  ·  NEED %d", count, needed)
-			hint = string.format("%d in queue · need %d. Press PLAY again to cancel.", count, needed)
-		else
-			text = "PRESS PLAY TO QUEUE"
-			hint = "Only players who press PLAY join the match. Practise in the lobby meanwhile (M)."
-		end
-	elseif state == MatchShared.States.Dropping or state == MatchShared.States.Playing then
-		text = if queued then "QUEUED FOR NEXT MATCH" else "MATCH IN PROGRESS"
-		hint = if queued then "Press PLAY again to cancel." else "Press PLAY to queue for the next match."
-	elseif state == MatchShared.States.Ending then
-		text = "MATCH ENDING"
-	end
-	self._status.Text = text
-	self._hint.Text = hint
 end
 
 -- ─── Open / close ───────────────────────────────────────────────────────────
@@ -679,15 +552,9 @@ function MainMenu:open(withFlythrough: boolean?)
 		self:_refreshChosen()
 		if self._page == "Home" then
 			Stage.show("Lobby")
-			self:_updatePlate()
 		end
 	end)
-	self._statusThread = task.spawn(function()
-		while self._open do
-			self:_updateStatus()
-			task.wait(0.25)
-		end
-	end)
+	self._lobby:setOpen(true)
 end
 
 function MainMenu:close()
@@ -695,6 +562,7 @@ function MainMenu:close()
 		return
 	end
 	self._open = false
+	self._lobby:setOpen(false)
 	self.gui.Enabled = false
 	Stage.release()
 	ContextActionService:UnbindAction(BACK_ACTION)

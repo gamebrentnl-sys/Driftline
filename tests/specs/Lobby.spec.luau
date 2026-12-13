@@ -385,4 +385,168 @@ return function(t, place)
 			t.ok(HangarLayout.LobbyYaw[key] ~= nil)
 		end
 	end)
+
+	-- ─── LB-C: layout and view state ───────────────────────────────────────────
+
+	local LobbyLayout = place.require(place.find("ReplicatedStorage.Shared.Lobby.LobbyLayout"))
+	local LobbyView = place.require(place.find("ReplicatedStorage.Shared.Lobby.LobbyView"))
+
+	local function overlaps(a, b)
+		return a.w > 0
+			and a.h > 0
+			and b.w > 0
+			and b.h > 0
+			and a.x < b.x + b.w
+			and b.x < a.x + a.w
+			and a.y < b.y + b.h
+			and b.y < a.y + a.h
+	end
+
+	local sizes = {
+		{ 1920, 1080, "1080p" },
+		{ 1280, 720, "720p" },
+		{ 2560, 1080, "21:9" },
+		{ 1024, 768, "4:3" },
+		{ 844, 390, "phone landscape" },
+	}
+
+	t.test("LobbyLayout: nothing overlaps or leaves the safe area at five resolutions", function()
+		local safe = { top = 0, left = 0, right = 0, bottom = 0 }
+		for _, size in sizes do
+			for _, open in { false, true } do
+				local width, height, label = size[1], size[2], size[3]
+				local layout = LobbyLayout.solve(width, height, safe, 58, open)
+				local where = label .. (if open then " (panel open)" else "")
+				t.ok(layout.tabBar.y >= 58, where .. ": tab bar below the top bar")
+				local named = {
+					tabBar = layout.tabBar,
+					play = layout.play,
+					side = layout.sidePanel,
+					chat = layout.chat,
+				}
+				for name, r in named do
+					t.ok(r.x >= safe.left and r.y >= safe.top, where .. ": " .. name .. " inside top-left")
+					t.ok(r.x + r.w <= width - safe.right + 1e-6, where .. ": " .. name .. " inside right")
+					t.ok(r.y + r.h <= height - safe.bottom + 1e-6, where .. ": " .. name .. " inside bottom")
+				end
+				local names = { "tabBar", "play", "side", "chat" }
+				for i = 1, #names do
+					for j = i + 1, #names do
+						t.ok(
+							not overlaps(named[names[i]], named[names[j]]),
+							where .. ": " .. names[i] .. " vs " .. names[j]
+						)
+					end
+				end
+				-- Inside the tab bar: logo, tabs area, squad and settings buttons do not collide.
+				local parts = { layout.logo, layout.tabsArea, layout.squad, layout.settings }
+				for i = 1, #parts do
+					for j = i + 1, #parts do
+						t.ok(not overlaps(parts[i], parts[j]), where .. ": tab bar parts " .. i .. "/" .. j)
+					end
+				end
+				t.ok(layout.settings.x + layout.settings.w <= layout.tabBar.x + layout.tabBar.w + 1e-6)
+				-- Play stack pieces stay in order and inside the stack.
+				t.ok(layout.card.y + layout.card.h <= layout.button.y)
+				t.ok(layout.button.y + layout.button.h <= layout.chip.y)
+				t.ok(layout.chip.y + layout.chip.h <= layout.play.y + layout.play.h + 1e-6)
+			end
+		end
+	end)
+
+	t.test("LobbyLayout: breakpoints, panel collapse and safe area", function()
+		local safe = { top = 0, left = 0, right = 0, bottom = 0 }
+		t.eq(LobbyLayout.solve(1920, 1080, safe, 58, false).mode, "full")
+		t.eq(LobbyLayout.solve(1024, 768, safe, 58, false).mode, "narrow")
+		t.eq(LobbyLayout.solve(700, 400, safe, 58, false).mode, "compact")
+		t.eq(LobbyLayout.solve(1920, 1080, safe, 58, false).lineupScreenX, 0.5)
+		t.eq(LobbyLayout.solve(1920, 1080, safe, 58, true).lineupScreenX, LobbyConfig.Lineup.ScreenXPanelOpen)
+		t.eq(LobbyLayout.solve(1920, 1080, safe, 58, true).sidePanel.w, 400)
+		t.ok(
+			LobbyLayout.solve(1920, 1080, safe, 58, false).sidePanel.w < 100,
+			"collapsed panel is a small tab"
+		)
+		-- A notch: everything respects the safe area.
+		local notch = { top = 0, left = 44, right = 44, bottom = 21 }
+		local layout = LobbyLayout.solve(844, 390, notch, 58, false)
+		t.ok(layout.tabBar.x >= 44 and layout.play.x >= 44)
+		t.ok(layout.play.y + layout.play.h <= 390 - 21)
+		-- Full width tabs fit without scrolling; the compact bar scrolls.
+		t.eq(LobbyLayout.solve(1920, 1080, safe, 58, false).tabsScroll, false)
+		t.eq(LobbyLayout.solve(480, 300, safe, 58, false).tabsScroll, true)
+	end)
+
+	local function view(overrides)
+		local input = {
+			queueState = "Idle",
+			queued = false,
+			ready = false,
+			isLeader = true,
+			squadSize = 1,
+			squadReady = 0,
+			modeTitle = "TRIOS",
+			modeSub = "Sallow Coast · squads of 3",
+			modeKind = "Match",
+			queueCount = 0,
+			queueNeeded = 2,
+			squadsLeft = 0,
+			since = 0,
+			startsAt = 0,
+			lockAt = 0,
+			now = 100,
+			fill = true,
+		}
+		for key, value in overrides or {} do
+			input[key] = value
+		end
+		return LobbyView.derive(input)
+	end
+
+	t.test("LobbyView: the states of spec 6.1", function()
+		local idle = view()
+		t.eq(idle.buttonText, "PLAY")
+		t.eq(idle.buttonKind, "play")
+		t.eq(idle.cardSmall, "Fill teammates: On")
+		t.eq(view({ fill = false }).cardSmall, "No fill")
+		t.eq(idle.showFill, true)
+		-- Leader waiting for the squad.
+		local waiting = view({ squadSize = 3, squadReady = 1 })
+		t.eq(waiting.caption, "Waiting for squad 1/2 ready")
+		t.eq(waiting.buttonEnabled, true)
+		t.eq(view({ squadSize = 3, squadReady = 2 }).caption, "")
+		-- Member.
+		local member = view({ isLeader = false, squadSize = 3 })
+		t.eq(member.buttonText, "READY")
+		t.eq(member.modeLocked, true)
+		t.eq(view({ isLeader = false, ready = true }).buttonText, "UNREADY")
+		-- Searching.
+		local searching =
+			view({ queued = true, queueState = "Searching", since = 86, queueCount = 3, queueNeeded = 6 })
+		t.eq(searching.buttonText, "CANCEL")
+		t.eq(searching.cardSub, "MATCHMAKING… 0:14")
+		t.eq(searching.cardSmall, "3 in queue · need 6")
+		t.eq(searching.spinner, true)
+		-- Starting, then locked.
+		local starting = view({ queued = true, queueState = "Starting", startsAt = 108, lockAt = 103 })
+		t.eq(starting.cardSub, "MATCH STARTING 0:08")
+		t.eq(starting.buttonText, "CANCEL")
+		local locked = view({ queued = true, queueState = "Starting", startsAt = 104, lockAt = 99 })
+		t.eq(locked.buttonText, "DEPLOYING")
+		t.eq(locked.buttonEnabled, false)
+		-- Match running without you.
+		local running = view({ queueState = "InProgress", squadsLeft = 7 })
+		t.eq(running.cardSub, "Match in progress · 7 squads left")
+		t.eq(running.buttonText, "PLAY")
+		local queuedNext = view({ queued = true, queueState = "InProgress", squadsLeft = 7 })
+		t.eq(queuedNext.cardSub, "QUEUED FOR NEXT MATCH")
+		t.eq(queuedNext.buttonText, "CANCEL")
+		-- Range.
+		local range =
+			view({ modeKind = "Range", modeTitle = "PROVING YARD", modeSub = "Firing range · practice" })
+		t.eq(range.buttonText, "ENTER")
+		t.eq(range.showFill, false)
+		t.eq(view({ modeKind = "Range", isLeader = false }).buttonText, "READY")
+		t.eq(LobbyView.clock(75.9), "1:15")
+		t.eq(LobbyView.clock(-3), "0:00")
+	end)
 end
