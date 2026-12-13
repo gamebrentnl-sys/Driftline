@@ -364,6 +364,14 @@ def write_luau():
     os.makedirs(os.path.dirname(LUAU), exist_ok=True)
     with open(LUAU, "w") as f:
         f.write("\n".join(out) + "\n")
+    # CI checks formatting; format the generated file when StyLua is on PATH.
+    import shutil
+    import subprocess
+
+    if shutil.which("stylua"):
+        subprocess.run(["stylua", LUAU], check=False)
+    else:
+        print("note: run `stylua src/shared/Benchmark/Layout.luau` before committing")
 
 
 if __name__ == "__main__":
