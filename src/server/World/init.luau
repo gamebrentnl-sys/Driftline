@@ -17,6 +17,7 @@
 ]]
 
 local Backdrop = require(script.Backdrop)
+local CinderYard = require(script.CinderYard)
 local Glasshouse = require(script.Glasshouse)
 local Observatory = require(script.Observatory)
 local Tidewall = require(script.Tidewall)
@@ -27,6 +28,7 @@ World.Locations = {
 	Tidewall = Tidewall,
 	Glasshouse = Glasshouse,
 	["Old Observatory"] = Observatory,
+	["Cinder Yard"] = CinderYard,
 }
 
 World.DetailModelName = "DriftlineWorldDetail"

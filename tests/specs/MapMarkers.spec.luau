@@ -37,7 +37,7 @@ return function(t, place)
 				built += 1
 			end
 		end
-		t.eq(built, 12)
+		t.eq(built, 11)
 		for _, camp in MapLayout.Camps do
 			local a = roblox.Instance.new("Folder")
 			local result = Greybox.buildCamp(camp, a, centre)
@@ -114,5 +114,41 @@ return function(t, place)
 			t.ok(gap >= 100, `stairs only {gap} studs apart at {i}`)
 		end
 		t.ok(RailPath.length() - samples[stairs[#stairs]].arc <= 350, "last stair near the quay")
+	end)
+	t.test("built locations with a zone plan get the section 7.1 counts", function()
+		for _, name in { "Cinder Yard" } do
+			local plan = place.require(
+				place.find("ServerScriptService.Server.World.Markers." .. string.gsub(name, " ", ""))
+			)
+			local location = MapLayout.location(name)
+			local folder = roblox.Instance.new("Folder")
+			local counts = Markers.scatterZones(folder, centre, location, plan)
+			local r = MarkerPlan.Ranges[location.class]
+			t.ok(counts.floor >= r.floor[1] and counts.floor <= r.floor[2], `{name} floor {counts.floor}`)
+			t.ok(counts.bins >= r.bins[1] and counts.bins <= r.bins[2], `{name} bins {counts.bins}`)
+			t.ok(
+				#plan.bins >= counts.bins and #plan.racks >= counts.racks,
+				`{name} has enough bin/rack spots`
+			)
+			local floor, bins, racks, sites = 0, 0, 0, 0
+			for _, d in folder:GetChildren() do
+				local kind = d:GetAttribute("LootKind")
+				if kind == "Floor" then
+					floor += 1
+				elseif kind == "Bin" then
+					bins += 1
+				elseif kind == "Rack" then
+					racks += 1
+				else
+					sites += 1
+				end
+				t.eq(d.CanCollide, false)
+				t.eq(d.CanQuery, false)
+			end
+			t.eq(floor, counts.floor)
+			t.eq(bins, counts.bins)
+			t.eq(racks, counts.racks)
+			t.eq(sites, counts.beacons + counts.consoles + counts.survey)
+		end
 	end)
 end

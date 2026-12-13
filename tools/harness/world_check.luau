@@ -212,9 +212,13 @@ structure.Parent = workspace
 local detail = Instance.new("Model")
 detail.Name = "Detail"
 detail.Parent = workspace
+-- Workspace.DriftlineWorldStructure in the game: streamed, colliding structure.
+local streamed = Instance.new("Model")
+streamed.Name = "Streamed"
+streamed.Parent = workspace
 local origin = roblox.CFrame.new(100, 0, 9000)
 local t0 = os.clock()
-local labelHeight = location.build(structure, detail, origin)
+local labelHeight = location.build(structure, detail, origin, streamed)
 print(string.format("built %s in %.2fs, label height %s", LOCATION, os.clock() - t0, tostring(labelHeight)))
 
 -- Stats.
@@ -227,14 +231,21 @@ local stats = {
 	guis = 0,
 	emitters = 0,
 	structureParts = 0,
+	streamedParts = 0,
+	neon = 0,
 }
 local colliders = {}
-for _, root in { structure, detail } do
+for _, root in { structure, streamed, detail } do
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
 			stats.parts += 1
 			if root == structure then
 				stats.structureParts += 1
+			elseif root == streamed then
+				stats.streamedParts += 1
+			end
+			if d.Material == roblox.Enum.Material.Neon then
+				stats.neon += 1
 			end
 			if d.CanCollide then
 				stats.colliding += 1
@@ -267,6 +278,23 @@ for _, root in { structure, detail } do
 end
 for k, v in stats do
 	print(k, v)
+end
+if process.env.BREAKDOWN then
+	local byName = {}
+	for _, c in colliders do
+		local key = c.Parent and c.Parent.Name .. "/" .. c.Name or c.Name
+		byName[key] = (byName[key] or 0) + 1
+	end
+	local rows = {}
+	for k, v in byName do
+		table.insert(rows, { k, v })
+	end
+	table.sort(rows, function(a, b)
+		return a[2] > b[2]
+	end)
+	for i = 1, math.min(25, #rows) do
+		print("BREAKDOWN", rows[i][1], rows[i][2])
+	end
 end
 
 -- Convex overlap (separating axis theorem) on vertex sets: boxes and wedges

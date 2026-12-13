@@ -267,6 +267,80 @@ function Markers.scatterBuilt(
 end
 
 --[[
+	Markers for a built location from explicit walkable zones (no ray snapping), so spots land where
+	a player can actually stand. `plan` comes from src/server/World/Markers/<Location>.luau:
+	  floorZones = { { group = "indoor" | "yard" | "high", x0, x1, z0, z1, y } }  (local studs, y above ground)
+	  bins, racks = { { x, y, z, yaw? } } (first N used)   beacon, console, survey = { x, y, z, yaw? }
+	Floor spots split 60% indoor / 25% yard / 15% high, spread by zone area; deterministic.
+]]
+function Markers.scatterZones(
+	parent: Instance,
+	centre: Vector3,
+	location: {
+		name: string,
+		x: number,
+		z: number,
+		groundY: number,
+		class: string,
+		tier: string,
+	},
+	plan: any
+)
+	local rng = Random.new(MarkerPlan.seed(location.name) + 7)
+	local counts = MarkerPlan.counts(location.class, location.name, rng:NextNumber())
+	local origin = centre + Vector3.new(location.x, location.groundY, location.z)
+	local function world(x: number, y: number, z: number, yaw: number?): CFrame
+		return CFrame.new(origin + Vector3.new(x, y, z)) * CFrame.Angles(0, yaw or 0, 0)
+	end
+	local shares = { indoor = 0.6, yard = 0.25, high = 0.15 }
+	for group, share in shares do
+		local zones = {}
+		local total = 0
+		for _, zone in plan.floorZones do
+			if zone.group == group then
+				table.insert(zones, zone)
+				total += (zone.x1 - zone.x0) * (zone.z1 - zone.z0)
+			end
+		end
+		local n = math.floor(counts.floor * share + 0.5)
+		if group == "indoor" then
+			n = counts.floor - math.floor(counts.floor * 0.25 + 0.5) - math.floor(counts.floor * 0.15 + 0.5)
+		end
+		for _ = 1, if #zones > 0 then n else 0 do
+			local pick = rng:NextNumber() * total
+			local zone = zones[#zones]
+			for _, candidate in zones do
+				pick -= (candidate.x1 - candidate.x0) * (candidate.z1 - candidate.z0)
+				if pick <= 0 then
+					zone = candidate
+					break
+				end
+			end
+			local x = rng:NextNumber(zone.x0, zone.x1)
+			local z = rng:NextNumber(zone.z0, zone.z1)
+			Markers.loot(parent, world(x, zone.y + 0.8, z), "Floor", location.tier, location.name)
+		end
+	end
+	for i = 1, math.min(counts.bins, #plan.bins) do
+		local b = plan.bins[i]
+		Markers.loot(parent, world(b[1], b[2] + 0.25, b[3], b[4]), "Bin", location.tier, location.name)
+	end
+	for i = 1, math.min(counts.racks, #plan.racks) do
+		local r = plan.racks[i]
+		Markers.loot(parent, world(r[1], r[2], r[3], r[4]), "Rack", location.tier, location.name)
+	end
+	local function site(tag: string, spot: { number }?, wanted: number)
+		if spot and wanted > 0 then
+			Markers.site(parent, world(spot[1], spot[2], spot[3], spot[4]), tag, location.name)
+		end
+	end
+	site(Markers.BeaconTag, plan.beacon, counts.beacons)
+	site(Markers.ConsoleTag, plan.console, counts.consoles)
+	site(Markers.SurveyTag, plan.survey, counts.survey)
+	return counts
+end
+
+--[[
 	Care package sites: open flat ground at least 150 studs from every location, no water, no road,
 	with open sky (a ray 300 studs up hits nothing). Deterministic.
 ]]

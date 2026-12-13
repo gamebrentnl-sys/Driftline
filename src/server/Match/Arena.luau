@@ -36,6 +36,7 @@ local BuiltMarkers = {
 	Tidewall = require(script.Parent.Parent.World.Markers.Tidewall),
 	Glasshouse = require(script.Parent.Parent.World.Markers.Glasshouse),
 	["Old Observatory"] = require(script.Parent.Parent.World.Markers.Observatory),
+	["Cinder Yard"] = require(script.Parent.Parent.World.Markers.CinderYard),
 }
 
 local Arena = {}
@@ -216,6 +217,10 @@ local function buildArea(
 			if detailModel then
 				table.insert(roots, detailModel)
 			end
+			local streamedModel = structureFolder:FindFirstChild(location.Name)
+			if streamedModel then
+				table.insert(roots, streamedModel)
+			end
 			task.defer(Validator.run, name, CFrame.new(origin), location.probes, roots)
 		end
 		return
@@ -349,7 +354,11 @@ local function buildTerrainMap(folder: Model, detailFolder: Model, structureFold
 				local markerFolder = Instance.new("Folder")
 				markerFolder.Name = location.name .. "Markers"
 				markerFolder.Parent = detailFolder
-				Markers.scatterBuilt(markerFolder, center, location, params)
+				if params.floorZones then
+					Markers.scatterZones(markerFolder, center, location, params)
+				else
+					Markers.scatterBuilt(markerFolder, center, location, params)
+				end
 			end
 		else
 			buildGreyboxArea(folder, detailFolder, center, location)
