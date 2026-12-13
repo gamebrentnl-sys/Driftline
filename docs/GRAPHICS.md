@@ -152,7 +152,7 @@ Graphics presets can be picked in the settings menu (P): `GraphicsQuality.Suppor
 is on, the menu writes the player attribute `DL_GraphicsQuality` ("Auto" or a preset name) and
 `Graphics.client` applies it. "Auto" goes back to the device-based pick and the fps watchdog.
 
-## Mesh props and per-area light (PR 39 and later)
+## Mesh props and per-area light (PR 39, PR 43)
 
 `tools/blender/build_props.py` builds Reactor, Crate, Console, DoorFrame (10 x 11 openings
 only), LightFixture and Vent with one baked PBR set each; `PropLibrary` swaps them in when they

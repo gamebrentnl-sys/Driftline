@@ -22,4 +22,4 @@ implemented (on main, untested in Studio) / tested / blocked / completed.
 | 14 | Optimization | graphics | in progress | Decor tag, presets, shadowed lights 60 → 32 (PR 25), client shadow budget per preset + casing caps (PR 39). Needs Studio measurements (PERFORMANCE_REPORT) |
 | 15 | Regression testing | HUD thread | — | |
 | 16 | Final visual refinement | graphics | pending | |
-| 17 | Blender mesh props with baked PBR | graphics | implemented | Reactor, crate, console (PR 39); door frame, light fixture, vent (this PR). Needs Studio step F. Walls/floors stay Part-built (variable sizes) |
+| 17 | Blender mesh props with baked PBR | graphics | implemented | Reactor, crate, console (PR 39); door frame, light fixture, vent (PR 43). Needs Studio step F. Walls/floors stay Part-built (variable sizes) |

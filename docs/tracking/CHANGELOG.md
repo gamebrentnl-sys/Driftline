@@ -1,6 +1,6 @@
 # Changelog (main)
 
-## PR (graphics) — More mesh props, per-area bloom
+## PR 43 — More mesh props, per-area bloom
 - Door frame (10 x 11 openings), ceiling light fixture and wall vent as baked-PBR Blender props,
   swapped in by PropLibrary after import (step F). Light fixtures are now their own SciFiKit
   builder (`SciFiKit.lightFixture`), so World areas using the kit get them too.
