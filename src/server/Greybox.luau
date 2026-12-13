@@ -8,7 +8,7 @@
 
 	Layout (you spawn at the origin facing the lanes, which run toward +Z):
 	  Lane A  (x =   0) Runway with 10-stud stripes and distance markers: sprint and flat slides.
-	  Lane B  (x =  40) Hills of 10°, 20°, 30° and 40°: downhill slide acceleration.
+	  Lane B  (x =  40) Hills of 10° to 40°, plus a 50° one past the walkable limit.
 	  Lane C  (x = -40) Walls from 3 to 24 studs high: mantle and wall-climb cap (~21).
 	  Lane D  (x = -85) Gap jumps of 10 to 35 studs: slide-jump distance.
 	  Lane E  (x =  95) Stepped tower and a long 15° slope: long downhill slides.
@@ -148,6 +148,7 @@ local function buildHills(folder: Folder)
 		{ angle = 20, height = 12 },
 		{ angle = 30, height = 14 },
 		{ angle = 40, height = 14 },
+		{ angle = 50, height = 12 }, -- steeper than the 45.6° walkable limit
 	}
 	for _, hill in hills do
 		local run = hill.height / math.tan(math.rad(hill.angle))
@@ -168,7 +169,7 @@ local function buildHills(folder: Folder)
 		makeSlope(folder, "HillDown", x, width, downStart, hill.height, downEnd, 0, COLORS.hill)
 		makeLabel(
 			folder,
-			string.format("%d° hill", hill.angle),
+			string.format("%d° hill%s", hill.angle, if hill.angle > 45 then " (too steep to walk)" else ""),
 			Vector3.new(x, hill.height + 6, topStart + topLength / 2)
 		)
 		z = downEnd + 25

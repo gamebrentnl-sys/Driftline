@@ -17,6 +17,13 @@ local MovementConfig = {}
 -- The server applies this value to Workspace.Gravity when the game starts.
 MovementConfig.Gravity = 125
 MovementConfig.JumpHeight = 4.6 -- studs (about 1.3 m)
+-- Steepest slope you can stand on. Source/Apex use a surface normal of 0.7,
+-- which is about 45.6°. Steeper than this you slide off instead of walking.
+MovementConfig.MaxWalkableSlope = 45.6
+-- Roblox's Humanoid loses horizontal speed on slopes; this makes up for it so
+-- you move at the same horizontal speed uphill and downhill, as in Apex.
+MovementConfig.SlopeSpeedCompensation = true
+MovementConfig.CoyoteTime = 0.2 -- seconds you can still jump after running off an edge (Apex: 0.2)
 
 -- ─── Ground ─────────────────────────────────────────────────────────────────
 MovementConfig.WalkSpeed = 13.5
@@ -57,19 +64,22 @@ MovementConfig.SlideSteerRate = 1.4 -- radians/s you can steer while sliding
 MovementConfig.SlideBrake = 10 -- extra studs/s² when holding against the slide direction
 MovementConfig.SlideSlopeMinAngle = 2 -- degrees; flatter than this counts as flat ground
 MovementConfig.SlideAirGraceTime = 0.2 -- seconds you can leave the ground (bumps, crests) and stay sliding
+MovementConfig.SlideSnapDistance = 2.5 -- studs below your feet a slide still "sees" the ground
+MovementConfig.SlideSnapPull = 10 -- studs/s extra downward pull to stay on the slope over crests
 -- Landing while holding crouch starts a slide when you are fast enough, or when
 -- you fall hard while moving (Apex: >90 hu/s sideways and >200 hu/s down).
 MovementConfig.SlideLandMinSpeed = 7
 MovementConfig.SlideLandMinFallSpeed = 15.4
 
 -- ─── Air ────────────────────────────────────────────────────────────────────
--- Air control uses "air strafing": you can bend your path a little, but you
+-- Air control uses Source-style "air strafing": you can bend your path, but you
 -- cannot gain speed above sprint speed by strafing. Jumping keeps your speed,
--- so a slide-jump carries the slide's momentum.
-MovementConfig.AirWishSpeed = 6 -- how much sideways speed one strafe input can aim for
-MovementConfig.AirAcceleration = 6 -- multiplier; higher = sharper mid-air turns
+-- so a slide-jump carries the slide's momentum. Apex values: air speed 60 hu/s,
+-- air acceleration 500 hu/s², no air friction.
+MovementConfig.AirWishSpeed = 4.6 -- 60 hu/s
+MovementConfig.AirAcceleration = 8.3 -- x AirWishSpeed = 38 studs/s² (500 hu/s²)
 MovementConfig.AirSoftSpeedCap = 20 -- strafing cannot raise speed beyond this (or your entry speed)
-MovementConfig.AirDrag = 0.06 -- fraction of horizontal speed lost per second in the air
+MovementConfig.AirDrag = 0 -- Apex has no air friction
 MovementConfig.MaxHorizontalSpeed = 80 -- absolute safety cap
 
 -- ─── Mantle / wall climb ────────────────────────────────────────────────────

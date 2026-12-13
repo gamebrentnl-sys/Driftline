@@ -16,6 +16,7 @@ A first-person **movement prototype** and a **greybox test course**:
 | Slide | Press **Left Ctrl** or **C** (gamepad: **B**) while sprinting. Hold it to keep sliding |
 | Downhill slide | Slide down a slope: you speed up instead of slowing down |
 | Slide-jump | Jump during a slide: you keep the slide's speed in the air |
+| Coyote jump | You can still jump for 0.2 s after running off an edge |
 | Air strafing | Hold A or D in the air to bend your path a little |
 | Mantle / wall climb | Jump at a wall and hold **W**: you climb (up to ~21 studs) and vault onto the ledge |
 | Camera feel | FOV widens with speed, camera tilts during slides, head bob, landing dip |
@@ -26,7 +27,8 @@ The course is built by code when you press Play, so you don't need to save anyth
 Studio. You spawn facing five lanes:
 
 - **Runway** (straight ahead): 10-stud stripes for sprint and slide distance.
-- **Hills** (right): 10°, 20°, 30° and 40° slopes for downhill slides.
+- **Hills** (right): 10° to 40° slopes for downhill slides, plus a 50° hill that is too steep
+  to walk up (like Apex, anything steeper than about 45° can't be stood on).
 - **Walls** (left): 3 to 24 studs high. The 24 stud wall is over the climb cap on purpose.
 - **Gaps** (far left): 10 to 35 stud gaps for slide-jumps.
 - **Tower** (far right): climb the steps, then slide down a long 15° slope.

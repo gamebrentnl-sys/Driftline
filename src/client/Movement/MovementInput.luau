@@ -34,6 +34,7 @@ function MovementInput.new(config)
 	self._crouchHeld = false
 	self._crouchToggled = false
 	self._crouchPressed = false
+	self._jumpPressed = false
 	self._controls = nil
 	self._connections = {}
 
@@ -77,6 +78,14 @@ function MovementInput.new(config)
 			elseif CROUCH_KEYS[input.KeyCode] then
 				self._crouchHeld = false
 			end
+		end)
+	)
+
+	-- Jump presses from any input type (keyboard, gamepad, touch button).
+	table.insert(
+		self._connections,
+		UserInputService.JumpRequest:Connect(function()
+			self._jumpPressed = true
 		end)
 	)
 
@@ -139,6 +148,13 @@ end
 function MovementInput:consumeCrouchPressed(): boolean
 	local pressed = self._crouchPressed
 	self._crouchPressed = false
+	return pressed
+end
+
+-- True if jump was requested since the last call (used for coyote-time jumps).
+function MovementInput:consumeJumpPressed(): boolean
+	local pressed = self._jumpPressed
+	self._jumpPressed = false
 	return pressed
 end
 

@@ -2,14 +2,23 @@
 	MovementController
 
 	The custom first-person movement controller. It keeps the default Humanoid
-	(for collisions, steps, slopes and animations) but decides the horizontal
-	velocity itself every frame, then hands it to the Humanoid as a direction
-	plus a speed. That gives full control over acceleration, slides, momentum
-	and air strafing while staying compatible with normal Roblox characters.
+	(for collisions, steps and animations) but decides the horizontal velocity
+	itself every frame, then hands it to the Humanoid as a direction plus a
+	speed.
+
+	Two rules keep momentum honest on slopes:
+	1. On the ground the controller keeps its OWN velocity instead of reading the
+	   character's back each frame. Roblox's Humanoid loses horizontal speed on
+	   slopes, and reading that back every frame compounds the loss, which made
+	   steep hills nearly impossible to walk up and killed downhill slides.
+	   The real velocity is only trusted when something blocks you (a wall).
+	2. The Humanoid's WalkSpeed is the speed along the surface, so on a slope it
+	   is raised by 1/cos(angle) to keep the horizontal speed you asked for,
+	   like Source-engine movement does.
 
 	States:
 	  Ground  - walking, sprinting or crouch-walking
-	  Slide   - sliding; friction, slope acceleration and light steering
+	  Slide   - sliding; Source-style friction, slope gravity, light steering
 	  Air     - jumping or falling; momentum kept, limited air strafing
 	  Mantle  - wall climb or ledge vault (see Mantle.luau)
 
@@ -30,6 +39,7 @@ local flatten = MovementMath.flatten
 local safeUnit = MovementMath.safeUnit
 
 local RENDER_STEP_NAME = "DriftlineMovement"
+local BLOCKED_RATIO = 0.55 -- real speed below this share of ours means something blocked us
 
 local MovementController = {}
 MovementController.__index = MovementController
@@ -57,15 +67,18 @@ function MovementController:_resetState()
 	self.state = "Ground"
 	self.sprinting = false
 	self.crouching = false
+	self._moveVelocity = Vector3.zero -- our own horizontal velocity
 	self._slideTime = 0
 	self._slideAirTime = 0
-	self._slideVelocity = Vector3.zero
 	self._lastSlideBoost = -math.huge
+	self._airTime = 0
+	self._leftGroundByJump = false
+	self._coyoteJumpUsed = false
 	self._groundFeetY = 0
-	self._wasGrounded = true
 	self._lastVerticalVelocity = 0
 	self._pendingHorizontal = nil :: Vector3?
 	self._pendingRootVelocity = nil :: Vector3?
+	self._pendingNormal = nil :: Vector3?
 	self._mantle:cancel()
 	self._cameraEffects:reset()
 end
@@ -75,7 +88,7 @@ function MovementController:start()
 		self:_setupCharacter(character)
 	end
 	if self._player.Character then
-		onCharacter(self._player.Character)
+		task.spawn(onCharacter, self._player.Character)
 	end
 	self._player.CharacterAdded:Connect(onCharacter)
 
@@ -84,6 +97,7 @@ function MovementController:start()
 		self._pendingRootVelocity = nil
 		self:_step(dt)
 	end)
+	-- Re-apply right before physics so the default control scripts can't overwrite it.
 	self._preSimulation = RunService.PreSimulation:Connect(function()
 		self:_applyPending()
 	end)
@@ -97,11 +111,17 @@ function MovementController:_setupCharacter(character: Model)
 	self._root = root
 	self._rayParams.FilterDescendantsInstances = { character }
 
+	local config = self._config
 	humanoid.UseJumpPower = false
-	humanoid.JumpHeight = self._config.JumpHeight
-	humanoid.WalkSpeed = self._config.WalkSpeed
+	humanoid.JumpHeight = config.JumpHeight
+	humanoid.WalkSpeed = config.WalkSpeed
+	-- Steeper than this is not standable, like Source/Apex (about 45°).
+	humanoid.MaxSlopeAngle = config.MaxWalkableSlope
 	-- The default ladder climbing would fight our wall climb.
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
+	-- Never trip over at high speed.
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 
 	self:_resetState()
 	self._groundFeetY = self:_feetY()
@@ -113,22 +133,26 @@ function MovementController:_feetY(): number
 	return root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
 end
 
-function MovementController:_groundNormal(): Vector3
+-- Raycasts below the feet. Returns the surface normal, or nil if nothing is within reach.
+function MovementController:_probeGround(extraReach: number): Vector3?
 	local root = self._root :: BasePart
 	local humanoid = self._humanoid :: Humanoid
-	local length = humanoid.HipHeight + root.Size.Y / 2 + 2
+	local length = humanoid.HipHeight + root.Size.Y / 2 + extraReach
 	local result = workspace:Raycast(root.Position, Vector3.new(0, -length, 0), self._rayParams)
-	return if result then result.Normal else Vector3.yAxis
+	return if result then result.Normal else nil
 end
 
--- Hands a horizontal velocity to the Humanoid as direction + speed.
-function MovementController:_applyHorizontal(velocity: Vector3)
+--[[
+	Hands a horizontal velocity to the Humanoid as direction + speed.
+	surfaceNormal (optional) is the ground you're on: WalkSpeed is then raised
+	so the horizontal part of the motion matches what we asked for.
+]]
+function MovementController:_applyHorizontal(velocity: Vector3, surfaceNormal: Vector3?)
 	self._pendingHorizontal = velocity
+	self._pendingNormal = surfaceNormal
 	self:_applyPending()
 end
 
--- Applies the latest movement decision. Also runs right before physics each
--- frame (PreSimulation), so the default control scripts cannot overwrite it.
 function MovementController:_applyPending()
 	local humanoid = self._humanoid
 	local velocity = self._pendingHorizontal
@@ -137,8 +161,14 @@ function MovementController:_applyPending()
 	end
 	local speed = velocity.Magnitude
 	if speed > 0.05 then
-		humanoid.WalkSpeed = speed
-		humanoid:Move(velocity / speed, false)
+		local direction = velocity / speed
+		local walkSpeed = speed
+		local normal = self._pendingNormal
+		if normal and self._config.SlopeSpeedCompensation then
+			walkSpeed = speed / MovementMath.horizontalFractionOnSlope(direction, normal)
+		end
+		humanoid.WalkSpeed = walkSpeed
+		humanoid:Move(direction, false)
 	else
 		humanoid.WalkSpeed = self._config.WalkSpeed
 		humanoid:Move(Vector3.zero, false)
@@ -147,6 +177,15 @@ function MovementController:_applyPending()
 	if self._pendingRootVelocity and root then
 		root.AssemblyLinearVelocity = self._pendingRootVelocity
 	end
+end
+
+-- Our own velocity, unless the character was clearly blocked (wall, obstacle).
+function MovementController:_ownVelocity(measured: Vector3): Vector3
+	local own = self._moveVelocity
+	if own.Magnitude > 2 and measured.Magnitude < own.Magnitude * BLOCKED_RATIO then
+		return measured
+	end
+	return own
 end
 
 function MovementController:_startSlide(velocity: Vector3, now: number): Vector3
@@ -161,64 +200,51 @@ function MovementController:_startSlide(velocity: Vector3, now: number): Vector3
 	self.sprinting = false
 	self._slideTime = 0
 	self._slideAirTime = 0
-	self._slideVelocity = velocity
+	self._moveVelocity = velocity
 	return velocity
 end
 
---[[
-	One frame of sliding. The slide keeps its own velocity instead of re-reading
-	the character's, so slopes, small bumps and the Humanoid's ground handling
-	can't quietly eat momentum. Returns nil when the slide has run out of speed.
-]]
+-- One frame of sliding on (or just above) the ground.
 function MovementController:_stepSlide(
 	dt: number,
-	actualVelocity: Vector3,
-	grounded: boolean,
+	velocity: Vector3,
+	normal: Vector3?,
+	onGround: boolean,
 	wishDir: Vector3,
 	inputAmount: number
-): Vector3?
+): Vector3
 	local config = self._config
 	self._slideTime += dt
-	local v = self._slideVelocity
 
-	-- Hit a wall or something solid: trust the real velocity instead.
-	if v.Magnitude > 1 and actualVelocity.Magnitude < v.Magnitude * 0.5 then
-		v = flatten(actualVelocity)
-	end
-
-	if grounded then
+	if onGround then
 		-- Gravity along the slope: g·sin(angle), pointing downhill.
 		-- Downhill this beats friction and you keep speeding up; uphill it brakes.
-		local normal = self:_groundNormal()
-		local slopeAngle = math.deg(math.acos(math.clamp(normal.Y, -1, 1)))
-		if slopeAngle >= config.SlideSlopeMinAngle and normal.Y > 0.2 then
-			local downhill = MovementMath.slopeAcceleration(normal, workspace.Gravity) / normal.Y
-			v += downhill * config.SlideSlopeGravityScale * dt
+		if normal and normal.Y > 0.2 then
+			local slopeAngle = math.deg(math.acos(math.clamp(normal.Y, -1, 1)))
+			if slopeAngle >= config.SlideSlopeMinAngle then
+				local downhill = MovementMath.slopeAcceleration(normal, workspace.Gravity) / normal.Y
+				velocity += downhill * config.SlideSlopeGravityScale * dt
+			end
 		end
 
-		-- Source-style friction: constant part plus a part that grows with speed.
-		local speed = v.Magnitude
+		-- Source-style friction: a constant part plus a part that grows with speed.
+		local speed = velocity.Magnitude
 		local friction = config.SlideFrictionConstant + config.SlideFrictionPerSpeed * speed
 		if self._slideTime < config.SlideEarlyFrictionTime then
 			friction *= config.SlideEarlyFrictionScale
 		end
-		if inputAmount > 0.1 and wishDir:Dot(safeUnit(v)) < -0.5 then
+		if inputAmount > 0.1 and wishDir:Dot(safeUnit(velocity)) < -0.5 then
 			friction += config.SlideBrake
 		end
-		v = safeUnit(v) * math.max(0, speed - friction * dt)
+		velocity = safeUnit(velocity) * math.max(0, speed - friction * dt)
 	end
 
 	-- Light steering toward your input.
 	if inputAmount > 0.1 then
-		v = MovementMath.rotateToward(v, wishDir, config.SlideSteerRate * dt)
+		velocity = MovementMath.rotateToward(velocity, wishDir, config.SlideSteerRate * dt)
 	end
 
-	v = MovementMath.clampMagnitude(v, config.SlideMaxSpeed)
-	self._slideVelocity = v
-	if grounded and v.Magnitude < config.SlideEndSpeed then
-		return nil
-	end
-	return v
+	return MovementMath.clampMagnitude(velocity, config.SlideMaxSpeed)
 end
 
 function MovementController:_step(dt: number)
@@ -248,16 +274,27 @@ function MovementController:_step(dt: number)
 	local wishDir = safeUnit(right * moveVector.X - look * moveVector.Z)
 
 	local crouchPressed = input:consumeCrouchPressed()
+	local jumpPressed = input:consumeJumpPressed()
 	local wantsCrouch = input:wantsCrouch()
 
 	-- ── Read physics state ──────────────────────────────────────────────────
 	local velocity = root.AssemblyLinearVelocity
-	local horizontal = flatten(velocity)
+	local measured = flatten(velocity)
+	local horizontal = measured
 	local humanoidState = humanoid:GetState()
+	local jumping = humanoidState == Enum.HumanoidStateType.Jumping
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
-		and humanoidState ~= Enum.HumanoidStateType.Jumping
+		and not jumping
 		and humanoidState ~= Enum.HumanoidStateType.Freefall
 	local feetY = self:_feetY()
+	local groundNormal = self:_probeGround(if self.state == "Slide" then config.SlideSnapDistance else 1.5)
+	-- Only standable ground counts for slope maths; steeper surfaces act like walls.
+	if groundNormal and groundNormal.Y < math.cos(math.rad(config.MaxWalkableSlope)) then
+		groundNormal = nil
+	end
+	if jumping then
+		self._leftGroundByJump = true
+	end
 
 	-- ── Mantle (overrides everything else while active) ─────────────────────
 	if self.state == "Mantle" then
@@ -272,6 +309,9 @@ function MovementController:_step(dt: number)
 		})
 		if finished then
 			self.state = "Air"
+			self._airTime = 0
+			self._leftGroundByJump = true -- no coyote jump after a vault
+			self._moveVelocity = flatten(exitVelocity)
 			self._pendingRootVelocity = exitVelocity
 			self:_applyHorizontal(flatten(exitVelocity))
 			self._pendingRootVelocity = nil
@@ -285,37 +325,72 @@ function MovementController:_step(dt: number)
 
 	-- ── Slide ───────────────────────────────────────────────────────────────
 	if self.state == "Slide" then
-		local jumped = humanoidState == Enum.HumanoidStateType.Jumping
 		if grounded then
 			self._slideAirTime = 0
 		else
 			self._slideAirTime += dt
 		end
+		local ownVelocity = self:_ownVelocity(measured)
 
-		if wantsCrouch and not jumped and self._slideAirTime <= config.SlideAirGraceTime then
-			local slideVelocity = self:_stepSlide(dt, velocity, grounded, wishDir, inputAmount)
-			if slideVelocity then
-				self:_applyHorizontal(slideVelocity)
+		if wantsCrouch and not jumping and self._slideAirTime <= config.SlideAirGraceTime then
+			local slideVelocity =
+				self:_stepSlide(dt, ownVelocity, groundNormal, grounded, wishDir, inputAmount)
+			self._moveVelocity = slideVelocity
+
+			if not grounded or slideVelocity.Magnitude >= config.SlideEndSpeed then
+				-- Follow downhill slopes and crests instead of flying off them.
+				if groundNormal then
+					local surfaceY = MovementMath.verticalSpeedOnSurface(slideVelocity, groundNormal)
+					local pull = if grounded then 0 else config.SlideSnapPull
+					if surfaceY - pull < 0 then
+						local y = math.min(velocity.Y, surfaceY - pull)
+						self._pendingRootVelocity = Vector3.new(slideVelocity.X, y, slideVelocity.Z)
+					end
+				end
+				self:_applyHorizontal(slideVelocity, if grounded then groundNormal else nil)
 				self:_finishFrame(dt, camera, humanoid, root, grounded)
 				return
 			end
 			-- Slide ran out of speed: you are now crouching.
+			horizontal = slideVelocity
 			self.state = "Ground"
 			self.crouching = true
 		else
 			-- Jumped (slide-jump), released crouch, or really left the ground.
 			-- Carry the slide's full speed into the next state.
-			horizontal = self._slideVelocity
-			self.state = if grounded then "Ground" else "Air"
+			horizontal = ownVelocity
+			if grounded then
+				self.state = "Ground"
+			else
+				self.state = "Air"
+				self._airTime = 0
+				self._coyoteJumpUsed = false
+			end
 		end
 	end
 
 	if not grounded then
 		-- ── Air ─────────────────────────────────────────────────────────────
 		if self.state ~= "Air" then
-			-- Just left the ground (jump, slide-jump or walked off a ledge).
-			-- Horizontal velocity carries over untouched: that is the slide-jump.
+			-- Just left the ground (jump or walked off a ledge): keep our speed.
+			horizontal = self:_ownVelocity(measured)
 			self.state = "Air"
+			self._airTime = 0
+			self._coyoteJumpUsed = false
+		end
+		self._airTime += dt
+
+		-- Coyote time: you can still jump shortly after running off an edge.
+		if
+			jumpPressed
+			and not self._leftGroundByJump
+			and not self._coyoteJumpUsed
+			and self._airTime <= config.CoyoteTime
+		then
+			self._coyoteJumpUsed = true
+			self._leftGroundByJump = true
+			local jumpSpeed = math.sqrt(2 * workspace.Gravity * config.JumpHeight)
+			self._pendingRootVelocity = Vector3.new(horizontal.X, jumpSpeed, horizontal.Z)
 		end
 
 		-- Try to grab a wall when pushing forward into it.
@@ -347,6 +422,7 @@ function MovementController:_step(dt: number)
 		)
 		horizontal *= math.max(0, 1 - config.AirDrag * dt)
 		horizontal = MovementMath.clampMagnitude(horizontal, config.MaxHorizontalSpeed)
+		self._moveVelocity = horizontal
 		self:_applyHorizontal(horizontal)
 		self._lastVerticalVelocity = velocity.Y
 		self:_finishFrame(dt, camera, humanoid, root, grounded)
@@ -355,9 +431,11 @@ function MovementController:_step(dt: number)
 
 	-- ── Grounded ────────────────────────────────────────────────────────────
 	self._groundFeetY = feetY
+	self._leftGroundByJump = false
 
-	if self.state == "Air" or self.state == "Mantle" then
-		-- Landed.
+	if self.state == "Air" then
+		-- Landed: keep the speed we had in the air (unless we hit something).
+		horizontal = self:_ownVelocity(measured)
 		local fallSpeed = math.max(0, -self._lastVerticalVelocity)
 		self._cameraEffects:onLanded(fallSpeed)
 		local landSpeed = horizontal.Magnitude
@@ -365,22 +443,23 @@ function MovementController:_step(dt: number)
 			or (landSpeed >= config.SlideLandMinSpeed and fallSpeed >= config.SlideLandMinFallSpeed)
 		if wantsCrouch and canSlide then
 			-- Landing on a downhill slope turns some of the fall into slide speed.
-			local normal = self:_groundNormal()
-			if normal.Y < 0.999 then
+			if groundNormal and groundNormal.Y < 0.999 then
 				local fullVelocity = Vector3.new(horizontal.X, self._lastVerticalVelocity, horizontal.Z)
-				local alongSlope = fullVelocity - normal * fullVelocity:Dot(normal)
+				local alongSlope = fullVelocity - groundNormal * fullVelocity:Dot(groundNormal)
 				local alongFlat = flatten(alongSlope)
 				if alongSlope.Magnitude > landSpeed and alongFlat.Magnitude > 0.1 then
 					horizontal = alongFlat.Unit * alongSlope.Magnitude
 				end
 			end
 			horizontal = self:_startSlide(horizontal, now)
-			self:_applyHorizontal(horizontal)
 			self._lastVerticalVelocity = 0
+			self:_applyHorizontal(horizontal, groundNormal)
 			self:_finishFrame(dt, camera, humanoid, root, grounded)
 			return
 		end
 		self.state = "Ground"
+	elseif self.state == "Ground" then
+		horizontal = self:_ownVelocity(measured)
 	end
 	self._lastVerticalVelocity = 0
 
@@ -388,7 +467,7 @@ function MovementController:_step(dt: number)
 	local speed = horizontal.Magnitude
 	if crouchPressed and speed >= config.SlideMinStartSpeed then
 		horizontal = self:_startSlide(horizontal, now)
-		self:_applyHorizontal(horizontal)
+		self:_applyHorizontal(horizontal, groundNormal)
 		self:_finishFrame(dt, camera, humanoid, root, grounded)
 		return
 	end
@@ -423,7 +502,8 @@ function MovementController:_step(dt: number)
 		dt
 	)
 	self.state = "Ground"
-	self:_applyHorizontal(horizontal)
+	self._moveVelocity = horizontal
+	self:_applyHorizontal(horizontal, groundNormal)
 	self:_finishFrame(dt, camera, humanoid, root, grounded)
 end
 

@@ -110,6 +110,31 @@ function MovementMath.slopeAcceleration(groundNormal: Vector3, gravity: number):
 	return MovementMath.flatten(alongSlope)
 end
 
+--[[
+	How much of a move along a slope is horizontal (cos of the slope angle in
+	the move direction). Used to raise WalkSpeed so horizontal speed stays the
+	same on slopes. Never below 0.5, to stay sane on near-vertical surfaces.
+]]
+function MovementMath.horizontalFractionOnSlope(direction: Vector3, normal: Vector3): number
+	local alongSurface = direction - normal * direction:Dot(normal)
+	local unit = MovementMath.safeUnit(alongSurface)
+	if unit.Magnitude < 0.5 then
+		return 1
+	end
+	return math.max(MovementMath.flatten(unit).Magnitude, 0.5)
+end
+
+--[[
+	Vertical speed needed to follow a surface while moving with this horizontal
+	velocity (from v · n = 0). Negative when the move goes downhill.
+]]
+function MovementMath.verticalSpeedOnSurface(horizontal: Vector3, normal: Vector3): number
+	if normal.Y < 1e-3 then
+		return 0
+	end
+	return -(horizontal.X * normal.X + horizontal.Z * normal.Z) / normal.Y
+end
+
 -- Rotates a horizontal vector toward a target direction by at most maxRadians.
 function MovementMath.rotateToward(v: Vector3, targetDir: Vector3, maxRadians: number): Vector3
 	local speed = v.Magnitude
