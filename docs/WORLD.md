@@ -305,6 +305,20 @@ signs. Deviations: the service road is the end of R4 (it now spirals clockwise u
 plateau instead of stopping at the "hill foot", which is half way up the hill), because a separate
 R4b could not share R4's height profile; the road is 20 wide (global `MapConfig.Road.Width`), not 12.
 
+## 4k. Copperline (Minor, Low loot, built)
+
+Corvane Power's 11 kV substation and pylon yard (local centre (600, 1350), pad y 12, radius 140).
+Landmark: three 70 stud lattice pylons along a line (cross arms with insulators, conductors with
+orange aircraft balls). Pylons 1 and 3 have a railed platform at 70 (Z2 ends on pylon 1 at
+(560, 82, 1330), Z3 starts on pylon 3 at (650, 82, 1380)) plus the vertical zips
+`Copperline.Pylon1` and `Copperline.Pylon3` (column on the south side, fence gap on the west).
+The fenced switchyard (gaps every 30) has six transformers (humming, `Machine.Generator` cue),
+four gantries and cable ducts; the control building (relay panels, doors S and W) has a roof ramp
+on the north face; the spool yard has cable drums and a crane truck. R3 passes through the pad and R5
+ends on it, so `Map.spec` lists both as allowed crossings. Deviations: the cable "trenches" are
+2 high raised ducts (terrain cannot be dug 2 deep without a void for each), the three pylons run
+on the diagonal (-40,-20), (5,5), (50,30) because Z2 and Z3 fix the first and last positions.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -320,6 +334,7 @@ R4b could not share R4's height profile; the road is 20 wide (global `MapConfig.
 | Saltworks | Built (section 4g, `World/Saltworks.luau`, spec P5). Not yet tested in Studio by a person. |
 | Highstep | Built (section 4h, `World/Highstep.luau`, spec P8). Not yet tested in Studio by a person. |
 | Gannet Point | Built (section 4i, `World/GannetPoint.luau`, spec P9). Not yet tested in Studio by a person. |
+| Copperline | Built (section 4k, `World/Copperline.luau`, spec P11). Not yet tested in Studio by a person. |
 | Relay Ridge | Built (section 4j, `World/RelayRidge.luau`, spec P7). Not yet tested in Studio by a person. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 

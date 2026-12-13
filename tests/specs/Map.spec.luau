@@ -201,7 +201,8 @@ return function(t, place)
 		-- A road may end in a location (R5 starts at Glasshouse's neighbour, R3 passes Observatory's rim) but
 		-- nothing may cross the core of a flat pad except where the spec lists it.
 		local allowed = {
-			R5 = { Pumpline = true },
+			R5 = { Pumpline = true, Copperline = true },
+			R3 = { Copperline = true },
 			R2 = { Glasshouse = true, ["Ferrous Quay"] = true },
 			R1 = { ["Ferrous Quay"] = true },
 			R6 = { ["Old Observatory"] = true },

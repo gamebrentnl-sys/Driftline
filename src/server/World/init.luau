@@ -19,6 +19,7 @@
 local Backdrop = require(script.Backdrop)
 local BasaltCut = require(script.BasaltCut)
 local CinderYard = require(script.CinderYard)
+local Copperline = require(script.Copperline)
 local FerrousQuay = require(script.FerrousQuay)
 local LowLineStation = require(script.LowLineStation)
 local Pumpline = require(script.Pumpline)
@@ -45,6 +46,7 @@ World.Locations = {
 	["Low Line Station"] = LowLineStation,
 	["Gannet Point"] = GannetPoint,
 	["Relay Ridge"] = RelayRidge,
+	Copperline = Copperline,
 }
 
 World.DetailModelName = "DriftlineWorldDetail"
