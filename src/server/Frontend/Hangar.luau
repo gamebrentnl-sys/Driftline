@@ -18,7 +18,6 @@
 	  Screen_*       screen parts (tagged HangarLayout.ScreenTag)
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -55,7 +54,7 @@ local function motion(instance: Instance, kind: string, attributes: { [string]: 
 	for key, value in attributes do
 		instance:SetAttribute(key, value)
 	end
-	CollectionService:AddTag(instance, HangarLayout.MotionTag)
+	instance:AddTag(HangarLayout.MotionTag)
 end
 
 local function lightRig(
@@ -501,7 +500,7 @@ local function screen(parent: Instance, name: string, cf: CFrame, size: Vector2,
 		Enum.Material.SmoothPlastic
 	)
 	panel:SetAttribute("Screen", kind)
-	CollectionService:AddTag(panel, HangarLayout.ScreenTag)
+	panel:AddTag(HangarLayout.ScreenTag)
 	return panel
 end
 

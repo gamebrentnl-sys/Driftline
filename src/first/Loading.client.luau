@@ -184,15 +184,12 @@ shadeGradient.Transparency = NumberSequence.new({
 shadeGradient.Parent = shade
 
 -- Logo: the drift-line mark and the wordmark.
-local logo = frame(
-	root,
-	{
-		Name = "Logo",
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 72, 0, 64),
-		Size = UDim2.fromOffset(600, 70),
-	}
-)
+local logo = frame(root, {
+	Name = "Logo",
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 72, 0, 64),
+	Size = UDim2.fromOffset(600, 70),
+})
 local markLines = {}
 for i, spec in { { 0.95, 0.47, 0.26, CYAN }, { 0.72, 0.55, 0.5, CYAN }, { 0.46, 0.66, 0.74, AMBER } } do
 	markLines[i] = frame(logo, {
