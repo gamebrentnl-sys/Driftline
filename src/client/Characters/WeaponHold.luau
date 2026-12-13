@@ -157,7 +157,14 @@ local function attachGun(character: Model, state: State, weaponId: string)
 	local scale = Config.GunScale
 	local root = gunInHand()
 	for index, part in built.parts do
-		if HAND_NAMES[part.Name] then
+		local group = built.groups and built.groups[index]
+		if
+			HAND_NAMES[part.Name]
+			or group == "LeftArm"
+			or group == "RightArm"
+			or string.match(part.Name, "^LeftArm")
+			or string.match(part.Name, "^RightArm")
+		then
 			part:Destroy()
 			continue
 		end
