@@ -37,3 +37,11 @@ Append qa to the assemble command only for a separate diagnostic build. Comma cy
 ## Acceptance still open
 
 First repeat larger to smaller model swaps, HALF HP / EMPTY SHIELD, timed item use, interruption and RESTORE VITALS in a fresh Studio session. Then verify target feedback, attachments, inventory edge cases, abilities and traversal in multiplayer. The first-person models, hand rig and animation, effects, sound, training targets, attachment displays and environmental detail still need art and integration work. This is a review build below the requested visual benchmark.
+
+## First-person Yard pass • 13 December 2026
+
+Driftline-Hands.rbxl supersedes the earlier review build for first-person work. Same entry path. T plays the inspection. The three original imported models retain their geometry and PBR maps. YardFinish adds individual tints, a short shadowless local fill, fabric and rubber materials from the place library, and a segmented counter. The fill can light nearby surfaces and still needs an indoor and outdoor visual check. No new uploads or third-party assets.
+
+The saved Kestrel arms use separate rigid hand and forearm meshes. YardMotion rotates each sleeve about its wrist marker with bounded elbow tracking. Wisp and Breaker have separate inspection arcs. Kestrel uses its existing clip with an extra motion layer. Interruptions blend back over 145 ms. Skinned fallback validation now happens before the original meshes are removed. A new fully deforming finger rig is still outstanding.
+
+Run lune run tools/range/posecheck Driftline-Hands.rbxl for headless verification. Lune intercepts BulkMoveTo and skips event connections. 3,072 frames ran against the packaged defaults and 3,072 against an in-memory dynamic FOV configuration at 65, 85 and 105 degrees. Max numeric wrist marker separation below 0.000001 stud. This checks joint transforms, interrupted inspection, swaps, cosmetic flags and display values. It cannot verify skin deformation, mesh clipping, light balance or visual quality. No new screenshots or FPS result. Standard suite 522/522, security 16/16, imported art 510/522 with the same 12 failures as before. Serialized content verified for 417 scripts and modules, 243 meshes, 78 surface sets and 12 material variants.

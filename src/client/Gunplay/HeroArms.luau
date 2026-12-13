@@ -91,7 +91,7 @@ function HeroArms.apply(built, player: Player?): boolean
 		if descendant:IsA("BasePart") then
 			local markerName = string.match(descendant.Name, "^Marker_(%w+)")
 			if markerName then
-				markers[markerName] = descendant.Position
+				markers[markerName] = descendant.CFrame.Position
 			else
 				table.insert(meshes, descendant)
 			end
@@ -123,6 +123,18 @@ function HeroArms.apply(built, player: Player?): boolean
 
 	HeroArms.dropWeaponArms(built)
 	built.leftGroup = leftGroup
+	built.sleeves = {}
+	built.joints = {}
+	for _, side in { "Left", "Right" } do
+		local wrist, elbow = markers[side .. "Wrist"], markers[side .. "Elbow"]
+		if wrist and elbow then
+			local shift = if side == "Left" then leftShift else Vector3.zero
+			built.joints[side] = {
+				wrist = frame:PointToObjectSpace(wrist) * scale + shift,
+				elbow = frame:PointToObjectSpace(elbow) * scale + shift,
+			}
+		end
+	end
 
 	for _, sourcePart in meshes do
 		local prefix, lookName = string.match(sourcePart.Name, "^(%a+)_(%w+)")
@@ -148,6 +160,9 @@ function HeroArms.apply(built, player: Player?): boolean
 			part:SetAttribute("HeroArm", true)
 			part.Parent = built.model
 			table.insert(built.parts, part)
+			if prefix == "LeftForearm" or prefix == "RightForearm" then
+				built.sleeves[#built.parts] = if isLeft then "Left" else "Right"
+			end
 			table.insert(built.offsets, offset)
 			table.insert(built.groups, if isLeft then leftGroup else "RightArm")
 			if built.looks then

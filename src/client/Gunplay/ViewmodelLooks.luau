@@ -24,6 +24,7 @@ local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local HeroArms = require(script.Parent.HeroArms)
 local SkinnedArms = require(script.Parent.SkinnedArms)
 
+local YardFinish = require(script.Parent.YardFinish)
 local VM = GunplayConfig.Viewmodel
 local ENERGY = VM.Animation.Energy
 
@@ -167,10 +168,13 @@ local function makeCounter(built)
 		table.insert(built.looks, "Screen")
 	end
 	built.counterLabel = label
+	if built.yard then
+		YardFinish.display(built, gui, label)
+	end
 end
 
 -- Call once after WeaponModels.build.
-function ViewmodelLooks.prepare(built, weapon, player: Player?)
+function ViewmodelLooks.prepare(built, weapon, player: Player?, id: string?)
 	if not SkinnedArms.apply(built, player) then
 		HeroArms.apply(built, player)
 	end
@@ -189,6 +193,9 @@ function ViewmodelLooks.prepare(built, weapon, player: Player?)
 		end
 	end
 	ViewmodelLooks.applyHero(built, player)
+	if player and player:GetAttribute("DL_InPractice") then
+		YardFinish.apply(built, id)
+	end
 	makeCounter(built)
 	built.lastCoilKey = -1
 	built.lastMagKey = -1
@@ -233,12 +240,16 @@ function ViewmodelLooks.updateEnergy(built, heat: number, ammo: number?, magSize
 	end
 
 	local label = built.counterLabel
-	if label and ammo ~= built.lastCount then
+	if label and (ammo ~= built.lastCount or magSize ~= built.lastCapacity) then
+		built.lastCapacity = magSize
 		built.lastCount = ammo
 		label.Text = if ammo then string.format("%02d", ammo) else ""
 		label.TextColor3 = if ammo and fraction <= ENERGY.LowAmmoFraction
 			then ENERGY.LowColor
 			else ENERGY.CounterColor
+		if built.dial then
+			YardFinish.refresh(built.dial, fraction, magSize, label.TextColor3)
+		end
 	end
 end
 
