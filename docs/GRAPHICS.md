@@ -44,7 +44,7 @@ A line in the bottom-left shows the current preset and tier for a few seconds. I
 also shows the active lighting zone (`ReactorHall`, `Corridor`, ... or `outdoor`) and how many
 managed lights cast shadows (`shadows 7/21 lights (cap 10)`). The readout appears for 3 seconds
 after every zone change and stays on while photo mode is on.
-- **\\** (backslash, Studio only) cycles the fixed photo cameras (`PhotoCams.luau`); the HUD and
+- **=** (equals key, Studio only; Roblox uses backslash for UI navigation) cycles the fixed photo cameras (`PhotoCams.luau`); the HUD and
   weapon hide. How to take comparable screenshots: `docs/art/BASELINE.md`.
 
 ## Quality tiers

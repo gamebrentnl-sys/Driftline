@@ -1,7 +1,7 @@
 --[[
 	PhotoMode (client, Studio only)
 
-	Key \ (backslash) cycles the fixed cameras in Shared.Graphics.PhotoCams,
+	Key = (equals) cycles the fixed cameras in Shared.Graphics.PhotoCams,
 	then returns to the normal camera. While active:
 	  - the camera is Scriptable, FOV from PhotoCams
 	  - the HUD and viewmodel are hidden (the PresentationGate flag does that)
@@ -168,7 +168,7 @@ function PhotoMode.start()
 		if gameProcessed then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.BackSlash then
+		if input.KeyCode == Enum.KeyCode.Equals then
 			PhotoMode.cycle()
 		end
 	end)

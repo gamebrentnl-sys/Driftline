@@ -41,9 +41,9 @@ LightingZones.Profiles = {
 	-- Generic sci-fi industrial interior: near-black ambient, low sky
 	-- contribution, bloom only on true emitters.
 	Interior = {
-		ExposureOffset = -0.3,
-		Ambient = Color3.fromRGB(14, 15, 18),
-		EnvironmentDiffuseScale = 0.12,
+		ExposureOffset = 0.5,
+		Ambient = Color3.fromRGB(44, 46, 52),
+		EnvironmentDiffuseScale = 0.32,
 		EnvironmentSpecularScale = 0.55,
 		Bloom = { Intensity = 0.45, Size = 22, Threshold = 1.65 },
 		Contrast = 0.22,
@@ -52,13 +52,13 @@ LightingZones.Profiles = {
 		PrioritizeLightingQuality = true,
 	},
 	-- Per-area tuning (Coil Station). Interiors are dark on purpose: a very low
-	-- ambient so the few motivated lights make pools with dark gaps between them
+	-- ambient
 	-- (docs/specs/visual-art-pass.md section 6.2). Bloom threshold is high so
 	-- only real emitters (neon, lamp tubes, reactor glass) glow, never paint.
 	Corridor = {
-		ExposureOffset = -0.3,
-		Ambient = Color3.fromRGB(14, 15, 18),
-		EnvironmentDiffuseScale = 0.1,
+		ExposureOffset = 0.5,
+		Ambient = Color3.fromRGB(44, 46, 52),
+		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.55,
 		Bloom = { Intensity = 0.45, Size = 20, Threshold = 1.7 },
 		Contrast = 0.22,
@@ -67,9 +67,9 @@ LightingZones.Profiles = {
 		PrioritizeLightingQuality = true,
 	},
 	ReactorHall = {
-		ExposureOffset = -0.35,
-		Ambient = Color3.fromRGB(12, 13, 16),
-		EnvironmentDiffuseScale = 0.08,
+		ExposureOffset = 0.4,
+		Ambient = Color3.fromRGB(40, 42, 50),
+		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.6,
 		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.55 },
 		Contrast = 0.24,
@@ -87,9 +87,9 @@ LightingZones.Profiles = {
 		},
 	},
 	ControlRoom = {
-		ExposureOffset = -0.25,
-		Ambient = Color3.fromRGB(18, 15, 14),
-		EnvironmentDiffuseScale = 0.1,
+		ExposureOffset = 0.6,
+		Ambient = Color3.fromRGB(54, 48, 46),
+		EnvironmentDiffuseScale = 0.32,
 		EnvironmentSpecularScale = 0.5,
 		Bloom = { Intensity = 0.4, Size = 22, Threshold = 1.65 },
 		Contrast = 0.2,

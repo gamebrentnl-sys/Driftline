@@ -50,6 +50,10 @@ local part = SciFiKit.part
 
 -- Wall options for the whole station: no SurfaceLights on neon strips, only every
 -- third panel gets a (thinner) neon strip. Light comes from the rig below, not the walls.
+-- Brightness multiplier for the whole rig. The first Studio test (palette T3 + dark zones)
+-- measured median L* 0-5 against a target of 24-38, so every light is boosted; tune here.
+local GAIN = 2.2
+
 local WALL_OPTIONS = { stripLights = false, stripEvery = 3, stripHeight = 0.18 }
 
 local CoilStation = {}
@@ -67,7 +71,7 @@ CoilStation.CORRIDOR_HEIGHT = 10
 local function warmLight(parent: Instance, position: Vector3, range: number, brightness: number)
 	local anchor = SciFiKit.detail(parent, "WarmLight", Vector3.one * 0.2, CFrame.new(position), C.Orange)
 	anchor.Transparency = 1
-	SciFiKit.light(anchor, "PointLight", LC.WarmPractical, range, brightness).Shadows = false
+	SciFiKit.light(anchor, "PointLight", LC.WarmPractical, range, brightness * GAIN).Shadows = false
 end
 
 -- A wall with a centered door opening (or none if doorWidth is nil).
@@ -193,7 +197,7 @@ local function corridor(folder: Instance, origin: CFrame)
 			kind = "Spot",
 			color = LC.WorkCool,
 			range = 16,
-			brightness = if i == 2 then 2.0 else 1.8,
+			brightness = (if i == 2 then 2.0 else 1.8) * GAIN,
 			angle = 100,
 			shadows = i == 2,
 		})
@@ -255,7 +259,7 @@ local function hall(folder: Instance, origin: CFrame)
 			kind = "Spot",
 			color = color,
 			range = range,
-			brightness = brightness,
+			brightness = brightness * GAIN,
 			angle = angle,
 			shadows = shadows,
 		}
@@ -303,21 +307,21 @@ local function hall(folder: Instance, origin: CFrame)
 		origin * CFrame.new(0, 0, -16),
 		20,
 		3,
-		{ color = LC.Energy, range = 36, brightness = 2.4, crownShadows = false }
+		{ color = LC.Energy, range = 36, brightness = 2.4 * GAIN, crownShadows = false }
 	)
 	SciFiKit.coil(
 		folder,
 		origin * CFrame.new(-14, 0, 14),
 		17,
 		2.8,
-		{ color = LC.Energy, range = 24, brightness = 1.6, shadows = true }
+		{ color = LC.Energy, range = 24, brightness = 1.6 * GAIN, shadows = true }
 	)
 	SciFiKit.coil(
 		folder,
 		origin * CFrame.new(10, 0, 22),
 		17,
 		2.8,
-		{ color = LC.Energy, range = 24, brightness = 1.6, shadows = false }
+		{ color = LC.Energy, range = 24, brightness = 1.6 * GAIN, shadows = false }
 	)
 	-- Keep-clear box around the reactor only (the coils lose theirs).
 	for _, c in { { 0, -16, 9 } } do
@@ -383,7 +387,7 @@ local function hall(folder: Instance, origin: CFrame)
 		SciFiKit.lamp(folder, "CatwalkLamp", (origin * CFrame.new(cwX - 1.5, 9, z)).Position, {
 			color = LC.WarmPractical,
 			range = 10,
-			brightness = 0.8,
+			brightness = 0.8 * GAIN,
 		})
 	end
 	-- Ramp: from the floor at the back up to the catwalk's end.
@@ -458,7 +462,7 @@ local function controlRoom(folder: Instance, origin: CFrame)
 				kind = "Spot",
 				color = LC.WarmPractical,
 				range = 14,
-				brightness = 1.4,
+				brightness = 1.4 * GAIN,
 				angle = 80,
 				shadows = true,
 			},
@@ -467,7 +471,7 @@ local function controlRoom(folder: Instance, origin: CFrame)
 				kind = "Spot",
 				color = LC.WorkCool,
 				range = 18,
-				brightness = 1.2,
+				brightness = 1.2 * GAIN,
 				angle = 70,
 				shadows = false,
 			},
