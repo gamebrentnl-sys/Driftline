@@ -28,7 +28,7 @@ function ArmIK.fromTo(a: Vector3, b: Vector3): CFrame
 	local axis = a:Cross(b)
 	if axis.Magnitude < 1e-6 then
 		-- Opposite: any perpendicular axis.
-		local perp = if math.abs(a.X) < 0.9 then Vector3.xAxis else Vector3.yAxis
+		local perp = if math.abs(a.X) < 0.9 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
 		axis = a:Cross(perp)
 	end
 	return CFrame.fromAxisAngle(axis.Unit, math.acos(d))
@@ -81,7 +81,7 @@ function ArmIK.solve(
 		-- Pole parallel to the line (or zero): any perpendicular, prefer down.
 		side = DOWN - dir * DOWN:Dot(dir)
 		if side.Magnitude < 1e-4 then
-			side = Vector3.xAxis - dir * Vector3.xAxis:Dot(dir)
+			side = Vector3.new(1, 0, 0) - dir * dir.X
 		end
 	end
 	side = side.Unit
