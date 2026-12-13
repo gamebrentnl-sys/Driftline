@@ -297,8 +297,10 @@ local function feedback(
 		priority = priority,
 		maxVoices = 2,
 	}
-	for key, value in extra or {} do
-		cue[key] = value
+	if extra then
+		for key, value in extra do
+			cue[key] = value
+		end
 	end
 	cues[name] = cue
 end
@@ -323,8 +325,10 @@ local function ability(name: string, asset: string, volume: number, extra: { [st
 		priority = 80,
 		maxVoices = 3,
 	}
-	for key, value in extra or {} do
-		cue[key] = value
+	if extra then
+		for key, value in extra do
+			cue[key] = value
+		end
 	end
 	cues[name] = cue
 end
@@ -378,8 +382,10 @@ local function ui(name: string, asset: string, volume: number, extra: { [string]
 		maxVoices = 2,
 		cooldown = 0.03,
 	}
-	for key, value in extra or {} do
-		cue[key] = value
+	if extra then
+		for key, value in extra do
+			cue[key] = value
+		end
 	end
 	cues["Ui." .. name] = cue
 end
@@ -406,8 +412,10 @@ local function ambience(name: string, asset: string, volume: number, extra: { [s
 		maxVoices = 2,
 		loop = true,
 	}
-	for key, value in extra or {} do
-		cue[key] = value
+	if extra then
+		for key, value in extra do
+			cue[key] = value
+		end
 	end
 	cues[name] = cue
 end
