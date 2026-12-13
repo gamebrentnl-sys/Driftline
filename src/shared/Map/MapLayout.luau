@@ -146,7 +146,7 @@ MapLayout.Locations = {
 	),
 	loc("Saltworks", -1180, -1070, 4, 200, "Medium", "Mid", "Flat", "Sand", { 196, 186, 160 }, true),
 	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, true),
-	loc("Relay Ridge", 1070, -1290, 20, 160, "Minor", "Low", "Custom", "Rock", { 120, 140, 170 }, false),
+	loc("Relay Ridge", 1070, -1290, 20, 160, "Minor", "Low", "Custom", "Rock", { 120, 140, 170 }, true),
 	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, true),
 	loc("Gannet Point", 1500, 1850, 30, 170, "Medium", "Mid", "Flat", "Rock", { 160, 170, 180 }, true),
 	loc("Headwater", -1150, 1750, 6, 160, "Minor", "Low", "Custom", "Concrete", { 140, 160, 150 }, false),
@@ -279,7 +279,47 @@ MapLayout.Roads = {
 		1260
 	),
 	-- R4 starts at (-1010, -1230), not the spec's (-1100, -1200), which lies inside Saltworks's flat core.
-	line("R4", 20, -1010, -1230, -650, -1300, -150, -1250, 450, -1550, 850, -1400, 1000, -1330),
+	-- R4's last leg is the Relay Ridge service road (P7, the spec's R4b): instead of ending at the hill
+	-- foot (1000, -1330), which lies half way up the hill, it spirals clockwise up to the summit
+	-- plateau, ending on the plateau at (1045, -1335). A separate polyline could not share a height profile with R4.
+	line(
+		"R4",
+		20,
+		-1010,
+		-1230,
+		-650,
+		-1300,
+		-150,
+		-1250,
+		450,
+		-1550,
+		850,
+		-1400,
+		840,
+		-1285,
+		884,
+		-1186,
+		963,
+		-1125,
+		1054,
+		-1110,
+		1134,
+		-1139,
+		1184,
+		-1196,
+		1199,
+		-1264,
+		1180,
+		-1322,
+		1141,
+		-1359,
+		1095,
+		-1368,
+		1059,
+		-1355,
+		1045,
+		-1335
+	),
 	-- R5 gets one extra vertex (410, 368) so its last leg before Pumpline's bridge B4 runs nearly
 	-- straight at the crossing instead of bending 30 degrees on the deck.
 	line("R5", 20, 150, 0, 330, 280, 410, 368, 430, 430, 450, 650, 500, 1000, 600, 1250),
@@ -440,6 +480,16 @@ do
 	bunkerVoid(10.5, 28, 6.7, 13.3) -- west ramp
 	bunkerVoid(64, 81.5, 6.7, 13.3) -- east ramp
 end
+-- Relay Ridge operations bunker (P7): lower floor dug into the summit plateau (pad y 20, summit 110).
+table.insert(MapLayout.TerrainVoids, {
+	cx = 1070 + 10,
+	cy = 20 + 84.7,
+	cz = -1290 - 19,
+	sx = 44,
+	sy = 14.5,
+	sz = 30,
+	yaw = 0,
+})
 -- Filled by the ring package (P0-C).
 -- Final-circle candidates (docs/specs/map/p0c-ring-endzones.md section 4), numbered 1-36 in this order.
 MapLayout.EndZones = {
