@@ -156,16 +156,17 @@ def equip_keys():
 
 
 def inspect_keys():
+    # The support hand stays on the handguard while the gun turns (releases only for the mag tap).
     # Gun path = the procedural InspectTrack (GunplayConfig.Viewmodel.Animation.InspectTrack) at 3.5 s.
     return {
         "length": 3.5,
         "keys": [
             K(0.0, root=(V0, V0), mag=(V0, V0), charge=0.0, palm=LEFT_HAND, hand=V0, l=GUARD, r=GRIP, hold=True),
-            K(0.25, root=((-0.14, 0.05, 0.06), (3, -18, 12)), palm=add(LEFT_HAND, (0.0, 0.0, 0.05)), l={"Handguard": 0.5, "Open": 0.5}),
-            K(0.56, root=((-0.35, 0.12, 0.15), (8, -48, 32)), palm=add(LEFT_HAND, (0.02, -0.04, 0.35)), hand=(0, 6, 0), l=OPEN),
-            K(1.00, root=((-0.37, 0.13, 0.13), (9, -51, 35)), palm=(-0.10, -0.12, -0.72), hand=(0, 10, -8), l={"Open": 0.7, "Fist": 0.0}),
-            K(1.40, root=((-0.38, 0.14, 0.12), (10, -52, 36)), palm=(-0.12, -0.10, -0.50), hand=(-6, 12, -10), l=OPEN, r={"GripPistol": 0.75, "Open": 0.25}),
-            K(1.93, root=((-0.20, 0.10, 0.05), (6, 30, -28)), palm=(-0.10, -0.14, -0.78), hand=(0, 4, -4), l=OPEN, r=GRIP),
+            K(0.25, root=((-0.14, 0.05, 0.06), (3, -18, 12)), palm=add(LEFT_HAND, (0.0, 0.0, 0.06)), l=GUARD),
+            K(0.56, root=((-0.35, 0.12, 0.15), (8, -48, 32)), palm=add(LEFT_HAND, (0.0, 0.0, 0.06)), hand=V0, l=GUARD),
+            K(1.00, root=((-0.37, 0.13, 0.13), (9, -51, 35)), palm=add(LEFT_HAND, (0.0, 0.0, 0.06)), hand=V0, l=GUARD),
+            K(1.40, root=((-0.38, 0.14, 0.12), (10, -52, 36)), palm=add(LEFT_HAND, (0.0, 0.0, 0.06)), hand=V0, l=GUARD, r={"GripPistol": 0.75, "Open": 0.25}),
+            K(1.93, root=((-0.20, 0.10, 0.05), (6, 30, -28)), palm=add(LEFT_HAND, (0.0, 0.0, 0.06)), hand=V0, l=GUARD, r=GRIP),
             K(2.38, root=((-0.20, 0.08, 0.05), (4, 34, -30)), palm=add(MAG_GRAB, (0.0, 0.04, 0.0)), hand=(0, 0, -14), l={"Open": 0.4, "MagGrab": 0.6}),
             K(2.55, mag=((0.0, -0.18, 0.0), V0), palm=add(MAG_GRAB, (0.0, -0.14, 0.0)), l={"MagGrab": 1.0}),
             K(2.80, root=((-0.10, 0.0, 0.0), (-14, 8, -8)), mag=(V0, V0), palm=add(MAG_GRAB, (0.0, 0.02, 0.0)), l={"MagGrab": 0.6, "Open": 0.4}),
