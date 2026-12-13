@@ -203,7 +203,7 @@ return function(t, place)
 		local allowed = {
 			R5 = { Pumpline = true, Copperline = true },
 			R3 = { Copperline = true },
-			R2 = { Glasshouse = true, ["Ferrous Quay"] = true },
+			R2 = { Glasshouse = true, ["Ferrous Quay"] = true, ["Gale Row"] = true },
 			R1 = { ["Ferrous Quay"] = true },
 			R6 = { ["Old Observatory"] = true },
 		} -- "via" in the spec

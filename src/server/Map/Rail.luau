@@ -109,7 +109,7 @@ function Rail.build(silhouette: Instance, streamed: Instance, centre: Vector3): 
 		local pieceLength = if gapEvery then length - 6 else length
 		local forward = (pb - pa).Unit
 		local right = forward:Cross(Vector3.yAxis)
-		for _, side in { -1, 1 } do
+		for _, side in if a.halt and b.halt then {} else { -1, 1 } do
 			local from = pa + right * side * (DECK_WIDTH / 2 - 0.4)
 			local to = from + forward * pieceLength
 			local rail = slab(

@@ -24,6 +24,7 @@ local FerrousQuay = require(script.FerrousQuay)
 local LowLineStation = require(script.LowLineStation)
 local Pumpline = require(script.Pumpline)
 local GannetPoint = require(script.GannetPoint)
+local GaleRow = require(script.GaleRow)
 local Glasshouse = require(script.Glasshouse)
 local Highstep = require(script.Highstep)
 local Observatory = require(script.Observatory)
@@ -47,6 +48,7 @@ World.Locations = {
 	["Gannet Point"] = GannetPoint,
 	["Relay Ridge"] = RelayRidge,
 	Copperline = Copperline,
+	["Gale Row"] = GaleRow,
 }
 
 World.DetailModelName = "DriftlineWorldDetail"

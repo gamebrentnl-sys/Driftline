@@ -319,6 +319,22 @@ ends on it, so `Map.spec` lists both as allowed crossings. Deviations: the cable
 2 high raised ducts (terrain cannot be dug 2 deep without a void for each), the three pylons run
 on the diagonal (-40,-20), (5,5), (50,30) because Z2 and Z3 fix the first and last positions.
 
+## 4l. Gale Row (Minor, Low loot, built)
+
+Corvane Power's wind farm service yard on the plateau (local centre (1000, -250), pad y 24, radius
+150). Landmark: four 110 stud turbines (towers persistent, rotors 80 across turning via
+`DriftlineSpin`, red nacelle beacons), each with a small base room and a door. The two-floor
+service building (control room and stores, internal switchback ramps, exterior ramp on the south
+face, vertical zip `GaleRow.Service` on the north face) has the roof as high point (24, parapet 3).
+The blade yard has three 55 long spare blades on cradles (one storm damaged, tagged for return) and
+a nacelle on a transport frame with crates to climb. The freight line runs through the centre:
+**`RailPath.Halts` lowers the deck to 0.6 above the ground within 80 studs of the centre** (the grade
+limit ramps it back up over about 200 studs on each side, parapets are skipped there), so the rail halt
+is a true at-grade stop with a platform (ramps at both ends), shelter, bench and signal on the east
+leg. Also the substation kiosk (fenced, humming) and a Corvane van with its doors open. R2 passes
+through the pad (listed in the `Map.spec` crossing table). Z1 ends outside the pad at (980, 30, -430) and
+needs no structure here.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -335,6 +351,7 @@ on the diagonal (-40,-20), (5,5), (50,30) because Z2 and Z3 fix the first and la
 | Highstep | Built (section 4h, `World/Highstep.luau`, spec P8). Not yet tested in Studio by a person. |
 | Gannet Point | Built (section 4i, `World/GannetPoint.luau`, spec P9). Not yet tested in Studio by a person. |
 | Copperline | Built (section 4k, `World/Copperline.luau`, spec P11). Not yet tested in Studio by a person. |
+| Gale Row | Built (section 4l, `World/GaleRow.luau`, spec P12). Not yet tested in Studio by a person. |
 | Relay Ridge | Built (section 4j, `World/RelayRidge.luau`, spec P7). Not yet tested in Studio by a person. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
