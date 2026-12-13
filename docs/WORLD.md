@@ -158,6 +158,33 @@ the only persistent parts (145). Everything else streams. Shared builders live i
 - Coal residue streaks down the conveyor; ash patches on the yard.
 - Authority plaque (2058) in the hall next to the clean white 2074 control-room refit.
 
+## 4c. Ferrous Quay (Major, High loot, built)
+
+A rail-served container terminal on the south-east harbour basin (local centre (1750, -650),
+pad y 2, radius 220). Coast-freight operator on an Authority-era quay, customs by the Coast
+Guard Directorate. Three invented shipping lines (Halcyon Marine, Orrin Freight, Vessin &
+Daughters). The landmark is two **portal container cranes** (90 high, booms reaching 60
+studs over the water with red-white tips and beacons): the only persistent parts (48).
+Terrain keeps the harbour water inside the pad (`terrainWater` in `MapLayout`); the quay
+is one concrete apron down to the basin bed. The freight line now ends at grade in the yard
+(local (-200, 107)) and the module continues it as two sidings to buffer stops.
+
+### Room by room (local studs, y relative to the pad)
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Quay** x 88..132 | Long fights along the water | Open | Salt-stained wall 5.5 down to the basin (mantle out), painted ladders | Crane rails, bollards | Concrete | Flood masts | Two straddle carriers (cover) | none | Long along the quay, mid across |
+| **Container yard** x -150..90 | Maze of stacks 1-3 high, 12-wide lanes | Lanes on all sides | Stepped stacks (3-high only beside a 2-high), reefer left humming | Stacks | Painted steel | Flood masts | Reach-stacker at the centre | Line codes on block corners | End zone 32 stays an empty bay (single stacks only) |
+| **Portal cranes (x2)** at (110, 90) and (110, -80) | Long-range perch, high point | Stair tower (five switchback flights) on the landward side | Deck at 40, machinery house floor 66, roof 75 with parapet 3, vertical zipline on the landward mast | Booms, beacons | Steel | Beacons, house lamps | Winch drum, switchgear | Quay Crane 1 / 2 | Cannot see into the warehouse or office |
+| **Terminal office** x -150..-102, z 120..156 | Close fights, roof deck | W front, E back, S side | Two switchback ramp stacks to the roof | Glass curtain wall, white panels | Panels, glass | Interior zone | Vessel board, desks | Terminal Office, Halcyon lettering | Close, long from the roof over the yard |
+| **Bonded warehouse** x -100..-20, z -190..-155 | Customs cage = Vault spot | Roller doors N (x2), W door, E door | Two internal ramps to floor 2, exterior ramp to the roof (24) | Cage with seizure notice | Brick, wood crates | Interior zone | Crates, cage | Bonded Warehouse 2 | Close |
+| **Rail sidings** z 100 / 112 | Mid fights along the line | Open | none | Buffer stops | Ballast, rails | none | Four parked wagons | End of line | Wagons as cover |
+| **Gate house** (-100, 30) | R2 end | Road | none | Barrier arms | Brick | One lamp | Reefer plant (cover) | Gate 2 | Small |
+
+### Environmental storytelling
+- Original container lines and codes; one reefer left humming with its door ajar.
+- Customs seizure notice on the warehouse cage.
+- Chain lashings on the seaward crane legs; salt bloom on the quay wall.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -166,6 +193,7 @@ the only persistent parts (145). Everything else streams. Shared builders live i
 | Glasshouse | Built (section 6). Not yet tested in Studio by a person. |
 | Old Observatory | Built (section 7). Not yet tested in Studio by a person. |
 | Cinder Yard | Built (section 4b, `World/CinderYard.luau`, spec P1). Not yet tested in Studio by a person. |
+| Ferrous Quay | Built (section 4c, `World/FerrousQuay.luau`, spec P3). Not yet tested in Studio by a person. |
 | Saltworks, Relay Ridge, Pumpline | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 

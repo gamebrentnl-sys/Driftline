@@ -27,6 +27,7 @@ export type Location = {
 	padMaterial: string,
 	color: { number },
 	built: boolean, -- has an authored module in src/server/World
+	terrainWater: boolean?, -- built, but its pad core keeps terrain water (Ferrous Quay's harbour basin)
 }
 export type Camp = { id: string, x: number, z: number, groundY: number, radius: number }
 export type Polyline = { id: string, points: { Point }, width: number }
@@ -67,7 +68,8 @@ local function loc(
 	pad: "Flat" | "Custom",
 	padMaterial: string,
 	color: { number },
-	built: boolean
+	built: boolean,
+	terrainWater: boolean?
 ): Location
 	return {
 		name = name,
@@ -81,6 +83,7 @@ local function loc(
 		padMaterial = padMaterial,
 		color = color,
 		built = built,
+		terrainWater = terrainWater,
 	}
 end
 
@@ -114,7 +117,20 @@ MapLayout.Locations = {
 	),
 	loc("Cinder Yard", -1290, 750, 8, 220, "Major", "High", "Flat", "Asphalt", { 150, 110, 95 }, true),
 	loc("Pumpline", 430, 430, 0, 170, "Medium", "Mid", "Flat", "Concrete", { 180, 160, 110 }, false),
-	loc("Ferrous Quay", 1750, -650, 2, 220, "Major", "High", "Flat", "Concrete", { 120, 130, 140 }, false),
+	loc(
+		"Ferrous Quay",
+		1750,
+		-650,
+		2,
+		220,
+		"Major",
+		"High",
+		"Flat",
+		"Concrete",
+		{ 120, 130, 140 },
+		true,
+		true
+	),
 	loc(
 		"Low Line Station",
 		-650,
@@ -286,8 +302,10 @@ MapLayout.Rail = line(
 	430,
 	1000,
 	-250,
-	1750,
-	-650
+	-- Ends where the deck comes down to grade inside Ferrous Quay's yard (local (-200, 107)); the
+	-- quay's own sidings and buffer stops continue from there (World/FerrousQuay.luau).
+	1550,
+	-543
 )
 
 -- ─── Crossings (full-map section 5.2) ───────────────────────────────────────

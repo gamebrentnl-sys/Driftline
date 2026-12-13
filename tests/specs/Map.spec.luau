@@ -89,7 +89,7 @@ return function(t, place)
 	t.test("built locations stand on their pad height with no water", function()
 		local rng = Random.new(8)
 		for _, location in MapLayout.Locations do
-			if location.built then
+			if location.built and not location.terrainWater then
 				t.near((MapHeight.sample(location.x, location.z)), location.groundY, 0.001, location.name)
 				for _ = 1, 60 do
 					local angle = rng:NextNumber() * math.pi * 2
@@ -192,8 +192,12 @@ return function(t, place)
 	t.test("roads stay out of flat location cores", function()
 		-- A road may end in a location (R5 starts at Glasshouse's neighbour, R3 passes Observatory's rim) but
 		-- nothing may cross the core of a flat pad except where the spec lists it.
-		local allowed =
-			{ R5 = { Pumpline = true }, R2 = { Glasshouse = true }, R6 = { ["Old Observatory"] = true } } -- "via" in the spec
+		local allowed = {
+			R5 = { Pumpline = true },
+			R2 = { Glasshouse = true, ["Ferrous Quay"] = true },
+			R1 = { ["Ferrous Quay"] = true },
+			R6 = { ["Old Observatory"] = true },
+		} -- "via" in the spec
 		for _, road in MapLayout.Roads do
 			for i = 1, #road.points - 1 do
 				local a, b = road.points[i], road.points[i + 1]

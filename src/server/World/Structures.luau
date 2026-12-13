@@ -630,6 +630,76 @@ function Structures.transformer(env: Env, parent: Instance, x: number, z: number
 	return m
 end
 
+--[[
+	Ramp list for a two-lane switchback stack (same pattern as Cinder Yard's boiler house): even
+	levels rise toward +x in `lane1`, odd levels rise toward -x in `lane2`. `x0` is the low end of the
+	first ramp, `run` the horizontal length. Pass `flip = true` to start by rising toward -x from
+	x0 + run (a stack that hugs the east wall).
+]]
+function Structures.switchback(
+	x0: number,
+	run: number,
+	lane1: number,
+	lane2: number,
+	levels: number,
+	flip: boolean?
+)
+	local out = {}
+	for level = 0, levels - 1 do
+		local first = level % 2 == 0
+		local risesEast = first ~= (flip == true)
+		local lane = if first then lane1 else lane2
+		local lo, hi = x0, x0 + run
+		table.insert(out, {
+			a = { if risesEast then lo else hi, lane },
+			b = { if risesEast then hi else lo, lane },
+			width = 6,
+			level = level,
+		})
+	end
+	return out
+end
+
+-- Shipping container (12 x 8.6 x 8, or 24 long): one colliding body, two painted details.
+function Structures.container(
+	env: Env,
+	parent: Instance,
+	x: number,
+	y: number,
+	z: number,
+	yaw: number,
+	color: Color3,
+	long: boolean?
+): Part
+	local length = if long then 24 else 12
+	local base = env.at(x, y, z) * CFrame.Angles(0, yaw, 0)
+	local body = part(
+		parent,
+		"Container",
+		Vector3.new(length, 8.6, 8),
+		base * CFrame.new(0, 4.3, 0),
+		color,
+		Enum.Material.Metal
+	)
+	decor(
+		parent,
+		"DoorEnd",
+		Vector3.new(0.3, 7.4, 7.2),
+		base * CFrame.new(length / 2 + 0.05, 4.3, 0),
+		color:Lerp(Color3.new(0, 0, 0), 0.35),
+		Enum.Material.Metal
+	)
+	decor(
+		parent,
+		"Stripe",
+		Vector3.new(length - 1, 0.7, 8.1),
+		base * CFrame.new(0, 7.4, 0),
+		color:Lerp(Color3.new(1, 1, 1), 0.2),
+		Enum.Material.Metal
+	)
+	return body
+end
+
 -- Keeps shadows on at most `max` lights under the given roots (first built wins).
 function Structures.capShadows(roots: { Instance }, max: number)
 	local used = 0
