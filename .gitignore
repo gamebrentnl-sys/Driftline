@@ -24,3 +24,4 @@ Thumbs.db
 *.blend
 *.blend1
 /assets/models/*_preview*.png
+__pycache__/
