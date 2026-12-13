@@ -105,6 +105,14 @@ Every client → server remote, what the server checks, and the limit.
 - Jump: must be a passenger, doors open. HandOff: must be jumpmaster. BreakOff: not jumpmaster.
 - **New:** `Landed` only counts when there is ground within 30 studs below the root (finding M1, fixed). The server still ends skydives by itself once the diver settles.
 
+### DriftlineMatch.MatchRemote lobby queue requests (LB-A, spec 11)
+- `SetReady(boolean)`, `Queue(boolean)`: type must be boolean, else refused and logged. Token bucket `LobbyConfig.ToggleLimit` (10 presses per 30 s per player) on top of the 0.2 s request cooldown. Ignored while you are in the running match (`SquadId ~= 0`).
+- `Queue(true)`: only the squad leader or a solo player; every other member must be ready, else the server answers "Squad not ready" and changes nothing. `Queue(false)` from any member dequeues the whole group, refused in the last `LockSeconds` (5 s) of the countdown. A member's `SetReady(false)` while queued is the same as a cancel.
+- `SetMode(modeId)`: short string (<= 24), must be an enabled mode in `LobbyConfig.Modes`; `ProvingYard` also needs Workspace attribute `DriftlineRangeReady = true`. Only the leader/solo can change it; changing it dequeues the group.
+- `Requeue()`: no argument; only during the Ending state and only for players who were in the match.
+- Attributes `LobbyReady`, `Queued`, `QueueSince`, `LobbyMode`, `Requeue` and the `Queue*` folder attributes are written by the server only; a client writing its own copy changes nothing.
+- A squad leaving, joining, kicking or a player leaving the game dequeues the affected groups (server side, `LobbyQueue.setGroups` / `playerLeft`).
+
 ### DriftlineLoot.Pickup(itemId, force?)
 - Types: `itemId` integer 1 to 2^31 (server counter), `force` optional boolean (hold-to-swap armor and backpack).
 - State: inventory active (match or Studio loot room), character alive, not in the ship or skydiving, not using an item.

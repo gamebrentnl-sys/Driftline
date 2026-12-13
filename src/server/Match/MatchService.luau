@@ -39,6 +39,8 @@ local DropShip = require(script.Parent.DropShip)
 local Dummies = require(script.Parent.Dummies)
 local MatchStats = require(script.Parent.MatchStats)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
+local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
+local LobbyService = require(script.Parent.Parent.Lobby.LobbyService)
 local DownedService = require(script.Parent.Parent.Downed.DownedService)
 local AbilityService = require(script.Parent.Parent.Abilities.AbilityService)
 local LobbySquads = require(script.Parent.LobbySquads)
@@ -83,12 +85,14 @@ function MatchService.new()
 	self._connections = {} :: { RBXScriptConnection }
 	self._lastRequest = {} :: { [Player]: number }
 	self._ending = false
+	self._startIds = nil :: { number }? -- queued user ids taken from the lobby for the next match
 	self._debugStart = false -- the debug start key was pressed (Studio only)
 	self._aborted = false -- the running match was cut short with the debug abort key
 	self._watch = {} :: { [any]: { RBXScriptConnection } }
 	self._watching = {} :: { [Player]: boolean }
 	self.downed = DownedService.new(self)
 	self.lobbySquads = LobbySquads.new(remote)
+	self.lobby = LobbyService.new(self)
 	self.spectate = Spectate.new(self)
 	self._inviteLimiter = RemoteGuard.newLimiter(2, 5)
 	self._picks = {} :: { [number]: any } -- squadId -> LegendPick (only during LegendSelect)
@@ -103,6 +107,7 @@ end
 
 function MatchService:start()
 	self.downed:start()
+	self.lobby:start()
 	self.remote.OnServerEvent:Connect(function(player, request, arg)
 		self:_onRequest(player, request, arg)
 	end)
@@ -192,6 +197,11 @@ function MatchService:_runLobby()
 	self._debugStart = false
 	self:_setState(States.Waiting, nil)
 
+	if LobbyConfig.RequireQueue then
+		self:_runQueueLobby()
+		return
+	end
+
 	local countdownEnds: number? = nil
 	while true do
 		self:_updateCounts()
@@ -216,6 +226,27 @@ function MatchService:_runLobby()
 		elseif countdownEnds then
 			countdownEnds = nil
 			self:_setState(States.Waiting, nil)
+		end
+		task.wait(0.25)
+	end
+end
+
+-- Queue lobby: LobbyService runs the queue and the countdown; the match starts with the queued players.
+function MatchService:_runQueueLobby()
+	local shownEnds = 0
+	while true do
+		self:_updateCounts()
+		self.folder:SetAttribute("ManualStart", MatchConfig.manualStart())
+		local endsAt = self.lobby:startsAt()
+		if endsAt ~= shownEnds then
+			shownEnds = endsAt
+			self:_setState(States.Waiting, if endsAt > 0 then endsAt else nil)
+		end
+		local start = self.lobby:takeStart()
+		if start then
+			self._startIds = start
+			self.lobby:beginMatch()
+			return
 		end
 		task.wait(0.25)
 	end
@@ -325,10 +356,12 @@ end
 function MatchService:_runMatch()
 	local settings = self.settings
 	local rng = Random.new()
-	local players = ensureCharacters(Players:GetPlayers())
+	local players = ensureCharacters(self.lobby:startPlayers(self._startIds))
+	self._startIds = nil
 	if #players == 0 then
 		return
 	end
+	self.lobby:matchStarted(players)
 
 	-- Dead players stay dead until a beacon respawns them (or the match ends).
 	Players.CharacterAutoLoads = false
@@ -762,11 +795,18 @@ function MatchService:_runEnding()
 	self._winner = nil
 	Dummies.clear()
 	for _, player in Players:GetPlayers() do
+		-- Players who stayed in the lobby keep their character; only match players respawn.
+		local wasInMatch = (player:GetAttribute(PlayerAttributes.SquadId) or 0) ~= 0
 		self:_resetPlayer(player)
-		pcall(function()
-			player:LoadCharacter()
-		end)
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if wasInMatch or not humanoid or humanoid.Health <= 0 then
+			pcall(function()
+				player:LoadCharacter()
+			end)
+		end
 	end
+	self.lobbySquads:refresh()
+	self.lobby:matchEnded()
 	Players.CharacterAutoLoads = true
 	self.folder:SetAttribute("ChampionSquad", 0)
 	self.folder:SetAttribute("ChampionNames", "")
@@ -847,6 +887,15 @@ function MatchService:_onRequest(player: Player, request: unknown, arg: unknown)
 		self:_onDebugRequest(player, request, arg)
 		return
 	end
+	if
+		request == Requests.SetReady
+		or request == Requests.Queue
+		or request == Requests.SetMode
+		or request == Requests.Requeue
+	then
+		self.lobby:onRequest(player, request :: string, arg)
+		return
+	end
 	if request == Requests.SetFill then
 		if type(arg) ~= "boolean" then
 			RemoteGuard.reject(player, "MatchRemote", "SetFill needs a boolean")
@@ -902,6 +951,7 @@ function MatchService:_onDebugRequest(player: Player, request: string, arg: unkn
 	end
 	if request == Requests.DebugStart then
 		if self.state == States.Waiting then
+			self.lobby:debugQueue(player)
 			self._debugStart = true
 		end
 	elseif self.state ~= States.Waiting and self.state ~= States.Ending and not self._ending then
@@ -912,12 +962,17 @@ function MatchService:_onDebugRequest(player: Player, request: string, arg: unkn
 	end
 end
 
--- Lobby squad requests: only while the lobby is open.
+-- True when the player is not in the running match (they stay in the lobby).
+function MatchService:_inLobby(player: Player): boolean
+	return (player:GetAttribute(PlayerAttributes.SquadId) or 0) == 0
+end
+
+-- Lobby squad requests: while the lobby is open, or between players who are both outside the match.
 function MatchService:_onSquadRequest(player: Player, request: string, arg: unknown)
 	if request == Requests.LeaveSquad then
 		if arg ~= nil then
 			RemoteGuard.reject(player, "MatchRemote", "unexpected argument")
-		elseif self.state == States.Waiting then
+		elseif self.state == States.Waiting or self:_inLobby(player) then
 			self.lobbySquads:leave(player)
 		end
 		return
@@ -931,7 +986,7 @@ function MatchService:_onSquadRequest(player: Player, request: string, arg: unkn
 		RemoteGuard.reject(player, "MatchRemote", "bad player argument")
 		return
 	end
-	if self.state ~= States.Waiting then
+	if self.state ~= States.Waiting and not (self:_inLobby(player) and self:_inLobby(target)) then
 		return
 	end
 	if request == Requests.Invite then

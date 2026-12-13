@@ -47,6 +47,21 @@ MatchShared.PlayerAttributes = {
 	Spectating = "Spectating", -- boolean: the server has you watching a squadmate
 	SpectateTarget = "SpectateTarget", -- UserId of the squadmate you watch, 0 = nobody
 	FillSquad = "DL_FillSquad", -- boolean (default true): accept strangers to fill the squad
+	-- Main lobby queue (LobbyService writes these; clients never set them).
+	LobbyReady = "LobbyReady", -- boolean: squad member is ready (leaders and solo players: always false)
+	Queued = "Queued", -- boolean: in the queue for the next match
+	QueueSince = "QueueSince", -- server time the group queued, 0 = not queued
+	LobbyMode = "LobbyMode", -- mode id of your group ("Trios", "ProvingYard")
+	Requeue = "Requeue", -- boolean: pressed QUEUE AGAIN on the end screen
+}
+
+-- Attributes on the DriftlineMatch folder written by LobbyService.
+MatchShared.QueueAttributes = {
+	State = "QueueState", -- Idle | Searching | Starting | InProgress
+	Count = "QueueCount", -- players queued
+	Needed = "QueueNeeded", -- players needed to start
+	StartsAt = "QueueStartsAt", -- server time the countdown ends, 0 = none
+	LockAt = "QueueLockAt", -- server time after which cancel is refused, 0 = none
 }
 
 -- Attributes on a character Model.
@@ -67,6 +82,10 @@ MatchShared.Requests = {
 	LeaveSquad = "LeaveSquad", -- leave your lobby squad
 	Kick = "Kick", -- (userId) lobby squad leader removes a member
 	SetFill = "SetFill", -- (boolean) fill the squad with strangers
+	SetReady = "SetReady", -- (boolean) squad member ready / unready
+	Queue = "Queue", -- (boolean) leader or solo: queue the group (true) / cancel (false, any member)
+	SetMode = "SetMode", -- (modeId) leader or solo picks the mode
+	Requeue = "Requeue", -- QUEUE AGAIN on the end screen
 	PickLegend = "PickLegend", -- (legendId) lock in a legend on your turn
 	SpectateNext = "SpectateNext", -- (1 | -1) watch the next / previous living squadmate
 	LeaveMatch = "LeaveMatch", -- stop spectating and go back to the lobby

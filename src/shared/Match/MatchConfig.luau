@@ -180,6 +180,7 @@ MatchConfig.DebugControls = {
 	StartKey = Enum.KeyCode.F6,
 	AbortKey = Enum.KeyCode.F7,
 	StartDelay = 2, -- seconds between the start key and the legend select
+	PlayStartsMatch = true, -- Studio debug: PLAY in the lobby starts the short match like the start key
 }
 
 function MatchConfig.isDebug(): boolean

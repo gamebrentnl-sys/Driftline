@@ -116,8 +116,14 @@ function MainMenu:_build()
 	self._legendsButton = UiKit.navButton(nav, "Legends", "Meet the roster and choose your legend", 2)
 	self._arsenalButton = UiKit.navButton(nav, "Arsenal", "Inspect every weapon in the game", 3)
 	self._playButton.Activated:Connect(function()
+		-- Temporary (LB-A) until the lobby tab bar lands: PLAY queues, pressing it again cancels.
 		UiKit.sound("Confirm")
-		self._onPlay()
+		local match = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+		local remote = match and match:FindFirstChild(MatchShared.REMOTE_NAME)
+		if remote and remote:IsA("RemoteEvent") then
+			local queued = player:GetAttribute(MatchShared.PlayerAttributes.Queued) == true
+			remote:FireServer(MatchShared.Requests.Queue, not queued)
+		end
 	end)
 	self._legendsButton.Activated:Connect(function()
 		UiKit.sound("Select")
@@ -616,22 +622,28 @@ function MainMenu:_updateStatus()
 	local state = match and match:GetAttribute("State")
 	local now = Workspace:GetServerTimeNow()
 	local text, hint = "", ""
+	local queued = player:GetAttribute(MatchShared.PlayerAttributes.Queued) == true
+	local since = player:GetAttribute(MatchShared.PlayerAttributes.QueueSince) or 0
+	local queueState = match and match:GetAttribute(MatchShared.QueueAttributes.State)
+	local count = match and match:GetAttribute(MatchShared.QueueAttributes.Count) or 0
+	local needed = match and match:GetAttribute(MatchShared.QueueAttributes.Needed) or 1
 	if state == MatchShared.States.Waiting then
 		local endsAt = match:GetAttribute("StateEndsAt") or 0
 		if endsAt > 0 then
-			text = "NEXT DROP IN " .. clockText(endsAt - now)
-			hint = "Everyone on the server joins the drop, menu or not."
+			text = "MATCH STARTING " .. clockText(endsAt - now)
+			hint = if queued then "Press PLAY again to cancel." else "Press PLAY to join this match."
+		elseif queued or queueState == "Searching" then
+			text = if queued
+				then "MATCHMAKING  " .. clockText(now - since)
+				else string.format("%d IN QUEUE  ·  NEED %d", count, needed)
+			hint = string.format("%d in queue · need %d. Press PLAY again to cancel.", count, needed)
 		else
-			text = string.format(
-				"WAITING FOR PLAYERS  ·  %d / %d",
-				match:GetAttribute("PlayersInServer") or 0,
-				match:GetAttribute("MinPlayers") or 1
-			)
-			hint = "Practise in the lobby while you wait. Press M there to come back here."
+			text = "PRESS PLAY TO QUEUE"
+			hint = "Only players who press PLAY join the match. Practise in the lobby meanwhile (M)."
 		end
 	elseif state == MatchShared.States.Dropping or state == MatchShared.States.Playing then
-		text = "MATCH IN PROGRESS"
-		hint = "You'll join the next one."
+		text = if queued then "QUEUED FOR NEXT MATCH" else "MATCH IN PROGRESS"
+		hint = if queued then "Press PLAY again to cancel." else "Press PLAY to queue for the next match."
 	elseif state == MatchShared.States.Ending then
 		text = "MATCH ENDING"
 	end

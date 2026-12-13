@@ -74,3 +74,9 @@ Deviations in PR C: the leave key is Backspace / B because Esc belongs to the Ro
 Roblox's default follow camera on the mate (not the spec's custom over-shoulder camera with replicated aim); the
 per-mate ping mute tab is not built because the ping system is not on main yet; the dead player stays without a
 character (the downed build keeps CharacterAutoLoads off), so no lobby anchoring is needed while spectating.
+
+## Lobby queue note (LB-A)
+
+Since the lobby queue (docs/LOBBY.md) only queued players go into a match, and lobby squad requests
+also work while a match runs between players who are both outside it. A lobby squad keeps its
+members after a match so QUEUE AGAIN can requeue the group.
