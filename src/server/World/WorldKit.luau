@@ -78,6 +78,52 @@ WorldKit.Tags = {
 	Screen = "DriftlineScreen", -- SurfaceGui with animated bars
 }
 
+--[[
+	Coordinate helpers for a location built around `origin` (local coords):
+	  at(x, y, z, face?) -> CFrame   face "N"/"S"/"E"/"W" turns the piece's
+	                                  front (-Z) to look that way
+	  pt(x, y, z) -> Vector3
+	  box(parent, name, x0, x1, y0, y1, z0, z1, color?, material?) -> Part
+	                                  collidable block from two corners
+]]
+WorldKit.FACE = {
+	S = CFrame.new(),
+	N = CFrame.Angles(0, math.pi, 0),
+	W = CFrame.Angles(0, math.pi / 2, 0),
+	E = CFrame.Angles(0, -math.pi / 2, 0),
+}
+
+function WorldKit.helpers(origin: CFrame)
+	local function at(x: number, y: number, z: number, face: string?): CFrame
+		return origin * CFrame.new(x, y, z) * (if face then WorldKit.FACE[face] else CFrame.new())
+	end
+	local function pt(x: number, y: number, z: number): Vector3
+		return (origin * CFrame.new(x, y, z)).Position
+	end
+	local function box(
+		parent: Instance,
+		name: string,
+		x0: number,
+		x1: number,
+		y0: number,
+		y1: number,
+		z0: number,
+		z1: number,
+		color: Color3?,
+		material: Enum.Material?
+	): Part
+		return WorldKit.block(
+			parent,
+			name,
+			Vector3.new(math.abs(x1 - x0), math.abs(y1 - y0), math.abs(z1 - z0)),
+			at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+			color,
+			material
+		)
+	end
+	return at, pt, box
+end
+
 function WorldKit.model(parent: Instance, name: string): Model
 	local m = Instance.new("Model")
 	m.Name = name
