@@ -150,6 +150,18 @@ function makeNode(path, name, overrides)
 			if overrides and overrides[key] then
 				return makeNode(overrides[key], key)
 			end
+			if key == "FindFirstChild" or key == "WaitForChild" then
+				return function(self, childName)
+					if overrides and overrides[childName] then
+						return makeNode(overrides[childName], childName)
+					end
+					local c = path .. "/" .. childName
+					if FILES[c .. ".luau"] or DIRS[c] then
+						return makeNode(c, childName)
+					end
+					return nil
+				end
+			end
 			if key == "Parent" then
 				local parent = string.match(path, "^(.*)/[^/]+$")
 				return makeNode(parent, string.match(parent, "([^/]+)$"))
