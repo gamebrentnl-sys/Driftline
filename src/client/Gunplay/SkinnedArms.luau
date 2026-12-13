@@ -195,10 +195,10 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		if holder and not part:FindFirstChildWhichIsA("Bone") then
 			-- Raw import: copy the shared tree into this mesh, re-expressing the top bones
 			-- relative to the mesh (children keep their parent-relative CFrames).
-			for _, top in holder:GetChildren() do
-				if top:IsA("Bone") then
-					local copy = top:Clone()
-					copy.CFrame = sourcePart.CFrame:ToObjectSpace(holder.CFrame * top.CFrame)
+			for _, topBone in holder:GetChildren() do
+				if topBone:IsA("Bone") then
+					local copy = topBone:Clone()
+					copy.CFrame = sourcePart.CFrame:ToObjectSpace(holder.CFrame * topBone.CFrame)
 					copy.Parent = part
 				end
 			end
