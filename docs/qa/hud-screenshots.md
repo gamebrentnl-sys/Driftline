@@ -28,3 +28,9 @@ Status: **not run yet**. Needs Studio on the person's PC (Remote Control session
 - Fonts Teko/Rajdhani/Barlow: weights unverified in Studio (`UiTheme.FallbackFonts` flag if one fails to load).
 - Icon atlas not uploaded: line-art fallbacks are in use until `IconAtlas.AtlasId` is set.
 - F4 debug labels off by default; kill feed killer/weapon/headshot (PR 117) only seen in a debug match.
+
+## Early findings (Studio session, 2026-12-13) and fixes
+- Capture is capped at 1920x1080: the "2560x1440" shots are the 1080p layout scaled.
+- 844x390: thumbstick covered the vitals, jump button the weapon panel. Compact lift is now 90 px left / 130 px right (left limited by the squad cards vs the area line; a bigger lift needs the squad cards moved, follow-up).
+- 1280x720: "KESTREL" under the class tag, "WAITING FOR PLAYERS" cut. Class tag placement uses TextBounds, player name hides without room, lobby status plate is 360 wide.
+- "server refused 1 x empty" no longer shows (empty magazine is not a refusal).

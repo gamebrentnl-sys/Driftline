@@ -126,8 +126,8 @@ function HudLayout.compute(
 	local mates = math.clamp(state.squadCount or 0, 0, 3)
 
 	-- Compact: raise the bottom blocks clear of Roblox's touch thumbstick and jump button.
-	local liftLeft = if compact then 60 else 0
-	local liftRight = if compact then 40 else 0
+	local liftLeft = if compact then 90 else 0
+	local liftRight = if compact then 130 else 0
 	local BL = B - liftLeft
 	local BR = B - liftRight
 
@@ -139,7 +139,7 @@ function HudLayout.compute(
 		out.RingPanel = rect(L, Tl + mapSize + S2, mapSize, 56)
 		out.AreaLine = rect(L, Tl + mapSize + S2 + 56 + S1, mapSize, 20)
 	else
-		out.LobbyStatus = rect(L, Tl, 300, 56)
+		out.LobbyStatus = rect(L, Tl, 360, 56)
 	end
 
 	-- ── Top centre ────────────────────────────────────────────────────
