@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## HUD U7: settings and accessibility (spec 12)
+- Menu rows for HUD opacity, button hints, vitals numbers, kill feed, damage numbers, prompt style and colour-blind mode (HUD size range 80-125 %). `UiTheme.Colorblind` sets and `applyColorblind`, live `DL_HudOpacity` on plates, numeral size caps at 1.15x, Lune test for complete colour-blind tables.
+
 ## Hands and characters C1: Kestrel body v3
 - New `tools/blender/build_kestrel_body.py`: Kestrel as one skinned body on the CC0 human base (suit with baked seams and piping, gloves, panels; armour shells cut from the body surface; helmet, Tailwind pack, Slipstream core, left gate emitter rebuilt at human scale), 5 `Body_*` meshes on 16 R15-named joints at the standard-body positions, baked PBR maps.
 - Output `assets/models/KestrelBody.fbx` (+ report, textures), renders in `assets/renders/characters/`. Studio step I in `docs/ASSET_IMPORT.md` (rig type Custom). No game code changed; the runtime is C2.

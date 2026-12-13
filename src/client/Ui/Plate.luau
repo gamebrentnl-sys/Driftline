@@ -8,12 +8,14 @@
 	player's DL_HudOpacity (spec 4.3).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 
 local Plate = {}
+Plate.Tag = "DriftlinePlate"
 
 -- Effective transparency for a plate whose base transparency is `base`.
 -- Preferred transparency (0-1, more = more see-through UI wanted) and HUD opacity
@@ -65,6 +67,7 @@ function Plate.new(parent: Instance?, options: Options?): Frame
 	frame.Size = opts.size or UDim2.fromOffset(100, 40)
 	frame.ZIndex = opts.zIndex or 1
 	frame:SetAttribute("PlateBase", style.transparency)
+	frame:AddTag(Plate.Tag)
 
 	if style.stroke then
 		local stroke = Instance.new("UIStroke")
@@ -120,6 +123,21 @@ function Plate.new(parent: Instance?, options: Options?): Frame
 		frame.Parent = parent
 	end
 	return frame
+end
+
+-- DL_HudOpacity changes apply to every plate that exists (spec 4.3).
+function Plate.refreshAll()
+	for _, plate in CollectionService:GetTagged(Plate.Tag) do
+		local base = plate:GetAttribute("PlateBase")
+		if plate:IsA("GuiObject") and type(base) == "number" then
+			plate.BackgroundTransparency = Plate.transparency(base)
+		end
+	end
+end
+
+local player = Players.LocalPlayer
+if player then
+	player:GetAttributeChangedSignal("DL_HudOpacity"):Connect(Plate.refreshAll)
 end
 
 return Plate

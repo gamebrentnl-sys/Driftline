@@ -130,3 +130,10 @@ Shared design system, used by every later HUD task and the main lobby:
 - `Ui/ProgressBar.luau` is the one use bar. `set(verb, kind, fraction, secondsLeft)` / `hide()` drive it by hand: `InventoryHud` (heals and shields: Success, others TextPrimary) and `DownedHud` (reviving and being revived: Accent). A use that ends early flashes Danger and fades.
 - World markers: `Nameplates` (Caption name with Ink stroke, `caret_down` icon, distance in `NumeralS`), `PingMarkers` (atlas icons via `Icon.new(parent, atlasId, size, color, lineArtId)`, Caption label, `NumeralS` distance) and the `DownedHud` markers (Caption, token colours).
 - Item to icon mapping for the loot prompt lives in `LootScanner.iconFor`. Attachments use `tier_pip` until they have an icon.
+
+## U7 settings and accessibility (spec 12, section 9)
+- New menu rows (Interface and Accessibility sections of `Menu/Settings.luau`): HUD size 80-125 %, `DL_HudOpacity` 60-100 %, `DL_ButtonHints`, `DL_VitalsNumbers`, `DL_KillFeed`, `DL_DamageNumbers` (Stacking/Floating/Both/Off), `DL_PromptStyle` (Default/Compact), `DL_ColorblindMode` (Off/Protanopia/Deuteranopia/Tritanopia). `DL_DebugLabels` stays out of the menu (F4, developer only).
+- `UiTheme.Colorblind[mode]` holds the sets (Squad, Danger, DangerText, Success, Ammo); `UiTheme.applyColorblind(mode)` swaps them in place. `UiMain.client` applies it on start and when the attribute changes. Modules that read `UiTheme.Color` while drawing (nameplates, squad cards, ammo colours on the next weapon change) pick it up on their next draw; a few cached colours only change after the element is rebuilt (known limit).
+- `DL_HudOpacity` is live: every `Plate` carries the tag `DriftlinePlate` and `Plate.refreshAll()` runs when the attribute changes.
+- Numerals (`NumeralS` to `Display`) get a `UITextSizeConstraint` named `NumeralCap` at 1.15x so a large Roblox text size preference cannot blow them up.
+- Not done: ping enemy colour in the colour-blind set (ping system owns `PingColors`), key chips on elements other than the ability plates honour `DL_ButtonHints` only partly (AbilityHud).

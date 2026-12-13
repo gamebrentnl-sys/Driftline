@@ -76,6 +76,7 @@ UiTheme.Type = {
 
 -- Smallest text a player reads, in design pixels (spec 4.1 rule).
 UiTheme.MinReadableSize = 15
+UiTheme.NumeralGrowth = 1.15 -- cap for numerals when the text size preference is large
 
 -- TextSize and FontFace for a type token. Pass a scale multiplier only for
 -- ScreenGuis that are not under a UIScale.
@@ -83,7 +84,18 @@ function UiTheme.applyType(label: TextLabel | TextButton | TextBox, token: strin
 	local spec = UiTheme.Type[token]
 	assert(spec, "unknown UiTheme type " .. tostring(token))
 	label.FontFace = UiTheme.font(spec.face, spec.weight)
-	label.TextSize = math.floor(spec.size * (scale or 1) + 0.5)
+	local size = math.floor(spec.size * (scale or 1) + 0.5)
+	label.TextSize = size
+	-- Numerals never grow past 1.15x when the player's text size preference is large (spec 9).
+	if spec.face == "Numeral" then
+		local cap = label:FindFirstChild("NumeralCap") :: UITextSizeConstraint?
+		if not cap then
+			cap = Instance.new("UITextSizeConstraint");
+			(cap :: UITextSizeConstraint).Name = "NumeralCap"
+			(cap :: UITextSizeConstraint).Parent = label
+		end
+		(cap :: UITextSizeConstraint).MaxTextSize = math.floor(size * UiTheme.NumeralGrowth + 0.5)
+	end
 end
 
 -- ─── Colour ─────────────────────────────────────────────────────────────────
@@ -215,7 +227,81 @@ UiTheme.HudLayers = {
 	[UiTheme.Layer.Toasts] = true,
 }
 
--- Filled in by task U7 (colour-blind sets, spec section 9).
-UiTheme.Colorblind = {} :: { [string]: { [string]: any } }
+-- ─── Colour-blind sets (spec section 9) ─────────────────────────────────────
+-- Each mode replaces Squad, Danger, DangerText, Success and the Ammo colours.
+-- Shapes and icons already tell the same things apart; this only adds margin.
+
+UiTheme.Colorblind = {
+	Protanopia = {
+		Squad = { C3(80, 150, 255), C3(255, 160, 40), C3(235, 235, 235) },
+		Danger = C3(255, 110, 40),
+		DangerText = C3(255, 140, 80),
+		Success = C3(70, 200, 255),
+		Ammo = {
+			Light = C3(255, 170, 60),
+			Heavy = C3(70, 200, 255),
+			Energy = C3(235, 235, 120),
+			Shell = C3(255, 110, 40),
+			Long = C3(130, 150, 255),
+		},
+	},
+	Deuteranopia = {
+		Squad = { C3(80, 150, 255), C3(255, 160, 40), C3(235, 235, 235) },
+		Danger = C3(255, 110, 40),
+		DangerText = C3(255, 140, 80),
+		Success = C3(70, 200, 255),
+		Ammo = {
+			Light = C3(255, 170, 60),
+			Heavy = C3(70, 200, 255),
+			Energy = C3(235, 235, 120),
+			Shell = C3(255, 110, 40),
+			Long = C3(130, 150, 255),
+		},
+	},
+	Tritanopia = {
+		Squad = { C3(240, 80, 80), C3(72, 221, 244), C3(235, 235, 235) },
+		Danger = C3(237, 69, 69),
+		DangerText = C3(255, 96, 90),
+		Success = C3(91, 224, 140),
+		Ammo = {
+			Light = C3(227, 160, 74),
+			Heavy = C3(63, 184, 166),
+			Energy = C3(230, 230, 120),
+			Shell = C3(224, 89, 75),
+			Long = C3(126, 140, 240),
+		},
+	},
+} :: { [string]: { [string]: any } }
+
+UiTheme.ColorblindModes = { "Off", "Protanopia", "Deuteranopia", "Tritanopia" }
+
+-- The default colours, kept to restore "Off".
+local defaults = {
+	Squad = table.clone(UiTheme.Color.Squad),
+	Danger = UiTheme.Color.Danger,
+	DangerText = UiTheme.Color.DangerText,
+	Success = UiTheme.Color.Success,
+	Ammo = table.clone(UiTheme.Color.Ammo),
+}
+
+-- Swaps the colours in place, so every module that reads UiTheme.Color when it draws
+-- picks the set up (elements that copied a colour earlier refresh the next time they are built).
+function UiTheme.applyColorblind(mode: string?)
+	local set = if mode ~= nil then UiTheme.Colorblind[mode] else nil
+	local source = set or defaults
+	local color: any = UiTheme.Color
+	for index, value in source.Squad do
+		color.Squad[index] = value
+	end
+	for key, value in source.Ammo do
+		color.Ammo[key] = value
+	end
+	color.Danger = source.Danger
+	color.DangerText = source.DangerText
+	color.Success = source.Success
+	UiTheme.colorblindMode = if set then mode else "Off"
+end
+
+UiTheme.colorblindMode = "Off"
 
 return UiTheme
