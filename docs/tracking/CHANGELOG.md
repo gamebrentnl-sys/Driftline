@@ -1,5 +1,11 @@
 # Changelog (main)
 
+## Hands and characters H2: Kestrel first-person arms v3 + hand poses
+- New `tools/blender/build_kestrel_arms_v3.py` (on `human_base.py`): both forearms and hands of the CC0 base fitted onto the Kestrel AR (right hand on the shared pistol grip, left under the handguard at `Marker_LeftHand`), pruned to the 39-bone rig of spec 6.1, gloves/sleeves/armour/energy layers, one baked 1024 PBR set, markers, report and review renders (`assets/renders/hands/kestrel_v3_*`).
+- `assets/models/KestrelArmsV3.fbx` + `KestrelArmsV3_report.txt` (15.9k tris, 4 influences, colour checks per panel and on the hip view, framing proposal for H3).
+- Generated `src/shared/Characters/HandPoses.luau` (GripPistol, GripTrigger, Handguard, Narrow, Vertical, Pump, MagGrab, Open, Fist as Bone.Transform quaternions relative to the bind pose) + Lune `HandPoses.spec`.
+- `HeroVisuals.Kestrel` Glove/Sleeve fallback tints set to the spec 5.3 values. Studio import (step J in `docs/ASSET_IMPORT.md`) waits for H3. No gameplay change.
+
 ## HUD U7: settings and accessibility (spec 12)
 - Menu rows for HUD opacity, button hints, vitals numbers, kill feed, damage numbers, prompt style and colour-blind mode (HUD size range 80-125 %). `UiTheme.Colorblind` sets and `applyColorblind`, live `DL_HudOpacity` on plates, numeral size caps at 1.15x, Lune test for complete colour-blind tables.
 
