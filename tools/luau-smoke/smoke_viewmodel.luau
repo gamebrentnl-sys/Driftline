@@ -515,6 +515,33 @@ assert(
 )
 assert(math.abs(vm3._scale - math.tan(math.rad(40)) / math.tan(math.rad(35))) < 1e-6, "fov scale wrong")
 vm3:destroy()
+-- Raw import layout: bones live under a separate "RootPart", the skin meshes carry none.
+for _, meshName in { "Arms_Glove", "Arms_Sleeve" } do
+	local mesh = skinnedRoot:FindFirstChild(meshName)
+	for _, child in mesh:GetChildren() do
+		if child:IsA("Bone") then
+			child.Parent = nil
+		end
+	end
+end
+skinnedMesh("RootPart")
+local vm4 = Viewmodel.new(nil)
+vm4:setWeapon("Kestrel", GunplayConfig.Weapons.Kestrel)
+local b4 = vm4._built
+assert(b4.skinned, "raw layout not accepted")
+local rawParts = 0
+for i in b4.parts do
+	if b4.groups[i] == "Skinned" then
+		rawParts += 1
+	end
+end
+assert(rawParts == 2, "raw layout: expected 2 skinned parts, got " .. rawParts)
+for step = 1, 30 do
+	vm4:update(1 / 60, camera, info({ reloadProgress = step / 30 }))
+end
+assert(b4.skinned.parts[1].bones["upperarm_l"], "raw layout: bones not grafted")
+vm4:destroy()
+print("RawImport OK  grafted bones into", rawParts, "meshes")
 print(
 	"Skinned   OK  fov scale",
 	vm3._scale,

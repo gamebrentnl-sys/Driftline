@@ -285,8 +285,12 @@ magazine; without it the old rigid arms stay (`HeroArms`).
 3. Move the old `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (v2) to `ServerStorage`
    and rename it `Kestrel_v2` (rollback).
 4. Rename the new model to `Kestrel` and put it in `ReplicatedStorage → DriftlineAssets → Arms`.
-5. Check: the model contains 39 `Bone` objects per MeshPart and four MeshParts with a
-   `SurfaceAppearance` each except `Arms_Energy`.
+5. Check: the model has four skin MeshParts (`Arms_Glove`, `Arms_Sleeve`, `Arms_Armor`, `Arms_Energy`)
+   with a `SurfaceAppearance` each except `Arms_Energy`. **No manual restructuring is needed.** The
+   raw import layout (one bone tree under a separate `RootPart`, Motor6Ds on the meshes, 39 bones
+   in total) is accepted as is: `SkinnedArms` copies the tree into every skin mesh at runtime
+   (bone CFrame = `mesh.CFrame:ToObjectSpace(RootPart.CFrame * bone.CFrame)`). A model whose meshes
+   already carry their own bones (the earlier hand-made fix) keeps working too.
 6. **H3 check (10 minutes, Studio command bar + Play):**
    1. Set Workspace attribute `DL_ViewmodelDebug = true` (Properties > Attributes) and press Play.
    2. Output prints every 2 s `[ViewmodelDebug] coverage .. % | muzzle x .. y .. | support hand x .. y ..
@@ -297,11 +301,17 @@ magazine; without it the old rigid arms stay (`HeroArms`).
       markers or bones: re-import with Rig Type Custom and do not delete anything.
    4. Screenshots (1920x1080, High): hip standing; same at FOV 70 and 100 (Settings > Field of View);
       ADS; reload mid-way (mag out); inspect (T); sprint. Compare with spec 10 section 11.
-   5. **Fist check** (the one thing nobody could verify without Studio): in the command bar run
+   5. **Fist check** (the one thing nobody could verify without Studio). In **Play** use the
+      switch: set Workspace attribute `DL_ArmsFist = true` (Explorer > Workspace > Properties >
+      Attributes; with the Play window running, select Workspace in the **Client** view of the
+      Explorer, not Server). `SkinnedArms` then writes both hands in the Fist pose every frame
+      through the real finger path (`HandPoses`), so this tests exactly what the game does. Both
+      hands must curl towards the palm, not splay sideways. Set it back to false afterwards.
+      Why the old command-bar script did nothing in Play: the command bar runs on the server, the
+      viewmodel only exists in the client's camera, so those writes never reached it. In Edit mode
+      the same script works (it shows the bone axes survived the import):
       `for _, d in workspace.CurrentCamera:GetDescendants() do if d:IsA("Bone") and string.find(d.Name, "_0[123]_r$") then d.Transform = CFrame.Angles(math.rad(70), 0, 0) end end`
-      while the game runs. The right-hand fingers must curl towards the palm (not splay sideways).
-      If they bend the wrong way, tell the coordinator: the bone axes did not survive the import and
-      `HandPoses` needs a one-line axis fix.
+      If the fingers bend the wrong way, tell the coordinator: `HandPoses` needs a one-line axis fix.
 
 ## Import the sounds
 
