@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local KillEvent = require(ReplicatedStorage.Shared.Match.KillEvent)
 local DropClient = require(script.Parent.Match.DropClient)
 local SkydiveClient = require(script.Parent.Match.SkydiveClient)
 local RingClient = require(script.Parent.Match.RingClient)
@@ -45,6 +46,12 @@ remote.OnClientEvent:Connect(function(event, text, kind)
 		hud:showBanner(text, kind)
 	elseif event == MatchShared.Events.Feed then
 		hud:addFeed(text)
+	elseif event == MatchShared.Events.Kill then
+		-- Structured kill line from the server; `text` carries the payload.
+		local line = KillEvent.sanitize(text)
+		if line then
+			hud:addKill(line)
+		end
 	elseif event == MatchShared.Events.SquadInvite and type(text) == "number" then
 		lobbyPanel:onInvite(text)
 	end

@@ -97,6 +97,7 @@ MatchShared.Requests = {
 MatchShared.Events = {
 	Banner = "Banner", -- (text, kind) big centred message
 	Feed = "Feed", -- (text) small line in the feed
+	Kill = "Kill", -- (KillEvent payload) structured kill-feed line: killer, weapon, kind, headshot
 	SquadInvite = "SquadInvite", -- (fromUserId) someone invited you to a squad
 }
 

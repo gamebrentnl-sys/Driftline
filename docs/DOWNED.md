@@ -57,6 +57,12 @@ Not tested in Studio yet: see "Studio test" below. All numbers live in
 - `DownedService.isDowned(character)`, `Combat.Downed` event, `Combat.setLethalInterceptor`,
   `downedService.onDeathBox(combatant, position)` (loot spec 02 replaces the no-op).
 - `MovementModifiers.lock` (client): `{ speedMultiplier, jumpBlocked, slideBlocked, crouchBlocked, sprintBlocked }`.
+- Kill feed: knockdowns and deaths send one structured `Kill` event on the existing match remote
+  (`MatchShared.Events.Kill`, payload built by `Shared/Match/KillEvent`): `victim`, `victimUserId`,
+  `killer`, `killerUserId`, `weaponId`, `kind` (`kill` / `knock` / `finish` / `ring`), `headshot`, `knock`.
+  The server builds it from `Combat.creditFor(character)` (last damage: attacker, weapon, headshot,
+  source, whether the victim was already downed; ignored after 10 s). The ring, bleedout and resets
+  name no killer. A death announced this way is not repeated as a text line.
 - Audio events emitted by `DownedClient`: `Downed`, `BleedHeartbeat`, `ReviveStart`, `ReviveComplete`,
   `PodFall`, `PodLand`. Sound files are not mapped yet; missing sounds are silent.
 

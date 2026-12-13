@@ -29,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local KillEvent = require(ReplicatedStorage.Shared.Match.KillEvent)
 local MovementHandoff = require(ReplicatedStorage.Shared.Match.MovementHandoff)
 local RingMath = require(ReplicatedStorage.Shared.Match.RingMath)
 local EndZones = require(script.Parent.EndZones)
@@ -39,6 +40,7 @@ local DropShip = require(script.Parent.DropShip)
 local Redeploy = require(script.Parent.Parent.Traversal.Redeploy)
 local Dummies = require(script.Parent.Dummies)
 local MatchStats = require(script.Parent.MatchStats)
+local Combat = require(script.Parent.Parent.Gunplay.Combat)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
 local LobbyService = require(script.Parent.Parent.Lobby.LobbyService)
@@ -91,6 +93,7 @@ function MatchService.new()
 	self._aborted = false -- the running match was cut short with the debug abort key
 	self._watch = {} :: { [any]: { RBXScriptConnection } }
 	self._watching = {} :: { [Player]: boolean }
+	self._announced = setmetatable({}, { __mode = "k" }) :: { [any]: boolean } -- deaths already in the kill feed
 	self.downed = DownedService.new(self)
 	self.lobbySquads = LobbySquads.new(remote)
 	self.lobby = LobbyService.new(self)
@@ -156,6 +159,49 @@ end
 
 function MatchService:_feed(text: string)
 	self.remote:FireAllClients(Events.Feed, text)
+end
+
+--[[
+	Structured kill-feed line for a knockdown or a death: who did it, with which
+	weapon, headshot or not. Built only from the server's own damage record
+	(Combat.creditFor); the client just draws it. A death announced here is not
+	repeated as a text line (see _feedEliminated).
+]]
+function MatchService:_killFeed(combatant: Roster.Combatant, knocked: boolean, ringCause: boolean)
+	local model = combatant.model
+	local credit = model and Combat.creditFor(model)
+	local converted = nil
+	if credit then
+		local attacker = credit.attacker
+		converted = {
+			attackerName = if attacker then attacker.DisplayName else nil,
+			attackerUserId = if attacker then attacker.UserId else nil,
+			weaponId = credit.weaponId,
+			headshot = credit.headshot,
+			source = credit.source,
+			wasDowned = credit.wasDowned,
+			at = credit.at,
+		}
+	end
+	local event = KillEvent.build(
+		combatant.name,
+		if combatant.player then combatant.player.UserId else nil,
+		converted,
+		knocked,
+		ringCause,
+		Workspace:GetServerTimeNow()
+	)
+	if not knocked then
+		self._announced[combatant] = true
+	end
+	self.remote:FireAllClients(Events.Kill, event)
+end
+
+-- The old text line for an elimination, unless the structured line already told everyone.
+function MatchService:_feedEliminated(combatant: Roster.Combatant, text: string)
+	if not self._announced[combatant] then
+		self:_feed(text)
+	end
 end
 
 function MatchService:_resetPlayer(player: Player)
@@ -321,6 +367,7 @@ function MatchService:_onCombatantDied(combatant: Roster.Combatant, cause: strin
 	if not combatant.alive or self.state == States.Waiting or self.state == States.Ending then
 		return
 	end
+	self:_killFeed(combatant, false, cause == "ring")
 	if self.downed:onDied(combatant) then
 		self:_updateCounts()
 		self:_checkForEnd()
@@ -349,7 +396,7 @@ end
 function MatchService:expireRecoverable(combatant: Roster.Combatant)
 	if self.downed:finalizeRecoverable(combatant) then
 		self:_markOut(combatant)
-		self:_feed(combatant.name .. " was eliminated")
+		self:_feedEliminated(combatant, combatant.name .. " was eliminated")
 		self:_updateCounts()
 	end
 end
@@ -672,7 +719,10 @@ function MatchService:eliminate(player: Player, cause: string)
 	if combatant.recoverable then
 		self.downed:finalizeRecoverable(combatant)
 		self:_markOut(combatant)
-		self:_feed(combatant.name .. " " .. (if cause == "left" then "left" else "was eliminated"))
+		self:_feedEliminated(
+			combatant,
+			combatant.name .. " " .. (if cause == "left" then "left" else "was eliminated")
+		)
 		self:_updateCounts()
 	elseif combatant.alive then
 		self:_removeForGood(combatant, cause)
@@ -705,7 +755,7 @@ function MatchService:_eliminateCombatant(combatant: Roster.Combatant, cause: st
 	elseif cause == "left" then
 		how = "left"
 	end
-	self:_feed(combatant.name .. " " .. how)
+	self:_feedEliminated(combatant, combatant.name .. " " .. how)
 
 	if squad and placement then
 		for _, member in squad.members do

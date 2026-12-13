@@ -116,8 +116,8 @@ function DownedService:start()
 	Combat.setLethalInterceptor(function(character, info)
 		return self:_shouldDown(character, info)
 	end)
-	Combat.Downed:Connect(function(character, attacker, weaponId)
-		self:_onDowned(character, attacker, weaponId)
+	Combat.Downed:Connect(function(character, attacker, weaponId, info)
+		self:_onDowned(character, attacker, weaponId, info)
 	end)
 	RunService.Heartbeat:Connect(function(dt)
 		self._accumulator += dt
@@ -173,7 +173,7 @@ function DownedService:_shouldDown(character: Model, info): boolean
 	return roster:standingCount(combatant.squad, combatant) >= 1
 end
 
-function DownedService:_onDowned(character: Model, attacker: Player?, _weaponId: string?)
+function DownedService:_onDowned(character: Model, attacker: Player?, _weaponId: string?, _info: any?)
 	local roster = self.match.roster
 	local combatant = roster and roster:getByModel(character)
 	if not combatant then
@@ -206,10 +206,10 @@ function DownedService:_onDowned(character: Model, attacker: Player?, _weaponId:
 			PlayerAttributes.Knocks,
 			(attacker:GetAttribute(PlayerAttributes.Knocks) or 0) + 1
 		)
-		self:feed(attacker.DisplayName .. " knocked " .. combatant.name)
-	else
-		self:feed(combatant.name .. " is down")
 	end
+	-- Structured kill-feed line (killer, weapon, headshot) from the server's own
+	-- damage record; replaces the old "<A> knocked <B>" text line.
+	self.match:_killFeed(combatant, true, false)
 	-- Squadmates are told by the HUD (reads DriftlineDowned); nothing more to send.
 end
 
