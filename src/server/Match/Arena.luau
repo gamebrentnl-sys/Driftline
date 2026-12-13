@@ -46,31 +46,54 @@ local function makePart(parent: Instance, name: string, size: Vector3, cframe: C
 	return part
 end
 
-local function makeLabel(parent: Instance, text: string, position: Vector3)
-	local anchor = Instance.new("Part")
-	anchor.Name = text .. "Label"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(1, 1, 1)
-	anchor.CFrame = CFrame.new(position)
-	anchor.Parent = parent
+-- Small wayfinding signs at the foot of an area's landmark, one on each side,
+-- instead of giant floating names. The HUD minimap and the "entering" banner
+-- find areas through the DriftlinePoi attributes set in buildArea.
+local SIGN_SIZE = Vector3.new(12, 3, 0.4)
+local SIGN_HEIGHT = 9
 
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(240, 40)
-	billboard.LightInfluence = 0
-	billboard.MaxDistance = 2500
-	billboard.Parent = anchor
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = string.upper(text)
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.4
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.Parent = billboard
+local function makeSigns(parent: Instance, text: string, base: Vector3, towerWidth: number)
+	for side = 0, 3 do
+		local yaw = CFrame.Angles(0, side * math.pi / 2, 0)
+		local cframe = CFrame.new(base + Vector3.new(0, SIGN_HEIGHT, 0))
+			* yaw
+			* CFrame.new(0, 0, -(towerWidth / 2 + SIGN_SIZE.Z / 2))
+		local sign = makePart(parent, "Sign", SIGN_SIZE, cframe, Color3.fromRGB(37, 45, 57))
+		sign.CanCollide = false
+		sign.CanQuery = false
+		sign.CanTouch = false
+		sign.CastShadow = false
+		sign:SetAttribute("DriftlineMinimapIgnore", true)
+
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0.4
+		gui.MaxDistance = 450
+		gui.Parent = sign
+
+		local stripe = Instance.new("Frame")
+		stripe.BorderSizePixel = 0
+		stripe.BackgroundColor3 = Color3.fromRGB(217, 136, 54)
+		stripe.Size = UDim2.new(0, 14, 1, 0)
+		stripe.Parent = gui
+
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.new(0, 34, 0, 0)
+		label.Size = UDim2.new(1, -44, 1, 0)
+		label.Text = string.upper(text)
+		label.TextColor3 = Color3.fromRGB(216, 233, 255)
+		label.TextScaled = true
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.FontFace = Font.new(Font.fromEnum(Enum.Font.TitilliumWeb).Family, Enum.FontWeight.Bold)
+		label.Parent = gui
+		local padding = Instance.new("UIPadding")
+		padding.PaddingTop = UDim.new(0.18, 0)
+		padding.PaddingBottom = UDim.new(0.18, 0)
+		padding.Parent = label
+	end
 end
 
 local function buildGround(folder: Instance, center: Vector3, size: number)
@@ -123,6 +146,9 @@ end
 local function buildArea(folder: Instance, rng: Random, origin: Vector3, name: string, color: Color3)
 	local areaFolder = Instance.new("Folder")
 	areaFolder.Name = name
+	-- Read by the client HUD (minimap labels, "entering" banner).
+	areaFolder:SetAttribute("DriftlinePoi", name)
+	areaFolder:SetAttribute("DriftlinePoiPosition", origin)
 	areaFolder.Parent = folder
 	local count = rng:NextInteger(7, 11)
 	for _ = 1, count do
@@ -141,7 +167,7 @@ local function buildArea(folder: Instance, rng: Random, origin: Vector3, name: s
 		CFrame.new(origin + Vector3.new(0, towerHeight / 2, 0)),
 		color:Lerp(Color3.new(1, 1, 1), 0.3)
 	)
-	makeLabel(areaFolder, name, origin + Vector3.new(0, towerHeight + 20, 0))
+	makeSigns(areaFolder, name, origin, 16)
 end
 
 function Arena.build(): Model
