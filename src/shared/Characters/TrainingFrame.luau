@@ -9,8 +9,8 @@
 	  TrainingFrame.dress(model, tier)   once, when the dummy is made
 	  TrainingFrame.setTier(model, tier) recolours the tier parts only
 
-	With the imported Kestrel model (ReplicatedStorage.DriftlineAssets.Characters.Kestrel)
-	the frame is Kestrel's armor, recoloured: frame grey, dark suit, visor and
+	With the imported Kestrel model (ReplicatedStorage.DriftlineAssets.Characters.Kestrel),
+	skinned (Body_* meshes, HeroBody) or rigid, the frame is Kestrel's armor, recoloured: frame grey, dark suit, visor and
 	energy parts in the tier colour. Without it the frame is built from simple
 	parts: matte grey body, dark limbs, a chest plate and visor bar in the tier
 	colour and an orange target ring on the chest.
@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local HeroArmor = require(ReplicatedStorage.Shared.Characters.HeroArmor)
+local HeroBody = require(ReplicatedStorage.Shared.Characters.HeroBody)
 local MaterialLibrary = require(ReplicatedStorage.Shared.Graphics.MaterialLibrary)
 
 local TrainingFrame = {}
@@ -142,8 +143,42 @@ local function addSimpleFrame(model: Model, folder: Instance, tier: number)
 	end
 end
 
+-- Sets a body mesh's colour: a baked SurfaceAppearance is tinted (its maps stay),
+-- a mesh without one is coloured directly.
+local function tint(part: BasePart, color: Color3)
+	local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
+	if appearance then
+		appearance.Color = color
+	else
+		part.Color = color
+	end
+end
+
+-- Skinned body (spec 10 C5): same palette as the rigid frame. Visor and energy
+-- take the tier colour, armour is frame grey, suit and accent are dark.
+local function recolorSkinned(model: Model, tier: number)
+	local color = TrainingFrame.tierColor(tier)
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute(HeroBody.MeshAttr) ~= nil then
+			local look = HeroBody.lookOf(child.Name)
+			if look == "Visor" or look == "Energy" then
+				tint(child, color)
+				child:SetAttribute(TrainingFrame.TierPartAttribute, true)
+			elseif look == "Armor" then
+				tint(child, FRAME_GREY)
+			else
+				tint(child, SUIT)
+			end
+		end
+	end
+end
+
 -- Recolours the armor parts HeroArmor built (names are <R15Part>_<Look>).
 local function recolorKestrel(model: Model, tier: number)
+	if HeroBody.isWorn(model, KESTREL) then
+		recolorSkinned(model, tier)
+		return
+	end
 	local folder = model:FindFirstChild(HeroArmor.FolderName)
 	if not folder then
 		return
@@ -198,7 +233,7 @@ function TrainingFrame.setTier(model: Model, tier: number)
 	local color = TrainingFrame.tierColor(tier)
 	for _, child in model:GetDescendants() do
 		if child:IsA("BasePart") and child:GetAttribute(TrainingFrame.TierPartAttribute) then
-			child.Color = color
+			tint(child, color)
 		end
 	end
 end
