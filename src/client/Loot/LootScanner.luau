@@ -35,7 +35,7 @@ local KEY = Enum.KeyCode.F
 local PAD_KEY = Enum.KeyCode.DPadRight
 
 local LootScanner = {}
-	{ Kestrel = "weapon_kestrel_ar", Wisp = "weapon_wisp_smg", Breaker = "weapon_breaker_sg" }
+
 local KIND_ICONS = {
 	Armor = "armor",
 	Backpack = "backpack",
