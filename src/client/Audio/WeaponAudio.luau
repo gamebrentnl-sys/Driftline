@@ -118,12 +118,37 @@ local function onReloadMarker(data)
 	end
 end
 
+-- Viewmodel clip events (Shared.Gunplay.Clips). MagRelease, MagSeat, ChargePull, EquipReady and
+-- InspectTurn are already covered by gunplay's reload markers and the Equip/InspectStart events,
+-- so only the extra beats play here, quieter than the main ones.
+local CLIP_CUES = {
+	MagSlap = { part = "MagIn", volume = 0.35 },
+	ChargeRelease = { part = "Charge", volume = 0.5 },
+	InspectMagTap = { part = "MagOut", volume = 0.3 },
+	InspectFlip = { cue = "Weapon.Equip3D", volume = 0.6 },
+}
+
+local function onClipEvent(data)
+	local entry = type(data) == "table" and CLIP_CUES[data.name]
+	if not entry then
+		return
+	end
+	local cue = entry.cue
+	if not cue and type(data.weaponId) == "string" then
+		cue = data.weaponId .. "." .. entry.part
+	end
+	if cue and cueExists(cue) then
+		AudioEngine.play(cue, { volume = entry.volume })
+	end
+end
+
 local function onEquip()
 	cancelTimeline()
 	AudioEngine.play("Weapon.Equip")
 end
 
 local function bindLocal()
+	AudioEvents.on("WeaponClipEvent", onClipEvent)
 	local gunplayFolder = script.Parent.Parent:FindFirstChild("Gunplay")
 	local weaponEventsModule = gunplayFolder and gunplayFolder:FindFirstChild("WeaponEvents")
 	if weaponEventsModule and weaponEventsModule:IsA("ModuleScript") then

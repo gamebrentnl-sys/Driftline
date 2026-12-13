@@ -16,6 +16,7 @@
 	  WeaponEquip      { weaponId }
 	  WeaponDryFire    { weaponId }                    trigger on an empty mag
 	  WeaponFireMode   { weaponId, mode }
+	  WeaponClipEvent  { weaponId, name }              viewmodel clip beat (MagSlap, ChargeRelease, ...)
 	  AbilityCast      { slot, abilityId, legendId }   local cast (predicted)
 	  Ui               { name }                        see UiSounds
 	  Music            { name? }                       see Music (nil name = stop)
