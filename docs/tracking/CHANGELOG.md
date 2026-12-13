@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Hands and characters C1: Kestrel body v3
+- New `tools/blender/build_kestrel_body.py`: Kestrel as one skinned body on the CC0 human base (suit with baked seams and piping, gloves, panels; armour shells cut from the body surface; helmet, Tailwind pack, Slipstream core, left gate emitter rebuilt at human scale), 5 `Body_*` meshes on 16 R15-named joints at the standard-body positions, baked PBR maps.
+- Output `assets/models/KestrelBody.fbx` (+ report, textures), renders in `assets/renders/characters/`. Studio step I in `docs/ASSET_IMPORT.md` (rig type Custom). No game code changed; the runtime is C2.
+- H0 results filled in (spec 10 section 14): import skinned bodies with rig type Custom, keep the Bones.
+
 ## Kill feed events from the server
 - `MatchShared.Events.Kill`: structured kill line with killer, weapon id, kind (kill/knock/finish/ring) and headshot,
   built server-side from `Combat.creditFor` (`Shared/Match/KillEvent`, headless tested). Replaces the text lines for

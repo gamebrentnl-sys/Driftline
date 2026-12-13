@@ -708,10 +708,12 @@ No Roblox upload is needed (local Studio import only).
 
 | Check | Result | Notes |
 |---|---|---|
-| Skinned arms under the camera deform with `Bone.Transform` | – | |
-| `Model:ScaleTo` scales bones with the mesh | – | |
-| Body skinned to R15 names inside the character follows walk/jump | – | import rig type used: |
-| Same body in a ViewportFrame WorldModel | – | |
+| Skinned arms under the camera deform with `Bone.Transform` | **PASS** | bones move every frame (Studio import thread, 2026-12-13) |
+| `Model:ScaleTo` scales bones with the mesh | **PASS** | ratio exactly 1.2 |
+| Body skinned to R15 names inside the character follows walk/jump | **PASS with rig type Custom**, FAIL with R15 | Custom: Model > MeshPart with 16 Bones inside + InitialPoses + AnimationController; the leg bone follows the hip Motor6D exactly; deleting the Bones was not needed. R15: the importer parents the bones under HumanoidRootPart, 0 bones reach the mesh, body stays rigid |
+| Same body in a ViewportFrame WorldModel | **PASS** (Custom) | fails like the character with the R15 import |
+
+**Decision for C1/C2:** import skinned bodies with rig type **Custom** and keep the Bones.
 
 ---
 
