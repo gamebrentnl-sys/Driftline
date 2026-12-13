@@ -88,6 +88,7 @@ function ProgressBar.new(parent: Instance)
 	self._fill = fill
 
 	self._token = 0
+	self._cancelling = false
 	self._connection = nil :: RBXScriptConnection?
 	return self
 end
@@ -124,9 +125,30 @@ function ProgressBar:start(verb: string, duration: number, kind: string?)
 	end)
 end
 
+-- Drive the bar by hand every frame (server-timed uses): shows it and sets verb, colour, fill.
+function ProgressBar:set(verb: string, kind: string?, fraction: number, secondsLeft: number?)
+	self:_stop()
+	if not self.root.Visible or self._cancelling then
+		self._token += 1
+		self._cancelling = false
+		self._fill.BackgroundTransparency = 0
+		self.root.Visible = true
+	end
+	self._verb.Text = string.upper(verb)
+	self._fill.BackgroundColor3 = FILL[kind or "other"] or FILL.other
+	self:setProgress(fraction, secondsLeft)
+end
+
+function ProgressBar:hide()
+	if self.root.Visible and not self._cancelling then
+		self:finish()
+	end
+end
+
 function ProgressBar:finish()
 	self:_stop()
 	self._token += 1
+	self._cancelling = false
 	self.root.Visible = false
 end
 
@@ -135,12 +157,14 @@ function ProgressBar:cancel()
 	self._token += 1
 	local mine = self._token
 	self._fill.BackgroundColor3 = UiTheme.Color.Danger
+	self._cancelling = true
 	task.delay(0.2, function()
 		if self._token == mine then
 			Motion.tween(self._fill, UiTheme.Motion.Normal, { BackgroundTransparency = 1 })
 			task.delay(UiTheme.Motion.Normal.Time, function()
 				if self._token == mine then
 					self.root.Visible = false
+					self._cancelling = false
 					self._fill.BackgroundTransparency = 0
 				end
 			end)

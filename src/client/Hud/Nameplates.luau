@@ -15,12 +15,14 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.HudStyle)
+local Icon = require(script.Parent.Parent.Ui.Icon)
+local UiTheme = require(ReplicatedStorage.Shared.Ui.UiTheme)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 
 local A = MatchShared.PlayerAttributes
 local C = MatchShared.CharacterAttributes
-local Colors = HudStyle.Colors
+local Colors = HudStyle.Colors -- squad slot colours
 local STEP_NAME = "DriftlineNameplates"
 local GUI_NAME = "DriftlineNameplate"
 local CROSSHAIR_FADE_PIXELS = 60
@@ -30,7 +32,7 @@ local Nameplates = {}
 Nameplates.__index = Nameplates
 
 type Plate =
-	{ gui: BillboardGui, chevron: TextLabel, name: TextLabel, distance: TextLabel, adornee: Instance }
+	{ gui: BillboardGui, chevron: GuiObject, name: TextLabel, distance: TextLabel, adornee: Instance }
 
 function Nameplates.new(folder: Folder)
 	local self = setmetatable({}, Nameplates)
@@ -47,35 +49,34 @@ function Nameplates:_build(mate: Player, adornee: Instance): Plate
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = config.MaxDistanceStuds
-	gui.Size = UDim2.fromOffset(160, 40)
+	gui.Size = UDim2.fromOffset(160, 58)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
 	gui.ResetOnSpawn = false
 	gui.Adornee = adornee
 	local slot = mate:GetAttribute(A.SquadSlot) or 1
 	local color = Colors.Squad[((slot - 1) % #Colors.Squad) + 1]
-	local chevron = HudStyle.text(gui, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(24, 16),
-		Text = "▼",
-		TextSize = 18,
-		TextColor3 = color,
-	})
+	local chevron = Icon.new(gui, "caret_down", 16, color)
+	chevron.AnchorPoint = Vector2.new(0.5, 1)
+	chevron.Position = UDim2.fromScale(0.5, 1)
 	local name = HudStyle.text(gui, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(1, 0, 0, 18),
-		Text = mate.DisplayName,
-		TextSize = 15,
+		Size = UDim2.new(1, 0, 0, 20),
+		Text = string.upper(mate.DisplayName),
 		TextColor3 = color,
 	})
+	UiTheme.applyType(name, "Caption")
+	name.TextStrokeColor3 = UiTheme.Color.Ink
+	name.TextStrokeTransparency = 0.3
 	local distance = HudStyle.text(gui, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(80, 16),
-		Size = UDim2.fromOffset(100, 14),
-		TextSize = 12,
-		TextColor3 = Colors.Text,
+		Position = UDim2.new(0.5, 0, 0, 18),
+		Size = UDim2.fromOffset(100, 20),
+		TextColor3 = UiTheme.Color.TextPrimary,
 	})
+	UiTheme.applyType(distance, "NumeralS")
+	distance.TextStrokeColor3 = UiTheme.Color.Ink
+	distance.TextStrokeTransparency = 0.3
 	gui.Parent = self._player:WaitForChild("PlayerGui")
 	return { gui = gui, chevron = chevron, name = name, distance = distance, adornee = adornee }
 end
@@ -143,7 +144,7 @@ function Nameplates:_update()
 		plate.distance.Visible = meters > config.DistanceShowMeters
 		plate.distance.Text = string.format("%d m", meters)
 		local downed = character ~= nil and character:GetAttribute(DOWNED_ATTRIBUTE) == true
-		plate.chevron.TextColor3 = if downed then Colors.Red else plate.name.TextColor3
+		Icon.setColor(plate.chevron, if downed then UiTheme.Color.Danger else plate.name.TextColor3)
 
 		-- Fade near the crosshair.
 		local transparency = 0
@@ -156,9 +157,9 @@ function Nameplates:_update()
 				transparency = 0.6
 			end
 		end
-		for _, label in { plate.chevron, plate.name, plate.distance } do
-			label.TextTransparency = transparency
-		end
+		Icon.setTransparency(plate.chevron, transparency)
+		plate.name.TextTransparency = transparency
+		plate.distance.TextTransparency = transparency
 	end
 	for mate in self._plates do
 		if mate.Parent ~= Players then

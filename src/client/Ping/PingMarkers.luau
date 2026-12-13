@@ -20,11 +20,11 @@ local PingConfig = require(ReplicatedStorage.Shared.Ping.PingConfig)
 local PingKinds = require(ReplicatedStorage.Shared.Ping.PingKinds)
 local PingMath = require(ReplicatedStorage.Shared.Ping.PingMath)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
-local Icons = require(script.Parent.Parent.Hud.Icons)
+local Icon = require(script.Parent.Parent.Ui.Icon)
+local UiTheme = require(ReplicatedStorage.Shared.Ui.UiTheme)
 local PingColors = require(script.Parent.PingColors)
 
 local CONFIG = PingConfig.Markers
-local COLORS = HudStyle.Colors
 local player = Players.LocalPlayer
 
 local PingMarkers = {}
@@ -36,9 +36,9 @@ local BEAM_KINDS =
 local function buildMarker(parent: Instance, index: number)
 	local root = Instance.new("CanvasGroup")
 	root.Name = "Marker" .. index
-	root.AnchorPoint = Vector2.new(0.5, (14 + CONFIG.IconPx / 2) / 96) -- the icon's centre sits on the point
+	root.AnchorPoint = Vector2.new(0.5, (14 + CONFIG.IconPx / 2) / 100) -- the icon's centre sits on the point
 	root.BackgroundTransparency = 1
-	root.Size = UDim2.fromOffset(150, 96)
+	root.Size = UDim2.fromOffset(150, 100)
 	root.Visible = false
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
@@ -78,21 +78,21 @@ local function buildMarker(parent: Instance, index: number)
 		Name = "Label",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 14 + CONFIG.IconPx + 2),
-		Size = UDim2.fromOffset(150, 16),
-		TextSize = 13,
-		FontFace = HudStyle.font(Enum.FontWeight.Bold),
-		TextStrokeTransparency = 0.45,
+		Size = UDim2.fromOffset(150, 18),
+		TextStrokeTransparency = 0.3,
 	})
+	UiTheme.applyType(label, "Caption")
+	label.TextStrokeColor3 = UiTheme.Color.Ink
 	local distance = HudStyle.text(root, {
 		Name = "Distance",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 14 + CONFIG.IconPx + 17),
-		Size = UDim2.fromOffset(150, 15),
-		TextSize = 12,
-		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
-		TextColor3 = COLORS.TextDim,
-		TextStrokeTransparency = 0.5,
+		Position = UDim2.new(0.5, 0, 0, 14 + CONFIG.IconPx + 18),
+		Size = UDim2.fromOffset(150, 20),
+		TextColor3 = UiTheme.Color.TextSecondary,
+		TextStrokeTransparency = 0.3,
 	})
+	UiTheme.applyType(distance, "NumeralS")
+	distance.TextStrokeColor3 = UiTheme.Color.Ink
 	local arrow = HudStyle.text(root, {
 		Name = "Arrow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -196,18 +196,38 @@ end
 
 -- ─── Per-frame drawing ──────────────────────────────────────────────────────
 
+-- Atlas ids for the ping kinds (line art in Hud/Icons covers them until the atlas exists).
+local ATLAS_ICONS = {
+	PingGoing = "ping_going",
+	PingEnemy = "ping_enemy",
+	PingItem = "ping_loot",
+	PingLooting = "ping_loot",
+	PingDeath = "skull_squad",
+	PingBanner = "banner",
+	PingBeacon = "beacon",
+	PingAttacking = "ping_enemy",
+	PingDefending = "ping_defend",
+	PingWatching = "ping_watch",
+	PingHeard = "ping_watch",
+	PingAvoid = "ping_danger",
+	PingRegroup = "ping_going",
+	PingHelp = "ping_ack",
+	PingHealing = "heal_incoming",
+}
+
 local function drawIcon(marker: any, iconId: string, size: number, color: Color3)
 	if marker.drawnIcon ~= iconId or marker.drawnSize ~= size then
 		marker.iconHolder:ClearAllChildren()
 		marker.iconHolder.Size = UDim2.fromOffset(size, size)
-		Icons.draw(marker.iconHolder, iconId, size, color)
+		local drawn = Icon.new(marker.iconHolder, ATLAS_ICONS[iconId], size, color, iconId)
+		drawn.Name = "Icon"
 		marker.drawnIcon = iconId
 		marker.drawnSize = size
 		marker.drawnColor = color
 	elseif marker.drawnColor ~= color then
 		local holder = marker.iconHolder:FindFirstChild("Icon")
 		if holder then
-			Icons.setColor(holder :: Frame, color)
+			Icon.setColor(holder :: GuiObject, color)
 		end
 		marker.drawnColor = color
 	end

@@ -23,6 +23,7 @@ local LootClient = require(script.Parent.LootClient)
 local HudRects = require(script.Parent.Parent.Ui.HudRects)
 local Icon = require(script.Parent.Parent.Ui.Icon)
 local Plate = require(script.Parent.Parent.Ui.Plate)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local Toast = require(script.Parent.Parent.Ui.Toast)
 
 local COLORS = HudStyle.Colors
@@ -117,25 +118,10 @@ function InventoryHud.start(player: Player)
 	})
 	UiTheme.applyType(ordnanceCount, "NumeralS")
 
-	-- Use progress under the crosshair.
-	local useBack = HudStyle.frame(gui, {
-		Name = "UseBar",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 96),
-		Size = UDim2.fromOffset(180, 5),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
-		Visible = false,
-	})
-	local useFill =
-		HudStyle.frame(useBack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.Accent })
-	local useLabel = HudStyle.text(useBack, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -4),
-		Size = UDim2.fromOffset(220, 18),
-		TextSize = 14,
-		Text = "",
-	})
+	-- Use progress under the crosshair (shared use bar, spec 7.9).
+	local useBar = ProgressBar.new(gui)
+	local wasUsing = false
+	local lastFraction = 0
 
 	-- Pickup feed above the weapon tabs, right-aligned (3 lines of 24).
 	local feed = HudStyle.frame(gui, {
@@ -226,11 +212,18 @@ function InventoryHud.start(player: Player)
 			local def = ItemCatalog.Items[id]
 			local total = def.UseTime or 1
 			local left = endsAt - Workspace:GetServerTimeNow()
-			useBack.Visible = true
-			useFill.Size = UDim2.fromScale(math.clamp(1 - left / total, 0, 1), 1)
-			useLabel.Text = "USING " .. string.upper(def.Name)
-		else
-			useBack.Visible = false
+			local kind = if def.Kind == "Heal" or def.Kind == "Shield" then "heal" else "other"
+			lastFraction = 1 - left / total
+			useBar:set("Using " .. def.Name, kind, lastFraction, left)
+			wasUsing = true
+		elseif wasUsing then
+			wasUsing = false
+			-- ended: finished uses just disappear, cancelled ones flash
+			if lastFraction < 0.9 then
+				useBar:cancel()
+			else
+				useBar:hide()
+			end
 		end
 	end)
 
