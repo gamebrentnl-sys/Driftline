@@ -22,16 +22,16 @@ max distance fitted joint -> standard joint: 0.015 studs (leaner macros than the
 height 6.08 studs (sole -3.31, top +2.77); shoulder width incl. pads 1.79 studs (spec 5.4: <= 1.9)
 helmet: centre (+0.000, +2.267, -0.134), scale vs v2 0.817
 Body_Suit     18496 tris, max influences 4, worst weight sum error 5.5e-04, unweighted 0, joints 15
-Body_Armor    19270 tris, max influences 2, worst weight sum error 1.8e-07, unweighted 0, joints 15
+Body_Armor    19374 tris, max influences 2, worst weight sum error 1.8e-07, unweighted 0, joints 15
 Body_Accent    2348 tris, max influences 1, worst weight sum error 0.0e+00, unweighted 0, joints 8
 Body_Energy    1600 tris, max influences 1, worst weight sum error 0.0e+00, unweighted 0, joints 6
 Body_Visor      296 tris, max influences 1, worst weight sum error 0.0e+00, unweighted 0, joints 1
-total 42010 tris
+total 42114 tris
 
 FBX KestrelBody.fbx
   bones: 16 (HumanoidRootPart, LowerTorso, UpperTorso, Head, LeftUpperArm, LeftLowerArm, LeftHand, RightUpperArm, RightLowerArm, RightHand, LeftUpperLeg, LeftLowerLeg, LeftFoot, RightUpperLeg, RightLowerLeg, RightFoot)
   Body_Suit: 18496 tris, max influences 4, worst weight sum error 4.2e-08, unweighted vertices 0
-  Body_Armor: 19270 tris, max influences 2, worst weight sum error 3.0e-08, unweighted vertices 0
+  Body_Armor: 19374 tris, max influences 2, worst weight sum error 3.0e-08, unweighted vertices 0
   Body_Accent: 2348 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
   Body_Energy: 1600 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
   Body_Visor: 296 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0

@@ -213,3 +213,10 @@ puts the `Body_*` meshes into the dummy and `TrainingFrame` tints them: `Body_Ar
 baked maps stay. Not done: switching the energy glow off (spec 7.4 says "energy off", FR-B's palette
 says tier colour; the tier colour was kept, one line to change in `recolorSkinned`). Without the
 imported body the rigid or simple frame is used as before.
+
+## Chest plates as own shapes (C2 follow-up)
+
+The pec and abdomen plates are no longer cut from the skin: `chest_plate()` in
+`build_kestrel_body.py` samples the skin's front surface, fits a quadratic (no anatomy bumps),
+builds a rounded super-ellipse patch on it, then solidifies and bevels it. The collar got more
+relax passes. Body_Armor is 19,374 tris (limit 20k; 14x14 grids were 21.8k, so the plates use 9x9).
