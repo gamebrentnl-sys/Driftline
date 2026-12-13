@@ -1,0 +1,178 @@
+# Driftline world: art bible and location status
+
+This is the reference for every authored location in the match arena. It says what the
+world is, how its places look and why, and (at the bottom) what is actually built versus
+what is still a concept. Code lives in `src/server/World/`.
+
+## 1. World art bible
+
+### Setting
+**The Sallow Coast**, a cold-temperate shelf of coastline and uplands on a settled frontier
+world. Low grey-green hills run down to a wide tidal sea; inland the ground climbs to
+basalt ridges with snow on the high peaks. The arena is a 1.2 km square cut from this coast:
+the sea side is east (+X), the uplands are west and north.
+
+### Climate
+Maritime and storm-prone. Long overcast seasons, short bright spells with low sun, frequent
+sea fog in the mornings. The defining hazard is the **surge**: storm tides that push the sea
+several metres above normal. People here measure their history in surge lines.
+
+### The name
+The "driftline" is the line of debris a surge leaves at its highest point. Barrier crews
+paint each surge's driftline on their walls with the year and height. Old lines are low;
+new lines are higher. The game's name comes from it, and painted driftlines appear at every
+coastal location as storytelling.
+
+### Technology
+Mature, practical, slightly worn. Fusion-cell power is common but expensive, so most heavy
+plant still runs on grid power from hydro and tidal turbines. Everything is built to be
+repaired: bolted panels, exposed services, modular cabinets. No floating architecture;
+nothing anti-gravity. Holographic displays do not exist; screens are physical panels.
+
+### Architectural history (three periods)
+| Period | Years | Look | Where |
+| --- | --- | --- | --- |
+| **Survey era** | 2010s-2030s | Dressed stone, brass, timber, riveted iron, domes and arches | Old Observatory core, old quay walls |
+| **Authority era** | 2040s-2060s | Board-marked cast concrete, galvanised steel, big simple masses, painted teal steel | Tidewall, pump stations, pylons, relay posts |
+| **Corporate era** | 2070s-now | White composite panels, dark machinery, glass, clean lines, controlled green/cyan light | Glasshouse, new additions bolted onto older sites |
+
+Older buildings are never torn down; they get newer equipment bolted on. That contrast
+(stone dome with a composite antenna farm; concrete wall with a new control booth) is the
+main storytelling device.
+
+### Infrastructure and energy
+- **Flood control:** a chain of barriers, sluices and pump stations run by the Meridian
+  Hydraulic Authority. Sluice gates are raised radial gates between concrete towers.
+- **Power:** tidal turbines in the sluice culverts, a hydro dam in the uplands, an 11 kV
+  grid on lattice pylons, transformer yards at every station.
+- **Transport:** a coastal road, an elevated freight line on concrete piers, container
+  cargo moved by portal cranes. Inland: maintenance tunnels and an underground line.
+- **Communications:** relay masts on high ground, dish arrays on the old observatory.
+
+### Organisations (all original)
+| Name | Role | Colour / mark |
+| --- | --- | --- |
+| **Meridian Hydraulic Authority (MHA)** | Public flood-control agency; runs Tidewall | Authority teal on concrete, white sans lettering |
+| **Halden Astronomical Trust** | Old scientific trust; built the observatory, now mostly gone | Brass on dark, serif lettering |
+| **Verdance Biosystems** | Corporation; climate-resilient crops and seed vaults at Glasshouse | White panels, green lettering, cyan glow |
+| **Corvane Power** | Grid and generation | Signal orange |
+| **Coast Guard Directorate** | Small military presence: checkpoints, a forward operations post | Olive and black stencils |
+
+### Environmental hazards (visual, not gameplay)
+Surge flooding, salt corrosion (rust streaks, white bloom on concrete), sea fog, high wind
+(spinning anemometers, flags), cracked repair patches. None of these change gameplay unless
+a later, separately tested feature adds it.
+
+### Manufacturing standards (the kit rules)
+- Floor height 12 studs, doors 6 x 8 (large 10 x 11), window sill 3.5, parapet 3.
+- Ramps and stairs at or under 35 degrees. Ceilings that you walk under are at least 8 high.
+- Containers are 12 or 24 long, 8.6 high (two stacked = 17.2, under the 21-stud climb cap).
+- Only big readable shapes collide; detail never does (WorldKit rule).
+
+## 2. Material palette
+| Role | Material | Colour |
+| --- | --- | --- |
+| Structure (Authority) | Concrete | light grey 156/158/154, darker wet band at the foot |
+| Structural steel | Metal | steel 78/90/104, dark steel 46/52/62 |
+| Authority paint | Metal | teal 38/140/150 |
+| Safety | SmoothPlastic | yellow 240/186/34, signal orange 232/92/40 |
+| Walk surfaces | DiamondPlate, Pavement, Asphalt | dark steel / dark concrete / 62/64/66 |
+| Glass | Glass, 0.45-0.55 transparent, no shadow | 160/200/210 |
+| Trust (old) | Slate, Cobblestone, brass Metal | stone 176/164/146, brass 170/140/86 |
+| Verdance | SmoothPlastic / Glass / Neon accents | white 226/232/230, green 80/220/150 |
+
+The Roblox built-in materials are placeholders for real PBR texture sets (SurfaceAppearance
+needs uploaded textures; see the asset list at the bottom).
+
+## 3. Five visual layers
+| Layer | What carries it now |
+| --- | --- |
+| 1 Macro | Arena ground and hills (greybox, still flat colour), the sea basin, distant scenery (not built yet) |
+| 2 Architecture | Seawall, gate towers and gantry, pump station shell, tide office, cranes, pipe rack |
+| 3 Functional | Doors with frames, ramps with treads and rails, catwalks, cabinets, roof units, vents, lamps |
+| 4 Surface | Pour lines, panel joints, tide band, algae, rain streaks, repair patches, stencils, signs |
+| 5 Atmosphere | Turning rotors/fans/anemometer, sweeping beacons, pulsing status lights, sliding doors, live screens, spray and steam, interior lighting zones, ambience hooks |
+
+## 4. Tidewall (benchmark location, built)
+
+A Meridian Hydraulic Authority flood barrier at the arena's east edge. The landmark is the
+**Sluice 2 gate towers**: two 64-stud concrete towers joined by a teal gantry with TIDEWALL
+lettering and sweeping beacons, visible from the drop ship. Two smaller tower pairs mark
+Sluices 1 and 3.
+
+### Room by room
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Seawall crown** (y 24) | Walkway on top of the barrier | Two crown ramps (N, S), pump station roof, observation platform | Ramps to ground; drop into the basin | Gate towers | Concrete, steel rails | Crown flood masts, beacons | Crane rails, bollards, crates | Crown access, Sluice 2 warning | Parapets 3 (land) / 3.5 (sea), barriers; long sightlines |
+| **Maintenance gallery** (inside the wall, y 0-10) | Service tunnel along the barrier | Doors G-N, G-S at the ends; G-1 (pump hall), G-2, G-3 (yard) | none | Sluice control niches | Panelled walls, tiled floor | Interior zone, coffered ceiling lights | Water main, cable trays, consoles, live screens | Gallery G-N/G-S, Sluice head screens | Close-range corridor, five exits |
+| **Pump hall** (double height) | Two discharge pumps; pump 2 out of service | Roller door N, door S, G-1 to gallery, two doors from the electrical room | Ramp to the south catwalk; catwalks N and S at 12; cross bridge | The two pump housings | Concrete, teal and galvanised steel | Skylight bands (sun), high-bay lamps, bright-interior zone | Pumps, motors, raised discharge pipes, travelling crane, trusses, ducts | Pump Station 2 discharge screen, SWL 40 t, out-of-service tag | Pumps and motors are waist/head cover; catwalks give height |
+| **Electrical room** (west block ground floor) | 11 kV distribution | Main west door, two doors into the hall | Ramp up to the control room | Cabinet banks | Tiled floor, steel cabinets | Battens, interior zone | Cabinets with LEDs, cable runs | 11 kV warning | Cabinets as cover, tight angles |
+| **Control room** (west block, y 12) | Station control | Ramp from electrical room; doors onto both catwalks | Viewing opening (3.5 parapet, vaultable) into the hall | Surge forecast screen | Panelled, coffered ceiling | Interior zone, screens | Three consoles, screens, abandoned shift log | Tide / surge forecast, grid load | Overlooks the hall; parapet cover |
+| **Pump station roof** (y 24) | Plant deck | Flush with the crown | none | Roof fans | Concrete, glass skylights (walkable) | Sun | Two roof units with turning fans, steam vent, beacon | none | Roof units are cover |
+| **Intake basin** (sea side) | Flooded intake in front of the wall | Drop from crown, breakwater openings N and S | none | Raised radial gates | Slate bed, shallow water (visual) | Daylight, nav lights | Armour-unit clusters, bollards, spray | Painted surge driftlines on the wall | Armour units as cover; open water is exposed |
+| **Observation platform** (crown, north end) | Surge watch | From the crown | none | Glass booth | Concrete deck, glass, steel | Daylight | Viewers, anemometer, console | Surge Watch | Long sightline over the basin |
+| **Cargo apron** (south) | Relief cargo staging | Open ground | Containers (8.6 / 17.2, climbable) | Gantry 4 portal crane | Asphalt, painted containers | Flood masts, beacon | Container stacks, sandbag pallets, barriers | MHA container codes, relief cargo stencil | Container maze, mid range |
+| **North yard** | Tide office, transformers, pipe rack | Open ground; tide office doors front/back/right | Tide office interior ramp to roof | Pipe rack | Concrete, steel | Beacon, flood masts | 4 transformers, overhead pipes on a rack | Tide Office, T1-T4 11 kV | Transformers as cover; office for close fights |
+
+### Environmental storytelling at Tidewall
+- Two painted driftlines on the sea face (surges of '71 and '84), the newer one higher.
+- Pump 2 is out of service: hatch open, seal-failure tag, tool crate beside it.
+- Repair patches of fresher concrete on the land face.
+- Sandbag pallets and a "relief cargo" stencil: the station also supports flood relief.
+- A shift log left open on a control console.
+
+### Gameplay validation (how it is checked)
+`src/server/World/Validator.luau` runs on Play in Studio only and prints a report to Output:
+`[World] Tidewall validation: N/15 routes clear, ...`. It sweeps a character-sized box
+(2.2 x 4.4 x 2.2, 1 stud above the feet; 2.4 high for crouch routes) along 15 routes:
+every door, both ramps, catwalks, cross bridge, gallery end to end, crown, roof, basin,
+breakwater openings. It also flags ramps over 35 degrees and decorative parts that collide.
+A FAIL line names the part in the way.
+
+What the validator cannot judge (needs a person in Studio): how it feels, sightlines,
+whether fights are fun, whether the slide and mantle *feel* right on these surfaces.
+
+## 5. Other locations
+
+| Location | Status |
+| --- | --- |
+| Tidewall | Built (benchmark). Not yet tested in Studio by a person. |
+| Glasshouse | Concept only (below). Still the greybox block cluster in the arena. |
+| Old Observatory | Concept only (below). Still the greybox block cluster in the arena. |
+| Saltworks, Relay Ridge, Cinder Yard, Pumpline | Greybox block clusters, untouched. |
+| Distant scenery | Not built. |
+
+### Glasshouse (concept)
+Verdance Biosystems research complex. Landmark: a central greenhouse chamber (a ribbed
+white vault with glazed panels, kept to one glass layer for performance). Around it:
+reinforced glass corridors, a seed vault, climate plant (chillers, fans, water tanks),
+labs and a control room. White structure, dark machinery, restrained green/cyan light.
+Vegetation in beds inside the chamber (low, so it doesn't hide players).
+
+### Old Observatory (concept)
+Halden Trust survey-era observatory on high ground, partly taken over by later users.
+Landmark: the main stone dome with its original brass telescope, the dome slit open.
+Survey-era stone and brass core; Authority-era concrete annex with a data room; a newer
+composite antenna farm bolted on. Maintenance tunnels under the plateau, observation
+balconies, abandoned equipment.
+
+### Further location concepts (not built)
+Energy plant (Corvane tidal hall), Coast Guard forward operations post, underground
+transit station, fabrication works, container freight hub, terraced residential district,
+research lab, relay tower, mountain installation, maintenance tunnel network.
+
+## 6. Performance approach
+- The arena model is persistent (the drop ship must see it); location **detail** goes into
+  a separate streamed model (`DriftlineWorldDetail`), so a phone only loads detail near it.
+- Small detail is tagged `DriftlineDecor` and hidden on the Low preset.
+- Detail parts never collide, never take queries and (mostly) don't cast shadows.
+- Lights: only a few shadow-casting lights per space; most fill lights have Shadows off or
+  short ranges.
+- Animation runs on the client, only within 320 studs (140 on Low), screens only within 90.
+
+## 7. Required external assets (not made, not uploaded)
+- PBR texture sets (concrete board-marked, painted steel, galvanised, diamond plate, glass
+  grime) as SurfaceAppearance / MaterialVariant: need Studio import + upload by the owner.
+- Ambient audio is handled by the sound thread (`DriftlinePoi`, `DriftlineAudioSource` hooks
+  are already set on Tidewall's model, pumps, rotors and fans).
+- A proper water shader/texture for the basin (currently a semi-transparent glass part).
