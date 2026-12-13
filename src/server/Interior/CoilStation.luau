@@ -31,9 +31,12 @@
 	height advantage from the catwalk (reachable by ramp or a mantle from the
 	crates). Three ways in: front, back and through the control room.
 
-	Lighting: cool blue-white from ceiling fixtures and wall strips, strong
-	blue from the coils, and a few warm orange lights at the doors and in the
-	control room for contrast.
+	Lighting: pools of light, not a lamp grid (docs/specs/visual-art-pass.md 6.5). Three
+	corridor spots, six hall ceiling fixtures where the fights are (entry, crate
+	clusters, mid lane, doors), the energy glow of the reactor and two coils, warm
+	practicals at the doors and under the catwalk, and a desk lamp plus a work light
+	in the control room. About 22 placed lights, 7 casting shadows. Between the pools
+	it stays dark.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,7 +45,12 @@ local LightingZones = require(ReplicatedStorage.Shared.Graphics.LightingZones)
 local SciFiKit = require(script.Parent.SciFiKit)
 
 local C = SciFiKit.Colors
+local LC = SciFiKit.LightColors
 local part = SciFiKit.part
+
+-- Wall options for the whole station: no SurfaceLights on neon strips, only every
+-- third panel gets a (thinner) neon strip. Light comes from the rig below, not the walls.
+local WALL_OPTIONS = { stripLights = false, stripEvery = 3, stripHeight = 0.18 }
 
 local CoilStation = {}
 
@@ -59,7 +67,7 @@ CoilStation.CORRIDOR_HEIGHT = 10
 local function warmLight(parent: Instance, position: Vector3, range: number, brightness: number)
 	local anchor = SciFiKit.detail(parent, "WarmLight", Vector3.one * 0.2, CFrame.new(position), C.Orange)
 	anchor.Transparency = 1
-	SciFiKit.light(anchor, "PointLight", Color3.fromRGB(255, 150, 70), range, brightness)
+	SciFiKit.light(anchor, "PointLight", LC.WarmPractical, range, brightness).Shadows = false
 end
 
 -- A wall with a centered door opening (or none if doorWidth is nil).
@@ -72,15 +80,29 @@ local function wallWithDoor(
 	doorOffset: number?
 )
 	if not doorWidth then
-		SciFiKit.wall(parent, base, length, height)
+		SciFiKit.wall(parent, base, length, height, nil, WALL_OPTIONS)
 		return
 	end
 	local offset = doorOffset or 0
 	local doorHeight = CoilStation.DOOR_HEIGHT
 	local leftLength = length / 2 + offset - doorWidth / 2 - 1.4
 	local rightLength = length / 2 - offset - doorWidth / 2 - 1.4
-	SciFiKit.wall(parent, base * CFrame.new(-length / 2 + leftLength / 2, 0, 0), leftLength, height)
-	SciFiKit.wall(parent, base * CFrame.new(length / 2 - rightLength / 2, 0, 0), rightLength, height)
+	SciFiKit.wall(
+		parent,
+		base * CFrame.new(-length / 2 + leftLength / 2, 0, 0),
+		leftLength,
+		height,
+		nil,
+		WALL_OPTIONS
+	)
+	SciFiKit.wall(
+		parent,
+		base * CFrame.new(length / 2 - rightLength / 2, 0, 0),
+		rightLength,
+		height,
+		nil,
+		WALL_OPTIONS
+	)
 	-- Above the door.
 	local above = height - doorHeight - 1.4
 	part(
@@ -113,8 +135,8 @@ local function windowWall(parent: Instance, base: CFrame, length: number, height
 	local jamb = doorWidth / 2 + 1.4
 	local windowEnd = 15
 	local solid = length / 2 - windowEnd
-	SciFiKit.wall(parent, base * CFrame.new(-length / 2 + solid / 2, 0, 0), solid, height)
-	SciFiKit.wall(parent, base * CFrame.new(length / 2 - solid / 2, 0, 0), solid, height)
+	SciFiKit.wall(parent, base * CFrame.new(-length / 2 + solid / 2, 0, 0), solid, height, nil, WALL_OPTIONS)
+	SciFiKit.wall(parent, base * CFrame.new(length / 2 - solid / 2, 0, 0), solid, height, nil, WALL_OPTIONS)
 	local windowWidth = windowEnd - jamb
 	for _, side in { -1, 1 } do
 		SciFiKit.windowPanel(
@@ -151,7 +173,25 @@ end
 local function corridor(folder: Instance, origin: CFrame)
 	local L, Wc, Hc = CoilStation.CORRIDOR_LENGTH, CoilStation.CORRIDOR_WIDTH, CoilStation.CORRIDOR_HEIGHT
 	local start = origin * CFrame.new(0, 0, -CoilStation.DEPTH / 2 - 1)
-	SciFiKit.corridor(folder, start, L, Wc, Hc)
+	SciFiKit.corridor(
+		folder,
+		start,
+		L,
+		Wc,
+		Hc,
+		{ lights = false, stripLights = false, stripEvery = 2, stripHeight = 0.18 }
+	)
+	-- Three overhead pools (hall-local z -56, -67, -78); only the middle one casts shadows.
+	for i, z in { -56, -67, -78 } do
+		SciFiKit.lamp(folder, "CorridorLamp", (origin * CFrame.new(0, 9.6, z)).Position, {
+			kind = "Spot",
+			color = LC.WorkCool,
+			range = 16,
+			brightness = if i == 2 then 2.0 else 1.8,
+			angle = 100,
+			shadows = i == 2,
+		})
+	end
 	-- End wall with the outer door (8 x 8), facing into the corridor.
 	local endBase = start * CFrame.new(0, 0, -L) * CFrame.Angles(0, math.pi, 0)
 	local doorW, doorH = 8, 8
@@ -193,13 +233,50 @@ local function hall(folder: Instance, origin: CFrame)
 	local doorW = CoilStation.DOOR_WIDTH
 
 	SciFiKit.floor(folder, origin, W, D, 8)
-	SciFiKit.ceiling(folder, origin * CFrame.new(0, H, 0), W, D, 12)
+	-- No lamp grid: six fixtures where the fights are (entry, crate clusters, mid lane,
+	-- back door, control door). Everything between the pools stays dark.
+	local function spot(
+		x: number,
+		z: number,
+		color: Color3,
+		range: number,
+		brightness: number,
+		angle: number,
+		shadows: boolean
+	)
+		return {
+			position = Vector2.new(x, z),
+			kind = "Spot",
+			color = color,
+			range = range,
+			brightness = brightness,
+			angle = angle,
+			shadows = shadows,
+		}
+	end
+	SciFiKit.ceiling(folder, origin * CFrame.new(0, H, 0), W, D, 12, {
+		fixtures = {
+			spot(-4, -36, LC.WorkCool, 34, 2.2, 70, true), -- H1 entry pool
+			spot(-18, -28, LC.Neutral, 30, 1.8, 60, true), -- H2 crate cluster, left
+			spot(-4, 6, LC.WorkCool, 34, 2.0, 70, false), -- H3 mid lane
+			spot(14, 2, LC.Neutral, 30, 1.8, 60, true), -- H4 crates, right
+			spot(-8, 40, LC.WorkCool, 30, 2.0, 70, false), -- H5 back door
+			spot(-26, 0, LC.Neutral, 26, 1.6, 60, false), -- H6 control door
+		},
+	})
 
 	-- Walls face into the room (-Z of each wall's base points inward).
 	wallWithDoor(folder, origin * CFrame.new(0, 0, -D / 2) * CFrame.Angles(0, math.pi, 0), W, H, doorW)
 	wallWithDoor(folder, origin * CFrame.new(0, 0, D / 2), W, H, doorW, -8)
 	windowWall(folder, origin * CFrame.new(-W / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), D, H, doorW)
-	SciFiKit.wall(folder, origin * CFrame.new(W / 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), D, H)
+	SciFiKit.wall(
+		folder,
+		origin * CFrame.new(W / 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		D,
+		H,
+		nil,
+		WALL_OPTIONS
+	)
 
 	-- Warm light over the front and back doors.
 	warmLight(folder, (origin * CFrame.new(0, CoilStation.DOOR_HEIGHT + 3, -D / 2 + 3)).Position, 18, 1.6)
@@ -207,9 +284,27 @@ local function hall(folder: Instance, origin: CFrame)
 
 	-- Hero reactor near the front (first thing you see from the corridor),
 	-- two coils behind it.
-	SciFiKit.reactor(folder, origin * CFrame.new(0, 0, -16), 20, 3)
-	SciFiKit.coil(folder, origin * CFrame.new(-14, 0, 14), 17, 2.8)
-	SciFiKit.coil(folder, origin * CFrame.new(10, 0, 22), 17, 2.8)
+	SciFiKit.reactor(
+		folder,
+		origin * CFrame.new(0, 0, -16),
+		20,
+		3,
+		{ color = LC.Energy, range = 36, brightness = 2.4, crownShadows = false }
+	)
+	SciFiKit.coil(
+		folder,
+		origin * CFrame.new(-14, 0, 14),
+		17,
+		2.8,
+		{ color = LC.Energy, range = 24, brightness = 1.6, shadows = true }
+	)
+	SciFiKit.coil(
+		folder,
+		origin * CFrame.new(10, 0, 22),
+		17,
+		2.8,
+		{ color = LC.Energy, range = 24, brightness = 1.6, shadows = false }
+	)
 	-- Keep-clear lines around the coils.
 	for _, c in { { 0, -16, 9 }, { -14, 14, 6 }, { 10, 22, 6 } } do
 		local center = (origin * CFrame.new(c[1], 0, c[2])).Position
@@ -265,9 +360,18 @@ local function hall(folder: Instance, origin: CFrame)
 	SciFiKit.glow(
 		folder,
 		"CatwalkEdge",
-		Vector3.new(0.15, 0.2, walkEnd - walkStart),
-		origin * CFrame.new(cwX - cwWidth / 2 - 0.05, ch - 0.7, (walkStart + walkEnd) / 2)
+		Vector3.new(0.075, 0.1, walkEnd - walkStart), -- half size: it only marks the edge
+		origin * CFrame.new(cwX - cwWidth / 2 - 0.05, ch - 0.7, (walkStart + walkEnd) / 2),
+		C.Hazard
 	)
+	-- Warm practicals under the catwalk.
+	for _, z in { -30, -6, 18 } do
+		SciFiKit.lamp(folder, "CatwalkLamp", (origin * CFrame.new(cwX - 1.5, 9, z)).Position, {
+			color = LC.WarmPractical,
+			range = 10,
+			brightness = 0.8,
+		})
+	end
 	-- Ramp: from the floor at the back up to the catwalk's end.
 	local rampLength = 18
 	local rampStart = (origin * CFrame.new(cwX, 0, walkEnd + rampLength)).Position
@@ -330,16 +434,50 @@ local function controlRoom(folder: Instance, origin: CFrame)
 	local W, D, H = 20, 30, 13
 	local center = origin * CFrame.new(-CoilStation.WIDTH / 2 - W / 2 - 1, 0, 0)
 	SciFiKit.floor(folder, center, W, D, 5)
-	SciFiKit.ceiling(folder, center * CFrame.new(0, H, 0), W, D, 10)
-	SciFiKit.wall(folder, center * CFrame.new(0, 0, -D / 2) * CFrame.Angles(0, math.pi, 0), W, H, 6)
-	SciFiKit.wall(folder, center * CFrame.new(-W / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), D, H, 6)
+	-- Two fixtures: a warm desk practical over the middle console (shadows on) and a
+	-- cool work light by the back door.
+	SciFiKit.ceiling(folder, center * CFrame.new(0, H, 0), W, D, 10, {
+		fixtures = {
+			{
+				position = Vector2.new(-5, 0),
+				kind = "Spot",
+				color = LC.WarmPractical,
+				range = 14,
+				brightness = 1.4,
+				angle = 80,
+				shadows = true,
+			},
+			{
+				position = Vector2.new(0, 11),
+				kind = "Spot",
+				color = LC.WorkCool,
+				range = 18,
+				brightness = 1.2,
+				angle = 70,
+				shadows = false,
+			},
+		},
+	})
+	SciFiKit.wall(
+		folder,
+		center * CFrame.new(0, 0, -D / 2) * CFrame.Angles(0, math.pi, 0),
+		W,
+		H,
+		6,
+		WALL_OPTIONS
+	)
+	SciFiKit.wall(
+		folder,
+		center * CFrame.new(-W / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+		D,
+		H,
+		6,
+		WALL_OPTIONS
+	)
 	-- Back wall gets an outside door so the room is a second way in.
 	wallWithDoor(folder, center * CFrame.new(0, 0, D / 2), W, H, 6)
-	for i, z in { -9, 0, 9 } do
+	for _, z in { -9, 0, 9 } do
 		SciFiKit.console(folder, center * CFrame.new(-W / 2 + 3, 0, z) * CFrame.Angles(0, -math.pi / 2, 0), 6)
-		if i == 2 then
-			warmLight(folder, (center * CFrame.new(-2, H - 2, z)).Position, 20, 1.8)
-		end
 	end
 	SciFiKit.crate(folder, center * CFrame.new(5, 0, -10), Vector3.new(4, 3, 4))
 	-- Big status screen on the end wall.

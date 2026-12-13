@@ -12,6 +12,12 @@
   `ammo / reserve`. `WeaponStateMachine:unequip()`.
 - **Matches now start empty-handed with loot on the ground** (`LootConfig.EnabledInMatches = true`).
 
+## Visual art pass T2: Coil Station light rig
+- Lamp grid replaced by motivated light pools: 3 corridor spots, 6 hall ceiling spot fixtures, reactor/coil energy
+  light, warm practicals (doors, under catwalk), desk + work light in the control room. Lights 62 -> 32, shadowed
+  32 -> 7. New `SciFiKit.LightColors`, `SciFiKit.lamp`, spot fixtures, `ceiling` option `fixtures`, wall options
+  `stripLights/stripEvery/stripHeight`. Other locations unchanged.
+
 ## Loot and inventory, part C: world loot (spec 02)
 - `LootSpawner`: floor loot at match start (tiered areas, hot zone, hand-placed `DriftlineLootSpot` support,
   budget-scaled counts via `LootTables.planSpots`), cleared at match end. Rarity beams on Epic+, `LootNear` stream

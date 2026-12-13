@@ -15,7 +15,14 @@ local realGame = Instance.new("DataModel")
 local workspace = realGame:GetService("Workspace")
 
 -- Random shim (Lune has no Random datatype).
-local Font = { new = function() return nil end, fromEnum = function() return { Family = "" } end }
+local Font = {
+	new = function()
+		return nil
+	end,
+	fromEnum = function()
+		return { Family = "" }
+	end,
+}
 local Random = {}
 Random.__index = Random
 function Random.new(seed)
@@ -35,10 +42,19 @@ function Random:NextInteger(a, b)
 end
 
 local services = {
-	RunService = { IsStudio = function() return false end, Heartbeat = { Connect = function() end } },
+	RunService = {
+		IsStudio = function()
+			return false
+		end,
+		Heartbeat = { Connect = function() end },
+	},
 	CollectionService = {
-		HasTag = function(_, inst, tag) return inst:HasTag(tag) end,
-		GetTagged = function() return {} end,
+		HasTag = function(_, inst, tag)
+			return inst:HasTag(tag)
+		end,
+		GetTagged = function()
+			return {}
+		end,
 	},
 }
 
@@ -70,7 +86,10 @@ local function loadFile(path, node)
 	env = setmetatable({
 		script = node,
 		require = function(target)
-			assert(type(target) == "table" and target.__path, "require target not a module: " .. tostring(target))
+			assert(
+				type(target) == "table" and target.__path,
+				"require target not a module: " .. tostring(target)
+			)
 			local file = target.__file
 			assert(file, "no module file for " .. target.__path)
 			return loadFile(file, target)
@@ -80,7 +99,11 @@ local function loadFile(path, node)
 				if key == "GetService" then
 					return function(_, name)
 						if name == "ReplicatedStorage" then
-							return makeNode(ROOT .. "/src/shared", "ReplicatedStorage", { Shared = ROOT .. "/src/shared" })
+							return makeNode(
+								ROOT .. "/src/shared",
+								"ReplicatedStorage",
+								{ Shared = ROOT .. "/src/shared" }
+							)
 						end
 						if services[name] then
 							return services[name]
@@ -112,7 +135,9 @@ local function loadFile(path, node)
 		typeof = typeof,
 		type = type,
 		print = print,
-		warn = function(...) print("WARN", ...) end,
+		warn = function(...)
+			print("WARN", ...)
+		end,
 		error = error,
 		assert = assert,
 		pairs = pairs,
@@ -193,7 +218,16 @@ local labelHeight = location.build(structure, detail, origin)
 print(string.format("built %s in %.2fs, label height %s", LOCATION, os.clock() - t0, tostring(labelHeight)))
 
 -- Stats.
-local stats = { parts = 0, colliding = 0, decor = 0, lights = 0, shadowLights = 0, guis = 0, emitters = 0, structureParts = 0 }
+local stats = {
+	parts = 0,
+	colliding = 0,
+	decor = 0,
+	lights = 0,
+	shadowLights = 0,
+	guis = 0,
+	emitters = 0,
+	structureParts = 0,
+}
 local colliders = {}
 for _, root in { structure, detail } do
 	for _, d in root:GetDescendants() do
@@ -279,12 +313,18 @@ local function interval(shape, axis)
 end
 local function intersects(a, b)
 	local list = {}
-	for _, n in a.normals do table.insert(list, n) end
-	for _, n in b.normals do table.insert(list, n) end
+	for _, n in a.normals do
+		table.insert(list, n)
+	end
+	for _, n in b.normals do
+		table.insert(list, n)
+	end
 	for _, e1 in a.edges do
 		for _, e2 in b.edges do
 			local c = e1:Cross(e2)
-			if c.Magnitude > 1e-4 then table.insert(list, c.Unit) end
+			if c.Magnitude > 1e-4 then
+				table.insert(list, c.Unit)
+			end
 		end
 	end
 	for _, axis in list do
@@ -327,20 +367,39 @@ for _, probe in location.probes do
 		for s = 0, steps do
 			local p = a:Lerp(b, s / steps) + roblox.Vector3.new(0, 1 + size.Y / 2, 0)
 			local look = b - a
-			local cf = if look.Magnitude > 0.01 then roblox.CFrame.lookAt(p, p + roblox.Vector3.new(look.X, 0, look.Z) + roblox.Vector3.new(0, 0, 1e-3)) else roblox.CFrame.new(p)
+			local cf = if look.Magnitude > 0.01
+				then roblox.CFrame.lookAt(
+					p,
+					p + roblox.Vector3.new(look.X, 0, look.Z) + roblox.Vector3.new(0, 0, 1e-3)
+				)
+				else roblox.CFrame.new(p)
 			local probeShape = boxShape(cf, size)
 			for _, part in colliders do
 				local pcf = part.CFrame
 				local psize = part.Size
-				if (pcf.Position - p).Magnitude < psize.Magnitude / 2 + 4 and intersects(probeShape, (shapeOf(part))) then
+				if
+					(pcf.Position - p).Magnitude < psize.Magnitude / 2 + 4
+					and intersects(probeShape, (shapeOf(part)))
+				then
 					local l = origin:PointToObjectSpace(p)
-					blocked = string.format("leg %d blocked by %s at (%.1f, %.1f, %.1f)", i, part:GetFullName(), l.X, l.Y - 1 - size.Y / 2, l.Z)
+					blocked = string.format(
+						"leg %d blocked by %s at (%.1f, %.1f, %.1f)",
+						i,
+						part:GetFullName(),
+						l.X,
+						l.Y - 1 - size.Y / 2,
+						l.Z
+					)
 					break
 				end
 			end
-			if blocked then break end
+			if blocked then
+				break
+			end
 		end
-		if blocked then break end
+		if blocked then
+			break
+		end
 	end
 	if blocked then
 		fails += 1

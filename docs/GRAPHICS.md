@@ -178,3 +178,13 @@ version stays as invisible collision and keeps its lights; `options.keep` names 
 leaves alone (the pump's animated status light). The Coil Station uses three lighting
 zone profiles (`Corridor`, `ReactorHall`, `ControlRoom` in `LightingZones.luau`) so bloom suits
 each space; other areas can keep using `Interior` / `BrightInterior` or add their own profile.
+
+## Coil Station light rig (visual art pass T2)
+
+The station is lit by about 22 placed lights instead of a lamp grid (before: 62 lights, 32 casting
+shadows; now 32 lights including 10 tiny screen and door-status lights, 7 casting shadows). The
+kit gained `SciFiKit.LightColors`, `SciFiKit.lamp` (bare point/spot light), spot fixtures
+(`lightFixture` options `kind = "Spot"`), explicit ceiling placement (`ceiling` option
+`fixtures`), and wall options `stripLights`, `stripEvery`, `stripHeight`. Defaults are unchanged,
+so the other locations build exactly as before. `tools/luau-smoke/count_lights.luau` lists every
+light and the smoke test asserts the budget (<= 36 lights, <= 9 shadowed).
