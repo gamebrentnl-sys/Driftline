@@ -208,7 +208,7 @@ function InventoryScreen:_build()
 	})
 	self._takeAll = MenuKit.button(box, "Take all", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 0),
+		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(130, 30),
 	})
 	self._takeAll.Activated:Connect(function()
