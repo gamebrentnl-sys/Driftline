@@ -60,7 +60,7 @@ local C = SciFiKit.Colors
 -- so every builder uses the same ones. Cool work light vs warm practicals; the
 -- energy colour is only for the reactor and coils.
 SciFiKit.LightColors = {
-	WorkCool = Color3.fromRGB(236, 242, 255), -- ~6500 K, overhead high-bay pools
+	WorkCool = Color3.fromRGB(246, 247, 250), -- ~6500 K, overhead high-bay pools (near-neutral white)
 	Neutral = Color3.fromRGB(255, 219, 186), -- ~4500 K, catwalk and aisle lamps
 	WarmPractical = Color3.fromRGB(255, 180, 107), -- ~3000 K, doors, desks, under the catwalk
 	SodiumOld = Color3.fromRGB(255, 147, 44), -- ~2200 K, one old lamp per location

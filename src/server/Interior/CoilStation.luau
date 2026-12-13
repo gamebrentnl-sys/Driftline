@@ -53,6 +53,9 @@ local part = SciFiKit.part
 -- Brightness multiplier for the whole rig. The first Studio test (palette T3 + dark zones)
 -- measured median L* 0-5 against a target of 24-38, so every light is boosted; tune here.
 local GAIN = 2.2
+-- The energy-blue lights (reactor, coils) stay close to their original strength: scaled
+-- like the fill they tinted the whole hall blue (chroma 27 against a target of 14).
+local ENERGY_GAIN = 1.2
 
 local WALL_OPTIONS = { stripLights = false, stripEvery = 3, stripHeight = 0.18 }
 
@@ -196,9 +199,9 @@ local function corridor(folder: Instance, origin: CFrame)
 		SciFiKit.lamp(folder, "CorridorLamp", (origin * CFrame.new(0, 9.6, z)).Position, {
 			kind = "Spot",
 			color = LC.WorkCool,
-			range = 16,
-			brightness = (if i == 2 then 2.0 else 1.8) * GAIN,
-			angle = 100,
+			range = 20,
+			brightness = (if i == 2 then 2.8 else 2.5) * GAIN,
+			angle = 110,
 			shadows = i == 2,
 		})
 	end
@@ -307,21 +310,21 @@ local function hall(folder: Instance, origin: CFrame)
 		origin * CFrame.new(0, 0, -16),
 		20,
 		3,
-		{ color = LC.Energy, range = 36, brightness = 2.4 * GAIN, crownShadows = false }
+		{ color = LC.Energy, range = 28, brightness = 2.4 * ENERGY_GAIN, crownShadows = false }
 	)
 	SciFiKit.coil(
 		folder,
 		origin * CFrame.new(-14, 0, 14),
 		17,
 		2.8,
-		{ color = LC.Energy, range = 24, brightness = 1.6 * GAIN, shadows = true }
+		{ color = LC.Energy, range = 18, brightness = 1.6 * ENERGY_GAIN, shadows = true }
 	)
 	SciFiKit.coil(
 		folder,
 		origin * CFrame.new(10, 0, 22),
 		17,
 		2.8,
-		{ color = LC.Energy, range = 24, brightness = 1.6 * GAIN, shadows = false }
+		{ color = LC.Energy, range = 18, brightness = 1.6 * ENERGY_GAIN, shadows = false }
 	)
 	-- Keep-clear box around the reactor only (the coils lose theirs).
 	for _, c in { { 0, -16, 9 } } do
@@ -453,28 +456,34 @@ local function controlRoom(folder: Instance, origin: CFrame)
 	local W, D, H = 20, 30, 13
 	local center = origin * CFrame.new(-CoilStation.WIDTH / 2 - W / 2 - 1, 0, 0)
 	SciFiKit.floor(folder, center, W, D, 5)
-	-- Two fixtures: a warm desk practical over the middle console (shadows on) and a
-	-- cool work light by the back door.
+	-- Four fixtures. The ceiling is 13 studs up, so ranges must clear that (the first
+	-- version used 14/18 and left the room black): a warm desk practical over the middle
+	-- console (shadows on), a cool work light by the back door, and two neutral fills
+	-- over the other consoles.
+	local function roomSpot(
+		x: number,
+		z: number,
+		color: Color3,
+		range: number,
+		brightness: number,
+		shadows: boolean
+	)
+		return {
+			position = Vector2.new(x, z),
+			kind = "Spot",
+			color = color,
+			range = range,
+			brightness = brightness * GAIN,
+			angle = 100,
+			shadows = shadows,
+		}
+	end
 	SciFiKit.ceiling(folder, center * CFrame.new(0, H, 0), W, D, 10, {
 		fixtures = {
-			{
-				position = Vector2.new(-5, 0),
-				kind = "Spot",
-				color = LC.WarmPractical,
-				range = 14,
-				brightness = 1.4 * GAIN,
-				angle = 80,
-				shadows = true,
-			},
-			{
-				position = Vector2.new(0, 11),
-				kind = "Spot",
-				color = LC.WorkCool,
-				range = 18,
-				brightness = 1.2 * GAIN,
-				angle = 70,
-				shadows = false,
-			},
+			roomSpot(-5, 0, LC.WarmPractical, 28, 1.6, true),
+			roomSpot(0, 11, LC.WorkCool, 30, 1.4, false),
+			roomSpot(-5, -9, LC.Neutral, 26, 1.3, false),
+			roomSpot(2, -3, LC.WorkCool, 26, 1.2, false),
 		},
 	})
 	SciFiKit.wall(
