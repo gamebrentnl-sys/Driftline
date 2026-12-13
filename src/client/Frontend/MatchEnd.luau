@@ -11,13 +11,15 @@
 	    (server/Match/MatchStats.luau). Nothing is made up: if you weren't in
 	    the match there is no personal block, and stats the game doesn't track
 	    yet (knockdowns, revives, assists, rewards) are not shown at all.
-	  - the real countdown back to the lobby, and Continue to leave early.
+	  - the real countdown back to the lobby, QUEUE AGAIN (Space / A: you are queued for the next
+	    match as soon as the lobby opens) and LOBBY (Backspace / B).
 
 	While it shows, the HUD's own end screen hides (DL_FrontendEndScreen).
 	It always closes when the state leaves Ending, so a disconnect, a late
 	join or a skipped screen can't leave anyone stuck on it.
 ]]
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -31,6 +33,7 @@ local UiKit = require(script.Parent.UiKit)
 
 local C = Brand.Colors
 local player = Players.LocalPlayer
+local KEY_ACTION = "DriftlineMatchEndKeys"
 local A = MatchShared.PlayerAttributes
 
 local MatchEnd = {}
@@ -118,6 +121,7 @@ function MatchEnd.close()
 		gui = nil
 	end
 	countdown = nil
+	ContextActionService:UnbindAction(KEY_ACTION)
 	player:SetAttribute("DL_FrontendEndScreen", nil)
 	if Stage.current == "Lineup" then
 		Stage.release()
@@ -254,20 +258,49 @@ function MatchEnd.open()
 		end
 	end
 
-	-- Countdown and continue.
+	-- Countdown and the two buttons: QUEUE AGAIN (Space / A) and LOBBY (Backspace / B).
 	countdown = Brand.text(root, "Countdown", "", Brand.Fonts.Heading, 16, C.Muted, {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, -110, 1, -48),
-		Size = UDim2.fromOffset(300, 22),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.new(0.5, 0, 1, -92),
+		Size = UDim2.fromOffset(500, 22),
+		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	local continueButton = UiKit.navButton(root, "Continue", nil, 0, 180)
-	continueButton.AnchorPoint = Vector2.new(0, 1)
-	continueButton.Position = UDim2.new(0.5, 60, 1, -36)
-	continueButton.Activated:Connect(function()
+	local function sendRequeue()
+		local remote = match:FindFirstChild(MatchShared.REMOTE_NAME)
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(MatchShared.Requests.Requeue)
+		end
+	end
+	local function queueAgain()
 		UiKit.sound("Confirm")
+		sendRequeue()
 		MatchEnd.close()
-	end)
+	end
+	local function toLobby()
+		UiKit.sound("Back")
+		MatchEnd.close()
+	end
+	if inMatch then
+		local again = UiKit.navButton(root, "Queue again", nil, 0, 220)
+		again.AnchorPoint = Vector2.new(1, 1)
+		again.Position = UDim2.new(0.5, -10, 1, -36)
+		again.Activated:Connect(queueAgain)
+	end
+	local lobbyButton = UiKit.navButton(root, "Lobby", nil, 0, 180)
+	lobbyButton.AnchorPoint = Vector2.new(if inMatch then 0 else 0.5, 1)
+	lobbyButton.Position = UDim2.new(0.5, if inMatch then 10 else 0, 1, -36)
+	lobbyButton.Activated:Connect(toLobby)
+	ContextActionService:BindActionAtPriority(KEY_ACTION, function(_, state, input)
+		if state == Enum.UserInputState.Begin then
+			local again = input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA
+			if again and inMatch then
+				queueAgain()
+			elseif not again then
+				toLobby()
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3300, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB)
 
 	screen.Parent = player:WaitForChild("PlayerGui")
 	gui = screen

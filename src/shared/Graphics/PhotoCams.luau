@@ -42,6 +42,17 @@ PhotoCams.Sets = {
 			{ name = "control_room", eye = Vector3.new(-43, 6, 12), target = Vector3.new(-43, 5, -15) },
 		},
 	},
+	-- The main lobby (spec 11): the hangar, local space = the hero platform. These show the hangar
+	-- itself; open the lobby for the lineup rigs, lights and plates.
+	{
+		id = "Lobby",
+		originFolder = "DriftlineMenuHangar",
+		originAttribute = "LobbyOrigin",
+		cams = {
+			{ name = "lineup", eye = Vector3.new(0, 3.6, 16), target = Vector3.new(0, 3.2, 0.4) },
+			{ name = "wide", eye = Vector3.new(0, 6, 24), target = Vector3.new(0, 2.7, 0) },
+		},
+	},
 	-- Proving Yard (firing range): origin = firing line centre, -Z = downrange
 	-- (Workspace.DriftlineProvingYard attribute RangeOrigin, docs/RANGE.md).
 	{

@@ -6,6 +6,9 @@ end-of-match screen, plus the Driftline brand system they share.
 
 ## Flow
 
+> The main menu's PLAY page is now the **main lobby** (squad lineup, queue, squad panel, chat): see
+> docs/LOBBY.md. LEGENDS and ARSENAL are tabs of its tab bar; the end screen offers QUEUE AGAIN / LOBBY.
+
 1. **Loading screen** (`src/first/Loading.client.luau`, ReplicatedFirst). Real steps only:
    connection, game data, match server, hangar, your character, asset queue (shows the
    real queued count, no percentage). After 25 s it offers *Continue anyway* and *Rejoin*

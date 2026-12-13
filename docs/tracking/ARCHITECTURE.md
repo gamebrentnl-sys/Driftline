@@ -40,6 +40,7 @@ this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 | `Graphics.client` | client | Quality tier, preset re-apply, decor hiding, zone lighting, FPS watchdog, `[`/`]` test keys |
 | `MenuMain.client` | client | In-game menu (P / Select): Legends, Arsenal, Settings; styled interaction prompts |
 | `AudioMain.client` / `Audio.server` | both | Audio engine, buses, footsteps, weapon/combat/ability/UI sounds, ambience zones, music |
+| `Lobby/*` (shared `LobbyQueue`, `LobbyLayout`, `LobbyView`; server `LobbyService`; client `Lobby`, `SquadPanel`, `ChatLine`) | all | Main lobby: queue and ready rules, squad lineup UI (docs/LOBBY.md) |
 | `FrontendMain.client` / `Frontend.server` | both | Loading screen (ReplicatedFirst), hangar main menu, Stage camera director, match intro, end screen; server builds the hangar and match stats |
 | `CharactersMain.server` + `Characters/CharacterPresentation` | both | Dresses players in hero armor when imported; procedural third-person poses (`PoseRelay`) |
 | `World/WorldAnimation.client` | client | Cosmetic machinery animation in authored locations |

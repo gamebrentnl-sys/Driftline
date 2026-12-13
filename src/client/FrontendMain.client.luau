@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local HangarLayout = require(ReplicatedStorage.Shared.Frontend.HangarLayout)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local Stage = require(script.Parent.Frontend.Stage)
+local DeployFade = require(script.Parent.Frontend.DeployFade)
 local MainMenu = require(script.Parent.Frontend.MainMenu)
 local MatchIntro = require(script.Parent.Frontend.MatchIntro)
 local MatchEnd = require(script.Parent.Frontend.MatchEnd)
@@ -102,6 +103,10 @@ match:GetAttributeChangedSignal("State"):Connect(function()
 		-- The match started: leave the menu for the legend select overlay.
 		task.defer(function()
 			if (player:GetAttribute(A.SquadId) or 0) ~= 0 then
+				DeployFade.play(
+					"DEPLOYING  ·  " .. string.upper(tostring(match:GetAttribute("MapName") or "")),
+					1.4
+				)
 				MatchEnd.close()
 				menu:close()
 			end
