@@ -56,24 +56,24 @@ LightingZones.Profiles = {
 	-- (docs/specs/visual-art-pass.md section 6.2). Bloom threshold is high so
 	-- only real emitters (neon, lamp tubes, reactor glass) glow, never paint.
 	Corridor = {
-		ExposureOffset = 1.1,
-		Ambient = Color3.fromRGB(44, 45, 47),
+		ExposureOffset = -2.0,
+		Ambient = Color3.fromRGB(28, 28, 30),
 		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.55,
 		Bloom = { Intensity = 0.45, Size = 20, Threshold = 1.7 },
-		Contrast = 0.22,
-		Saturation = -0.1,
+		Contrast = 1.0,
+		Saturation = -0.3,
 		TintColor = Color3.fromRGB(250, 250, 248),
 		PrioritizeLightingQuality = true,
 	},
 	ReactorHall = {
-		ExposureOffset = 0.5,
-		Ambient = Color3.fromRGB(44, 44, 46),
-		EnvironmentDiffuseScale = 0.3,
+		ExposureOffset = 0.8,
+		Ambient = Color3.fromRGB(62, 62, 66),
+		EnvironmentDiffuseScale = 0.6,
 		EnvironmentSpecularScale = 0.6,
 		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.55 },
 		Contrast = 0.24,
-		Saturation = -0.08,
+		Saturation = -0.4,
 		TintColor = Color3.fromRGB(252, 252, 252),
 		PrioritizeLightingQuality = true,
 		-- Subtle hall haze. Experimental: set to nil if doorways or outdoors look wrong.
@@ -87,7 +87,7 @@ LightingZones.Profiles = {
 		},
 	},
 	ControlRoom = {
-		ExposureOffset = 0.8,
+		ExposureOffset = 0.6,
 		Ambient = Color3.fromRGB(62, 58, 56),
 		EnvironmentDiffuseScale = 0.32,
 		EnvironmentSpecularScale = 0.5,

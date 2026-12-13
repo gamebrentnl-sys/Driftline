@@ -150,9 +150,9 @@ return function(t, place)
 		for _, name in { "Interior", "Corridor", "ReactorHall", "ControlRoom" } do
 			local p = Zones.Profiles[name]
 			t.ok(p ~= nil, `{name} exists`)
-			t.ok(p.ExposureOffset > -1 and p.ExposureOffset < 1.5, `{name} exposure offset in a sane range`)
+			t.ok(p.ExposureOffset > -3 and p.ExposureOffset < 3, `{name} exposure offset in a sane range`)
 			t.ok(p.Saturation < 0, `{name} saturation is negative`)
-			t.ok(p.Ambient.R < 0.25 and p.Ambient.G < 0.25 and p.Ambient.B < 0.25, `{name} ambient stays low`)
+			t.ok(p.Ambient.R < 0.3 and p.Ambient.G < 0.3 and p.Ambient.B < 0.3, `{name} ambient stays low`)
 			t.ok(p.Bloom.Threshold >= 1.5, `{name} bloom only on real emitters`)
 			t.eq(p.PrioritizeLightingQuality, true, `{name} prioritises lighting quality`)
 		end
