@@ -116,8 +116,13 @@ under Roblox's 20k limit).
 3. Armour plates on the arms and legs are rigid per joint, like the spec says; the boot cuff is
    skinned so the ankle bends without a gap.
 4. Not checked in Studio yet: an FBX with **five** skinned meshes on one armature. H0 proved one
-   mesh (Bones inside the MeshPart). C2 must check where the importer puts the Bones with five
-   meshes (each MeshPart gets its own copy, or one holds them) and handle both.
+   mesh (Bones inside the MeshPart). C2 (`HeroBody.luau`) handles both layouts: if only one mesh
+   holds the Bones they are cloned into the others. ASSET_IMPORT step I has the command-bar check.
+5. **Height decision (C2, 2026-12-13):** not rescaled. The "6.0 vs 5.2-5.4" gap comes from the
+   spec number, not the body: the repo's own `ReferenceRig` (the real R15 rig, scale 1) spans
+   sole -3.31 to head top +2.6 = 5.9 studs, and the body is 6.0 including the helmet fin.
+   Scaling it to 5.3 would put the head 0.6 stud below the real head, the hands off the Motor6D
+   joints and the armour inside the hitboxes. Spec 5.4's 5.2-5.4 should read "5.9 (rig height)".
 
 ## What is built (honest status)
 

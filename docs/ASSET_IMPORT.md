@@ -228,14 +228,34 @@ named like the R15 parts. It replaces the rigid v2 set once the C2 runtime is me
 2. In the import window: **Rig General → Rig Type = Custom** (not R15: with R15 the body stays
    rigid, see spec 10 section 14), **Merge Meshes OFF**, keep the bones, Anchored ON. Import.
 3. Check the class tree: a Model with five MeshParts; the Bones (16) sit inside a MeshPart, plus
-   `InitialPoses` and an `AnimationController`. Write down which MeshPart(s) hold the Bones and
-   tell the thread (C2 needs it; untested with five meshes).
+   `InitialPoses` and an `AnimationController`. Paste this into the **Command Bar** (View ->
+   Command Bar) with the imported model selected in the Explorer and send the output
+   (Output window) to the thread; it says where the Bones are and how big the body is:
+   ```lua
+   local m = game.Selection:Get()[1]
+   local n = 0
+   for _, d in m:GetChildren() do
+       if d:IsA("MeshPart") then
+           local b = 0
+           for _, c in d:GetDescendants() do if c:IsA("Bone") then b += 1 end end
+           print(d.Name, "bones:", b, "size:", d.Size, "pos:", d.Position)
+       end
+   end
+   print("model size", m:GetExtentsSize(), "(want about 3.4 x 6 x 2 studs, 6 tall)")
+   ```
+   `HeroBody` handles both layouts (a Bone copy per mesh, or Bones in one mesh only: it copies
+   them into the others). The body is expected at the Model's origin (HumanoidRootPart centre);
+   if the printed `pos` of the meshes is not near (0, 0, 0), tell the thread.
 4. `Body_Suit`, `Body_Armor` and `Body_Accent` must each have a **SurfaceAppearance** with four
    maps. `Body_Accent` looks light grey on purpose (the game tints it gold).
-5. Until C2 is merged: put the model in **ServerStorage** named `KestrelBody`. After C2: move the
-   old `ReplicatedStorage → DriftlineAssets → Characters → Kestrel` to ServerStorage as
-   `Kestrel_v2` (rollback) and put this model there named **`Kestrel`**.
+5. **Move it into place** (the game uses it automatically, nothing else to switch): move the old
+   `ReplicatedStorage -> DriftlineAssets -> Characters -> Kestrel` to ServerStorage as
+   `Kestrel_v2` (rollback) and put this model there, named **`Kestrel`**. `HeroArmor` sees the
+   `Body_*` meshes and uses the skinned path; without them it uses the old rigid meshes.
 6. Save the place. Nothing is uploaded except the textures the importer makes for you.
+7. Play and check: your own avatar is hidden in your match (standard body for everyone), so look
+   at a second player or a dummy, or press the hangar preview: the suit must bend at knees and
+   elbows while walking, no blocks poke through, and the head sits on the neck.
 
 ## Import the Kestrel first-person arms (hands + forearms, weapon-independent)
 
