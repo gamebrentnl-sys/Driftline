@@ -48,6 +48,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local AudioEvents = require(ReplicatedStorage.Shared.Audio.AudioEvents)
 local ClipPlayer = require(ReplicatedStorage.Shared.Gunplay.ClipPlayer)
 local Clips = require(ReplicatedStorage.Shared.Gunplay.Clips)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
@@ -618,6 +619,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 			if name == "MagSeat" then
 				self:_seat()
 			end
+			AudioEvents.emit("WeaponClipEvent", { weaponId = self._weaponId, name = name })
 			if self.onClipEvent then
 				self.onClipEvent(name, self._weaponId)
 			end
