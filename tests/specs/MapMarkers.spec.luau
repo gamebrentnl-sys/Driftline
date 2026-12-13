@@ -37,7 +37,7 @@ return function(t, place)
 				built += 1
 			end
 		end
-		t.eq(built, 3)
+		t.eq(built, 2)
 		for _, camp in MapLayout.Camps do
 			local a = roblox.Instance.new("Folder")
 			local result = Greybox.buildCamp(camp, a, centre)
@@ -127,6 +127,7 @@ return function(t, place)
 				"Highstep",
 				"Gannet Point",
 				"Relay Ridge",
+				"Copperline",
 			}
 		do
 			local plan = place.require(

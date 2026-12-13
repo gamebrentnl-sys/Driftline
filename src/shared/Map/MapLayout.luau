@@ -150,7 +150,7 @@ MapLayout.Locations = {
 	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, true),
 	loc("Gannet Point", 1500, 1850, 30, 170, "Medium", "Mid", "Flat", "Rock", { 160, 170, 180 }, true),
 	loc("Headwater", -1150, 1750, 6, 160, "Minor", "Low", "Custom", "Concrete", { 140, 160, 150 }, false),
-	loc("Copperline", 600, 1350, 12, 140, "Minor", "Low", "Flat", "Ground", { 170, 140, 110 }, false),
+	loc("Copperline", 600, 1350, 12, 140, "Minor", "Low", "Flat", "Ground", { 170, 140, 110 }, true),
 	loc("Gale Row", 1000, -250, 24, 150, "Minor", "Low", "Flat", "Ground", { 150, 160, 130 }, false),
 }
 

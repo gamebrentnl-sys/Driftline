@@ -46,6 +46,7 @@ local BuiltMarkers = {
 	["Low Line Station"] = require(script.Parent.Parent.World.Markers.LowLineStation),
 	["Gannet Point"] = require(script.Parent.Parent.World.Markers.GannetPoint),
 	["Relay Ridge"] = require(script.Parent.Parent.World.Markers.RelayRidge),
+	Copperline = require(script.Parent.Parent.World.Markers.Copperline),
 }
 
 local Arena = {}
