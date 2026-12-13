@@ -4,7 +4,9 @@
 - `MatchShared.Events.Kill`: structured kill line with killer, weapon id, kind (kill/knock/finish/ring) and headshot,
   built server-side from `Combat.creditFor` (`Shared/Match/KillEvent`, headless tested). Replaces the text lines for
   knockdowns and deaths; `MatchMain` feeds it to `MatchHud:addKill`.
+
 ## HUD U6: prompts, use bar, world markers (spec 12)
+- Kill feed: killer, weapon icon via `Icon.weapon` (fixes Kestrel/Wisp/Breaker ids) and a Danger diamond for headshots.
 - New `Ui/Prompt` used by `Hud/Prompts` and `Loot/LootScanner` (item icon, rarity edge, hold bar, Compact style); `Ui/ProgressBar` now drives the heal bar in `InventoryHud` and the revive bar in `DownedHud`; `Nameplates`, `PingMarkers` and downed markers restyled to tokens and atlas icons.
 
 ## Main lobby LB-A..LB-E (spec 11)

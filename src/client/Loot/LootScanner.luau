@@ -26,6 +26,7 @@ local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local HudRects = require(script.Parent.Parent.Ui.HudRects)
+local Icon = require(script.Parent.Parent.Ui.Icon)
 local Prompt = require(script.Parent.Parent.Ui.Prompt)
 local MenuKit = require(script.Parent.Parent.Menu.MenuKit)
 local LootClient = require(script.Parent.LootClient)
@@ -34,8 +35,6 @@ local KEY = Enum.KeyCode.F
 local PAD_KEY = Enum.KeyCode.DPadRight
 
 local LootScanner = {}
-
-local WEAPON_ICONS =
 	{ Kestrel = "weapon_kestrel_ar", Wisp = "weapon_wisp_smg", Breaker = "weapon_breaker_sg" }
 local KIND_ICONS = {
 	Armor = "armor",
@@ -47,7 +46,7 @@ local KIND_ICONS = {
 -- Atlas icon for a catalog item (unknown ids fall back to a neutral glyph).
 local function iconFor(def: any): string
 	if def.Kind == "Weapon" then
-		return WEAPON_ICONS[def.Id] or "weapon_unknown"
+		return Icon.weapon(def.Id)
 	elseif def.Kind == "Ammo" then
 		return "ammo_" .. string.lower(tostring(def.AmmoType or "light"))
 	elseif def.Kind == "Heal" then

@@ -22,6 +22,14 @@ function Icon.hasAtlas(): boolean
 	return IconAtlas.AtlasId ~= ""
 end
 
+local WEAPON_ICONS =
+	{ Kestrel = "weapon_kestrel_ar", Wisp = "weapon_wisp_smg", Breaker = "weapon_breaker_sg" }
+
+-- Atlas icon for a weapon id (Kestrel, Wisp, Breaker); unknown ids get the neutral weapon glyph.
+function Icon.weapon(weaponId: string?): string
+	return WEAPON_ICONS[weaponId or ""] or "weapon_unknown"
+end
+
 -- Resolves an id to one that exists in the atlas.
 function Icon.resolve(id: string?): string
 	if id ~= nil and IconAtlas.Cells[id] ~= nil then
