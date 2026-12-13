@@ -96,3 +96,10 @@ Shared design system, used by every later HUD task and the main lobby:
 - `src/shared/Ui/HudLayout.luau`: pure layout (`compute`, `validate`); tested at 1600x900 to 3440x1440, Compact and TenFoot.
 - `src/client/Ui/`: `UiScale` (one scale), `SafeArea` (top bar band), `Plate`, `HudVisibility` (one place that hides the HUD), `Motion` (reduced-motion aware), `Toast`, `ProgressBar`.
 - `HudStyle` and `Brand` keep their exported names but read from UiTheme. `HudStyle.screenGui` uses UiScale, `DeviceSafeInsets` and registers HUD layers with HudVisibility. Callers pass `UiTheme.Layer.*`.
+
+## U2 icons (spec 12)
+
+- 66 original SVGs in `assets/ui/icons/` (written by `tools/ui/make_icon_svgs.py`; weapon silhouettes are drawn by hand, not traced).
+- `python3 tools/ui/build_icon_atlas.py` builds `assets/ui/build/hud_icons.png` (1024x1024, 16x16 cells), `contact_sheet.png` and `src/shared/Ui/IconAtlas.luau` (keeps `AtlasId`).
+- `Ui/Icon.new(parent, id, size, color)` draws an atlas cell, or the Frame line art from `Hud/Icons` while `IconAtlas.AtlasId` is empty.
+- Upload (one time): Studio, Asset Manager, Import `assets/ui/build/hud_icons.png`, Copy ID, set `IconAtlas.AtlasId = "rbxassetid://<id>"`. Or `tools/ui/upload_image.py` with `ROBLOX_API_KEY` + `ROBLOX_USER_ID` in the environment.

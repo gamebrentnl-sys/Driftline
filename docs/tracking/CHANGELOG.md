@@ -230,3 +230,6 @@
 
 ## HUD U1 foundation (spec 12)
 - UiTheme, HudLayout, UiScale, SafeArea, Plate, HudVisibility, Motion, Toast, ProgressBar; HudStyle/Brand read UiTheme; DisplayOrder uses UiTheme.Layer; Lune tests for contrast, layout, scale.
+
+## HUD U2 icons (spec 12)
+- 66 original icon SVGs, atlas builder, contact sheet, IconAtlas.luau, Ui/Icon with fallback, Open Cloud upload script, Lune test.
