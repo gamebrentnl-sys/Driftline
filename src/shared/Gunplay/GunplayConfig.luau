@@ -311,6 +311,7 @@ GunplayConfig.Weapons = {}
 -- Kestrel: assault rifle. Accurate mid-range workhorse, rises then wobbles.
 GunplayConfig.Weapons.Kestrel = {
 	DisplayName = "KESTREL AR",
+	AmmoType = "Light", -- reserve ammo type (shared/Loot/ItemCatalog.Ammo)
 	Slot = 1,
 	Damage = 14,
 	HeadMultiplier = 1.5,
@@ -382,6 +383,7 @@ GunplayConfig.Weapons.Kestrel = {
 -- Wisp: SMG. Very fast fire rate, strong early kick to the left, falls off at range.
 GunplayConfig.Weapons.Wisp = {
 	DisplayName = "WISP SMG",
+	AmmoType = "Light", -- reserve ammo type (shared/Loot/ItemCatalog.Ammo)
 	Slot = 2,
 	Damage = 11,
 	HeadMultiplier = 1.25,
@@ -451,6 +453,7 @@ GunplayConfig.Weapons.Wisp = {
 -- tightens while you aim ("choke"). Big single kick that settles back.
 GunplayConfig.Weapons.Breaker = {
 	DisplayName = "BREAKER SG",
+	AmmoType = "Shell", -- reserve ammo type (shared/Loot/ItemCatalog.Ammo)
 	Slot = 3,
 	Damage = 11, -- per pellet
 	HeadMultiplier = 1.25,
@@ -509,6 +512,9 @@ GunplayConfig.Weapons.Breaker = {
 
 -- Weapons in loadout order (keys 1, 2, 3).
 GunplayConfig.Loadout = { "Kestrel", "Wisp", "Breaker" }
+-- Outside a live match (lobby, training range, Studio debug) reserve ammo is endless
+-- and the player holds the whole Loadout. In a match the loot inventory decides both.
+GunplayConfig.InfiniteReserveOutsideMatch = true
 
 -- ─── Debugging ─────────────────────────────────────────────────────────────
 GunplayConfig.Debug = {
