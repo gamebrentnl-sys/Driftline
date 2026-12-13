@@ -83,3 +83,9 @@ the old `Kestrel` model first, then follow the steps above).
   That reads well for the clean sci-fi style, but a hand-made model by a 3D artist would have
   more detail.
 - Roblox caps a single mesh at 20,000 triangles. The Kestrel's largest part is about 2,500.
+
+## Import the sounds
+
+All game audio (25 files in `assets\audio\upload\`) is imported through Studio's Asset
+Manager into a `ReplicatedStorage → DriftlineAudio` folder. Step-by-step instructions and a
+command-bar check are in [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes).

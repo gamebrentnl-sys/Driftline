@@ -24,6 +24,7 @@ local AbilityConfig = require(Shared.AbilityConfig)
 local AbilityRemotes = require(Shared.AbilityRemotes)
 local Ballistics = require(Shared.Ballistics)
 local MovementLink = require(ReplicatedStorage.Shared.MovementLink)
+local AudioEvents = require(ReplicatedStorage.Shared.Audio.AudioEvents)
 
 local Attr = AbilityConfig.Attr
 
@@ -317,6 +318,7 @@ function AbilityEffects:_checkGates()
 			local newVelocity = direction * math.max(boost, along)
 				+ Vector3.new(0, math.max(velocity.Y, lift), 0)
 			MovementLink.applyImpulse({ velocity = newVelocity, mode = "Set", source = "CrosswindGate" })
+			AudioEvents.emit("GatePass", { position = field.Position })
 			self:streak(root.Position, direction, Color3.fromRGB(240, 176, 60))
 		end
 	end
