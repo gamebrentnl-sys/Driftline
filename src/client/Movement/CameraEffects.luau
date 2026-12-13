@@ -12,7 +12,13 @@
 	default camera rebuilds its CFrame each frame (so roll and bob never stack up).
 ]]
 
+local Players = game:GetService("Players")
+
 local MovementMath = require(game:GetService("ReplicatedStorage").Shared.MovementMath)
+
+-- Share of head bob, tilt and landing dip kept with "Reduce camera motion" on
+-- (player setting DL_ReducedMotion).
+local REDUCED_MOTION_SCALE = 0.2
 
 local CameraEffects = {}
 CameraEffects.__index = CameraEffects
@@ -105,9 +111,13 @@ function CameraEffects:update(dt: number, camera: Camera, humanoid: Humanoid, in
 	-- Landing dip recovers smoothly.
 	self._landingDip -= self._landingDip * MovementMath.smoothAlpha(config.LandingDipRecovery, dt)
 
+	local player = Players.LocalPlayer
+	local motion = if player and player:GetAttribute("DL_ReducedMotion") == true
+		then REDUCED_MOTION_SCALE
+		else 1
 	camera.CFrame = camera.CFrame
-		* CFrame.new(bobX, bobY - self._landingDip, 0)
-		* CFrame.Angles(0, 0, self._roll)
+		* CFrame.new(bobX * motion, (bobY - self._landingDip) * motion, 0)
+		* CFrame.Angles(0, 0, self._roll * motion)
 end
 
 return CameraEffects
