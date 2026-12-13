@@ -130,6 +130,14 @@ if matchFolder then
 	remote:FireServer("SetFill", "yes")
 	task.wait(0.3)
 	remote:FireServer("Jump", "extra argument")
+	task.wait(0.3)
+	remote:FireServer("SpectateNext", 5) -- not 1 / -1
+	task.wait(0.3)
+	remote:FireServer("SpectateNext", 1) -- while alive: ignored
+	task.wait(0.3)
+	remote:FireServer("LeaveMatch", { 1 })
+	task.wait(0.3)
+	remote:FireServer("LeaveMatch") -- while alive: ignored
 	for i = 1, 100 do
 		remote:FireServer("Invite", 1000 + i)
 	end

@@ -195,3 +195,8 @@ Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` invento
 | Q15 | Squad cards | Land, get shot / shoot a mate (friendly fire off) | Cards show shield/health, distance, state; leaving mate shows LEFT | UNTESTED |
 | Q16 | Nameplates | Stand behind a wall from a mate | Chevron + name through the wall, none for enemies, no Roblox default names | UNTESTED |
 | Q17 | Formation gap | Teleport a follower 100 m away mid-dive | After 2 s follower is unlinked with a banner | UNTESTED |
+| Q18 | Lobby panel | In the lobby press J with 2 clients | Panel with your squad, other players, Invite works, toast with Accept / Decline appears for the invitee, Fill toggle, Leave squad | UNTESTED |
+| Q19 | Spectate | Die while a squadmate lives | Top bar "SPECTATING · name", arrows switch (server confirms), camera follows, far areas stream in (StreamingEnabled) | UNTESTED |
+| Q20 | Leave match | Hold Backspace 1.5 s while spectating | Ring fills, you are back in the lobby, squad plays on, no more spectate | UNTESTED |
+| Q21 | Squad out | Kill the last squadmate while you spectate | Spectate ends, end flow / placement as before | UNTESTED |
+| Q22 | Legend select stage | Start a match with a menu open | Hovered legend appears on the stage, lineup during the 3 s reveal | UNTESTED |

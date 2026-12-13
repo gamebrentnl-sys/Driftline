@@ -40,6 +40,7 @@ local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 local DownedService = require(script.Parent.Parent.Downed.DownedService)
 local AbilityService = require(script.Parent.Parent.Abilities.AbilityService)
 local LobbySquads = require(script.Parent.LobbySquads)
+local Spectate = require(script.Parent.Spectate)
 local Legends = require(ReplicatedStorage.Shared.Abilities.Legends)
 local LegendPick = require(ReplicatedStorage.Shared.Match.LegendPick)
 local SquadBuilder = require(ReplicatedStorage.Shared.Match.SquadBuilder)
@@ -84,6 +85,7 @@ function MatchService.new()
 	self._watching = {} :: { [Player]: boolean }
 	self.downed = DownedService.new(self)
 	self.lobbySquads = LobbySquads.new(remote)
+	self.spectate = Spectate.new(self)
 	self._inviteLimiter = RemoteGuard.newLimiter(2, 5)
 	self._picks = {} :: { [number]: any } -- squadId -> LegendPick (only during LegendSelect)
 	self._pickedBy = {} :: { [number]: Player }
@@ -156,6 +158,8 @@ function MatchService:_resetPlayer(player: Player)
 	player:SetAttribute(PlayerAttributes.PickOrder, 0)
 	player:SetAttribute(PlayerAttributes.PickTurnEndsAt, 0)
 	player:SetAttribute(PlayerAttributes.PickLocked, false)
+	player:SetAttribute(PlayerAttributes.Spectating, false)
+	player:SetAttribute(PlayerAttributes.SpectateTarget, 0)
 	self.lobbySquads:resetPlayer(player)
 end
 
@@ -434,6 +438,7 @@ function MatchService:_runMatch()
 		if self.state == States.Dropping and self.ship:isFinished() then
 			self:_setState(States.Playing, nil)
 		end
+		self.spectate:update()
 		self:_checkForEnd()
 		task.wait(UPDATE_INTERVAL)
 	end
@@ -726,6 +731,7 @@ function MatchService:_runEnding()
 	self._watch = {}
 	self._watching = {}
 	self.downed:reset()
+	self.spectate:reset()
 	self.roster = nil
 	self.ring = nil
 	self.ship = nil
@@ -795,6 +801,22 @@ function MatchService:_onRequest(player: Player, request: unknown, arg: unknown)
 
 	if request == Requests.PickLegend then
 		self:_onPickRequest(player, arg)
+		return
+	end
+	if request == Requests.SpectateNext then
+		if arg ~= 1 and arg ~= -1 then
+			RemoteGuard.reject(player, "MatchRemote", "SpectateNext needs 1 or -1")
+			return
+		end
+		self.spectate:next(player, arg :: number)
+		return
+	end
+	if request == Requests.LeaveMatch then
+		if arg ~= nil then
+			RemoteGuard.reject(player, "MatchRemote", "unexpected argument")
+			return
+		end
+		self.spectate:leave(player)
 		return
 	end
 	if request == Requests.SetFill then

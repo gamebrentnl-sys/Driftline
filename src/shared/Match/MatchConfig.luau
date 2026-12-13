@@ -132,6 +132,11 @@ MatchConfig.Nameplates = {
 	DistanceShowMeters = 25, -- distance text appears beyond this
 }
 
+-- Spectating a squadmate after you are out.
+MatchConfig.Spectate = {
+	LeaveHoldTime = 1.5, -- seconds to hold the leave key
+}
+
 -- ─── Ring ───────────────────────────────────────────────────────────────────
 -- Times in seconds. Damage is per tick, straight to health (Apex ring damage
 -- ignores shields). Diameter is a share of the map width: Apex maps are about
