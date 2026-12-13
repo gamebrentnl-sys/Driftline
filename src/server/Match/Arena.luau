@@ -1,0 +1,195 @@
+--[[
+	Arena
+
+	A greybox battle royale test map, built by code when the server starts, far
+	away from the movement course (which doubles as the lobby). It is only meant
+	to test the match loop: a big ground plane, rolling hills, a handful of
+	named areas made of blocks to land on, and scattered rocks.
+
+	Everything goes into the model Workspace.DriftlineArena. Set MatchConfig.Map.BuildGreybox
+	to false once a real map exists.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
+
+local Arena = {}
+
+local FOLDER_NAME = "DriftlineArena"
+local GROUND_TILES = 3 -- per side; a single part can be at most 2048 studs long
+local GROUND_THICKNESS = 8
+
+-- Our own area names (placeholders until the real map exists).
+local AREAS = {
+	{ name = "Saltworks", position = Vector2.new(-0.55, -0.5), color = Color3.fromRGB(196, 186, 160) },
+	{ name = "Relay Ridge", position = Vector2.new(0.5, -0.6), color = Color3.fromRGB(120, 140, 170) },
+	{ name = "Glasshouse", position = Vector2.new(0.05, -0.1), color = Color3.fromRGB(150, 190, 180) },
+	{ name = "Cinder Yard", position = Vector2.new(-0.6, 0.35), color = Color3.fromRGB(150, 110, 95) },
+	{ name = "Tidewall", position = Vector2.new(0.6, 0.45), color = Color3.fromRGB(110, 150, 120) },
+	{ name = "Old Observatory", position = Vector2.new(-0.05, 0.65), color = Color3.fromRGB(170, 150, 185) },
+	{ name = "Pumpline", position = Vector2.new(0.2, 0.2), color = Color3.fromRGB(180, 160, 110) },
+}
+
+local function makePart(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+local function makeLabel(parent: Instance, text: string, position: Vector3)
+	local anchor = Instance.new("Part")
+	anchor.Name = text .. "Label"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.CFrame = CFrame.new(position)
+	anchor.Parent = parent
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(240, 40)
+	billboard.LightInfluence = 0
+	billboard.MaxDistance = 2500
+	billboard.Parent = anchor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = string.upper(text)
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.4
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.Parent = billboard
+end
+
+local function buildGround(folder: Instance, center: Vector3, size: number)
+	local tile = size / GROUND_TILES
+	for i = 0, GROUND_TILES - 1 do
+		for j = 0, GROUND_TILES - 1 do
+			local x = center.X - size / 2 + tile * (i + 0.5)
+			local z = center.Z - size / 2 + tile * (j + 0.5)
+			local shade = if (i + j) % 2 == 0 then 0 else 6
+			makePart(
+				folder,
+				"Ground",
+				Vector3.new(tile, GROUND_THICKNESS, tile),
+				CFrame.new(x, center.Y - GROUND_THICKNESS / 2, z),
+				Color3.fromRGB(104 + shade, 122 + shade, 92 + shade)
+			)
+		end
+	end
+end
+
+-- Low, wide hills made of two wedges around a flat top.
+local function buildHill(
+	folder: Instance,
+	rng: Random,
+	position: Vector3,
+	width: number,
+	height: number,
+	length: number
+)
+	local color = Color3.fromRGB(118, 132, 98)
+	local slope = height * 2.5
+	local cframe = CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local topCFrame = cframe * CFrame.new(0, height / 2, 0)
+	makePart(folder, "HillTop", Vector3.new(width, height, length), topCFrame, color)
+	for _, side in { -1, 1 } do
+		local wedge = Instance.new("WedgePart")
+		wedge.Name = "HillSlope"
+		wedge.Anchored = true
+		wedge.Size = Vector3.new(width, height, slope)
+		wedge.CFrame = cframe
+			* CFrame.new(0, height / 2, side * (length / 2 + slope / 2))
+			* CFrame.Angles(0, if side == 1 then math.pi else 0, 0)
+		wedge.Color = color
+		wedge.Material = Enum.Material.SmoothPlastic
+		wedge.Parent = folder
+	end
+end
+
+-- A cluster of blocky buildings with flat roofs to land on.
+local function buildArea(folder: Instance, rng: Random, origin: Vector3, name: string, color: Color3)
+	local areaFolder = Instance.new("Folder")
+	areaFolder.Name = name
+	areaFolder.Parent = folder
+	local count = rng:NextInteger(7, 11)
+	for _ = 1, count do
+		local offset = Vector3.new(rng:NextNumber(-130, 130), 0, rng:NextNumber(-130, 130))
+		local size = Vector3.new(rng:NextNumber(30, 70), rng:NextNumber(18, 60), rng:NextNumber(30, 70))
+		local yaw = CFrame.Angles(0, math.rad(rng:NextInteger(0, 3) * 90), 0)
+		local cframe = CFrame.new(origin + offset + Vector3.new(0, size.Y / 2, 0)) * yaw
+		makePart(areaFolder, "Building", size, cframe, color)
+	end
+	-- One tall landmark per area, easy to spot from the ship.
+	local towerHeight = rng:NextNumber(90, 140)
+	makePart(
+		areaFolder,
+		"Landmark",
+		Vector3.new(16, towerHeight, 16),
+		CFrame.new(origin + Vector3.new(0, towerHeight / 2, 0)),
+		color:Lerp(Color3.new(1, 1, 1), 0.3)
+	)
+	makeLabel(areaFolder, name, origin + Vector3.new(0, towerHeight + 20, 0))
+end
+
+function Arena.build(): Model
+	local existing = Workspace:FindFirstChild(FOLDER_NAME)
+	if existing then
+		existing:Destroy()
+	end
+	-- A persistent model streams to every client in full, so the ground is visible
+	-- from the drop ship far above (normal streaming only loads what is near you).
+	local folder = Instance.new("Model")
+	folder.Name = FOLDER_NAME
+	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+
+	local map = MatchConfig.Map
+	local center = map.Center
+	local size = MatchConfig.studs(map.SizeMeters)
+	local half = size / 2
+	local rng = Random.new(1207)
+
+	buildGround(folder, center, size)
+
+	for _, area in AREAS do
+		local origin = center + Vector3.new(area.position.X * half, 0, area.position.Y * half)
+		buildArea(folder, rng, origin, area.name, area.color)
+	end
+
+	for _ = 1, 28 do
+		local x = rng:NextNumber(-half, half) * 0.9
+		local z = rng:NextNumber(-half, half) * 0.9
+		local width, height, length = rng:NextNumber(80, 220), rng:NextNumber(10, 40), rng:NextNumber(40, 160)
+		buildHill(folder, rng, center + Vector3.new(x, 0, z), width, height, length)
+	end
+
+	for _ = 1, 160 do
+		local position = center + Vector3.new(rng:NextNumber(-half, half), 0, rng:NextNumber(-half, half))
+		local rockSize = Vector3.new(rng:NextNumber(6, 20), rng:NextNumber(4, 14), rng:NextNumber(6, 20))
+		makePart(
+			folder,
+			"Rock",
+			rockSize,
+			CFrame.new(position + Vector3.new(0, rockSize.Y / 2 - 1, 0))
+				* CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			Color3.fromRGB(128, 126, 120)
+		)
+	end
+
+	folder.Parent = Workspace
+	return folder
+end
+
+return Arena

@@ -1,0 +1,475 @@
+--[[
+	MatchService
+
+	The server-side battle royale loop:
+
+	  Waiting  → players gather in the lobby (the movement course). Once enough are
+	             in, a countdown runs; it resets if players leave.
+	  Dropping → squads are formed, the ring schedule starts and the drop ship
+	             flies. Players jump with their jumpmaster and skydive down.
+	  Playing  → everyone has landed. The ring keeps shrinking and hurting anyone
+	             outside it.
+	  Ending   → one squad is left (the champions), or no players are left alive.
+	             The end screen shows, then everyone goes back to the lobby.
+
+	Eliminations come from Humanoid.Died (and leaving the game). Knockdowns,
+	revives and respawn beacons can later decide when a player counts as
+	eliminated by calling MatchService:eliminate(player, cause) themselves.
+
+	Everything the clients need is published as attributes on
+	ReplicatedStorage.DriftlineMatch; see MatchShared for the names.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local MovementHandoff = require(ReplicatedStorage.Shared.Match.MovementHandoff)
+local RingMath = require(ReplicatedStorage.Shared.Match.RingMath)
+local Roster = require(script.Parent.Roster)
+local Ring = require(script.Parent.Ring)
+local DropShip = require(script.Parent.DropShip)
+local Dummies = require(script.Parent.Dummies)
+
+local States = MatchShared.States
+local PlayerAttributes = MatchShared.PlayerAttributes
+local CharacterAttributes = MatchShared.CharacterAttributes
+local Requests = MatchShared.Requests
+local Events = MatchShared.Events
+
+local UPDATE_INTERVAL = 0.1
+local RING_KILL_WINDOW = 3 -- a death within this many seconds of a ring hit counts as a ring death
+local REQUEST_COOLDOWN = 0.2
+
+local MatchService = {}
+MatchService.__index = MatchService
+
+function MatchService.new()
+	local self = setmetatable({}, MatchService)
+
+	local folder = Instance.new("Folder")
+	folder.Name = MatchShared.FOLDER_NAME
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = MatchShared.REMOTE_NAME
+	remote.Parent = folder
+	folder.Parent = ReplicatedStorage
+
+	self.folder = folder
+	self.remote = remote
+	self.state = States.Waiting
+	self.roster = nil :: any
+	self.ring = nil :: any
+	self.ship = nil :: any
+	self.settings = MatchConfig.resolve()
+	self._connections = {} :: { RBXScriptConnection }
+	self._lastRequest = {} :: { [Player]: number }
+	self._ending = false
+
+	local map = MatchConfig.Map
+	folder:SetAttribute("MapCenter", map.Center)
+	folder:SetAttribute("MapSize", MatchConfig.studs(map.SizeMeters))
+	return self
+end
+
+function MatchService:start()
+	self.remote.OnServerEvent:Connect(function(player, request)
+		self:_onRequest(player, request)
+	end)
+	Players.PlayerAdded:Connect(function(player)
+		self:_resetPlayer(player)
+	end)
+	for _, player in Players:GetPlayers() do
+		self:_resetPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		self._lastRequest[player] = nil
+		if self.ship then
+			self.ship:removePlayer(player)
+		end
+		self:eliminate(player, "left")
+	end)
+
+	task.spawn(function()
+		while true do
+			self:_runLobby()
+			self:_runMatch()
+			self:_runEnding()
+		end
+	end)
+end
+
+-- ─── Helpers ────────────────────────────────────────────────────────────────
+
+function MatchService:_setState(state: string, endsAt: number?)
+	self.state = state
+	self.folder:SetAttribute("State", state)
+	self.folder:SetAttribute("StateEndsAt", endsAt or 0)
+end
+
+function MatchService:_banner(target: Player?, text: string, kind: string?)
+	if target then
+		self.remote:FireClient(target, Events.Banner, text, kind or "info")
+	else
+		self.remote:FireAllClients(Events.Banner, text, kind or "info")
+	end
+end
+
+function MatchService:_feed(text: string)
+	self.remote:FireAllClients(Events.Feed, text)
+end
+
+function MatchService:_resetPlayer(player: Player)
+	player:SetAttribute(PlayerAttributes.SquadId, 0)
+	player:SetAttribute(PlayerAttributes.SquadSlot, 0)
+	player:SetAttribute(PlayerAttributes.MatchAlive, false)
+	player:SetAttribute(PlayerAttributes.Jumpmaster, false)
+	player:SetAttribute(PlayerAttributes.FollowLeader, 0)
+	player:SetAttribute(PlayerAttributes.Placement, 0)
+end
+
+function MatchService:_updateCounts()
+	local roster = self.roster
+	if roster then
+		self.folder:SetAttribute("SquadsLeft", roster.aliveSquads)
+		self.folder:SetAttribute("PlayersLeft", #roster:aliveCombatants())
+	else
+		self.folder:SetAttribute("SquadsLeft", 0)
+		self.folder:SetAttribute("PlayersLeft", 0)
+	end
+	self.folder:SetAttribute("PlayersInServer", #Players:GetPlayers())
+end
+
+-- ─── Lobby ──────────────────────────────────────────────────────────────────
+
+function MatchService:_runLobby()
+	self.settings = MatchConfig.resolve()
+	local settings = self.settings
+	self.folder:SetAttribute("Debug", settings.debug)
+	self.folder:SetAttribute("MinPlayers", settings.minPlayersToStart)
+	self:_setState(States.Waiting, nil)
+
+	local countdownEnds: number? = nil
+	while true do
+		self:_updateCounts()
+		local count = #Players:GetPlayers()
+		local now = Workspace:GetServerTimeNow()
+		if count >= settings.minPlayersToStart then
+			if not countdownEnds then
+				countdownEnds = now + settings.lobbyCountdown
+				self:_setState(States.Waiting, countdownEnds)
+			elseif now >= countdownEnds then
+				return
+			end
+		elseif countdownEnds then
+			countdownEnds = nil
+			self:_setState(States.Waiting, nil)
+		end
+		task.wait(0.25)
+	end
+end
+
+-- ─── Match ──────────────────────────────────────────────────────────────────
+
+-- Makes sure each queued player has a character to put in the ship.
+local function ensureCharacters(players: { Player }): { Player }
+	local ready = {}
+	for _, player in players do
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 then
+			pcall(function()
+				player:LoadCharacter()
+			end)
+		end
+	end
+	local deadline = os.clock() + 5
+	for _, player in players do
+		while player.Parent == Players and not player.Character and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		local character = player.Character
+		if character and character:WaitForChild("HumanoidRootPart", 3) then
+			table.insert(ready, player)
+		end
+	end
+	return ready
+end
+
+function MatchService:_watchCombatant(combatant: Roster.Combatant)
+	local model = combatant.model
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	table.insert(
+		self._connections,
+		humanoid.Died:Connect(function()
+			local now = Workspace:GetServerTimeNow()
+			local cause = if now - combatant.lastRingDamage <= RING_KILL_WINDOW then "ring" else "died"
+			self:_eliminateCombatant(combatant, cause)
+		end)
+	)
+	if combatant.player then
+		local player = combatant.player
+		-- A new character during the match (reset, fell off) means you are out.
+		table.insert(
+			self._connections,
+			player.CharacterAdded:Connect(function(character)
+				if character ~= combatant.model then
+					self:_eliminateCombatant(combatant, "died")
+				end
+			end)
+		)
+	end
+end
+
+function MatchService:_runMatch()
+	local settings = self.settings
+	local rng = Random.new()
+	local players = ensureCharacters(Players:GetPlayers())
+	if #players == 0 then
+		return
+	end
+
+	-- Squads
+	local roster = Roster.new()
+	roster:addPlayers(players, settings.squadSize, rng)
+	if settings.dummySquads > 0 then
+		for _, models in Dummies.spawn(settings.dummySquads, settings.squadSize, rng) do
+			roster:addDummySquad(models)
+		end
+	end
+	self.roster = roster
+	self._ending = false
+
+	local shipSquads = {}
+	for _, squad in roster.squads do
+		local squadPlayers = {}
+		for _, member in squad.members do
+			member.model = if member.player then member.player.Character else member.model
+			local player = member.player
+			if player then
+				player:SetAttribute(PlayerAttributes.SquadId, squad.id)
+				player:SetAttribute(PlayerAttributes.SquadSlot, member.slot)
+				player:SetAttribute(PlayerAttributes.MatchAlive, true)
+				player:SetAttribute(PlayerAttributes.Placement, 0)
+				table.insert(squadPlayers, player)
+			end
+			self:_watchCombatant(member)
+		end
+		if #squadPlayers > 0 then
+			table.insert(shipSquads, { squadId = squad.id, players = squadPlayers })
+		end
+	end
+	self.folder:SetAttribute("SquadsAtStart", roster.squadsAtStart)
+	self:_updateCounts()
+
+	-- Ring
+	local map = MatchConfig.Map
+	local ringConfig = MatchConfig.Ring
+	local phases = RingMath.buildSchedule(
+		rng,
+		ringConfig.Rounds,
+		RingMath.flat(map.Center),
+		MatchConfig.studs(map.SizeMeters),
+		ringConfig.StartRadiusScale,
+		ringConfig.EdgeBias,
+		ringConfig.HiddenTime,
+		settings.ringTimeScale,
+		nil
+	)
+	self.ring = Ring.new(self.folder, phases)
+	self.ring:start(ringConfig.TickInterval)
+
+	-- Drop ship
+	self.ship = DropShip.new(self.folder, rng, settings.shipFlightTime)
+	self.ship:launch(shipSquads)
+	self:_setState(States.Dropping, self.ship.launchTime + settings.shipFlightTime)
+	for _, entry in shipSquads do
+		local jumpmaster = entry.players[1]
+		self:_banner(jumpmaster, "You are the jumpmaster", "jumpmaster")
+	end
+	if settings.debug then
+		local speed = 1 / settings.ringTimeScale
+		local text = "Debug match: %d dummy squads, ring %.1fx faster"
+		self:_feed(string.format(text, settings.dummySquads, speed))
+	end
+
+	-- Main loop
+	while not self._ending do
+		local now = Workspace:GetServerTimeNow()
+		local started = self.ring:update(now, roster:aliveCombatants(), function() end)
+		if started then
+			self:_announcePhase(started)
+		end
+		if self.state == States.Dropping and self.ship:isFinished() then
+			self:_setState(States.Playing, nil)
+		end
+		self:_checkForEnd()
+		task.wait(UPDATE_INTERVAL)
+	end
+end
+
+function MatchService:_announcePhase(phase: RingMath.Phase)
+	if phase.kind == "Preview" then
+		self:_banner(nil, string.format("Ring %d revealed", phase.round), "ring")
+	elseif phase.kind == "Closing" then
+		self:_banner(nil, string.format("Ring %d closing", phase.round), "ring")
+	elseif phase.kind == "Closed" then
+		self:_banner(nil, "Final ring closed", "ring")
+	end
+end
+
+-- ─── Eliminations and the end ───────────────────────────────────────────────
+
+-- Public: knock a player out of the match (used by Died, leaving, and later systems).
+function MatchService:eliminate(player: Player, cause: string)
+	local combatant = self.roster and self.roster:get(player)
+	if combatant then
+		self:_eliminateCombatant(combatant, cause)
+	end
+end
+
+function MatchService:_eliminateCombatant(combatant: Roster.Combatant, cause: string)
+	if self.state == States.Waiting or self.state == States.Ending or not combatant.alive then
+		return
+	end
+	local squad, placement = self.roster:eliminate(combatant)
+	local player = combatant.player
+	if player then
+		player:SetAttribute(PlayerAttributes.MatchAlive, false)
+		if self.ship then
+			self.ship:removePlayer(player)
+		end
+		local character = combatant.model
+		if character and character.Parent then
+			MovementHandoff.set(character, nil)
+			character:SetAttribute(CharacterAttributes.InShip, false)
+			character:SetAttribute(CharacterAttributes.Skydiving, false)
+		end
+	end
+
+	local how = "was eliminated"
+	if cause == "ring" then
+		how = "was taken by the ring"
+	elseif cause == "left" then
+		how = "left"
+	end
+	self:_feed(combatant.name .. " " .. how)
+
+	if squad and placement then
+		for _, member in squad.members do
+			if member.player then
+				member.player:SetAttribute(PlayerAttributes.Placement, placement)
+				self:_banner(member.player, string.format("Squad eliminated · #%d", placement), "eliminated")
+			end
+		end
+		self:_feed(string.format("Squad %d eliminated · #%d", squad.id, placement))
+	end
+	self:_updateCounts()
+	self:_checkForEnd()
+end
+
+function MatchService:_checkForEnd()
+	local roster = self.roster
+	if self._ending or not roster then
+		return
+	end
+	local winner = roster:winner()
+	-- With a single squad (solo testing without dummies) there's no "last squad" to wait for.
+	local decided = roster.squadsAtStart > 1 and winner ~= nil
+	local nobody = roster.aliveSquads == 0 or roster:aliveHumanCount() == 0
+	if decided or nobody then
+		self._ending = true
+		self._winner = if decided then winner else nil
+	end
+end
+
+function MatchService:_runEnding()
+	local settings = self.settings
+	local roster = self.roster
+	if self.ring then
+		self.ring:stop()
+	end
+	if self.ship then
+		self.ship:destroy()
+	end
+
+	local now = Workspace:GetServerTimeNow()
+	self:_setState(States.Ending, now + settings.endScreenTime)
+
+	local winner = self._winner
+	if winner then
+		winner.placement = 1
+		local names = {}
+		for _, member in winner.members do
+			table.insert(names, member.name)
+			if member.player then
+				member.player:SetAttribute(PlayerAttributes.Placement, 1)
+			end
+		end
+		self.folder:SetAttribute("ChampionSquad", winner.id)
+		self.folder:SetAttribute("ChampionNames", table.concat(names, ", "))
+		for _, member in winner.members do
+			if member.player then
+				self:_banner(member.player, "You are the champions", "champion")
+			end
+		end
+	elseif roster then
+		self.folder:SetAttribute("ChampionSquad", 0)
+		self.folder:SetAttribute("ChampionNames", "")
+	end
+
+	task.wait(settings.endScreenTime)
+
+	-- Back to the lobby.
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	self._connections = {}
+	self.roster = nil
+	self.ring = nil
+	self.ship = nil
+	self._winner = nil
+	Dummies.clear()
+	for _, player in Players:GetPlayers() do
+		self:_resetPlayer(player)
+		pcall(function()
+			player:LoadCharacter()
+		end)
+	end
+	self.folder:SetAttribute("ChampionSquad", 0)
+	self.folder:SetAttribute("ChampionNames", "")
+	self.folder:SetAttribute("SquadsAtStart", 0)
+	self:_updateCounts()
+end
+
+-- ─── Requests ───────────────────────────────────────────────────────────────
+
+function MatchService:_onRequest(player: Player, request: unknown)
+	if type(request) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if now - (self._lastRequest[player] or 0) < REQUEST_COOLDOWN then
+		return
+	end
+	self._lastRequest[player] = now
+
+	local ship = self.ship
+	if not ship then
+		return
+	end
+	if request == Requests.Jump then
+		ship:requestJump(player)
+	elseif request == Requests.HandOff then
+		ship:requestHandOff(player)
+	elseif request == Requests.BreakOff then
+		ship:requestBreakOff(player)
+	elseif request == Requests.Landed then
+		ship:finishSkydive(player)
+	end
+end
+
+return MatchService

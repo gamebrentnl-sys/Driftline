@@ -1,0 +1,33 @@
+--[[
+	Match client entry point: the drop ship view, the skydive, the ring and the
+	match HUD. Movement itself is started by Main.client.luau.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local DropClient = require(script.Parent.Match.DropClient)
+local SkydiveClient = require(script.Parent.Match.SkydiveClient)
+local RingClient = require(script.Parent.Match.RingClient)
+local MatchHud = require(script.Parent.Match.MatchHud)
+
+local folder = MatchShared.waitForFolder()
+local remote = folder:WaitForChild(MatchShared.REMOTE_NAME) :: RemoteEvent
+
+local drop = DropClient.new(folder, remote)
+local skydive = SkydiveClient.new(remote)
+local ring = RingClient.new(folder)
+local hud = MatchHud.new(folder, ring, drop, skydive)
+
+drop:start()
+skydive:start()
+ring:start()
+hud:start()
+
+remote.OnClientEvent:Connect(function(event, text, kind)
+	if event == MatchShared.Events.Banner then
+		hud:showBanner(text, kind)
+	elseif event == MatchShared.Events.Feed then
+		hud:addFeed(text)
+	end
+end)
