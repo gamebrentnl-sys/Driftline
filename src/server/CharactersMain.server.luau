@@ -4,7 +4,9 @@
 	(PoseRelay). Neither changes gameplay, hitboxes or collisions.
 ]]
 
-local HeroArmor = require(script.Parent.Characters.HeroArmor)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local HeroArmor = require(ReplicatedStorage.Shared.Characters.HeroArmor)
 local PoseRelay = require(script.Parent.Characters.PoseRelay)
 
 PoseRelay.start()

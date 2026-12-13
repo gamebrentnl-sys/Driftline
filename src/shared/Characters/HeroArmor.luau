@@ -22,6 +22,9 @@
 	(Transparency only; they keep colliding and animating), and accessories,
 	clothing and the face decal are removed so they don't poke through. With no
 	imported model nothing changes at all: the player's own avatar is shown.
+
+	Lives in Shared so the UI can also call HeroArmor.apply on a dummy inside a
+	ViewportFrame (character select preview). HeroArmor.start() is server-only.
 ]]
 
 local Players = game:GetService("Players")

@@ -70,7 +70,7 @@ nozzles and pods, brushed titanium (rough 0.32, metal 0.9). Visor: smoked glass.
   source, review renders in `assets/renders/`). 65 meshes, ~18,300 triangles total, biggest mesh
   well under Roblox's 20k-per-mesh limit. Report: `assets/models/KestrelCharacter_report.txt`.
 - UVs: automatic smart-UV per mesh (no texture sets yet, colors come from `HeroVisuals` looks).
-- Runtime: `src/server/Characters/HeroArmor.luau` clones, scales and welds the meshes to the
+- Runtime: `src/shared/Characters/HeroArmor.luau` clones, scales and welds the meshes to the
   player's R15 parts; `src/client/Characters/CharacterPresentation.luau` adds procedural
   third-person layers. Untested in Studio until the FBX is imported.
 - Not built: sculpted high-poly, baked normal/AO, painted PBR textures, a skinned (deforming)
