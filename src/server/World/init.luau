@@ -24,6 +24,7 @@ local LowLineStation = require(script.LowLineStation)
 local Pumpline = require(script.Pumpline)
 local Glasshouse = require(script.Glasshouse)
 local Observatory = require(script.Observatory)
+local Saltworks = require(script.Saltworks)
 local Tidewall = require(script.Tidewall)
 
 local World = {}
@@ -35,6 +36,7 @@ World.Locations = {
 	["Cinder Yard"] = CinderYard,
 	["Ferrous Quay"] = FerrousQuay,
 	["Pumpline"] = Pumpline,
+	Saltworks = Saltworks,
 	["Basalt Cut"] = BasaltCut,
 	["Low Line Station"] = LowLineStation,
 }

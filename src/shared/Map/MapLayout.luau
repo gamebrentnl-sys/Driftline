@@ -144,7 +144,7 @@ MapLayout.Locations = {
 		{ 130, 130, 150 },
 		true
 	),
-	loc("Saltworks", -1180, -1070, 4, 200, "Medium", "Mid", "Flat", "Sand", { 196, 186, 160 }, false),
+	loc("Saltworks", -1180, -1070, 4, 200, "Medium", "Mid", "Flat", "Sand", { 196, 186, 160 }, true),
 	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, true),
 	loc("Relay Ridge", 1070, -1290, 20, 160, "Minor", "Low", "Custom", "Rock", { 120, 140, 170 }, false),
 	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, false),
@@ -278,7 +278,8 @@ MapLayout.Roads = {
 		1150,
 		1260
 	),
-	line("R4", 20, -1100, -1200, -650, -1300, -150, -1250, 450, -1550, 850, -1400, 1000, -1330),
+	-- R4 starts at (-1010, -1230), not the spec's (-1100, -1200), which lies inside Saltworks's flat core.
+	line("R4", 20, -1010, -1230, -650, -1300, -150, -1250, 450, -1550, 850, -1400, 1000, -1330),
 	-- R5 gets one extra vertex (410, 368) so its last leg before Pumpline's bridge B4 runs nearly
 	-- straight at the crossing instead of bending 30 degrees on the deck.
 	line("R5", 20, 150, 0, 330, 280, 410, 368, 430, 430, 450, 650, 500, 1000, 600, 1250),
