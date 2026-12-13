@@ -35,10 +35,40 @@ local HeroArms = {}
 local ARM_LOOKS = { Glove = true, Sleeve = true, Armor = true }
 local DEFAULT_LEFT_PALM = Vector3.new(-0.02, -0.24, 0)
 
-local function findSource(legend: string): Instance?
+function HeroArms.findSource(legend: string): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("DriftlineAssets")
 	local folder = assets and assets:FindFirstChild("Arms")
 	return folder and folder:FindFirstChild(legend)
+end
+
+-- Removes the weapon's own gloves and sleeves (the hero's arms take over).
+function HeroArms.dropWeaponArms(built)
+	for i = #built.parts, 1, -1 do
+		local group = built.groups[i]
+		local look = built.looks and built.looks[i]
+		local isArm = group == "LeftArm"
+			or group == "RightArm"
+			or (group == "Pump" and look and ARM_LOOKS[look])
+		if isArm then
+			built.parts[i]:Destroy()
+			table.remove(built.parts, i)
+			table.remove(built.offsets, i)
+			table.remove(built.groups, i)
+			if built.looks then
+				table.remove(built.looks, i)
+			end
+		end
+	end
+end
+
+-- Which group carries the weapon's support hand (LeftArm, or Pump on pump guns)?
+function HeroArms.leftGroupOf(built): string
+	for i, group in built.groups do
+		if group == "Pump" and built.looks and ARM_LOOKS[built.looks[i]] then
+			return "Pump"
+		end
+	end
+	return "LeftArm"
 end
 
 -- Returns true when the hero's arms replaced the weapon's own.
@@ -50,9 +80,9 @@ function HeroArms.apply(built, player: Player?): boolean
 	if type(legend) ~= "string" then
 		return false
 	end
-	local source = findSource(legend)
-	if not source then
-		return false
+	local source = HeroArms.findSource(legend)
+	if not source or source:FindFirstChildWhichIsA("Bone", true) then
+		return false -- skinned v3 arms belong to SkinnedArms
 	end
 
 	local markers: { [string]: Vector3 } = {}
@@ -89,30 +119,10 @@ function HeroArms.apply(built, player: Player?): boolean
 	local leftShift = if built.leftHand then built.leftHand - leftPalm else Vector3.zero
 
 	-- Which group carries the weapon's support hand (LeftArm, or Pump on pump guns)?
-	local leftGroup = "LeftArm"
-	for i, group in built.groups do
-		if group == "Pump" and built.looks and ARM_LOOKS[built.looks[i]] then
-			leftGroup = "Pump"
-		end
-	end
+	local leftGroup = HeroArms.leftGroupOf(built)
 
-	-- Drop the weapon's own arms.
-	for i = #built.parts, 1, -1 do
-		local group = built.groups[i]
-		local look = built.looks and built.looks[i]
-		local isArm = group == "LeftArm"
-			or group == "RightArm"
-			or (group == "Pump" and look and ARM_LOOKS[look])
-		if isArm then
-			built.parts[i]:Destroy()
-			table.remove(built.parts, i)
-			table.remove(built.offsets, i)
-			table.remove(built.groups, i)
-			if built.looks then
-				table.remove(built.looks, i)
-			end
-		end
-	end
+	HeroArms.dropWeaponArms(built)
+	built.leftGroup = leftGroup
 
 	for _, sourcePart in meshes do
 		local prefix, lookName = string.match(sourcePart.Name, "^(%a+)_(%w+)")

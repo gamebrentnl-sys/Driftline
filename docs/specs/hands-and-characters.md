@@ -742,6 +742,28 @@ renders in `assets/renders/hands/kestrel_v3_*.png`, conventions in `docs/VIEWMOD
 - Not verified in Studio yet (needs H3): that bone-local frames survive the Custom-rig import so the
   `HandPoses` quaternions apply as `Bone.Transform` unchanged (check with `Fist`).
 
+### 14c. H3 results (skinned arms runtime, filled in by the H3 builder)
+
+Code: `ArmIK`, `PoseBlend`, `ViewmodelFov`, `ViewCoverage` (shared, Lune-tested in
+`tests/specs/ArmRuntime.spec.luau`), `SkinnedArms` + `ViewmodelDebug` (client), hooks in
+`Viewmodel.luau`/`ViewmodelLooks.luau`. Studio checks: `docs/qa/STUDIO_TEST_CHECKLIST.md` section 13.
+
+- Final `HipOffset (0.95, -0.40, -1.10)`, `HipRotation (1, 3, -3)` unchanged; numbers per FOV in
+  `docs/VIEWMODEL_ARMS.md`. Silhouette coverage 17.1-18.6 % at FOV 70-100 (target 16-22, +-2 holds);
+  muzzle x 58-60 / y 55-57 inside its window. **Deviation:** support hand y is 66-68 %, 2-3 points
+  under the 70-85 % window: muzzle y <= 58 and support hand y >= 70 cannot both hold on this gun
+  (the two points are 11 points apart), so the muzzle window won.
+- Deviations from 6.4: (1) shoulders/elbows/wrists come from the arms' own markers, config has only
+  pole fallbacks; (2) no stretching: an unreachable target stops short; (3) only rotations are
+  written to `Bone.Transform`; (4) FOV kicks are not followed (`Fov.TrackKick`), spec fallback;
+  (5) FOV scale is uniform about a pivot (not the spec's "scale about the root") to keep the depth error
+  small; dynamic reload offsets are scaled by the same factor so the hand stays on the magazine.
+- Not verified in Studio: bone-local frames after the Custom-rig import (Fist check), the Wisp/Breaker
+  look with the new hip pose, cost of `ScaleTo` during FOV changes (settings only, no per-frame calls).
+- Measured here: `tools/luau-smoke/smoke_viewmodel.luau` runs the skinned path (right arm identity,
+  left arm moves on reload, FOV scale 1.198 at base FOV 80); `tools/blender/viewmodel_framing.py`
+  reproduces the framing numbers on the real FBX meshes.
+
 ---
 
 ## 15. Open decisions

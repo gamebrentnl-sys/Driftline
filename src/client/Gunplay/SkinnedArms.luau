@@ -1,0 +1,353 @@
+--[[
+	SkinnedArms
+
+	Runtime for the skinned first-person arms (spec 10, H3). The imported model
+
+	  ReplicatedStorage.DriftlineAssets.Arms.<LegendId>
+	    Arms_Glove / Arms_Sleeve / Arms_Armor / Arms_Energy   (MeshParts, each with the
+	    same 39 Bones inside, rig type Custom, see docs/ASSET_IMPORT.md step J)
+	    Marker_Root/Front/Top, Marker_<Side>Shoulder/Elbow/Wrist/Palm
+
+	is cloned into the viewmodel, placed rigidly at the gun's root like any other
+	viewmodel part and then posed by writing Bone.Transform every frame:
+
+	  - right arm: stays in the bind pose (right hand on the shared pistol grip)
+	  - left arm: two-bone IK (ArmIK) from the shoulder marker to the weapon's
+	    Marker_LeftHand, moved by the reload / pump / inspect offsets the viewmodel
+	    already computes; the hand follows their rotation, half the roll goes to the
+	    twist bone. A target out of reach stops short (no popping).
+	  - fingers: PoseBlend of HandPoses (right GripPistol -> GripTrigger by trigger
+	    pull, left per-weapon pose -> MagGrab while reaching for the magazine)
+
+	Only rotations are written (no translations), so bone scale/unit questions never
+	matter. Without the asset (or without markers/bones) apply() returns false and
+	HeroArms (rigid v2 arms) or the weapon's own arms stay.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ArmIK = require(ReplicatedStorage.Shared.Gunplay.ArmIK)
+local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local PoseBlend = require(ReplicatedStorage.Shared.Characters.PoseBlend)
+local HeroArms = require(script.Parent.HeroArms)
+
+local IK = GunplayConfig.Viewmodel.Ik
+
+local SkinnedArms = {}
+SkinnedArms.__index = SkinnedArms
+
+local warned: { [string]: boolean } = {}
+local function warnOnce(key: string, message: string)
+	if not warned[key] then
+		warned[key] = true
+		warn("[Driftline] " .. message)
+	end
+end
+
+local ARM_BONES = { "upperarm", "lowerarm", "lowerarm_twist", "hand" }
+
+type BoneInfo = {
+	bone: Bone,
+	name: string,
+	parentName: string?,
+	bindInverse: CFrame, -- design-axes bind rotation, inverted
+	bind: CFrame,
+}
+
+-- Bind rotation of every bone of one part, in the part's local axes (chain of Bone.CFrame).
+local function bindRotations(part: BasePart): { [Bone]: CFrame }
+	local result: { [Bone]: CFrame } = {}
+	local function rotationOf(bone: Bone): CFrame
+		local cached = result[bone]
+		if cached then
+			return cached
+		end
+		local parent = bone.Parent
+		local rotation = bone.CFrame.Rotation
+		if parent and parent:IsA("Bone") then
+			rotation = rotationOf(parent) * rotation
+		end
+		result[bone] = rotation
+		return rotation
+	end
+	for _, descendant in part:GetDescendants() do
+		if descendant:IsA("Bone") then
+			rotationOf(descendant)
+		end
+	end
+	return result
+end
+
+local function quatToCFrame(q): CFrame
+	return CFrame.new(0, 0, 0, q[1], q[2], q[3], q[4])
+end
+
+-- Returns true when the hero's skinned arms replaced the weapon's own.
+function SkinnedArms.apply(built, player: Player?): boolean
+	if not built.imported or not player then
+		return false
+	end
+	local legend = player:GetAttribute("Legend")
+	if type(legend) ~= "string" then
+		return false
+	end
+	local source = HeroArms.findSource(legend)
+	if not source or not source:FindFirstChildWhichIsA("Bone", true) then
+		return false
+	end
+
+	local markers: { [string]: Vector3 } = {}
+	local meshes: { BasePart } = {}
+	for _, descendant in source:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local markerName = string.match(descendant.Name, "^Marker_(%w+)")
+			if markerName then
+				markers[markerName] = descendant.Position
+			elseif descendant:FindFirstChildWhichIsA("Bone", true) then
+				table.insert(meshes, descendant)
+			end
+		end
+	end
+	local root, front, top = markers.Root, markers.Front, markers.Top
+	if not (root and front and top) or #meshes == 0 then
+		warnOnce(legend, `Arms '{legend}' have bones but no Marker_Root/Front/Top. Import the whole FBX.`)
+		return false
+	end
+	for _, side in { "Left", "Right" } do
+		for _, joint in { "Shoulder", "Elbow", "Wrist" } do
+			if not markers[side .. joint] then
+				warnOnce(legend, `Arms '{legend}' miss Marker_{side}{joint}; using the rigid arms.`)
+				return false
+			end
+		end
+	end
+	local unit = (front - root).Magnitude
+	if unit < 1e-4 then
+		return false
+	end
+	local backAxis = (root - front).Unit
+	local upAxis = (top - root).Unit
+	local rightAxis = upAxis:Cross(backAxis).Unit
+	upAxis = backAxis:Cross(rightAxis).Unit
+	local frame = CFrame.fromMatrix(root, rightAxis, upAxis, backAxis)
+	local scale = 1 / unit
+	local function toDesign(point: Vector3): Vector3
+		return frame:PointToObjectSpace(point) * scale
+	end
+
+	local self = setmetatable({}, SkinnedArms)
+	self.legend = legend
+	self.importScale = scale
+	self.scale = 1
+	self.parts = {}
+	self.sides = {}
+
+	local rigs = {}
+	for _, side in { "l", "r" } do
+		local name = if side == "l" then "Left" else "Right"
+		rigs[side] = {
+			shoulder = toDesign(markers[name .. "Shoulder"]),
+			elbow = toDesign(markers[name .. "Elbow"]),
+			wrist = toDesign(markers[name .. "Wrist"]),
+			pole = if side == "l" then IK.PoleLeft else IK.PoleRight,
+		}
+	end
+	self.rigs = rigs
+
+	-- Support hand: where the arms' palm sits vs where the weapon wants it.
+	local palm = if markers.LeftPalm then toDesign(markers.LeftPalm) else rigs.l.wrist
+	self.leftShift = if built.leftHand then built.leftHand - palm else Vector3.zero
+	self.leftFrame = CFrame.identity
+	if built.leftHandFwd and built.leftHandUp and built.leftHand then
+		local forward = built.leftHandFwd - built.leftHand
+		local up = built.leftHandUp - built.leftHand
+		if forward.Magnitude > 1e-4 and up.Magnitude > 1e-4 then
+			-- Rotation from the gun axes (the arms are authored on them) to the weapon's frame.
+			local f = forward.Unit
+			local u = (up - f * up:Dot(f)).Unit
+			local r = f:Cross(u)
+			local target = CFrame.fromMatrix(Vector3.zero, r, u, -f)
+			self.leftFrame = target -- gun frame (right X, up Y, back Z) is the identity
+		end
+	end
+
+	HeroArms.dropWeaponArms(built)
+
+	local model = Instance.new("Model")
+	model.Name = "SkinnedArms"
+	for _, sourcePart in meshes do
+		local part = sourcePart:Clone()
+		for _, child in part:GetChildren() do
+			if not (child:IsA("SurfaceAppearance") or child:IsA("Bone")) then
+				child:Destroy()
+			end
+		end
+		local relative = frame:ToObjectSpace(sourcePart.CFrame)
+		local offset = CFrame.new(relative.Position * scale) * relative.Rotation
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Massless = true
+		part.CollisionGroup = GunplayNet.CollisionGroups.Effects
+		part:SetAttribute("HeroArm", true)
+		part.Parent = model
+
+		-- Bones of this part by name with their bind rotation in design axes.
+		local bind = bindRotations(part)
+		local byName: { [string]: BoneInfo } = {}
+		for bone, rotation in bind do
+			local parentBone = bone.Parent
+			local design = relative.Rotation * rotation
+			byName[bone.Name] = {
+				bone = bone,
+				name = bone.Name,
+				parentName = if parentBone and parentBone:IsA("Bone") then parentBone.Name else nil,
+				bind = design,
+				bindInverse = design:Inverse(),
+			}
+		end
+		table.insert(self.parts, { part = part, bones = byName })
+
+		local lookName = string.match(sourcePart.Name, "_(%w+)$") or "Glove"
+		table.insert(built.parts, part)
+		table.insert(built.offsets, offset)
+		table.insert(built.groups, "Skinned")
+		if built.looks then
+			table.insert(built.looks, lookName)
+		end
+	end
+	if math.abs(scale - 1) > 1e-3 then
+		model:ScaleTo(scale)
+	end
+	model.Parent = built.model
+	self.model = model
+
+	-- Bone lookup sanity: every part needs the arm chain, or the rig is not what we expect.
+	for _, entry in self.parts do
+		for _, side in { "l", "r" } do
+			for _, base in ARM_BONES do
+				if not entry.bones[`{base}_{side}`] then
+					warnOnce(legend, `Arms '{legend}': bone {base}_{side} missing in {entry.part.Name}.`)
+					model:Destroy()
+					return false
+				end
+			end
+		end
+	end
+
+	self.leftPose = "Handguard"
+	self.last = {}
+	self.lastIk = { l = nil, r = nil }
+	self.fingerKey = {}
+	self.fingerPose = nil :: string?
+	built.skinned = self
+	built.leftGroup = HeroArms.leftGroupOf(built)
+	return true
+end
+
+-- Rescale for the viewmodel FOV emulation (model:ScaleTo is absolute).
+function SkinnedArms:setScale(s: number)
+	if self.scale ~= s then
+		self.scale = s
+		self.model:ScaleTo(self.importScale * s)
+	end
+end
+
+function SkinnedArms:setLeftPose(name: string)
+	self.leftPose = name
+end
+
+local IDENTITY = CFrame.identity
+
+local function writeArm(self, side: string, result)
+	local deltas = {
+		[`upperarm_{side}`] = result.upper,
+		[`lowerarm_{side}`] = result.lower,
+		[`lowerarm_twist_{side}`] = result.twist,
+		[`hand_{side}`] = result.hand,
+	}
+	for _, entry in self.parts do
+		for name, delta in deltas do
+			local info = entry.bones[name]
+			local parentDelta = if info.parentName then deltas[info.parentName] else nil
+			local transform = info.bindInverse
+				* (parentDelta and parentDelta:Inverse() or IDENTITY)
+				* delta
+				* info.bind
+			info.bone.Transform = transform
+		end
+	end
+end
+
+local function solveSide(self, side: string, wristTarget: Vector3, handRotation: CFrame)
+	local last = self.lastIk[side]
+	if
+		last
+		and (last.position - wristTarget).Magnitude < 1e-5
+		and last.rotation:FuzzyEq(handRotation, 1e-5)
+	then
+		return
+	end
+	self.lastIk[side] = { position = wristTarget, rotation = handRotation }
+	local result = ArmIK.pose(self.rigs[side], wristTarget, handRotation)
+	self.clamped = result.clamped
+	self.lastResult = result
+	writeArm(self, side, result)
+end
+
+local function writeFingers(self, side: string, weights: { [string]: number })
+	local blended = PoseBlend.blend(side, weights)
+	for _, entry in self.parts do
+		for bone, q in blended do
+			local info = entry.bones[bone]
+			if info then
+				info.bone.Transform = quatToCFrame(q)
+			end
+		end
+	end
+end
+
+--[[
+	Per frame, after the viewmodel's offsets are known. All in design space (unscaled):
+	  leftChain      the viewmodel's support-hand offset (reload reach, pump)
+	  triggerPull    0..1
+	  magReach       0..1, how far the support hand has opened/closed on the magazine
+]]
+function SkinnedArms:update(leftChain: CFrame, triggerPull: number, magReach: number)
+	-- Left arm IK (the right arm keeps its bind pose on the pistol grip).
+	local rig = self.rigs.l
+	local wristTarget = leftChain * (rig.wrist + self.leftShift)
+	solveSide(self, "l", wristTarget, leftChain.Rotation * self.leftFrame)
+
+	-- Fingers: recompute only when the quantised inputs changed.
+	local qPull = math.floor(math.clamp(triggerPull, 0, 1) * 20 + 0.5)
+	if self.fingerKey.r ~= qPull then
+		self.fingerKey.r = qPull
+		local pull = qPull / 20
+		writeFingers(self, "r", { GripPistol = 1 - pull, GripTrigger = pull })
+	end
+	local qMag = math.floor(math.clamp(magReach, 0, 1) * 20 + 0.5)
+	if self.fingerKey.l ~= qMag or self.fingerPose ~= self.leftPose then
+		self.fingerKey.l = qMag
+		self.fingerPose = self.leftPose
+		local reach = qMag / 20
+		writeFingers(self, "l", { [self.leftPose] = 1 - reach, MagGrab = reach })
+	end
+end
+
+-- Bone positions in the world (for the debug coverage tool).
+function SkinnedArms:boneWorldPositions(): { Vector3 }
+	local out = {}
+	local entry = self.parts[1]
+	if entry then
+		for _, info in entry.bones do
+			table.insert(out, info.bone.TransformedWorldCFrame.Position)
+		end
+	end
+	return out
+end
+
+return SkinnedArms

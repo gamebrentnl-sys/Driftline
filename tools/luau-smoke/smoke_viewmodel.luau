@@ -26,6 +26,25 @@ CF.__index = function(c, k)
 		return function(a, v)
 			return (a:Inverse() * CFrame.new(v.X, v.Y, v.Z)).Position
 		end
+	elseif k == "VectorToWorldSpace" then
+		return function(a, v)
+			return a.Rotation * v
+		end
+	elseif k == "FuzzyEq" then
+		return function(a, b)
+			return (a.Position - b.Position).Magnitude < 1e-4
+		end
+	elseif k == "ToAxisAngle" then
+		return function(a)
+			local m = rawget(a, "r")
+			local cosA = math.clamp((m[1] + m[5] + m[9] - 1) / 2, -1, 1)
+			local angle = math.acos(cosA)
+			local ax = Vector3.new(m[8] - m[6], m[3] - m[7], m[4] - m[2])
+			if ax.Magnitude < 1e-9 then
+				return Vector3.new(0, 1, 0), 0
+			end
+			return ax.Unit, angle
+		end
 	elseif k == "ToEulerAnglesYXZ" then
 		return function(a)
 			local m = rawget(a, "r")
@@ -57,14 +76,32 @@ end
 local oldInstIndex = Inst.__index
 Inst.__index = function(self, k)
 	if k == "Clone" then
-		return function(src)
+		local function clone(src)
 			local copy = Instance.new(src.ClassName)
 			for key, value in rawget(src, "_props") do
 				if key ~= "Parent" then
 					rawget(copy, "_props")[key] = value
 				end
 			end
+			for _, child in src:GetChildren() do
+				clone(child).Parent = copy
+			end
 			return copy
+		end
+		return clone
+	elseif k == "FindFirstChildWhichIsA" then
+		return function(src, class, recursive)
+			local list = if recursive then src:GetDescendants() else src:GetChildren()
+			for _, c in list do
+				if c:IsA(class) then
+					return c
+				end
+			end
+			return nil
+		end
+	elseif k == "ScaleTo" then
+		return function(src, scale)
+			rawget(src, "_props").Scale = scale
 		end
 	elseif k == "GetAttributeChangedSignal" then
 		return function()
@@ -354,4 +391,105 @@ end
 checkParts(vm2, "hero arms")
 vm2:destroy()
 print("HeroArms  OK  left hand at", leftHandOffset.X, leftHandOffset.Y, leftHandOffset.Z)
+
+-- ── 4. Skinned arms (v3): bones, IK on the support hand, finger poses ──────
+local skinnedFolder = Instance.new("Folder")
+skinnedFolder.Name = "Arms"
+local skinnedRoot = Instance.new("Model")
+skinnedRoot.Name = "Kestrel"
+-- Replace the rigid hero arms from section 3 with the skinned rig.
+armsFolder:FindFirstChild("Kestrel").Parent = nil
+skinnedRoot.Parent = armsFolder
+local function skinnedMesh(name)
+	local part = Instance.new("MeshPart")
+	part.Name = name
+	part.Size = Vector3.new(0.1, 0.1, 0.1)
+	part.Position = Vector3.zero
+	part.CFrame = CFrame.new(0, 0, 0)
+	part.Parent = skinnedRoot
+	local function bone(boneName, parent, position)
+		local b = Instance.new("Bone")
+		b.Name = boneName
+		b.CFrame = CFrame.new(position.X, position.Y, position.Z)
+		b.Transform = CFrame.new()
+		b.Parent = parent
+		return b
+	end
+	local root = bone("Root", part, Vector3.zero)
+	for _, side in { "l", "r" } do
+		local sign = if side == "l" then -1 else 1
+		local up = bone("upperarm_" .. side, root, Vector3.new(0.5 * sign, -0.5, 1.9))
+		local low = bone("lowerarm_" .. side, up, Vector3.new(0, -0.3, -0.8))
+		bone("lowerarm_twist_" .. side, low, Vector3.new(0, 0, -0.4))
+		local hand = bone("hand_" .. side, low, Vector3.new(0, 0, -0.7))
+		for _, finger in { "thumb", "index", "middle", "ring", "pinky" } do
+			local f1 = bone(finger .. "_01_" .. side, hand, Vector3.new(0, 0, -0.1))
+			local f2 = bone(finger .. "_02_" .. side, f1, Vector3.new(0, 0, -0.1))
+			bone(finger .. "_03_" .. side, f2, Vector3.new(0, 0, -0.1))
+		end
+	end
+	return part
+end
+skinnedMesh("Arms_Glove")
+skinnedMesh("Arms_Sleeve")
+local function marker(name, x, y, z)
+	local part = Instance.new("MeshPart")
+	part.Name = "Marker_" .. name
+	part.Size = Vector3.new(0.1, 0.1, 0.1)
+	part.Position = Vector3.new(x, y, z)
+	part.CFrame = CFrame.new(x, y, z)
+	part.Parent = skinnedRoot
+end
+marker("Root", 0, 0, 0)
+marker("Front", 0, 0, -1)
+marker("Top", 0, 1, 0)
+marker("LeftPalm", -0.006, -0.186, -1.317)
+marker("LeftShoulder", -0.556, -0.978, 0.286)
+marker("LeftElbow", -0.469, -0.629, -0.5)
+marker("LeftWrist", -0.17, -0.245, -1.2)
+marker("RightShoulder", 0.507, -0.471, 1.899)
+marker("RightElbow", 0.376, -0.775, 1.1)
+marker("RightWrist", 0.13, -0.31, 0.43)
+
+local vm3 = Viewmodel.new(nil)
+vm3:setWeapon("Kestrel", GunplayConfig.Weapons.Kestrel)
+local b3 = vm3._built
+assert(b3.skinned, "skinned arms not applied")
+local skinnedParts = 0
+for i, part in b3.parts do
+	if b3.groups[i] == "Skinned" then
+		skinnedParts += 1
+	end
+	assert(part.Name ~= "LeftArm_Glove" and part.Name ~= "RightArm_Sleeve", "weapon arms not removed")
+end
+assert(skinnedParts == 2, "expected 2 skinned parts, got " .. skinnedParts)
+local function transformOf(partIndex, boneName)
+	local entry = b3.skinned.parts[partIndex]
+	return entry.bones[boneName].bone.Transform
+end
+for step = 1, 90 do
+	vm3:update(1 / 60, camera, info({ reloadProgress = step / 90, reloadEmpty = true, firing = step % 20 < 10 }))
+end
+checkParts(vm3, "skinned arms")
+local leftUpper = transformOf(1, "upperarm_l").Rotation
+local rightUpper = transformOf(1, "upperarm_r").Rotation
+local function angleOf(cf)
+	local _, angle = cf:ToAxisAngle()
+	return angle
+end
+assert(angleOf(rightUpper) < 1e-6, "right arm must stay in the bind pose")
+local moved = false
+for step = 1, 60 do
+	vm3:update(1 / 60, camera, info({ reloadProgress = 0.2 }))
+	if angleOf(transformOf(1, "upperarm_l").Rotation) > 1e-3 then
+		moved = true
+	end
+end
+assert(moved, "left arm did not follow the reload reach")
+assert(angleOf(transformOf(2, "upperarm_l").Rotation) == angleOf(transformOf(1, "upperarm_l").Rotation), "parts differ")
+local ratio = rawget(b3.skinned.model, "_props").Scale
+assert(ratio and math.abs(ratio - b3.skinned.importScale * vm3._scale) < 1e-9, "arms model not scaled with the FOV")
+assert(math.abs(vm3._scale - math.tan(math.rad(40)) / math.tan(math.rad(35))) < 1e-6, "fov scale wrong")
+vm3:destroy()
+print("Skinned   OK  fov scale", vm3._scale, " left upper arm turned", angleOf(transformOf(1, "upperarm_l").Rotation))
 print("smoke_viewmodel: all checks passed")

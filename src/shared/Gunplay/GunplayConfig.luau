@@ -173,7 +173,7 @@ GunplayConfig.Feedback = {
 
 -- ─── Viewmodel ──────────────────────────────────────────────────────────────
 GunplayConfig.Viewmodel = {
-	HipOffset = Vector3.new(0.68, -0.66, -1.5), -- gun position relative to the camera (studs)
+	HipOffset = Vector3.new(0.95, -0.40, -1.10), -- gun position relative to the camera (studs), for Fov.Reference (retuned in H3: tools/blender/viewmodel_framing.py)
 	HipRotation = Vector3.new(1, 3, -3), -- pitch, yaw, roll (degrees): muzzle turned a bit toward the center
 	AdsDistance = 1.35, -- how far in front of the eye the sight sits when aiming
 	SprintOffset = Vector3.new(0.35, -0.35, 0.15),
@@ -202,8 +202,34 @@ GunplayConfig.Viewmodel = {
 	},
 	DefaultGlowColor = Color3.fromRGB(90, 200, 255), -- energy coils and sights
 
-	-- Per-weapon hip pose tweaks (optional): { HipOffset = Vector3, HipRotation = Vector3 }.
-	PerWeapon = {},
+	-- Viewmodel field of view emulation (spec 10, section 5.1). The viewmodel is drawn
+	-- at the world FOV, so it is scaled by tan(world / 2) / tan(Reference / 2) about
+	-- Pivot (design space, the middle of gun + arms) to look like Reference.
+	-- HipOffset below is authored for Reference. TrackKick: also follow the sprint/slide
+	-- FOV kick (costs a rescale per frame during kicks; off = base FOV setting only).
+	Fov = {
+		Reference = 70, -- vertical degrees
+		Compensate = true,
+		RescaleStep = 0.01,
+		Pivot = Vector3.new(0, -0.25, -0.9),
+		TrackKick = false,
+	},
+
+	-- Skinned arms (spec 10, section 6.4). Shoulders, elbows and wrists come from the
+	-- Marker_<Side>Shoulder/Elbow/Wrist cubes inside the arms FBX; Pole is only used
+	-- when the bind arm is straight (bend direction, design space).
+	Ik = {
+		PoleRight = Vector3.new(0.6, -1, 0.3),
+		PoleLeft = Vector3.new(-0.6, -1, 0.2),
+	},
+
+	-- Per-weapon hip pose tweaks (optional): { HipOffset = Vector3, HipRotation = Vector3,
+	-- LeftHandPose = "Handguard" | "Narrow" | "Vertical" | "Pump" } (HandPoses names).
+	PerWeapon = {
+		Kestrel = { LeftHandPose = "Handguard" },
+		Wisp = { LeftHandPose = "Narrow" },
+		Breaker = { LeftHandPose = "Pump" },
+	},
 
 	-- Procedural animation layers (src/client/Gunplay/Viewmodel.luau). All of it is
 	-- visual only. Springs are exact (same motion at any frame rate).

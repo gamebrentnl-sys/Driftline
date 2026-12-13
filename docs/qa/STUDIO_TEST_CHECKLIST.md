@@ -244,3 +244,19 @@ Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` invento
 | R18 | Debug match | In the range press F6, then F7 | F6 starts the match with a fresh match inventory and no range items on the floor; F7 returns to the lobby; walking into the range re-enters range mode | UNTESTED |
 | R19 | Coil Station | Go to the Coil Station pad (combat matrix S13) | Dummies spawn and look like training frames | UNTESTED |
 | R20 | Performance | Stand on the firing line and in the shed, F3 overlay, High preset | 60 FPS or more; part count under 2,500 | UNTESTED |
+
+## 13. Skinned first-person arms (spec 10, H3; import step J in `docs/ASSET_IMPORT.md`)
+
+Set Workspace attribute `DL_ViewmodelDebug = true` first (Output prints framing numbers every 2 s).
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| H1 | Import sanity | Import `KestrelArmsV3.fbx` (Rig Type Custom), put it at `DriftlineAssets.Arms.Kestrel`, Play | No `[Driftline] Arms 'Kestrel'` warning in Output; gloved hands and sleeves, not the blocks | UNTESTED |
+| H2 | Fist check | Command bar, game running: curl the right index/middle/ring/pinky `_01_r` bones 70 degrees about X (snippet in ASSET_IMPORT step J, item 6.5) | Fingers curl towards the palm | UNTESTED |
+| H3 | Framing FOV 80 | Hip, standing still, Kestrel AR | Debug line: muzzle x 58-62 / y 52-58 %, support hand x 60-72 / y 64-72 %, fov scale 1.198; hands read as gloved hands | UNTESTED |
+| H4 | Framing FOV 70 and 100 | Settings > Field of View | Gun and hands keep the same size on screen (coverage within +-2 points), no stretch at 100 | UNTESTED |
+| H5 | Trigger finger | Hold fire | Right index moves to the trigger and back, smoothly | UNTESTED |
+| H6 | Reload reach | Reload (normal and empty) | Left arm bends to the mag and back, fingers open then close, no popping, elbow stays out of the view | UNTESTED |
+| H7 | ADS | Aim down sights | Sight centred, arms do not cross the sight picture | UNTESTED |
+| H8 | Other guns | Equip Wisp and Breaker | Hands still on the gun (rigid or skinned), no errors in Output; Breaker support hand rides the pump | UNTESTED |
+| H9 | Sprint / slide | Sprint, slide, jump | No forearm clipping into the camera, arms follow the gun | UNTESTED |
