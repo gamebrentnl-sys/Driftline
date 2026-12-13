@@ -495,7 +495,7 @@ function MatchService:_runLegendSelect(shipSquads: { any }, settings: any, rng: 
 	end
 	while not allDone() and not self._ending do
 		local now = Workspace:GetServerTimeNow()
-		for squadId, pick in self._picks do
+		for _, pick in self._picks do
 			for _, made in pick:tick(now) do
 				self:_applyPick(pick, made.userId, made.legend, pickedBy)
 			end
