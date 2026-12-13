@@ -175,7 +175,7 @@ structure.Parent = workspace
 local detail = Instance.new("Model")
 detail.Name = "Detail"
 detail.Parent = workspace
-local origin = roblox.CFrame.new(1285.7, 0, 9964.3)
+local origin = roblox.CFrame.new(100, 0, 9000)
 local t0 = os.clock()
 local labelHeight = location.build(structure, detail, origin)
 print(string.format("built %s in %.2fs, label height %s", LOCATION, os.clock() - t0, tostring(labelHeight)))
@@ -223,50 +223,82 @@ for k, v in stats do
 	print(k, v)
 end
 
--- OBB overlap (separating axis theorem) between a part and a probe box.
-local function axes(cf)
-	return { cf.RightVector, cf.UpVector, cf.LookVector }
+-- Convex overlap (separating axis theorem) on vertex sets: boxes and wedges
+-- exactly; balls/cylinders by an inscribed box (slightly optimistic).
+local V3 = roblox.Vector3
+local function boxShape(cf, size)
+	local hx, hy, hz = size.X / 2, size.Y / 2, size.Z / 2
+	local verts = {}
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				table.insert(verts, (cf * roblox.CFrame.new(sx * hx, sy * hy, sz * hz)).Position)
+			end
+		end
+	end
+	local axes = { cf.RightVector, cf.UpVector, cf.LookVector }
+	return { verts = verts, normals = axes, edges = axes }
 end
-local function project(cf, size, axis)
-	local r = 0
-	local a = axes(cf)
-	r += math.abs(a[1]:Dot(axis)) * size.X / 2
-	r += math.abs(a[2]:Dot(axis)) * size.Y / 2
-	r += math.abs(a[3]:Dot(axis)) * size.Z / 2
-	return r
+local function wedgeShape(cf, size)
+	-- Tall end at local +Z, slope facing local -Z and up.
+	local hx, hy, hz = size.X / 2, size.Y / 2, size.Z / 2
+	local verts = {}
+	for _, sx in { -1, 1 } do
+		for _, p in { { -hy, -hz }, { -hy, hz }, { hy, hz } } do
+			table.insert(verts, (cf * roblox.CFrame.new(sx * hx, p[1], p[2])).Position)
+		end
+	end
+	local slopeNormal = (cf.Rotation * V3.new(0, size.Z, -size.Y)).Unit
+	local slopeDir = (cf.Rotation * V3.new(0, size.Y, size.Z)).Unit
+	return {
+		verts = verts,
+		normals = { cf.RightVector, cf.UpVector, cf.LookVector, slopeNormal },
+		edges = { cf.RightVector, cf.UpVector, cf.LookVector, slopeDir },
+	}
 end
-local function overlaps(cfA, sizeA, cfB, sizeB)
-	local d = cfB.Position - cfA.Position
+local function interval(shape, axis)
+	local lo, hi = math.huge, -math.huge
+	for _, v in shape.verts do
+		local d = v:Dot(axis)
+		lo = math.min(lo, d)
+		hi = math.max(hi, d)
+	end
+	return lo, hi
+end
+local function intersects(a, b)
 	local list = {}
-	for _, v in axes(cfA) do table.insert(list, v) end
-	for _, v in axes(cfB) do table.insert(list, v) end
-	for _, a in axes(cfA) do
-		for _, b in axes(cfB) do
-			local c = a:Cross(b)
+	for _, n in a.normals do table.insert(list, n) end
+	for _, n in b.normals do table.insert(list, n) end
+	for _, e1 in a.edges do
+		for _, e2 in b.edges do
+			local c = e1:Cross(e2)
 			if c.Magnitude > 1e-4 then table.insert(list, c.Unit) end
 		end
 	end
 	for _, axis in list do
-		if math.abs(d:Dot(axis)) > project(cfA, sizeA, axis) + project(cfB, sizeB, axis) - 0.02 then
+		local a0, a1 = interval(a, axis)
+		local b0, b1 = interval(b, axis)
+		if a1 < b0 + 0.02 or b1 < a0 + 0.02 then
 			return false
 		end
 	end
 	return true
 end
--- Shapes: balls/cylinders are approximated by an inscribed box (slightly
--- optimistic) to avoid corner false positives.
 local function shapeOf(p)
 	local size = p.Size
+	if p:IsA("WedgePart") then
+		return wedgeShape(p.CFrame, size), size
+	end
 	if p:IsA("Part") then
 		if p.Shape == roblox.Enum.PartType.Ball then
 			local s = math.min(size.X, size.Y, size.Z) * 0.75
-			return p.CFrame, roblox.Vector3.new(s, s, s)
+			return boxShape(p.CFrame, V3.new(s, s, s)), size
 		elseif p.Shape == roblox.Enum.PartType.Cylinder then
 			local d = math.min(size.Y, size.Z) * 0.75
-			return p.CFrame, roblox.Vector3.new(size.X, d, d)
+			return boxShape(p.CFrame, V3.new(size.X, d, d)), size
 		end
 	end
-	return p.CFrame, size
+	return boxShape(p.CFrame, size), size
 end
 
 local STAND = roblox.Vector3.new(2.2, 4.4, 2.2)
@@ -284,9 +316,11 @@ for _, probe in location.probes do
 			local p = a:Lerp(b, s / steps) + roblox.Vector3.new(0, 1 + size.Y / 2, 0)
 			local look = b - a
 			local cf = if look.Magnitude > 0.01 then roblox.CFrame.lookAt(p, p + roblox.Vector3.new(look.X, 0, look.Z) + roblox.Vector3.new(0, 0, 1e-3)) else roblox.CFrame.new(p)
+			local probeShape = boxShape(cf, size)
 			for _, part in colliders do
-				local pcf, psize = shapeOf(part)
-				if (pcf.Position - p).Magnitude < psize.Magnitude / 2 + 4 and overlaps(cf, size, pcf, psize) then
+				local pcf = part.CFrame
+				local psize = part.Size
+				if (pcf.Position - p).Magnitude < psize.Magnitude / 2 + 4 and intersects(probeShape, (shapeOf(part))) then
 					local l = origin:PointToObjectSpace(p)
 					blocked = string.format("leg %d blocked by %s at (%.1f, %.1f, %.1f)", i, part:GetFullName(), l.X, l.Y - 1 - size.Y / 2, l.Z)
 					break

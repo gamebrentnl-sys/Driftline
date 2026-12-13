@@ -12,6 +12,7 @@
 	  scale their particle counts, and hides "DriftlineDecor" parts on Low.
 	- Follows the preset picked in the settings menu (player attribute
 	  "DL_GraphicsQuality": "Auto" or a preset name).
+	- Runs ShadowBudget: only the nearest N local lights cast shadows (N per preset).
 	- Runs ZoneLighting: interiors get their own light profile.
 ]]
 
@@ -25,6 +26,7 @@ local UserInputService = game:GetService("UserInputService")
 local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQuality)
 local LightingApplier = require(ReplicatedStorage.Shared.Graphics.LightingApplier)
 local LightingPresets = require(ReplicatedStorage.Shared.Graphics.LightingPresets)
+local ShadowBudget = require(script.Parent.Rendering.ShadowBudget)
 local ZoneLighting = require(script.Parent.Rendering.ZoneLighting)
 
 local player = Players.LocalPlayer
@@ -116,6 +118,7 @@ local function applyCurrent()
 	LightingApplier.apply(currentPreset, currentTier)
 	ZoneLighting.setBase(currentPreset, currentTier)
 	player:SetAttribute(GraphicsQuality.Attribute, currentTier)
+	ShadowBudget.setLimit(GraphicsQuality.Tiers[currentTier].ShadowLights)
 	local decor = GraphicsQuality.Tiers[currentTier].Decor
 	if decor ~= decorVisible then
 		setDecorVisible(decor)
@@ -129,6 +132,7 @@ while serverPreset == nil do
 	serverPreset = Lighting:GetAttribute(LightingApplier.PresetAttribute)
 end
 currentPreset = serverPreset
+ShadowBudget.start()
 applyCurrent()
 
 -- If the server switches preset (e.g. a future day/night or map change), follow it.
@@ -203,6 +207,7 @@ do
 	local windowFrames = 0
 	RunService.Heartbeat:Connect(function(dt)
 		ZoneLighting.step(dt)
+		ShadowBudget.step(dt)
 		elapsed += dt
 		if manualTier or currentTier == "Low" or elapsed < GraphicsQuality.WarmupSeconds then
 			return

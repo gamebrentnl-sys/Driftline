@@ -10,7 +10,7 @@ The vertical slice is the gate for everything else: see [VERTICAL_SLICE.md](VERT
 Nothing in P2/P3 should take time away from a P0/P1 item that is not done.
 
 Owned by the integration thread. Each owner thread updates its own rows; the integration thread
-re-checks them against `main`. Last full re-scan: **2026-12-13 05:35 (Amsterdam)**, `main` at `1c25285` (PR 28). CI on `main`: green (119 unit + 16 security tests).
+re-checks them against `main`. Last full re-scan: **2026-12-13 05:45 (Amsterdam)**, `main` at `1098482` (PR 34). CI on `main`: green (126 unit + 16 security tests + interior smoke test).
 
 ## Status labels
 
@@ -61,7 +61,7 @@ regression · `person` needs the person (Studio import, approval, account action
 | F-05 | Integration checks after each merge: overlapping world positions, shared services (Lighting, Camera, GUI), remote names | integ | P0 | — | M/M | In progress | — | No two systems build in the same space or fight over the same property |
 | F-06 | Lookdev area overlapped the firing range lane (spheres, container, shelter stood between player and dummies) | integ | P0 | — | S/L | Integrated (PR 18) | CI | Lookdev moved to (190,0,-110), clear of the range |
 | F-07 | Automated Luau tests for pure modules (MovementMath, RingMath, AbilityState, Ballistics, Spring) + CI job | qa | P1 | F-01 | M/M | Tested | unit (119 + 16 security, Lune in CI; PRs 17, 23, 30) | Tests run in CI and fail on a broken module |
-| F-09 | In-game menu input leaked into gameplay: gamepad B closed the menu **and** crouched; clicks beside the menu window could fire | integ (movement), gun (firing) | P1 | H-04 | S/L | Implemented (movement side, PR by integration); gunplay side routed to the gunplay thread | CI | With the menu open nothing moves, crouches or fires |
+| F-09 | In-game menu input leaked into gameplay: gamepad B closed the menu **and** crouched; clicks beside the menu window could fire | integ (movement), gun (firing) | P1 | H-04 | S/L | Integrated (movement PR 35, gunplay PR 29) | CI | With the menu open nothing moves, crouches or fires |
 | F-08 | Single Studio import checklist (every manual step in one place) | gfx | P0 | — | S/L | Integrated | — | `docs/ASSET_IMPORT.md` lists every import in order |
 
 ## E1 · Rendering foundation (gfx)
@@ -104,10 +104,10 @@ Tools: Luau, Blender. Sources: graphics brief §13–22, world briefs ×2, asset
 | W-03 | **Benchmark interior** (corridor, reactor chamber, observation windows, mechanical doors, detailed floor/ceiling) built from W-01 + M-03 meshes | gfx | P0 | W-01, M-03 | XL/H | Integrated (PR 25; shadowed lights cut 60 → 32; renders in `docs/renders/coil_station/`) | unit (Luau smoke test builds it headless) | Side-by-side with the reference: layered geometry, panel seams, contact darkening, motivated light, no flat empty walls. Slide/mantle/shoot work everywhere |
 | W-04 | Kit as real Blender meshes (beveled, trim-sheet UVs) replacing part-built pieces | gfx | P1 | M-01, M-04 | XL/M | Planned | none | Kit meshes ≤ budgets; same snap grid |
 | W-05 | Hero energy reactor, mechanical doors, ventilation, machinery props | gfx | P1 | M-01 | L/M | Planned | none | Each passes the asset review (M-06) |
-| W-06 | World bible (setting, climate, factions, corporations, architecture history) | world | P1 | — | M/L | In progress | — | One doc; every location's purpose follows from it |
-| W-07 | Tidewall: coastal flood-control facility, turbine landmark | world | P2 | W-03, W-06 | XL/H | In progress | none | Keeps routes, cover and collisions; landmark readable from distance |
+| W-06 | World bible (setting, climate, factions, corporations, architecture history) | world | P1 | — | M/L | Integrated (`docs/WORLD.md`, PR 33) | — | One doc; every location's purpose follows from it |
+| W-07 | Tidewall: coastal flood-control facility, turbine landmark | world | P2 | W-03, W-06 | XL/H | Integrated (PR 33: built in the match arena with `WorldKit`; route validator probes in Studio) | unit (validator), not played | Keeps routes, cover and collisions; landmark readable from distance |
 | W-08 | Old Observatory: dome, telescope, labs, mixed construction eras | world | P2 | W-03, W-06 | XL/H | In progress | none | As W-07 |
-| W-09 | Glasshouse: glass research complex, restrained cyan/green | world | P2 | W-03, W-06 | XL/H | In progress | none | As W-07; limited transparent layers |
+| W-09 | Glasshouse: glass research complex, restrained cyan/green | world | P2 | W-03, W-06 | XL/H | In progress (PR 38 open) | none | As W-07; limited transparent layers |
 | W-10 | Distant scenery (mountains, towers, energy installations) with simplified geometry | world | P2 | — | M/M | Planned | none | Adds depth; negligible cost on Low |
 | W-11 | Signs instead of floating labels; POI tags | world | P2 | — | S/L | Integrated | CI | PR 13 |
 | W-12 | Ten further location concepts (energy plant, ops centre, underground station, …) | world | P3 | W-06 | M/L | Planned | — | Concepts only; marked as not built |
@@ -122,12 +122,12 @@ Tools: Blender, Luau. Sources: graphics brief §23–30, weapons brief, asset qu
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | A-01 | Kestrel AR viewmodel + gloved arms (Blender, FBX, importer with placeholder fallback) | weap | P0 | M-01 | L/M | Tested | Studio | Imported by the person; shows in game |
-| A-02 | Fix Kestrel look: body reads light steel-blue, gloves noisy white (bug B1) | weap | P0 | A-01 | M/M | Implemented (needs re-import, step C) | renders | Dark polymer/graphite body, blue-yellow-cyan identity kept, gloves dark fabric |
-| A-03 | Kestrel AR premium pass: receiver detail, bevels, iron sights, magazine, vents, grips, fasteners, markings, wear, moving parts, controlled energy indicators, PBR | weap | P0 | A-02, M-03 | XL/H | Implemented (needs re-import, step C) | renders, smoke | 8–20k tris over ≤20k per mesh; review renders; reads as a standalone sci-fi FPS asset |
+| A-02 | Fix Kestrel look: body reads light steel-blue, gloves noisy white (bug B1) | weap | P0 | A-01 | M/M | Implemented (needs re-import, step G) | renders | Dark polymer/graphite body, blue-yellow-cyan identity kept, gloves dark fabric |
+| A-03 | Kestrel AR premium pass: receiver detail, bevels, iron sights, magazine, vents, grips, fasteners, markings, wear, moving parts, controlled energy indicators, PBR | weap | P0 | A-02, M-03 | XL/H | Implemented (needs re-import, step G) | renders, smoke | 8–20k tris over ≤20k per mesh; review renders; reads as a standalone sci-fi FPS asset |
 | A-04 | Viewmodel camera composition and FOV; sight alignment with real aim point | weap | P0 | A-01 | M/M | Implemented (hip pose retuned from renders; ADS uses Marker_Aim) | renders | Iron sight centre = bullet origin direction within 0.1° |
 | A-05 | Layered procedural animation: springs (frame-rate independent), sway, inertia, breathing, sprint/slide/land/crouch poses, equip, inspect, reload phases | weap | P0 | A-01 | L/M | Implemented | smoke (30/60/144 FPS identical) | No jitter, snap or leak; nothing that disturbs aiming |
 | A-06 | Recoil presentation separated into gameplay / camera / viewmodel / mechanical layers | weap + gun | P1 | A-05 | M/M | Implemented (viewmodel kick springs + bolt/trigger/coil heat; gameplay recoil untouched) | smoke | Gameplay recoil values unchanged; visuals consistent at 30/60/144 FPS |
-| A-07 | Wisp SMG and Breaker SG models to the A-03 standard | weap | P2 | A-03 | L/M | Implemented (needs import, step D) | renders | As A-03 |
+| A-07 | Wisp SMG and Breaker SG models to the A-03 standard | weap | P2 | A-03 | L/M | Implemented (needs import, step H) | renders | As A-03 |
 | A-08 | 20–30 weapon concepts (spec sheets only) | weap | P3 | — | M/L | Completed: docs/weapons/ARSENAL.md (24) | — | Marked as concepts; no fake imports |
 | A-09 | Authored animation clips (reload, inspect) — needs animation upload | person | P2 | A-05 | L/H | Blocked | — | X-03 |
 
@@ -151,13 +151,13 @@ Sources: hero roster brief, character production brief, graphics brief §31–32
 
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
-| C-01 | Character art bible (tech level, armor standards, proportions, materials, emissive rules, factions) | char | P1 | W-06 | M/L | In progress | — | One doc; every hero follows it |
-| C-02 | Kestrel hero spec: navy/graphite, gold accents, cyan tech, aerodynamic armor, propulsion pack, helmet; ties to Slipstream/Tailwind/Crosswind Gate | char | P0 | C-01 | M/L | In progress | — | Hex palette + material breakdown + turnaround spec |
+| C-01 | Character art bible (tech level, armor standards, proportions, materials, emissive rules, factions) | char | P1 | W-06 | M/L | Integrated (`docs/characters/ART_BIBLE.md`) | — | One doc; every hero follows it |
+| C-02 | Kestrel hero spec: navy/graphite, gold accents, cyan tech, aerodynamic armor, propulsion pack, helmet; ties to Slipstream/Tailwind/Crosswind Gate | char | P0 | C-01 | M/L | Integrated (`docs/characters/KESTREL.md`) | — | Hex palette + material breakdown + turnaround spec |
 | C-03 | Hero palettes in code + first-person glove/sleeve specs | char | P0 | C-02 | S/L | Integrated | CI | PR 14 |
-| C-04 | Kestrel third-person model (Blender, R15-compatible, hitboxes unchanged) | char | P0 | C-02, M-01 | XL/H | Implemented (PR 24 open, with procedural third-person animation) | none | Original, layered armor, no intersections in common poses; ≤20k tris per mesh |
-| C-05 | Kestrel first-person gloves/sleeves matching the hero (replace generic gloves) | char + weap | P0 | C-02, A-01 | M/M | Planned | none | Same materials and colours as the third-person model |
-| C-06 | Third-person animation set (idle, walk, run, sprint, slide, jump, land, crouch, aim, reload, ability) | char | P1 | C-04 | XL/H | Blocked | — | Needs animation upload (X-03); procedural stand-in allowed |
-| C-07 | Roster of 8–12 concepts (Lumen, Halden and new roles) | char | P2 | C-01 | M/L | In progress | — | Concepts only; none activated in matches |
+| C-04 | Kestrel third-person model (Blender, R15-compatible, hitboxes unchanged) | char | P0 | C-02, M-01 | XL/H | Integrated (PR 24; needs import step C) | CI | Original, layered armor, no intersections in common poses; ≤20k tris per mesh |
+| C-05 | Kestrel first-person gloves/sleeves matching the hero (replace generic gloves) | char + weap | P0 | C-02, A-01 | M/M | Implemented (`assets/models/KestrelArms.fbx`, PR 37); not yet read by the viewmodel code | none | Same materials and colours as the third-person model |
+| C-06 | Third-person animation set (idle, walk, run, sprint, slide, jump, land, crouch, aim, reload, ability) | char | P1 | C-04 | XL/H | Integrated as procedural stand-in (PR 24, `CharacterPresentation` + `PoseRelay`); authored clips still blocked (X-03) | CI | Needs animation upload (X-03); procedural stand-in allowed |
+| C-07 | Roster of 8–12 concepts (Lumen, Halden and new roles) | char | P2 | C-01 | M/L | Integrated (concepts in `docs/characters/ROSTER.md`; none playable) | — | Concepts only; none activated in matches |
 
 ## E7 · Combat and ability VFX (gfx)
 
@@ -166,7 +166,7 @@ Sources: graphics brief §33–39, gunplay brief §8.
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | V-01 | Muzzle flash, impacts (sparks/dust), scorch marks, casings, per-weapon flash colour | gfx | P0 | — | M/L | Integrated | CI | Particle counts scale with preset |
-| V-02 | Tracers per weapon class | gfx | P1 | V-01 | S/L | Planned | none | Readable, not blinding |
+| V-02 | Tracers per weapon class | gfx | P1 | V-01 | S/L | Integrated (PR 29: tracers now on an unreliable remote, 600 m relevance) | CI | Readable, not blinding |
 | V-03 | Shield hit / shield break / damage effects | gfx | P0 | V-01 | M/M | Integrated (PR 26) | CI | Tier colour readable; break is unmistakable |
 | V-04 | Ability VFX: Tailwind, Crosswind Gate, Sonar Dart, Tideline, Anchor Post, Breakwall | gfx | P1 | — | L/M | Integrated partly (PR 26: ability tells); deployable visuals in progress | CI | Each ability readable to enemies; restrained glow |
 | V-05 | Screen feedback (damage direction, low health, flashes) with reduced-flash option | gfx + hud | P1 | — | M/M | Planned | none | Accessible; no aim disruption |
@@ -192,9 +192,9 @@ Sources: frontend brief, interface brief (loading/menu).
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | P-01 | Branding: logo, type, colours, role/faction symbols | front | P1 | — | M/L | In progress | — | Original; nothing resembling Apex branding |
-| P-02 | Loading screen with real load state, tips, timeout escape | front | P1 | — | M/L | In progress | none | Never traps the player; no fake percentages |
-| P-03 | 3D main menu (hangar scene from kit assets), menu camera that restores gameplay camera | front | P2 | W-01, C-04 | XL/M | In progress | none | Camera fully restored on Play |
-| P-04 | Character select cinematics, weapon inspect, match intro, victory/defeat | front | P2 | C-04, A-03 | XL/M | Planned | none | Skippable; uses real in-game models |
+| P-02 | Loading screen with real load state, tips, timeout escape | front | P1 | — | M/L | In progress (PR 36 open) | none | Never traps the player; no fake percentages |
+| P-03 | 3D main menu (hangar scene from kit assets), menu camera that restores gameplay camera | front | P2 | W-01, C-04 | XL/M | In progress (PR 36 open) | none | Camera fully restored on Play |
+| P-04 | Character select cinematics, weapon inspect, match intro, victory/defeat | front | P2 | C-04, A-03 | XL/M | In progress (PR 36 open: staging, match intro, results) | none | Skippable; uses real in-game models |
 
 ## E10 · Audio (audio)
 
@@ -202,12 +202,12 @@ Sources: audio brief, graphics brief §47.
 
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
-| S-01 | Audio architecture: buses (master, weapons, footsteps, feedback, abilities, env, UI, music), volume settings, voice limits | audio | P0 | — | M/M | In progress | none | No unlimited simultaneous sounds; settings work |
-| S-02 | Kestrel AR sound set (transient, body, mech, tail, reload, equip, empty), 1P vs 3P vs distant | audio | P0 | S-01 | L/H | In progress | none | Needs original audio files + import (X-04) |
-| S-03 | Surface footsteps, slide, land | audio | P1 | S-01 | M/M | Planned | none | Directional; none when standing still |
-| S-04 | Combat feedback sounds (hit, shield hit/break, elimination, low health) | audio | P0 | S-01 | M/M | Planned | none | Short, distinct, not stacked |
-| S-05 | Ambience zones (benchmark interior first; Tidewall/Observatory/Glasshouse later) | audio | P1 | W-03 | M/M | Planned | none | Never masks footsteps |
-| S-06 | Ability sounds, UI sounds, music | audio | P2 | S-01 | L/M | Planned | none | Original or licensed only |
+| S-01 | Audio architecture: buses (master, weapons, footsteps, feedback, abilities, env, UI, music), volume settings, voice limits | audio | P0 | — | M/M | Integrated (PR 34: AudioEngine, buses, voice policy) | CI | No unlimited simultaneous sounds; settings work |
+| S-02 | Kestrel AR sound set (transient, body, mech, tail, reload, equip, empty), 1P vs 3P vs distant | audio | P0 | S-01 | L/H | Integrated (PR 34: synthesized original sounds; needs import step D) | CI | Needs original audio files + import (X-04) |
+| S-03 | Surface footsteps, slide, land | audio | P1 | S-01 | M/M | Integrated (PR 34: surface footsteps) | CI | Directional; none when standing still |
+| S-04 | Combat feedback sounds (hit, shield hit/break, elimination, low health) | audio | P0 | S-01 | M/M | Integrated (PR 34) | CI | Short, distinct, not stacked |
+| S-05 | Ambience zones (benchmark interior first; Tidewall/Observatory/Glasshouse later) | audio | P1 | W-03 | M/M | Integrated (PR 34: interior, Tidewall, Observatory, Glasshouse beds) | CI | Never masks footsteps |
+| S-06 | Ability sounds, UI sounds, music | audio | P2 | S-01 | L/M | Integrated (PR 34: ability, UI, music director) | CI | Original or licensed only |
 
 ## E11 · Networking and security (net)
 

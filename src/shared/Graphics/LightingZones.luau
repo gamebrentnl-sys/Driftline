@@ -45,6 +45,40 @@ LightingZones.Profiles = {
 		Saturation = 0.02,
 		TintColor = Color3.fromRGB(242, 247, 255),
 	},
+	-- Per-area tuning (Coil Station). Bloom is the main difference: a low
+	-- corridor puts the light channel right next to the camera, so it gets
+	-- a higher threshold; the reactor hall can take more glow; the control
+	-- room is lit by orange screens and gets a slightly warmer grade.
+	Corridor = {
+		ExposureOffset = 0.15,
+		Ambient = Color3.fromRGB(34, 40, 54),
+		EnvironmentDiffuseScale = 0.3,
+		EnvironmentSpecularScale = 0.7,
+		Bloom = { Intensity = 0.26, Size = 16, Threshold = 1.35 },
+		Contrast = 0.17,
+		Saturation = 0.02,
+		TintColor = Color3.fromRGB(240, 246, 255),
+	},
+	ReactorHall = {
+		ExposureOffset = 0.3,
+		Ambient = Color3.fromRGB(34, 42, 58),
+		EnvironmentDiffuseScale = 0.35,
+		EnvironmentSpecularScale = 0.75,
+		Bloom = { Intensity = 0.42, Size = 22, Threshold = 1.1 },
+		Contrast = 0.17,
+		Saturation = 0.03,
+		TintColor = Color3.fromRGB(238, 246, 255),
+	},
+	ControlRoom = {
+		ExposureOffset = 0.25,
+		Ambient = Color3.fromRGB(44, 40, 40),
+		EnvironmentDiffuseScale = 0.3,
+		EnvironmentSpecularScale = 0.6,
+		Bloom = { Intensity = 0.3, Size = 18, Threshold = 1.25 },
+		Contrast = 0.15,
+		Saturation = 0.04,
+		TintColor = Color3.fromRGB(255, 246, 236),
+	},
 	-- Glass-heavy interiors still get a lot of sky light.
 	BrightInterior = {
 		ExposureOffset = 0.1,
@@ -55,6 +89,19 @@ LightingZones.Profiles = {
 		Contrast = 0.14,
 		Saturation = 0.02,
 		TintColor = Color3.fromRGB(244, 255, 250),
+	},
+	-- Main menu hangar (frontend presentation): a touch darker base than a
+	-- play interior so the hero's key and rim lights do the shaping, gentle
+	-- bloom on screens and neon, a little more contrast for a filmed look.
+	Presentation = {
+		ExposureOffset = 0.15,
+		Ambient = Color3.fromRGB(30, 35, 46),
+		EnvironmentDiffuseScale = 0.45,
+		EnvironmentSpecularScale = 0.85,
+		Bloom = { Intensity = 0.32, Size = 22, Threshold = 1.2 },
+		Contrast = 0.2,
+		Saturation = 0.04,
+		TintColor = Color3.fromRGB(244, 248, 255),
 	},
 } :: { [string]: Profile }
 

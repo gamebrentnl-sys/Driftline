@@ -8,13 +8,15 @@ Step-by-step instructions for every Studio step are in [../ASSET_IMPORT.md](../A
 | Asset | Made by | File | Studio step | Status |
 |---|---|---|---|---|
 | Kestrel AR viewmodel v1 | tools/blender/build_kestrel.py (old version) | replaced | — | imported (confirmed by screenshot), superseded by v2 |
-| Kestrel AR viewmodel v2 + arms, baked PBR (2048² gun, 1024² arms) | tools/blender/build_kestrel.py | assets/models/Kestrel.fbx, assets/models/textures/Kestrel_* | Step C in ASSET_IMPORT.md | exported, not imported |
-| Wisp SMG viewmodel + arms, baked PBR | tools/blender/build_wisp.py | assets/models/Wisp.fbx, textures/Wisp_* | Step D | exported, not imported |
-| Breaker SG viewmodel + arms, baked PBR | tools/blender/build_breaker.py | assets/models/Breaker.fbx, textures/Breaker_* | Step D | exported, not imported |
+| Kestrel AR viewmodel v2 + arms, baked PBR (2048² gun, 1024² arms) | tools/blender/build_kestrel.py | assets/models/Kestrel.fbx, assets/models/textures/Kestrel_* | Step G in ASSET_IMPORT.md | exported, not imported |
+| Wisp SMG viewmodel + arms, baked PBR | tools/blender/build_wisp.py | assets/models/Wisp.fbx, textures/Wisp_* | Step H | exported, not imported |
+| Breaker SG viewmodel + arms, baked PBR | tools/blender/build_breaker.py | assets/models/Breaker.fbx, textures/Breaker_* | Step H | exported, not imported |
 | Weapon review renders | tools/blender/weapon_preview.py | assets/renders/weapons/ | none | generated |
 | Kestrel character (suit + armor, third person) | tools/blender/build_kestrel_character.py | assets/models/KestrelCharacter.fbx | Import into ReplicatedStorage.DriftlineAssets.Characters, rename to Kestrel | exported, not imported |
 | Kestrel first-person arms (hands + forearms) | tools/blender/build_kestrel_arms.py | assets/models/KestrelArms.fbx | Import into ReplicatedStorage.DriftlineAssets.Arms, rename to Kestrel | exported, not imported; read by HeroArms.luau (Step E) |
 | PBR material library (12 sets) | tools/textures/generate_materials.py + tools/blender/build_material_swatches.py | assets/models/MaterialSwatches.fbx | Step B in ASSET_IMPORT.md: import swatch FBX, run tools/studio/CreateMaterialVariants.lua | exported, not imported |
+| Coil Station props: Reactor, Crate, Console (baked PBR) | tools/blender/build_props.py | assets/models/props/*.fbx | Step F in ASSET_IMPORT.md: Import 3D each into ReplicatedStorage.DriftlineAssets.Props | exported, not imported (optional; block versions are used until then) |
+| Audio: 8 sound sheets + 17 loops (109 procedural sounds) | sound design thread (PR 34) | assets/audio/upload | docs/AUDIO.md: upload, then into ReplicatedStorage.DriftlineAudio | exported, not imported |
 
 ## Built in code (no import)
 
@@ -26,7 +28,7 @@ Weapon VFX, Coil Station interior and SciFiKit, lighting presets, lighting zones
 |---|---|
 | Hero characters (rigged meshes, skinned, hand-painted textures) | Procedural modeling can't reach the reference quality for organic shapes |
 | Custom first-person animation clips (inspect, sprint, reload by hand) | Code-driven procedural animation is used instead for now |
-| Weapon and impact sounds | Audio is owned by the HUD thread; none created here |
+| Hero voice lines (Characters/Voice audio categories) | Not produced yet; the audio system has the categories ready |
 | Skybox textures | No custom sky images are uploaded; Roblox's default sky + Clouds are used |
 
 The machine-readable registry is `assets/registry.json` (helper: `tools/blender/asset_registry.py`).

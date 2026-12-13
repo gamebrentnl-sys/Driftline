@@ -24,3 +24,4 @@ Times are Europe/Amsterdam.
 - 05:2x  PR 21: combat systems (state machine, server ammo ledger, attachments, hit validation
   fixes, training bench, Coil Station dummies). Merged.
 - 05:3x  PR 29: G4/G6 security follow-up, no weapon input while a menu is open.
+- 05:4x  PR 26 merged. Baked-PBR Blender props (reactor, crate, console) + PropLibrary loader.

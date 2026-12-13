@@ -8,11 +8,16 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 |---|---|---|---|
 | A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
-| C | Kestrel v2 (premium model with baked PBR textures): replace the old `Kestrel` | ~5 min | to do |
-| D | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`) | ~5 min | to do |
-| E | Kestrel's own first-person arms (`KestrelArms.fbx` → `DriftlineAssets.Arms.Kestrel`), see "Import the Kestrel first-person arms" below | ~3 min | to do |
+| C | Kestrel third-person character (`assets/models/KestrelCharacter.fbx`), see [below](#import-the-kestrel-character-third-person-hero-armor) | ~5 min | to do |
+| D | Sounds: 25 files from `assets\audio\upload\` into `ReplicatedStorage → DriftlineAudio`, see [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes) | ~10 min | to do |
+| E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Replaces the gun's built-in arms with Kestrel's own | ~3 min | to do |
+| F | Coil Station props: import the 6 FBX files in `assets/models/props/` (Reactor, Crate, Console, DoorFrame, LightFixture, Vent) | ~5 min | to do (optional) |
+| G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | to do |
+| H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
 
-Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
+Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
+Without an import the game still runs: it falls back to placeholders, built-in materials, your own
+avatar, or silence.
 
 ### Step B: material library (12 PBR materials)
 
@@ -36,7 +41,7 @@ MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_Pa
 pick its four images from that folder. Base material and studs-per-tile per material are in
 `assets/textures/materials.json`. This takes longer but always works.
 
-### Steps C and D: weapon viewmodels with baked textures
+### Steps G and H: weapon viewmodels with baked textures
 
 The three guns now carry baked PBR textures (paint, chips, grime, engravings, knurling) inside
 the FBX. The 3D Importer uploads them and puts a SurfaceAppearance in every textured part.
@@ -64,6 +69,24 @@ with flat colors. To add textures by hand, upload the four PNGs from `assets\mod
 Manager → Bulk Import**, insert a SurfaceAppearance into one `Gun_*` part, set its four maps, then
 copy it into every other textured part of that gun (`Gun_*`, `Guard_*`, `Mag_*`, `Bolt_*`,
 `Charge_*`, `Trigger_*`, `Pump_*` except Glow/Glass). Arms use `Kestrel_Arms_*` the same way.
+
+### Step F: Coil Station props (reactor, crate, console, door frame, light fixture, vent)
+
+These are Blender meshes with baked textures (wear and contact shadows painted in). Without
+them the Coil Station uses the block versions, so this step is optional.
+
+1. In the Explorer, make sure `ReplicatedStorage > DriftlineAssets` exists (it does after the
+   Kestrel import) and add a **Folder** in it named `Props`.
+2. **Home → Import 3D** → pick `assets\models\props\Reactor.fbx` → **Merge Meshes OFF** →
+   **Import**. Repeat for `Crate.fbx`, `Console.fbx`, `DoorFrame.fbx`, `LightFixture.fbx` and `Vent.fbx`.
+3. Move each imported model into `DriftlineAssets > Props` and make sure it is named exactly
+   `Reactor`, `Crate`, `Console`, `DoorFrame`, `LightFixture` or `Vent`. Keep the `Marker_...` parts inside (the game needs them).
+4. Check `Reactor > Reactor_Baked`: it should contain a **SurfaceAppearance** with four maps.
+5. Save, press Play, go to the Coil Station. The reactor, crates, consoles, door frames, ceiling
+   lights and vents should now be the
+   detailed versions. Collision is still the simple block shape, so movement doesn't change.
+
+If something looks wrong, delete the model from `Props`: the game goes back to the block version.
 
 ---
 

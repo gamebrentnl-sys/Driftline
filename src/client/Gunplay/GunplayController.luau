@@ -50,6 +50,7 @@ local WeaponStateMachine = require(ReplicatedStorage.Shared.Gunplay.WeaponStateM
 local MovementModifiers = require(ReplicatedStorage.Shared.MovementModifiers)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
+local PresentationGate = require(ReplicatedStorage.Shared.Frontend.PresentationGate)
 local Viewmodel = require(script.Parent.Viewmodel)
 local Projectiles = require(script.Parent.Projectiles)
 local GunplayHud = require(script.Parent.GunplayHud)
@@ -563,7 +564,9 @@ function GunplayController:_aimStep(dt: number)
 	local character = self._player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local machine = self._machine
-	if not camera or not character or not humanoid or humanoid.Health <= 0 then
+	-- A menu stage owns the camera (main menu, inspect, end lineup): no gun on screen, no firing.
+	local presenting = PresentationGate.active
+	if presenting or not camera or not character or not humanoid or humanoid.Health <= 0 then
 		-- Dead: no firing, no reload, no ADS until the next life (a new life gets
 		-- a fresh state machine). Still loading: just wait.
 		if humanoid and humanoid.Health <= 0 then

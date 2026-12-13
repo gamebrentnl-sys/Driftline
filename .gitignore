@@ -32,3 +32,4 @@ __pycache__/
 # Luau smoke runner build output
 /tools/luau-smoke/runner/target/
 /tools/luau-smoke/runner/Cargo.lock
+/assets/models/props/textures/

@@ -11,6 +11,25 @@
   equip overshoot, reload with mag drop and seat knock, empty charge, inspect track, ability
   gesture, damage flinch, bolt/trigger mechanics, coil heat, mag window, live ammo screen.
 - Gloves/sleeves/armor take the hero's colors (HeroVisuals). Smoke test: tools/luau-smoke/smoke_viewmodel.luau.
+## PR 43 — More mesh props, per-area bloom
+- Door frame (10 x 11 openings), ceiling light fixture and wall vent as baked-PBR Blender props,
+  swapped in by PropLibrary after import (step F). Light fixtures are now their own SciFiKit
+  builder (`SciFiKit.lightFixture`), so World areas using the kit get them too.
+- Coil Station lighting zones split into Corridor / ReactorHall / ControlRoom profiles with
+  their own bloom, exposure and grade.
+
+## PR 39 — Blender props with baked PBR
+- Reactor, crate and console as Blender meshes (tools/blender/build_props.py) with one baked
+  texture set each (color with ambient occlusion, roughness, metalness, normal) made from the
+  material library (tools/blender/prop_baker.py). FBX files in assets/models/props/.
+- PropLibrary swaps the Part version for the mesh once imported (Studio step F); collision and
+  lights stay from the Part version. Smoke test with a fake import (tools/luau-smoke/smoke_props.luau).
+- Ability deployables get a finished look (KitModels): library materials, legend-colored emitters,
+  fins, collars, hazard marks and small shadowless lights. Details never collide or take
+  queries and stay inside the bounding box the server's hit check uses (smoke_kitmodels.luau).
+- Shadow budget per preset (Low 0 … Cinematic 40 nearest shadow-casting lights), casings capped
+  per preset, PERFORMANCE_REPORT rewritten with budgets and counts (still no in-engine numbers).
+
 ## PR 29 — Gunplay security follow-up
 - G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.
 - No weapon input while the in-game menu or the training bench is open.
@@ -23,6 +42,8 @@
 - Training: moving dummies at 15/30/60 m, TTK readout, bench on N (attachments, accuracy, debug),
   shielded dummies inside the Coil Station. Test matrix: docs/COMBAT_TEST_MATRIX.md.
 
+## Frontend and presentation (thread "Build Driftline main menu and presentation")
+- Loading screen with real steps and an escape hatch; main menu in a 3D operations hangar; legend staging with procedural poses and intros; weapon inspect on a plinth using the in-game models; match intro band; end-of-match lineup with real stats (new server MatchStats); brand system. See docs/FRONTEND.md.
 ## PR 24 — Kestrel hero character, third-person animation layers, roster
 - Kestrel third-person body + hard-surface armor on the R15 rig (Blender FBX, 65 meshes), welded at runtime by HeroArmor; R15 parts only made transparent, hitboxes unchanged.
 - Kestrel first-person hands/forearms FBX for the per-hero arms convention.

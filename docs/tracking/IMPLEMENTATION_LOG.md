@@ -35,4 +35,12 @@ played.
 | 05:26 | #26 | graphics | Shield hit/break effects, ability tell VFX | CI |
 | 05:26 | #28 | HUD | Legends menu: role, callsign, accent | CI |
 | 05:27 | — | integration | `main` CI went red once: GitHub returned 403 on the Rokit install script download (infrastructure, not code). One re-run passed | CI re-run |
-| (next PR) | — | integration | **Fix: menu input leaked into movement** (gamepad B closed the menu and crouched). Menu sets `DL_MenuOpen` / `DL_MenuClosedAt`; MovementInput ignores input while open and for 0.2 s after closing | CI; not played |
+| 05:28 | #24 | characters | Kestrel third-person character (Blender, 65 parts), procedural third-person animation, roster docs | CI |
+| 05:29 | #31 | HUD | HUD hides while a frontend stage owns the camera | CI |
+| 05:29 | #32 | QA | Interior smoke test runs in CI on the Roblox mock | CI |
+| 05:32 | #29 | gunplay | Server-observed speed for the muzzle check; tracers on an unreliable remote with 600 m relevance; no weapon input while menu/bench open | unit (126 passed) |
+| 05:32 | #35 | integration | **Fix: menu input leaked into movement** (gamepad B closed the menu and crouched). Menu sets `DL_MenuOpen` / `DL_MenuClosedAt`; MovementInput ignores input while open and for 0.2 s after closing | CI; not played |
+| 05:34 | #37 | characters | Kestrel first-person arms re-posed to the weapon-space convention | CI |
+| 05:37 | #33 | world | Tidewall benchmark location in the match arena, WorldKit, route validator, world art bible | unit (validator), not played |
+| 05:40 | #34 | audio | Audio engine and 109 original synthesized sounds (weapons, footsteps, combat, abilities, UI, ambience, music) | CI; silent until imported |
+| (next PR) | — | integration | Morning import checklist in `ASSET_IMPORT.md` completed with steps C (character), D (sounds), E (arms); docs re-scan | — |

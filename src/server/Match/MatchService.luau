@@ -32,6 +32,7 @@ local Roster = require(script.Parent.Roster)
 local Ring = require(script.Parent.Ring)
 local DropShip = require(script.Parent.DropShip)
 local Dummies = require(script.Parent.Dummies)
+local MatchStats = require(script.Parent.MatchStats)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 
 local States = MatchShared.States
@@ -72,6 +73,7 @@ function MatchService.new()
 	local map = MatchConfig.Map
 	folder:SetAttribute("MapCenter", map.Center)
 	folder:SetAttribute("MapSize", MatchConfig.studs(map.SizeMeters))
+	folder:SetAttribute("MapName", map.DisplayName or "")
 	return self
 end
 
@@ -266,6 +268,7 @@ function MatchService:_runMatch()
 	end
 	self.folder:SetAttribute("SquadsAtStart", roster.squadsAtStart)
 	self:_updateCounts()
+	MatchStats.begin(players)
 
 	-- Ring
 	local map = MatchConfig.Map
@@ -341,6 +344,7 @@ function MatchService:_eliminateCombatant(combatant: Roster.Combatant, cause: st
 	local player = combatant.player
 	if player then
 		player:SetAttribute(PlayerAttributes.MatchAlive, false)
+		MatchStats.out(player)
 		if self.ship then
 			self.ship:removePlayer(player)
 		end
@@ -399,6 +403,7 @@ function MatchService:_runEnding()
 	end
 
 	local now = Workspace:GetServerTimeNow()
+	MatchStats.finish()
 	self:_setState(States.Ending, now + settings.endScreenTime)
 
 	local winner = self._winner

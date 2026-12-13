@@ -16,12 +16,16 @@
 	Art bible and status: docs/WORLD.md.
 ]]
 
+local Glasshouse = require(script.Glasshouse)
+local Observatory = require(script.Observatory)
 local Tidewall = require(script.Tidewall)
 
 local World = {}
 
 World.Locations = {
 	Tidewall = Tidewall,
+	Glasshouse = Glasshouse,
+	["Old Observatory"] = Observatory,
 }
 
 World.DetailModelName = "DriftlineWorldDetail"
