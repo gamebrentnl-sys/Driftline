@@ -1,6 +1,6 @@
 # Changelog (main)
 
-## PR 14 — PBR material library
+## PR 15 — PBR material library
 - 12 procedural tileable PBR sets, swatch FBX, Studio command-bar script for MaterialVariants, MaterialLibrary module (falls back to built-in materials until imported), SciFiKit uses it, asset registry.
 
 ## PR 12 — Tracking documents
