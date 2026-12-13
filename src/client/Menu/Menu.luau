@@ -37,6 +37,33 @@ local MenuKit = require(script.Parent.MenuKit)
 local Settings = require(script.Parent.Settings)
 
 local COLORS = HudStyle.Colors
+
+-- Hero identity data from the characters system (optional): callsign, role,
+-- UI accent colour. Only heroes that exist in Legends are ever listed.
+local heroVisuals = nil
+do
+	local folder = ReplicatedStorage.Shared:FindFirstChild("Characters")
+	local module = folder and folder:FindFirstChild("HeroVisuals")
+	if module and module:IsA("ModuleScript") then
+		local ok, result = pcall(require, module)
+		if ok and type(result) == "table" and type(result.byId) == "table" then
+			heroVisuals = result
+		end
+	end
+end
+
+local function heroInfo(id: string): any
+	local hero = heroVisuals and heroVisuals.byId[id]
+	if hero and hero.playable ~= false then
+		return hero
+	end
+	return nil
+end
+
+local function accentOf(legend: any): Color3
+	local hero = heroInfo(legend.id)
+	return if hero and typeof(hero.uiAccent) == "Color3" then hero.uiAccent else legend.color
+end
 local WIDTH = 1120
 local HEIGHT = 640
 local TABS = { "Legends", "Arsenal", "Settings" }
@@ -211,14 +238,17 @@ function Menu:_buildLegends(parent: Instance): Frame
 			LayoutOrder = index,
 			Size = UDim2.new(1, 0, 0, 52),
 		})
-		MenuKit.setButtonAccent(button, legend.color)
+		MenuKit.setButtonAccent(button, accentOf(legend))
+		local hero = heroInfo(id)
 		HudStyle.text(button, {
 			Position = UDim2.fromOffset(16, 28),
 			Size = UDim2.new(1, -24, 0, 16),
 			TextSize = 12,
 			FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
 			TextColor3 = COLORS.TextDim,
-			Text = string.upper(class.displayName),
+			Text = if hero
+				then string.upper(string.format("%s  ·  %s", hero.role, class.displayName))
+				else string.upper(class.displayName),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local label = button:FindFirstChild("Label") :: TextLabel
@@ -362,9 +392,10 @@ function Menu:_browseLegend(id: string)
 		RichText = true,
 		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
 		Text = string.format(
-			'<font color="#%s">%s</font>   <font color="#96A2B4">%s  ·  %s</font>',
-			legend.color:ToHex(),
+			'<font color="#%s">%s</font>   <font color="#96A2B4">%s%s  ·  %s</font>',
+			accentOf(legend):ToHex(),
 			string.upper(class.displayName),
+			if heroInfo(id) then "“" .. heroInfo(id).callsign .. "”  ·  " else "",
 			class.role,
 			legend.tagline
 		),
