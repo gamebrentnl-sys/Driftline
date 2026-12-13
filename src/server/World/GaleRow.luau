@@ -392,7 +392,7 @@ local function buildKiosk(ctx: Ctx)
 	box(env, tf, "Tank", 75, 80, 0, 5, 17, 23, CORVANE, Enum.Material.Metal)
 	tf:SetAttribute("Cue", "Generator")
 	tf:AddTag("DriftlineAudioSource")
-	WorldKit.sign(D, env.at(77, 3.2, 13.7, "S"), "11 kV · CORVANE", Vector2.new(4, 1, 0), "hazard")
+	WorldKit.sign(D, env.at(77, 3.2, 13.7, "S"), "11 kV · CORVANE", Vector2.new(4, 1), "hazard")
 	WorldKit.floodMast(W, env.at(20, 0, -20), 14, C.SteelDark)
 end
 
