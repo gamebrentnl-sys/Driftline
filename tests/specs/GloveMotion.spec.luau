@@ -15,7 +15,15 @@ return function(t, place)
 		end
 		local data = serde.decode("json", table.concat(chunks))
 		local function sample()
-			return { inspect = nil, gesture = 2, reach = 0, draw = 1, pull = 0, pose = "Handguard", weight = 0 }
+			return {
+				inspect = nil,
+				gesture = 2,
+				reach = 0,
+				draw = 1,
+				pull = 0,
+				pose = "Handguard",
+				weight = 0,
+			}
 		end
 		t.test(side .. " glove vertex weights are bounded and all joints have geometry", function()
 			local used = {}
