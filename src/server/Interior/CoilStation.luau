@@ -55,7 +55,7 @@ local part = SciFiKit.part
 local GAIN = 2.2
 -- The energy-blue lights (reactor, coils) stay close to their original strength: scaled
 -- like the fill they tinted the whole hall blue (chroma 27 against a target of 14).
-local ENERGY_GAIN = 1.0
+local ENERGY_GAIN = 0.9
 -- Light colour for the energy sources: the saturated cyan tinted every nearby surface
 -- (reactor shot chroma 18.5 against <= 14), so the light itself is a pale cyan.
 local ENERGY_LIGHT = Color3.fromRGB(170, 215, 255)
@@ -203,7 +203,7 @@ local function corridor(folder: Instance, origin: CFrame)
 			kind = "Spot",
 			color = LC.WorkCool,
 			range = 24,
-			brightness = (if i == 2 then 4.0 else 3.6) * GAIN,
+			brightness = (if i == 2 then 4.8 else 4.4) * GAIN,
 			angle = 120,
 			shadows = i == 2,
 		})
@@ -213,7 +213,7 @@ local function corridor(folder: Instance, origin: CFrame)
 		SciFiKit.lamp(folder, "CorridorFill", (origin * CFrame.new(0, 6, z)).Position, {
 			color = LC.WorkCool,
 			range = 18,
-			brightness = 1.4 * GAIN,
+			brightness = 2.2 * GAIN,
 		})
 	end
 	-- End wall with the outer door (8 x 8), facing into the corridor.
@@ -280,18 +280,15 @@ local function hall(folder: Instance, origin: CFrame)
 	end
 	SciFiKit.ceiling(folder, origin * CFrame.new(0, H, 0), W, D, 12, {
 		fixtures = {
-			spot(-4, -36, LC.WorkCool, 38, 3.0, 90, true), -- H1 entry pool
-			spot(-18, -28, LC.Neutral, 36, 2.5, 85, true), -- H2 crate cluster, left
-			spot(-4, 6, LC.WorkCool, 38, 2.8, 90, false), -- H3 mid lane
-			spot(14, 2, LC.Neutral, 36, 2.5, 85, true), -- H4 crates, right
-			spot(-8, 40, LC.WorkCool, 36, 2.8, 90, false), -- H5 back door
-			spot(-26, 0, LC.Neutral, 32, 2.2, 85, false), -- H6 control door
-			-- Wide fills for the stretches between the pools (the catwalk and
-			-- reactor shots looked into black); no shadows, so they are cheap.
-			spot(14, -34, LC.WorkCool, 36, 1.8, 100, false),
-			spot(-22, 20, LC.Neutral, 36, 1.8, 100, false),
-			spot(4, 24, LC.WorkCool, 36, 1.8, 100, false),
-			spot(18, 40, LC.Neutral, 34, 1.6, 100, false),
+			spot(-4, -36, LC.WorkCool, 36, 2.55, 80, true), -- H1 entry pool
+			spot(-18, -28, LC.Neutral, 33, 2.1, 75, true), -- H2 crate cluster, left
+			spot(-4, 6, LC.WorkCool, 36, 2.4, 80, false), -- H3 mid lane
+			spot(14, 2, LC.Neutral, 33, 2.1, 75, true), -- H4 crates, right
+			spot(-8, 40, LC.WorkCool, 34, 2.4, 80, false), -- H5 back door
+			spot(-26, 0, LC.Neutral, 26, 1.9, 75, false), -- H6 control door (short: it must not light the control room through the glass)
+			-- Two soft fills for the long gaps; most of the hall keeps its dark pockets.
+			spot(4, 24, LC.WorkCool, 32, 0.9, 90, false),
+			spot(18, 40, LC.Neutral, 30, 0.8, 90, false),
 		},
 	})
 
@@ -406,8 +403,8 @@ local function hall(folder: Instance, origin: CFrame)
 	for _, z in { -30, -6, 18 } do
 		SciFiKit.lamp(folder, "CatwalkLamp", (origin * CFrame.new(cwX - 1.5, 9, z)).Position, {
 			color = LC.WarmPractical,
-			range = 18,
-			brightness = 1.4 * GAIN,
+			range = 14,
+			brightness = 1.0 * GAIN,
 		})
 	end
 	-- Ramp: from the floor at the back up to the catwalk's end.

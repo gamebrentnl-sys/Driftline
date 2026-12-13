@@ -11,6 +11,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQuality)
@@ -80,6 +81,32 @@ function ZoneLighting.setBase(presetName: string, tier: GraphicsQuality.Tier)
 	ZoneLighting.apply()
 end
 
+--[[
+	Studio-only live tuning: Workspace attributes DL_Zone_<Profile>_<Field> override one
+	profile value at runtime, so values can be tuned live and the final numbers then be
+	baked into LightingZones.luau. Fields: ExposureOffset, EnvironmentDiffuseScale,
+	Contrast, Saturation (numbers) and Ambient (Color3). Ignored outside Studio.
+]]
+local function tunedNumber(field: string, default: number): number
+	if activeName and RunService:IsStudio() then
+		local v = Workspace:GetAttribute(`DL_Zone_{activeName}_{field}`)
+		if type(v) == "number" then
+			return v
+		end
+	end
+	return default
+end
+
+local function tunedColor(field: string, default: Color3): Color3
+	if activeName and RunService:IsStudio() then
+		local v = Workspace:GetAttribute(`DL_Zone_{activeName}_{field}`)
+		if typeof(v) == "Color3" then
+			return v
+		end
+	end
+	return default
+end
+
 function ZoneLighting.apply()
 	if not base then
 		return
@@ -104,10 +131,14 @@ function ZoneLighting.apply()
 		atmo.Glare = mix(from.Glare, to.Glare)
 		atmo.Haze = mix(from.Haze, to.Haze)
 	end
-	Lighting.ExposureCompensation = base.ExposureCompensation + (if p then p.ExposureOffset * a else 0)
+	Lighting.ExposureCompensation = base.ExposureCompensation
+		+ (if p then tunedNumber("ExposureOffset", p.ExposureOffset) * a else 0)
 	if p then
-		Lighting.Ambient = base.Ambient:Lerp(p.Ambient, a)
-		Lighting.EnvironmentDiffuseScale = mix(base.EnvironmentDiffuseScale, p.EnvironmentDiffuseScale)
+		Lighting.Ambient = base.Ambient:Lerp(tunedColor("Ambient", p.Ambient), a)
+		Lighting.EnvironmentDiffuseScale = mix(
+			base.EnvironmentDiffuseScale,
+			tunedNumber("EnvironmentDiffuseScale", p.EnvironmentDiffuseScale)
+		)
 		Lighting.EnvironmentSpecularScale = mix(base.EnvironmentSpecularScale, p.EnvironmentSpecularScale)
 	else
 		Lighting.Ambient = base.Ambient
@@ -124,8 +155,10 @@ function ZoneLighting.apply()
 	local cc = Lighting:FindFirstChild("DriftlineColorCorrectionEffect") :: ColorCorrectionEffect?
 	if cc then
 		local cinematic = if tierSettings.CinematicPost then 1 else 0
-		local contrast = if p then p.Contrast else post.ColorCorrection.Contrast
-		local saturation = if p then p.Saturation else post.ColorCorrection.Saturation
+		local contrast = if p then tunedNumber("Contrast", p.Contrast) else post.ColorCorrection.Contrast
+		local saturation = if p
+			then tunedNumber("Saturation", p.Saturation)
+			else post.ColorCorrection.Saturation
 		cc.Contrast = mix(post.ColorCorrection.Contrast, contrast) + 0.05 * cinematic
 		cc.Saturation = mix(post.ColorCorrection.Saturation, saturation) + 0.06 * cinematic
 		cc.TintColor = if p
@@ -160,6 +193,20 @@ end
 -- For the readout: profile name the camera is in now (nil = outdoor).
 function ZoneLighting.currentZone(): string?
 	return activeName
+end
+
+-- Studio live tuning (see tunedNumber): re-apply when a DL_Zone_ attribute changes.
+if RunService:IsStudio() then
+	local ok, signal = pcall(function()
+		return Workspace.AttributeChanged
+	end)
+	if ok then
+		signal:Connect(function(name)
+			if string.sub(name, 1, 8) == "DL_Zone_" then
+				ZoneLighting.apply()
+			end
+		end)
+	end
 end
 
 return ZoneLighting

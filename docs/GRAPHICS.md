@@ -188,3 +188,11 @@ kit gained `SciFiKit.LightColors`, `SciFiKit.lamp` (bare point/spot light), spot
 `fixtures`), and wall options `stripLights`, `stripEvery`, `stripHeight`. Defaults are unchanged,
 so the other locations build exactly as before. `tools/luau-smoke/count_lights.luau` lists every
 light and the smoke test asserts the budget (<= 44 lights, <= 9 shadowed).
+
+### Live tuning (Studio only)
+
+Rooms are independent: each light belongs to one room (Corridor, Hall, ControlRoom, Energy) and each zone profile is its own table, so tuning one cannot move another (except by light physically spilling through the glass).
+
+- Lights: set a Workspace attribute `DL_Gain_<Room>` (number, default 1) from the server side while playing. It scales that room's lights from their built brightness (`src/server/Interior/Tuning.luau`).
+- Zone profiles: set `DL_Zone_<Profile>_<Field>` on Workspace (client). Fields: `ExposureOffset`, `EnvironmentDiffuseScale`, `Contrast`, `Saturation` (numbers), `Ambient` (Color3). Profiles: `Corridor`, `ReactorHall`, `ControlRoom`, `Interior`. Applies immediately while the camera is in that zone.
+- Measure with the photo shots, then bake the final numbers into `CoilStation.luau` (`GAIN`, `ENERGY_GAIN`, fixture values) and `LightingZones.luau`.
