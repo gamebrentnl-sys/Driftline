@@ -83,11 +83,13 @@ Run (container): `uv venv -p 3.11 && uv pip install bpy`, then
 
 Height 5.95 studs at 0.28 m per stud. Regenerate with the review command after any macro change.
 
-## Importing skinned bodies into Studio (H0 findings so far)
+## Importing skinned bodies into Studio (H0 result, 2026-12-13)
 
-- Importing with rig type **R15** parents the bones under `HumanoidRootPart`, so no bones reach the
-  character and the body stays rigid (H0, 2026-12-13). A **Custom** import is being retried.
-- Roblox skins a mesh to same-named connected parts only **if no Bones are present**. After a
-  Custom import, delete the imported `Bone` objects (or keep the MeshParts out of the bone model)
-  before putting `Body_*` MeshParts into the character, so they bind to the R15 parts by name.
-- First-person arms keep their Bones (driven from Luau, H3); import with rig type Custom.
+- Rig type **Custom** works: the importer puts the 16 Bones inside the MeshPart (plus
+  `InitialPoses` and an `AnimationController`); a leg bone follows the hip Motor6D exactly during
+  walk and jump, also inside a ViewportFrame WorldModel. Deleting the Bones was **not** needed.
+- Rig type **R15** fails: the bones end up under `HumanoidRootPart`, no bone reaches the mesh and
+  the body stays rigid.
+- First-person arms keep their Bones too (driven from Luau, H3); import with rig type Custom.
+- Untested so far: an FBX with **several** skinned meshes on one armature (C1's `KestrelBody.fbx`
+  has five). C2 checks where the importer puts the Bones then (see `KESTREL.md`).

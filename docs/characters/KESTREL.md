@@ -4,7 +4,7 @@
 | --- | --- |
 | Callsign | Crosswind |
 | Role / class | Mobility / Skirmisher (`Shared.Abilities.Legends.Kestrel`) |
-| Status | **Playable.** Third-person armor set built (Blender, exported FBX), runtime integration in code, **not yet imported in Studio** (needs the steps in `docs/ASSET_IMPORT.md`). First-person: viewmodel gloves exist (Kestrel AR FBX); character-specific arm meshes planned. |
+| Status | **Playable.** Third-person **body v3** (skinned, on the CC0 human base, spec 10 task C1) built: `assets/models/KestrelBody.fbx`; the runtime that uses it is task C2. The v2 rigid armour set (`KestrelCharacter.fbx`, `HeroArmor`) stays the fallback. First-person: viewmodel gloves exist (Kestrel AR FBX); skinned arms v3 are task H2. |
 | Pronouns | they/them (change freely; nothing in the model depends on it) |
 
 ## Identity
@@ -63,6 +63,61 @@ ear pods with cyan rings, gold crest fin trailing ~0.8 studs behind.
 Armor: matte-satin polymer composite (`SmoothPlastic`; PBR target: rough 0.4, metal 0.15, fine
 orange-peel normal, edge wear to lighter graphite). Accent: painted gold (rough 0.38). Metal:
 nozzles and pods, brushed titanium (rough 0.32, metal 0.9). Visor: smoked glass. Energy: Neon.
+
+## Body v3: skinned body on the human base (spec 10, task C1)
+
+Built by `python tools/blender/build_kestrel_body.py` (about 10 min on 4 CPUs: build, PBR bake,
+export, renders). Review renders: `assets/renders/characters/kestrel_body_*.png` (front, 3q, side,
+back, head, back detail, emitter, a running stride to check the skinning, and a 64 px silhouette
+strip next to v2). Numbers: `assets/models/KestrelBody_report.txt`.
+
+**How it is made.** The MakeHuman/MPFB2 CC0 body (`human_base.py`, H1) with leaner macros
+(gender 0.5, muscle 0.62, weight 0.38, proportions 0.6), re-posed to the natural R15 rest pose,
+fingers in a relaxed curl, re-bound to joints named like the R15 parts. Then:
+
+- **Suit** = the skin itself (head above the collar and feet inside the boots removed), with
+  procedural seams baked in (centre zip, side and yoke seams, grey piping along arms and legs),
+  gloves split into a warm-grey back and a dark palm, rubberised cuffs, ribbed side panels,
+  calf and inner-arm panels. Colours follow spec 5.3 (suit = first-person sleeve navy `#24324F`,
+  glove `#4E4A45` / `#2A2A2C`, piping `#9AA0A8`) so first and third person match.
+- **Armour** = shells cut from the body's own surface with clean plane cuts, relaxed, pushed out
+  and given thickness and a bevel: two pec plates, abdominal plate, back plate, collar, belt,
+  pauldrons, bracers, elbow guards, knuckle guards, thigh plates, knee caps, shins, boots
+  (hull of the foot, so no toes; the cuff follows the ankle).
+- **Kit** = the v2 shapes rebuilt at human scale: helmet (dome, mask, grilles, fins, ear pods,
+  visor, gold crest 1.35x the v2 size so it survives the 64 px silhouette), Tailwind pack with
+  two nozzles and fins, Slipstream core, buckle, hip pouches, tassets, left Crosswind Gate
+  emitter, heel jets.
+
+**Meshes and skinning** (all on 16 joints named `HumanoidRootPart`, `LowerTorso`, ...,
+`RightFoot`, rest rotation identity, joint positions = the standard body table in
+[HUMAN_BASE.md](HUMAN_BASE.md)):
+
+| Mesh | Content | Texture set | Skinning |
+|---|---|---|---|
+| `Body_Suit` | suit, gloves, panels, cuffs | `KestrelBody_Suit_*` 1024 | CC0 weights summed into R15 joints, up to 4 per vertex (deforms smoothly) |
+| `Body_Armor` | armour, boots, belt, helmet shell, pack, metal | `KestrelBody_Armor_*` 1024 | rigid, 100 % on one joint (except the boot cuffs, which follow the ankle with skin weights) |
+| `Body_Accent` | gold crest, chevron, pauldron/knee lines, pack stripe, buckle, emitter tip | `KestrelBody_Accent_*` 512, **baked light neutral** | rigid |
+| `Body_Energy` | visor line, ear pod rings, core, nozzle flames, pack slits, emitter slot, LED, heel jets | none (Neon; the game drives colour) | rigid |
+| `Body_Visor` | visor | none (Glass) | rigid |
+
+Runtime contract for C2: `Body_Accent` gets `SurfaceAppearance.Color = Kestrel Gold #F0B03C`
+(training frames: the tier colour); `Body_Energy` = Neon in `HeroVisuals.Kestrel.energy`;
+`Body_Visor` = Glass, `#0B1220`. Triangles and influence stats are in the report (each mesh is
+under Roblox's 20k limit).
+
+**Deviations from spec 10 (reported, not guessed).**
+1. Joints are the **natural** standard-body table, not the ReferenceRig block joints (spec 7.1);
+   coordinator decision 2026-12-13, see HUMAN_BASE.md. The fitted joints of this leaner body are
+   at most 0.015 stud from that table; the FBX uses the table exactly.
+2. Height is **6.0 studs** (sole -3.31 on the reference floor, helmet top +2.7), not the 5.2-5.4
+   of spec 5.4: the natural fit keeps the R15 rig's own floor and head height (the block rig is
+   5.9 studs tall too). Shoulder width incl. pauldrons 1.77 studs (spec: <= 1.9).
+3. Armour plates on the arms and legs are rigid per joint, like the spec says; the boot cuff is
+   skinned so the ankle bends without a gap.
+4. Not checked in Studio yet: an FBX with **five** skinned meshes on one armature. H0 proved one
+   mesh (Bones inside the MeshPart). C2 must check where the importer puts the Bones with five
+   meshes (each MeshPart gets its own copy, or one holds them) and handle both.
 
 ## What is built (honest status)
 

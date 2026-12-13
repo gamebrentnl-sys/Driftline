@@ -1,0 +1,38 @@
+Kestrel body v3 (tools/blender/build_kestrel_body.py)
+macros: {'gender': 0.5, 'muscle': 0.62, 'weight': 0.38, 'proportions': 0.6}
+
+joint              FBX joint = standard body    this body's fitted joint, distance   vs ReferenceRig block joint
+HumanoidRootPart   (+0.000, +0.000, +0.000)        0.000                     0.000
+LowerTorso         (+0.000, -0.169, -0.030)        0.013                     0.233
+UpperTorso         (+0.000, +0.351, +0.054)        0.004                     0.554
+Head               (+0.000, +1.759, +0.000)        0.001                     0.359
+LeftUpperArm       (-0.607, +1.424, -0.051)        0.012                     0.895
+LeftLowerArm       (-0.668, +0.561, -0.051)        0.011                     0.897
+LeftHand           (-0.727, -0.289, -0.051)        0.012                     0.939
+RightUpperArm      (+0.607, +1.424, -0.051)        0.012                     0.895
+RightLowerArm      (+0.668, +0.561, -0.051)        0.011                     0.897
+RightHand          (+0.727, -0.289, -0.051)        0.012                     0.939
+LeftUpperLeg       (-0.362, -0.199, +0.000)        0.012                     0.424
+LeftLowerLeg       (-0.362, -1.608, +0.000)        0.015                     0.253
+LeftFoot           (-0.362, -3.063, +0.000)        0.002                     0.148
+RightUpperLeg      (+0.362, -0.199, +0.000)        0.012                     0.424
+RightLowerLeg      (+0.362, -1.608, +0.000)        0.015                     0.253
+RightFoot          (+0.362, -3.063, +0.000)        0.002                     0.148
+max distance fitted joint -> standard joint: 0.015 studs (leaner macros than the H1 defaults)
+height 6.08 studs (sole -3.31, top +2.77); shoulder width incl. pads 1.79 studs (spec 5.4: <= 1.9)
+helmet: centre (+0.000, +2.267, -0.134), scale vs v2 0.817
+Body_Suit     18496 tris, max influences 4, worst weight sum error 5.5e-04, unweighted 0, joints 15
+Body_Armor    19100 tris, max influences 2, worst weight sum error 1.8e-07, unweighted 0, joints 15
+Body_Accent    2348 tris, max influences 1, worst weight sum error 0.0e+00, unweighted 0, joints 8
+Body_Energy    1600 tris, max influences 1, worst weight sum error 0.0e+00, unweighted 0, joints 6
+Body_Visor      296 tris, max influences 1, worst weight sum error 0.0e+00, unweighted 0, joints 1
+total 41840 tris
+
+FBX KestrelBody.fbx
+  bones: 16 (HumanoidRootPart, LowerTorso, UpperTorso, Head, LeftUpperArm, LeftLowerArm, LeftHand, RightUpperArm, RightLowerArm, RightHand, LeftUpperLeg, LeftLowerLeg, LeftFoot, RightUpperLeg, RightLowerLeg, RightFoot)
+  Body_Suit: 18496 tris, max influences 4, worst weight sum error 4.2e-08, unweighted vertices 0
+  Body_Armor: 19100 tris, max influences 2, worst weight sum error 3.0e-08, unweighted vertices 0
+  Body_Accent: 2348 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Energy: 1600 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Visor: 296 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+FBX round trip: OK

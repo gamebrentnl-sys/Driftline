@@ -14,6 +14,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | F | Mesh props: import the 12 FBX files in `assets/models/props/` (Coil Station: Reactor, Crate, Console, DoorFrame, LightFixture, Vent; Tidewall: PumpHousing, SluiceGateWide, SluiceGateNarrow, HoistDrum, ValveWheel, PipeElbow45) | ~5 min | to do (optional) |
 | G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | to do |
 | H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
+| I | Kestrel body v3 (`assets/models/KestrelBody.fbx`, skinned), see [below](#step-i-kestrel-body-v3-skinned-third-person-body). Only visible in game once task C2 is merged; importing earlier is safe | ~5 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -216,6 +217,25 @@ ReplicatedStorage
 If the output says the markers are missing, the import merged or dropped them: delete and import
 again with Merge Meshes off. Rebuild with
 `python tools/blender/build_kestrel_character.py --out assets/models --render`.
+
+## Step I: Kestrel body v3 (skinned third-person body)
+
+`assets/models/KestrelBody.fbx` is Kestrel's new body (spec 10, task C1): one skinned character
+with 5 meshes (`Body_Suit`, `Body_Armor`, `Body_Accent`, `Body_Energy`, `Body_Visor`) on 16 joints
+named like the R15 parts. It replaces the rigid v2 set once the C2 runtime is merged.
+
+1. **Home → Import 3D** → `assets\models\KestrelBody.fbx`.
+2. In the import window: **Rig General → Rig Type = Custom** (not R15: with R15 the body stays
+   rigid, see spec 10 section 14), **Merge Meshes OFF**, keep the bones, Anchored ON. Import.
+3. Check the class tree: a Model with five MeshParts; the Bones (16) sit inside a MeshPart, plus
+   `InitialPoses` and an `AnimationController`. Write down which MeshPart(s) hold the Bones and
+   tell the thread (C2 needs it; untested with five meshes).
+4. `Body_Suit`, `Body_Armor` and `Body_Accent` must each have a **SurfaceAppearance** with four
+   maps. `Body_Accent` looks light grey on purpose (the game tints it gold).
+5. Until C2 is merged: put the model in **ServerStorage** named `KestrelBody`. After C2: move the
+   old `ReplicatedStorage → DriftlineAssets → Characters → Kestrel` to ServerStorage as
+   `Kestrel_v2` (rollback) and put this model there named **`Kestrel`**.
+6. Save the place. Nothing is uploaded except the textures the importer makes for you.
 
 ## Import the Kestrel first-person arms (hands + forearms, weapon-independent)
 
