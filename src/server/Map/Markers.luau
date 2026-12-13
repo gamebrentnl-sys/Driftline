@@ -334,6 +334,15 @@ function Markers.scatterZones(
 			Markers.site(parent, world(spot[1], spot[2], spot[3], spot[4]), tag, location.name)
 		end
 	end
+	if plan.vault then
+		Markers.loot(
+			parent,
+			world(plan.vault[1], plan.vault[2], plan.vault[3]),
+			"Vault",
+			location.tier,
+			location.name
+		)
+	end
 	site(Markers.BeaconTag, plan.beacon, counts.beacons)
 	site(Markers.ConsoleTag, plan.console, counts.consoles)
 	site(Markers.SurveyTag, plan.survey, counts.survey)

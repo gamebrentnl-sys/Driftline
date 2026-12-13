@@ -37,6 +37,7 @@ local BuiltMarkers = {
 	Glasshouse = require(script.Parent.Parent.World.Markers.Glasshouse),
 	["Old Observatory"] = require(script.Parent.Parent.World.Markers.Observatory),
 	["Cinder Yard"] = require(script.Parent.Parent.World.Markers.CinderYard),
+	["Ferrous Quay"] = require(script.Parent.Parent.World.Markers.FerrousQuay),
 }
 
 local Arena = {}

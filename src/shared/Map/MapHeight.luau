@@ -193,7 +193,7 @@ for _, location in MapLayout.Locations do
 		radius = location.radius,
 		flat = location.pad == "Flat",
 		material = location.padMaterial,
-		noWater = location.built,
+		noWater = location.built and not location.terrainWater,
 	})
 end
 for _, camp in MapLayout.Camps do

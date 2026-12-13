@@ -21,6 +21,7 @@ local RailPath = {}
 RailPath.Step = 30 -- studs between samples (also the pier spacing)
 RailPath.DeckAboveGround = 22 -- just above the 21-stud climb cap
 RailPath.MinDeck = 4 -- the line is never lower than this (at grade)
+RailPath.EndDeck = 0.6 -- the last sample sits this far above the ground (the line ends at grade in Ferrous Quay)
 RailPath.MaxDeck = 56 -- over the Shelf saddle the deck stays below this
 RailPath.MaxGradeDegrees = 6 -- freight lines are gentle
 RailPath.StairSpacing = 300 -- target; at most 350 between stairs
@@ -82,6 +83,7 @@ function RailPath.samples(): { Sample }
 		end
 		deck[i] = math.clamp(sum / n + RailPath.DeckAboveGround, RailPath.MinDeck, RailPath.MaxDeck)
 	end
+	deck[count] = out[count].ground + RailPath.EndDeck
 	for i = 2, count do
 		deck[i] = math.clamp(deck[i], deck[i - 1] - maxStep, deck[i - 1] + maxStep)
 	end
