@@ -114,6 +114,12 @@ local function installStubs()
 	roblox.implementMethod("Players", "GetPlayers", function()
 		return {}
 	end)
+	for _, name in { "InputBegan", "InputEnded", "InputChanged", "TouchStarted", "LastInputTypeChanged" } do
+		stubSignal("UserInputService", name)
+	end
+	stubSignal("RunService", "RenderStepped")
+	stubSignal("RunService", "PreSimulation")
+	stubSignal("RunService", "PreRender")
 end
 
 export type Place = {
@@ -157,6 +163,22 @@ function Env.loadPlace(placePath: string): Place
 				table.insert(state.warnings, table.concat(parts, " "))
 			end,
 			Random = FakeRandom,
+			-- Plain-data stand-ins for engine value types Lune lacks.
+			RaycastParams = {
+				new = function()
+					return { FilterDescendantsInstances = {}, FilterType = nil, CollisionGroup = "Default" }
+				end,
+			},
+			OverlapParams = {
+				new = function()
+					return { FilterDescendantsInstances = {}, MaxParts = 0 }
+				end,
+			},
+			TweenInfo = {
+				new = function(...)
+					return { args = { ... } }
+				end,
+			},
 			tick = os.clock,
 			time = os.clock,
 		}
