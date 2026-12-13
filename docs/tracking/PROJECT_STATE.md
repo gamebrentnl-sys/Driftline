@@ -1,7 +1,7 @@
 # Project state
 
 Snapshot of what actually exists on `main`. Updated by the integration thread on each re-scan.
-**Last re-scan: 2026-12-13 07:10 (Amsterdam), `main` at `446df39` (PR 49 merged).** CI green:
+**Last re-scan: 2026-12-13 08:41 (Amsterdam), `main` at `3b5b3b6` (PR 51 merged).** CI green:
 format, lint, build, Lune unit tests, security tests, static analysis, interior and viewmodel smoke
 tests. About 42,700 lines of Luau in 184 files.
 
@@ -57,7 +57,7 @@ The person's integration directive asks for twelve documents. Each one has exact
 | ASSET_REGISTRY.md | [`assets/registry.json`](../../assets/registry.json) + [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md) | graphics |
 | IMPLEMENTATION_LOG.md | [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) (every PR); [PROGRESS.md](PROGRESS.md) is the graphics thread's own log | integration |
 | BUG_TRACKER.md | [BUG_TRACKER.md](BUG_TRACKER.md) | QA |
-| TEST_RESULTS.md | CI runs (GitHub Actions); [docs/qa/BASELINE.md](../qa/BASELINE.md), [docs/qa/STUDIO_TEST_CHECKLIST.md](../qa/STUDIO_TEST_CHECKLIST.md), [docs/COMBAT_TEST_MATRIX.md](../COMBAT_TEST_MATRIX.md) | QA, gunplay |
+| TEST_RESULTS.md | [docs/qa/QA_REPORT.md](../qa/QA_REPORT.md) (overnight summary); CI runs (GitHub Actions); [docs/qa/BASELINE.md](../qa/BASELINE.md), [docs/qa/STUDIO_TEST_CHECKLIST.md](../qa/STUDIO_TEST_CHECKLIST.md), [docs/COMBAT_TEST_MATRIX.md](../COMBAT_TEST_MATRIX.md) | QA, gunplay |
 | PERFORMANCE_REPORT.md | [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) (budgets only; no in-engine numbers) | graphics |
 | CHANGELOG.md | [CHANGELOG.md](CHANGELOG.md) | graphics |
 | BLOCKERS.md | [BLOCKERS.md](BLOCKERS.md) | integration |

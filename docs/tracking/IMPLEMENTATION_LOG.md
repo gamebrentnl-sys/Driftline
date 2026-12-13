@@ -58,3 +58,4 @@ played.
 | 06:18 | #48 | QA | B8 and B9 closed in the bug tracker | — |
 | 06:40 | #49 | QA | Presentation tests (Stage/PresentationGate) and a lighting leak check | unit |
 | 07:10 | — | integration | Re-scan 4: only QA test/doc PRs landed; no integration issues | — |
+| 07:37 | #51 | QA | Final overnight QA report (`docs/qa/QA_REPORT.md`) | — |
