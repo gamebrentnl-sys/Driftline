@@ -17,8 +17,15 @@
 	Parts named Marker_<Name> are tiny cubes from the Blender file. They tell us
 	where the gun's root is and which way is forward and up, so the importer's
 	unit scale and axis settings don't matter. Root, Front (1 stud ahead) and
-	Top (1 stud up) are required; Aim, Muzzle, Eject, MagGrab and LeftHand are
+	Top (1 stud up) are required; Aim, Muzzle, Eject, MagGrab, LeftHand, Charge
+	(charging handle), Trigger (trigger pivot) and Counter (ammo screen) are
 	optional points the animations and effects use. Markers are removed.
+
+	Groups: Gun, Guard (both rigid), Mag, Pump, Bolt, Charge, Trigger, LeftArm,
+	RightArm. Unknown groups move with the gun.
+
+	Textures: if the importer created a SurfaceAppearance on a part (the FBX
+	carries baked PBR maps), it is kept and the flat look color is skipped.
 
 	If no imported model is found this returns nil and the block placeholders
 	are used instead, so the game always runs.
@@ -72,7 +79,7 @@ local function lookFor(lookName: string, weapon)
 	elseif color == "Glow" then
 		color = weapon.GlowColor or GunplayConfig.Viewmodel.DefaultGlowColor
 	end
-	return color :: Color3, material(look.Material), look.Reflectance or 0
+	return color :: Color3, material(look.Material), look.Reflectance or 0, look.Transparency or 0
 end
 
 --[[
@@ -141,6 +148,10 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		eject = toDesign(markers.Eject),
 		magGrab = toDesign(markers.MagGrab),
 		leftHand = toDesign(markers.LeftHand),
+		charge = toDesign(markers.Charge),
+		counter = toDesign(markers.Counter),
+		triggerPivot = toDesign(markers.Trigger),
+		looks = {},
 		imported = true,
 	}
 
@@ -160,10 +171,11 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		lookName = lookName or "Body"
 		-- A SurfaceAppearance (textures added in Studio) wins over the flat look.
 		if not part:FindFirstChildOfClass("SurfaceAppearance") then
-			local color, mat, reflectance = lookFor(lookName, weapon)
+			local color, mat, reflectance, transparency = lookFor(lookName, weapon)
 			part.Color = color
 			part.Material = mat
 			part.Reflectance = reflectance
+			part.Transparency = transparency
 		end
 		part.Anchored = true
 		part.CanCollide = false
@@ -177,6 +189,7 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		table.insert(built.parts, part)
 		table.insert(built.offsets, offset)
 		table.insert(built.groups, groupName)
+		table.insert(built.looks, lookName)
 		built.byName[part.Name] = #built.parts
 	end
 

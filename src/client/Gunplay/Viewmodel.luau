@@ -1,60 +1,197 @@
 --[[
 	Viewmodel
 
-	Places the first-person gun and arms in front of the camera every frame and
-	layers procedural motion on top:
-	  - hip <-> ADS blend (the sight's aim point slides onto the screen center)
-	  - sprint pose (gun tilted down and to the side)
-	  - sway (the gun lags a little behind fast mouse turns)
-	  - bob while moving
-	  - kick spring on every shot (visual only; real recoil moves the camera)
-	  - draw, reload (left hand pulls the mag, new mag in, charge on empty) and
-	    shotgun pump motions
-	  - lowered while mantling
+	Places the first-person gun and arms in front of the camera every frame. The
+	final pose is built from layers, each one small and independent:
 
-	Parts live under the camera, so only you see them.
+	  1. Base pose      hip <-> ADS blend (the sight's aim point slides onto the
+	                    screen center), per-weapon hip tweaks
+	  2. Stance poses   sprint, crouch, slide, airborne, lowered (mantle), each a
+	                    weight that eases in and out (frame-rate independent)
+	  3. Procedural     - inertia: the gun lags behind camera turns (sway) and
+	                      behind the body's acceleration (start/stop, strafe,
+	                      jump, landing) through exact damped springs
+	                    - strafe tilt, step bob synced to the distance walked,
+	                      subtle breathing when idle
+	  4. Actions        equip (raise with a settle), reload (gun tilts, the left
+	                    hand pulls the mag, new mag seats, charging handle on
+	                    empty), inspect, shotgun pump, ability gesture, damage
+	                    flinch
+	  5. Kick           visual-only recoil springs (real recoil moves the camera)
+	  6. Mechanisms     bolt cycles per shot and locks back on empty, trigger
+	                    pull, charging handle, energy coil heat, mag window and
+	                    a live ammo counter on the gun
+
+	Everything visual only: no gameplay values are read back from here. ADS
+	scales every motion down so aiming stays steady. Parts live under the camera,
+	so only you see them.
+
+	Inputs: GunplayController's info table each frame, kick()/onShot() per shot,
+	the DamageTaken remote (flinch) and the player's TacUses/UltUses/Legend
+	attributes (ability gesture, hero arm colors).
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local Spring = require(ReplicatedStorage.Shared.Gunplay.Spring)
+local ViewmodelLooks = require(script.Parent.ViewmodelLooks)
 local WeaponModels = require(script.Parent.WeaponModels)
 
 local VM = GunplayConfig.Viewmodel
+local ANIM = VM.Animation
+
+local ARM_LOOKS = { Glove = true, Sleeve = true, Armor = true }
 
 local Viewmodel = {}
 Viewmodel.__index = Viewmodel
 
+-- ─── Small math helpers ─────────────────────────────────────────────────────
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
 
+local function easeOutBack(x: number, overshoot: number): number
+	x = math.clamp(x, 0, 1) - 1
+	return 1 + x * x * ((overshoot + 1) * x + overshoot)
+end
+
 local function bump(x: number, from: number, to: number): number
-	-- 0 outside [from, to], rises to 1 in the middle and back to 0.
+	-- 0 outside [from, to], rises smoothly to 1 in the middle and back to 0.
 	if x <= from or x >= to then
 		return 0
 	end
 	return math.sin((x - from) / (to - from) * math.pi)
 end
 
-function Viewmodel.new()
+local function window(x: number, inStart: number, inEnd: number, outStart: number, outEnd: number): number
+	-- Eases 0 -> 1 over [inStart, inEnd], holds, eases back to 0 over [outStart, outEnd].
+	return ease((x - inStart) / math.max(inEnd - inStart, 1e-3))
+		* (1 - ease((x - outStart) / math.max(outEnd - outStart, 1e-3)))
+end
+
+-- Frame-rate independent exponential approach (same result at any FPS).
+local function approach(current: number, target: number, rate: number, dt: number): number
+	return target + (current - target) * math.exp(-rate * dt)
+end
+
+local function angles(v: Vector3): CFrame
+	return CFrame.Angles(math.rad(v.X), math.rad(v.Y), math.rad(v.Z))
+end
+
+local function pose(offset: Vector3, rotation: Vector3, weight: number): CFrame
+	if weight <= 1e-4 then
+		return CFrame.identity
+	end
+	return CFrame.new(offset * weight) * angles(rotation * weight)
+end
+
+local function clampMagnitude(v: Vector3, max: number): Vector3
+	local m = v.Magnitude
+	if m > max then
+		return v / m * max
+	end
+	return v
+end
+
+-- Keyframed pose track: { {t, offset, rotation}, ... } sorted by t (0..1).
+local function sampleTrack(track, t: number): (Vector3, Vector3)
+	if t <= track[1][1] then
+		return track[1][2], track[1][3]
+	end
+	for i = 1, #track - 1 do
+		local a, b = track[i], track[i + 1]
+		if t <= b[1] then
+			local f = ease((t - a[1]) / (b[1] - a[1]))
+			return a[2]:Lerp(b[2], f), a[3]:Lerp(b[3], f)
+		end
+	end
+	local last = track[#track]
+	return last[2], last[3]
+end
+
+-- ─── Construction ───────────────────────────────────────────────────────────
+function Viewmodel.new(movement: any?)
 	local self = setmetatable({}, Viewmodel)
+	self._movement = movement
+	self._player = Players.LocalPlayer
 	self._built = nil
 	self._weapon = nil
-	self._kickPosition = Spring.new(VM.KickSpring.Frequency, VM.KickSpring.Damping)
-	self._kickRotation = Spring.new(VM.KickSpring.Frequency, VM.KickSpring.Damping)
-	self._sway = Vector2.zero
-	self._lastLook = nil :: Vector3?
+	self._weaponId = nil
+	self._connections = {}
+
+	local kick = VM.KickSpring
+	self._kickPosition = Spring.new(kick.Frequency, kick.Damping)
+	self._kickRotation = Spring.new(kick.Frequency, kick.Damping)
+	self._swaySpring = Spring.new(ANIM.Sway.Frequency, ANIM.Sway.Damping) -- x = yaw, y = pitch (radians-ish)
+	self._inertiaSpring = Spring.new(ANIM.Inertia.Frequency, ANIM.Inertia.Damping) -- position lag (studs)
+	self._tiltSpring = Spring.new(ANIM.Inertia.Frequency, ANIM.Inertia.Damping) -- rotation lag (degrees)
+	self._actionSpring = Spring.new(ANIM.ActionSpring.Frequency, ANIM.ActionSpring.Damping) -- equip/mag seat/ability
+
+	self._lastCamera = nil :: CFrame?
+	self._lastVelocity = nil :: Vector3?
+	self._wasGrounded = true
+	self._airTime = 0
 	self._bobPhase = 0
 	self._bobWeight = 0
-	self._sprintAlpha = 0
-	self._lowerAlpha = 0
+	self._time = 0
+	self._weights = { sprint = 0, crouch = 0, slide = 0, air = 0, lower = 0, strafe = 0, inspect = 0 }
 	self._pumpTime = math.huge
+	self._boltTime = math.huge
+	self._triggerPull = 0
+	self._heat = 0
+	self._lastReload = nil :: number?
+	self._abilityTime = math.huge
 	self._cframes = {}
+	self._lastAmmo = nil :: number?
+	self._frame = 0
+	self._lastShotFrame = -1
+
+	self:_connectEvents()
 	return self
+end
+
+function Viewmodel:_connectEvents()
+	-- Ability gesture: the server counts accepted casts on player attributes.
+	local player = self._player
+	if player then
+		for _, attribute in { "TacUses", "UltUses" } do
+			table.insert(
+				self._connections,
+				player:GetAttributeChangedSignal(attribute):Connect(function()
+					self._abilityTime = 0
+				end)
+			)
+		end
+		table.insert(
+			self._connections,
+			player:GetAttributeChangedSignal("Legend"):Connect(function()
+				-- Rebuild: the new hero may bring its own arm meshes.
+				if self._built and self._weaponId then
+					self:setWeapon(self._weaponId, self._weapon)
+				end
+			end)
+		)
+	end
+
+	-- Damage flinch.
+	task.spawn(function()
+		local ok, remotes = pcall(GunplayNet.get)
+		if ok and remotes and remotes.DamageTaken then
+			table.insert(
+				self._connections,
+				remotes.DamageTaken.OnClientEvent:Connect(function(amount)
+					if type(amount) == "number" then
+						self:flinch(amount)
+					end
+				end)
+			)
+		end
+	end)
 end
 
 function Viewmodel:setWeapon(weaponId: string, weapon)
@@ -62,11 +199,19 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 		self._built.model:Destroy()
 	end
 	self._weapon = weapon
+	self._weaponId = weaponId
 	self._built = WeaponModels.build(weaponId, weapon)
+	ViewmodelLooks.prepare(self._built, weapon, self._player)
 	self._built.model.Parent = Workspace.CurrentCamera
 	self._kickPosition:reset()
 	self._kickRotation:reset()
 	self._pumpTime = math.huge
+	self._boltTime = math.huge
+	self._heat = 0
+	self._lastAmmo = nil
+	self._weights.inspect = 0
+	-- Settle wobble once the gun comes up.
+	self._actionSpring:impulse(Vector3.new(0, 0, ANIM.EquipSettle))
 end
 
 function Viewmodel:setVisible(visible: boolean)
@@ -75,7 +220,8 @@ function Viewmodel:setVisible(visible: boolean)
 	end
 end
 
--- Visual kick for one shot.
+-- ─── Events ─────────────────────────────────────────────────────────────────
+-- Visual kick for one shot (called by GunplayController).
 function Viewmodel:kick(adsAlpha: number)
 	local kick = self._weapon.ViewKick
 	local scale = 1 - adsAlpha * 0.45
@@ -85,6 +231,31 @@ function Viewmodel:kick(adsAlpha: number)
 	if self._weapon.PelletPattern then
 		self._pumpTime = 0
 	end
+	self:onShot(nil)
+end
+
+-- Mechanisms for one shot: bolt cycle, trigger, coil heat.
+-- Safe to call more than once per shot (only the first call in a frame counts).
+function Viewmodel:onShot(_data: any?)
+	if self._lastShotFrame == self._frame then
+		return
+	end
+	self._lastShotFrame = self._frame
+	self._boltTime = 0
+	self._triggerPull = 1
+	self._heat = math.min(1, self._heat + ANIM.Energy.HeatPerShot * (600 / math.max(self._weapon.RPM, 60)))
+end
+
+function Viewmodel:_seat()
+	-- Mag seated: a short upward knock.
+	self._actionSpring:impulse(Vector3.new(0, ANIM.MagSeatKnock, 0))
+end
+
+function Viewmodel:flinch(amount: number)
+	local strength = math.clamp(amount / 40, 0.15, 1) * ANIM.Flinch
+	local yaw = (math.random() * 2 - 1) * strength
+	self._tiltSpring:impulse(Vector3.new(-strength * 0.6, yaw, yaw * 1.4))
+	self._inertiaSpring:impulse(Vector3.new(0, -strength * 0.02, strength * 0.02))
 end
 
 -- World CFrame of the muzzle (for tracers and the flash).
@@ -103,132 +274,328 @@ function Viewmodel:ejectCFrame(): CFrame?
 	return self._rootCFrame * CFrame.new(self._built.eject)
 end
 
+-- ─── Per-frame update ───────────────────────────────────────────────────────
 --[[
-	info fields:
+	info fields (from GunplayController):
 	  ads (0..1), sprinting, lowered, moveSpeed (studs/s), grounded,
 	  drawProgress (0..1, 1 = ready), reloadProgress (0..1 or nil), reloadEmpty
+	optional: inspectProgress (0..1 or nil), ammo, magSize, firing,
+	  movementState, velocity, crouching, swayScale (attachments)
 ]]
 function Viewmodel:update(dt: number, camera: Camera, info)
 	local built = self._built
-	if not built then
+	if not built or dt <= 0 then
 		return
 	end
+	self._frame += 1
+	local weapon = self._weapon
+	local perWeapon = VM.PerWeapon[self._weaponId] or {}
+	self._time += dt
+	local ads = ease(info.ads)
+	-- Every procedural motion shrinks while aiming; attachments (stocks) can scale sway further.
+	local steady = (1 - ads * (1 - ANIM.AdsMotionScale)) * (info.swayScale or 1)
 
-	-- Sway from how fast the camera turned this frame.
-	local look = camera.CFrame.LookVector
-	local swayTarget = Vector2.zero
-	if self._lastLook and dt > 0 then
-		local localDelta = camera.CFrame:VectorToObjectSpace(look - self._lastLook)
-		swayTarget = Vector2.new(-localDelta.X, -localDelta.Y) / dt * VM.SwayAmount * 0.1
-		local magnitude = swayTarget.Magnitude
-		if magnitude > VM.SwayMax then
-			swayTarget = swayTarget / magnitude * VM.SwayMax
+	-- Movement state (prefer the movement controller, fall back to info).
+	local movement = self._movement
+	local movementState = info.movementState
+		or (movement and movement.state)
+		or (if info.grounded then "Ground" else "Air")
+	local crouching = if info.crouching ~= nil
+		then info.crouching
+		else (movement ~= nil and movement.crouching == true)
+	local velocity: Vector3 = info.velocity or Vector3.zero
+	if not info.velocity then
+		local character = self._player and self._player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			velocity = root.AssemblyLinearVelocity
 		end
 	end
-	self._lastLook = look
-	local swayScale = 1 - info.ads * (1 - VM.SwayAdsScale)
-	self._sway = self._sway:Lerp(swayTarget * swayScale, math.clamp(dt * 12, 0, 1))
+	local localVelocity = camera.CFrame:VectorToObjectSpace(velocity)
+	local horizontalSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 
-	-- Bob.
-	local moving = info.grounded and info.moveSpeed > 1
-	self._bobWeight += ((if moving then math.min(info.moveSpeed / 20, 1.2) else 0) - self._bobWeight) * math.clamp(
-		dt * 8,
-		0,
-		1
+	-- ── Layer 2: stance weights ──
+	local w = self._weights
+	local sliding = movementState == "Slide"
+	local airborne = movementState == "Air"
+	w.sprint = approach(
+		w.sprint,
+		if info.sprinting and info.ads < 0.05 and not sliding then 1 else 0,
+		ANIM.PoseRate,
+		dt
 	)
-	self._bobPhase += info.moveSpeed * 0.55 * dt
-	local bobScale = VM.BobAmount * self._bobWeight * (1 - info.ads * (1 - VM.BobAdsScale))
-	local bob =
-		Vector3.new(math.cos(self._bobPhase) * bobScale, -math.abs(math.sin(self._bobPhase)) * bobScale, 0)
+	w.slide = approach(w.slide, if sliding then 1 else 0, ANIM.PoseRate * 1.3, dt)
+	w.crouch = approach(w.crouch, if crouching and not sliding then 1 else 0, ANIM.PoseRate, dt)
+	w.air = approach(w.air, if airborne then 1 else 0, ANIM.PoseRate * 0.7, dt)
+	w.lower = approach(w.lower, if info.lowered then 1 else 0, ANIM.PoseRate * 1.4, dt)
+	local strafeTarget = math.clamp(localVelocity.X / 20, -1, 1) * (1 - ads * 0.8)
+	w.strafe = approach(w.strafe, strafeTarget, ANIM.StrafeRate, dt)
 
-	-- Sprint and lowered poses.
-	local sprintTarget = if info.sprinting and info.ads < 0.05 then 1 else 0
-	self._sprintAlpha += (sprintTarget - self._sprintAlpha) * math.clamp(dt * 10, 0, 1)
-	local lowerTarget = if info.lowered then 1 else 0
-	self._lowerAlpha += (lowerTarget - self._lowerAlpha) * math.clamp(dt * 12, 0, 1)
+	-- ── Layer 1: base pose ──
+	local hipOffset = perWeapon.HipOffset or VM.HipOffset
+	local hipRot = perWeapon.HipRotation or VM.HipRotation
+	local hip = CFrame.new(hipOffset) * angles(hipRot)
+	local adsPose = CFrame.new(0, 0, -VM.AdsDistance) * CFrame.new(-built.aim)
+	local base = hip:Lerp(adsPose, ads)
 
-	-- Hip <-> ADS.
-	local hipRot = VM.HipRotation
-	local hip = CFrame.new(VM.HipOffset)
-		* CFrame.Angles(math.rad(hipRot.X), math.rad(hipRot.Y), math.rad(hipRot.Z))
-	local ads = CFrame.new(0, 0, -VM.AdsDistance) * CFrame.new(-built.aim)
-	local pose = hip:Lerp(ads, ease(info.ads))
+	local stance = pose(VM.SprintOffset, VM.SprintRotation, ease(w.sprint))
+		* pose(ANIM.SlidePose.Offset, ANIM.SlidePose.Rotation, ease(w.slide) * (1 - ads * 0.7))
+		* pose(ANIM.CrouchPose.Offset, ANIM.CrouchPose.Rotation, ease(w.crouch) * (1 - ads))
+		* pose(ANIM.AirPose.Offset, ANIM.AirPose.Rotation, ease(w.air) * (1 - ads))
+		* CFrame.Angles(0, 0, math.rad(-ANIM.StrafeRoll * w.strafe))
 
-	local sprintRot = VM.SprintRotation * ease(self._sprintAlpha)
-	local sprintPose = CFrame.new(VM.SprintOffset * ease(self._sprintAlpha))
-		* CFrame.Angles(math.rad(sprintRot.X), math.rad(sprintRot.Y), math.rad(sprintRot.Z))
+	-- ── Layer 3: procedural inertia ──
+	-- Camera turn -> the gun lags (impulse proportional to the turn, so the total
+	-- push is the same at any frame rate).
+	local turnImpulse = Vector3.zero
+	if self._lastCamera then
+		local delta = self._lastCamera:ToObjectSpace(camera.CFrame)
+		local rx, ry = delta:ToEulerAnglesYXZ()
+		-- Ignore teleports / respawns.
+		if math.abs(rx) < 0.6 and math.abs(ry) < 0.6 then
+			turnImpulse = Vector3.new(-ry, -rx, 0) * ANIM.Sway.Gain
+		end
+	end
+	self._lastCamera = camera.CFrame
+	self._swaySpring:impulse(turnImpulse)
+	local sway = self._swaySpring:step(dt)
+	sway = Vector3.new(
+		math.clamp(sway.X, -ANIM.Sway.Max, ANIM.Sway.Max),
+		math.clamp(sway.Y, -ANIM.Sway.Max, ANIM.Sway.Max),
+		0
+	)
 
-	-- Draw: rises from below.
-	local drawLower = 1 - ease(info.drawProgress)
-	local lower = CFrame.new(VM.LowerOffset * math.max(drawLower, ease(self._lowerAlpha)))
-		* CFrame.Angles(math.rad(-30 * math.max(drawLower, self._lowerAlpha)), 0, 0)
+	-- Body acceleration -> the gun lags (start, stop, strafe, jump, landing).
+	if self._lastVelocity then
+		local dv = camera.CFrame:VectorToObjectSpace(velocity - self._lastVelocity)
+		local landing = info.grounded and not self._wasGrounded
+		local scale = if landing then ANIM.Inertia.LandGain else ANIM.Inertia.Gain
+		local push = clampMagnitude(-dv * scale, ANIM.Inertia.MaxImpulse)
+		if push.Magnitude > 1e-4 then
+			self._inertiaSpring:impulse(push)
+			-- Rotation: vertical jolts pitch the muzzle, sideways ones roll it.
+			self._tiltSpring:impulse(
+				Vector3.new(
+					push.Y * ANIM.Inertia.PitchFromVertical,
+					0,
+					-push.X * ANIM.Inertia.RollFromLateral
+				)
+			)
+		end
+	end
+	self._lastVelocity = velocity
+	self._wasGrounded = info.grounded
+	local inertia = self._inertiaSpring:step(dt) * steady
+	local tilt = self._tiltSpring:step(dt) * steady
 
-	-- Reload: tilt the gun, mag out and back in, charge at the end of an empty reload.
-	local reloadPose = CFrame.identity
+	-- Step bob: phase advances with distance walked so it syncs with footsteps.
+	local moving = info.grounded and not sliding and horizontalSpeed > 1
+	local bobTarget = if moving then math.min(horizontalSpeed / 18, 1.25) else 0
+	self._bobWeight = approach(self._bobWeight, bobTarget, 8, dt)
+	local stride = if info.sprinting then ANIM.Bob.SprintStride else ANIM.Bob.Stride
+	self._bobPhase = (self._bobPhase + horizontalSpeed * dt / stride * math.pi * 2) % (math.pi * 4)
+	local bobAmount = ANIM.Bob.Amount * self._bobWeight * (1 - info.ads * (1 - VM.BobAdsScale))
+	if info.sprinting then
+		bobAmount *= ANIM.Bob.SprintScale
+	end
+	local phase = self._bobPhase
+	local bobPos =
+		Vector3.new(math.sin(phase * 0.5) * bobAmount, -math.abs(math.cos(phase * 0.5)) * bobAmount * 0.7, 0)
+	local bobRot = Vector3.new(
+		math.cos(phase) * ANIM.Bob.Pitch,
+		math.sin(phase * 0.5) * ANIM.Bob.Yaw,
+		math.sin(phase * 0.5) * ANIM.Bob.Roll
+	) * self._bobWeight * (if info.sprinting then ANIM.Bob.SprintScale else 1) * (1 - ads * 0.9)
+
+	-- Idle breathing (fades out while moving and almost fully in ADS).
+	local breathWeight = (1 - math.min(self._bobWeight, 1)) * steady
+	local breath = math.sin(self._time * math.pi * 2 / ANIM.Breath.Period)
+	local breathPos = Vector3.new(0, breath * ANIM.Breath.Amount, 0) * breathWeight
+	local breathRot = Vector3.new(
+		breath * ANIM.Breath.Pitch,
+		0,
+		math.sin(self._time * 1.3) * ANIM.Breath.Roll
+	) * breathWeight
+
+	local procedural = CFrame.new(Vector3.new(-sway.X, sway.Y, 0) * ANIM.Sway.Position * steady)
+		* CFrame.Angles(sway.Y * steady, sway.X * steady, sway.X * ANIM.Sway.Roll * steady)
+		* CFrame.new(inertia)
+		* angles(tilt)
+		* CFrame.new(bobPos + breathPos)
+		* angles(bobRot + breathRot)
+
+	-- ── Layer 4: actions ──
+	-- Equip: rise from below with a little overshoot, then the settle spring.
+	local draw = info.drawProgress
+	local drawLower = 1 - easeOutBack(draw, ANIM.EquipOvershoot)
+	local loweredAmount = math.max(drawLower, ease(w.lower))
+	local lower = CFrame.new(VM.LowerOffset * loweredAmount)
+		* CFrame.Angles(math.rad(-30 * loweredAmount), math.rad(10 * drawLower), math.rad(20 * drawLower))
+
+	local action = CFrame.identity
 	local magOffset = CFrame.identity
 	local leftArmOffset = CFrame.identity
+	local chargeOffset = CFrame.identity
+	local boltLocked = info.ammo == 0
+
 	if info.reloadProgress then
 		local r = info.reloadProgress
-		local tilt = bump(r, 0, 1)
-		reloadPose = CFrame.new(0.1 * tilt, -0.25 * tilt, 0.1 * tilt)
-			* CFrame.Angles(math.rad(10 * tilt), math.rad(-10 * tilt), math.rad(-28 * tilt))
-		local ammoAt = self._weapon.ReloadAmmoAt
-		local out = bump(r, 0.12, ammoAt)
-		magOffset = CFrame.new(0, -1.1 * out, 0.15 * out)
-		-- The left hand reaches for the mag, pulls it out, brings the new one in
-		-- and goes back to the handguard.
+		local ammoAt = weapon.ReloadAmmoAt
+		-- Gun rolls toward the support hand and dips, a little extra for an empty reload.
+		local reloadTilt = window(r, 0, 0.14, 0.86, 1)
+		local roll = if info.reloadEmpty then ANIM.Reload.EmptyRoll else ANIM.Reload.Roll
+		action *= CFrame.new(0.1 * reloadTilt, -0.22 * reloadTilt, 0.08 * reloadTilt) * CFrame.Angles(
+			math.rad(12 * reloadTilt),
+			math.rad(-12 * reloadTilt),
+			math.rad(-roll * reloadTilt)
+		)
+		-- Mag: drops out (with a small rotation), new mag rises and seats at ammoAt.
+		local outT = window(r, 0.1, 0.3, ammoAt - 0.22, ammoAt)
+		magOffset = CFrame.new(0, -1.1 * outT, 0.2 * outT)
+			* CFrame.Angles(math.rad(-25 * outT), 0, math.rad(12 * outT))
 		if built.magGrab and built.leftHand then
-			local reach = ease((r - 0.02) / 0.1) * (1 - ease((r - ammoAt) / 0.14))
+			local reach = window(r, 0.02, 0.12, ammoAt, ammoAt + 0.14)
 			leftArmOffset = CFrame.new(magOffset.Position * reach + (built.magGrab - built.leftHand) * reach)
 				* CFrame.Angles(0, 0, math.rad(-15 * reach))
 		end
+		if self._lastReload and self._lastReload < ammoAt and r >= ammoAt then
+			self:_seat()
+		end
 		if info.reloadEmpty then
-			local charge = bump(r, ammoAt + 0.05, 0.98)
-			reloadPose *= CFrame.new(0, 0, 0.08 * charge) * CFrame.Angles(math.rad(-6 * charge), 0, 0)
+			-- Hand goes to the charging handle, pulls it, gun kicks back a little.
+			local charge = window(r, ammoAt + 0.06, ammoAt + 0.14, 0.9, 0.97)
+			action *= CFrame.new(0, 0, 0.06 * charge) * CFrame.Angles(
+				math.rad(-5 * charge),
+				math.rad(6 * charge),
+				0
+			)
+			chargeOffset = CFrame.new(0, 0, ANIM.Reload.ChargeTravel * charge)
+			if built.charge and built.leftHand then
+				local reach = window(r, ammoAt + 0.02, ammoAt + 0.1, 0.92, 0.99)
+				leftArmOffset = leftArmOffset
+					* CFrame.new(
+						(built.charge - built.leftHand) * reach
+							+ Vector3.new(0, 0, ANIM.Reload.ChargeTravel * charge)
+					)
+			end
+			boltLocked = r < ammoAt + 0.12
+		end
+		self._lastReload = r
+	else
+		self._lastReload = nil
+	end
+
+	-- Inspect: show the left side, flip to the right side, check the mag.
+	local inspect = info.inspectProgress
+	if inspect then
+		local offset, rotation = sampleTrack(ANIM.InspectTrack, inspect)
+		action *= CFrame.new(offset) * angles(rotation)
+		if inspect > 0.68 and inspect < 0.9 and built.magGrab then
+			local tap = bump(inspect, 0.7, 0.86)
+			magOffset = CFrame.new(0, -0.18 * tap, 0)
+			if built.leftHand then
+				leftArmOffset =
+					CFrame.new((built.magGrab - built.leftHand) * tap + Vector3.new(0, -0.18 * tap, 0))
+			end
 		end
 	end
 
-	-- Pump after each shotgun shot.
+	-- Shotgun pump after each shot.
 	local pumpOffset = CFrame.identity
 	if self._pumpTime < 1 then
 		self._pumpTime += dt
-		local interval = 60 / self._weapon.RPM
+		local interval = 60 / weapon.RPM
 		local p = bump(self._pumpTime, interval * 0.25, interval * 0.8)
 		pumpOffset = CFrame.new(0, 0, 0.3 * p)
-		reloadPose *= CFrame.Angles(0, 0, math.rad(-6 * p))
+		action *= CFrame.Angles(0, 0, math.rad(-6 * p))
 	end
 
-	-- Kick springs.
+	-- Ability gesture: quick dip and roll away from the left hand.
+	if self._abilityTime < ANIM.Ability.Duration then
+		self._abilityTime += dt
+		local g = bump(self._abilityTime, 0, ANIM.Ability.Duration)
+		action *= pose(ANIM.Ability.Offset, ANIM.Ability.Rotation, g)
+	end
+
+	local actionKnock = self._actionSpring:step(dt)
+	action *= CFrame.new(0, actionKnock.Y, 0) * CFrame.Angles(
+		math.rad(actionKnock.Z),
+		0,
+		math.rad(actionKnock.Z * 0.5)
+	)
+
+	-- ── Layer 5: kick ──
 	local kickPos = self._kickPosition:step(dt)
 	local kickRot = self._kickRotation:step(dt)
 	local kick = CFrame.new(0, 0, kickPos.Z) * CFrame.Angles(math.rad(kickRot.X), 0, math.rad(kickRot.Z))
 
-	local sway = CFrame.new(self._sway.X, self._sway.Y, 0)
-		* CFrame.Angles(self._sway.Y * 0.6, self._sway.X * 0.6, self._sway.X * 0.8)
-
-	local root = camera.CFrame * pose * sprintPose * lower * sway * CFrame.new(bob) * reloadPose * kick
+	local root = camera.CFrame * base * stance * lower * procedural * action * kick
 	self._rootCFrame = root
+
+	-- ── Layer 6: mechanisms ──
+	local boltOffset = CFrame.identity
+	local cycle = 60 / math.max(weapon.RPM, 60)
+	if boltLocked then
+		boltOffset = CFrame.new(0, 0, ANIM.BoltTravel)
+	elseif self._boltTime < cycle then
+		self._boltTime += dt
+		boltOffset = CFrame.new(0, 0, ANIM.BoltTravel * bump(self._boltTime, 0, cycle * 0.9))
+	end
+	self._triggerPull = approach(self._triggerPull, if info.firing then 1 else 0, 30, dt)
+	local triggerOffset = CFrame.identity
+	if built.triggerPivot then
+		local pivot = built.triggerPivot
+		triggerOffset = CFrame.new(pivot)
+			* CFrame.Angles(math.rad(ANIM.TriggerAngle * self._triggerPull), 0, 0)
+			* CFrame.new(-pivot)
+	end
 
 	local cframes = self._cframes
 	local groups = built.groups
+	local looks = built.looks
 	for i, offset in built.offsets do
 		local group = groups[i]
 		local cf
 		if group == "Mag" then
 			cf = root * magOffset * offset
 		elseif group == "Pump" then
-			cf = root * pumpOffset * offset
+			-- A pump-action support hand rides the pump and also reaches during reloads.
+			local isHand = looks ~= nil and ARM_LOOKS[looks[i]] == true
+			cf = if isHand then root * leftArmOffset * pumpOffset * offset else root * pumpOffset * offset
 		elseif group == "LeftArm" then
 			cf = root * leftArmOffset * offset
+		elseif group == "Bolt" then
+			cf = root * boltOffset * offset
+		elseif group == "Charge" then
+			cf = root * chargeOffset * offset
+		elseif group == "Trigger" then
+			cf = root * triggerOffset * offset
 		else
 			cf = root * offset
 		end
 		cframes[i] = cf
 	end
 	Workspace:BulkMoveTo(built.parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+
+	-- Energy indicators and ammo counter.
+	self._heat = approach(self._heat, 0, ANIM.Energy.CoolRate, dt)
+	ViewmodelLooks.updateEnergy(
+		built,
+		self._heat,
+		info.ammo,
+		info.magSize or weapon.MagSize,
+		info.reloadProgress ~= nil
+	)
 end
 
 function Viewmodel:destroy()
+	for _, connection in self._connections do
+		local isSignal = typeof(connection) == "RBXScriptConnection"
+		if isSignal or (type(connection) == "table" and type(connection.Disconnect) == "function") then
+			connection:Disconnect()
+		end
+	end
+	table.clear(self._connections)
 	if self._built then
 		self._built.model:Destroy()
 		self._built = nil

@@ -122,13 +122,13 @@ Tools: Blender, Luau. Sources: graphics brief §23–30, weapons brief, asset qu
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | A-01 | Kestrel AR viewmodel + gloved arms (Blender, FBX, importer with placeholder fallback) | weap | P0 | M-01 | L/M | Tested | Studio | Imported by the person; shows in game |
-| A-02 | Fix Kestrel look: body reads light steel-blue, gloves noisy white (bug B1) | weap | P0 | A-01 | M/M | In progress | none | Dark polymer/graphite body, blue-yellow-cyan identity kept, gloves dark fabric |
-| A-03 | Kestrel AR premium pass: receiver detail, bevels, iron sights, magazine, vents, grips, fasteners, markings, wear, moving parts, controlled energy indicators, PBR | weap | P0 | A-02, M-03 | XL/H | In progress | none | 8–20k tris over ≤20k per mesh; review renders; reads as a standalone sci-fi FPS asset |
-| A-04 | Viewmodel camera composition and FOV; sight alignment with real aim point | weap | P0 | A-01 | M/M | Planned | none | Iron sight centre = bullet origin direction within 0.1° |
-| A-05 | Layered procedural animation: springs (frame-rate independent), sway, inertia, breathing, sprint/slide/land/crouch poses, equip, inspect, reload phases | weap | P0 | A-01 | L/M | In progress | none | No jitter, snap or leak; nothing that disturbs aiming |
-| A-06 | Recoil presentation separated into gameplay / camera / viewmodel / mechanical layers | weap + gun | P1 | A-05 | M/M | Planned | none | Gameplay recoil values unchanged; visuals consistent at 30/60/144 FPS |
-| A-07 | Wisp SMG and Breaker SG models to the A-03 standard | weap | P2 | A-03 | L/M | Planned | none | As A-03 |
-| A-08 | 20–30 weapon concepts (spec sheets only) | weap | P3 | — | M/L | Planned | — | Marked as concepts; no fake imports |
+| A-02 | Fix Kestrel look: body reads light steel-blue, gloves noisy white (bug B1) | weap | P0 | A-01 | M/M | Implemented (needs re-import, step G) | renders | Dark polymer/graphite body, blue-yellow-cyan identity kept, gloves dark fabric |
+| A-03 | Kestrel AR premium pass: receiver detail, bevels, iron sights, magazine, vents, grips, fasteners, markings, wear, moving parts, controlled energy indicators, PBR | weap | P0 | A-02, M-03 | XL/H | Implemented (needs re-import, step G) | renders, smoke | 8–20k tris over ≤20k per mesh; review renders; reads as a standalone sci-fi FPS asset |
+| A-04 | Viewmodel camera composition and FOV; sight alignment with real aim point | weap | P0 | A-01 | M/M | Implemented (hip pose retuned from renders; ADS uses Marker_Aim) | renders | Iron sight centre = bullet origin direction within 0.1° |
+| A-05 | Layered procedural animation: springs (frame-rate independent), sway, inertia, breathing, sprint/slide/land/crouch poses, equip, inspect, reload phases | weap | P0 | A-01 | L/M | Implemented | smoke (30/60/144 FPS identical) | No jitter, snap or leak; nothing that disturbs aiming |
+| A-06 | Recoil presentation separated into gameplay / camera / viewmodel / mechanical layers | weap + gun | P1 | A-05 | M/M | Implemented (viewmodel kick springs + bolt/trigger/coil heat; gameplay recoil untouched) | smoke | Gameplay recoil values unchanged; visuals consistent at 30/60/144 FPS |
+| A-07 | Wisp SMG and Breaker SG models to the A-03 standard | weap | P2 | A-03 | L/M | Implemented (needs import, step H) | renders | As A-03 |
+| A-08 | 20–30 weapon concepts (spec sheets only) | weap | P3 | — | M/L | Completed: docs/weapons/ARSENAL.md (24) | — | Marked as concepts; no fake imports |
 | A-09 | Authored animation clips (reload, inspect) — needs animation upload | person | P2 | A-05 | L/H | Blocked | — | X-03 |
 
 ## E5 · Gunplay engineering (gun)

@@ -12,6 +12,18 @@
   baked textures would map wrong in Roblox (first channel). The baker now keeps only the Atlas UV;
   Reactor.fbx rebuilt. If Reactor was already imported, re-import it.
 
+## Weapons and viewmodel pass (branch claude/project-thread-vgq3ns)
+- Kestrel AR v2: layered receiver, two-tier side plates, recessed hex screws, engraved markings,
+  vents, flared magwell, fluted barrel, aperture + hooded post sights, moving bolt, trigger and
+  charging handle; baked PBR (paint wear, grime, grain, knurling). Blue/yellow/cyan identity.
+- Wisp SMG (hex reflex sight with glass lens) and Breaker SG (pump with riding hand, side-saddle)
+  built to the same standard. 24-weapon concept sheet: docs/weapons/ARSENAL.md.
+- Viewmodel rewritten as animation layers on exact (closed-form) springs: camera-turn and body
+  inertia, landing, strafe tilt, step bob synced to distance, breathing, slide/crouch/air poses,
+  equip overshoot, reload with mag drop and seat knock, empty charge, inspect track, ability
+  gesture, damage flinch, bolt/trigger mechanics, coil heat, mag window, live ammo screen.
+- Gloves/sleeves/armor take the hero's colors (HeroVisuals). Smoke test: tools/luau-smoke/smoke_viewmodel.luau.
+
 ## PR 43 — More mesh props, per-area bloom
 - Door frame (10 x 11 openings), ceiling light fixture and wall vent as baked-PBR Blender props,
   swapped in by PropLibrary after import (step F). Light fixtures are now their own SciFiKit
