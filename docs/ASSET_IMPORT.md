@@ -8,6 +8,8 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 |---|---|---|---|
 | A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
+| C | Kestrel v2 (premium model with baked PBR textures): replace the old `Kestrel` | ~5 min | to do |
+| D | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`) | ~5 min | to do |
 
 Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
 
@@ -32,6 +34,35 @@ them in `assets/textures/`, then in Studio open **View → Material Manager**, c
 MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_PaintedPanel`) and
 pick its four images from that folder. Base material and studs-per-tile per material are in
 `assets/textures/materials.json`. This takes longer but always works.
+
+### Steps C and D: weapon viewmodels with baked textures
+
+The three guns now carry baked PBR textures (paint, chips, grime, engravings, knurling) inside
+the FBX. The 3D Importer uploads them and puts a SurfaceAppearance in every textured part.
+
+1. Pull the latest `main`, start Rojo.
+2. In the Explorer, open **ReplicatedStorage → DriftlineAssets → Viewmodels**, right-click the old
+   `Kestrel` → **Delete** (it is the old model; the new FBX replaces it).
+3. **Home → Import 3D** → pick `assets\models\Kestrel.fbx` → **Merge Meshes OFF**,
+   **Anchored ON** → **Import**. Wait until the upload finishes (textures take a minute).
+4. Drag the new `Kestrel` model into **DriftlineAssets → Viewmodels**. Name must be exactly `Kestrel`.
+5. Repeat 3–4 for `assets\models\Wisp.fbx` (name `Wisp`) and `assets\models\Breaker.fbx`
+   (name `Breaker`).
+6. Check: click a `Gun_Body` part inside `Kestrel`. It should contain a **SurfaceAppearance** with
+   four maps filled in. `Gun_Glow` and `Gun_Glass` parts have none on purpose (Neon/Glass).
+7. Save the place (Ctrl+S). Press Play: 1 = Kestrel, 2 = Wisp, 3 = Breaker.
+
+What you should see: Kestrel in deep blue with yellow plates and cyan coils, a live ammo
+counter on the left side of every gun, the bolt moving when you fire and locking back on an
+empty mag, the mag window turning amber when low, gloves in your hero's colors. Press T to
+inspect.
+
+**If a part has no SurfaceAppearance** (the importer dropped the textures): the gun still works
+with flat colors. To add textures by hand, upload the four PNGs from `assets\models\textures\`
+(for example `Kestrel_Gun_Color.png`, `_Normal`, `_Roughness`, `_Metalness`) with **Asset
+Manager → Bulk Import**, insert a SurfaceAppearance into one `Gun_*` part, set its four maps, then
+copy it into every other textured part of that gun (`Gun_*`, `Guard_*`, `Mag_*`, `Bolt_*`,
+`Charge_*`, `Trigger_*`, `Pump_*` except Glow/Glass). Arms use `Kestrel_Arms_*` the same way.
 
 ---
 
@@ -101,15 +132,22 @@ Hip position and tilt are in `GunplayConfig.Viewmodel.HipOffset` and `HipRotatio
 
 ## Rebuilding a model
 
-Edit `tools/blender/build_kestrel.py`, then run one of these from the repo folder:
+Weapon scripts: `build_kestrel.py`, `build_wisp.py`, `build_breaker.py` (shared helpers:
+`weapon_kit.py`, `viewmodel_arms.py`, `driftline_pbr.py` for the texture bake,
+`weapon_preview.py` for the review renders). Edit one, then run from the repo folder:
 
 ```
 blender --background --python tools/blender/build_kestrel.py -- --out assets/models --render
 python tools/blender/build_kestrel.py --out assets/models --render   # needs: pip install bpy (Python 3.11)
 ```
 
-`--render` also writes preview images next to the FBX. After rebuilding, import again (delete
-the old `Kestrel` model first, then follow the steps above).
+`--render` also writes review renders next to the FBX (first person, ADS, both sides, front,
+rear, three-quarter, close-up, neutral light). `--no-bake` skips the ~5 minute texture bake for a
+quick geometry check. After rebuilding, import again (delete the old model first).
+
+The viewmodel code has a smoke test that runs without Studio:
+`tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_viewmodel.luau`
+(build the runner once, see `tools/luau-smoke/README.md`).
 
 ## Limits to know about
 
@@ -117,4 +155,8 @@ the old `Kestrel` model first, then follow the steps above).
   are no hand-sculpted details or painted textures yet. Colors come from Roblox materials.
   That reads well for the clean sci-fi style, but a hand-made model by a 3D artist would have
   more detail.
-- Roblox caps a single mesh at 20,000 triangles. The Kestrel's largest part is about 2,500.
+- Roblox caps a single mesh at 20,000 triangles. Per-part triangle counts are in
+  `assets/models/<Weapon>_report.md` (Kestrel's largest part is about 8,000).
+- Textures are 2048² (gun) and 1024² (arms). They are baked from procedural materials, not
+  hand-painted; there is no separate sculpted high-poly model. Edge rounding, grain, knurling
+  and wear come from the bake.

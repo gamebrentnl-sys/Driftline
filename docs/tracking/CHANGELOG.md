@@ -1,5 +1,17 @@
 # Changelog (main)
 
+## Weapons and viewmodel pass (branch claude/project-thread-vgq3ns)
+- Kestrel AR v2: layered receiver, two-tier side plates, recessed hex screws, engraved markings,
+  vents, flared magwell, fluted barrel, aperture + hooded post sights, moving bolt, trigger and
+  charging handle; baked PBR (paint wear, grime, grain, knurling). Blue/yellow/cyan identity.
+- Wisp SMG (hex reflex sight with glass lens) and Breaker SG (pump with riding hand, side-saddle)
+  built to the same standard. 24-weapon concept sheet: docs/weapons/ARSENAL.md.
+- Viewmodel rewritten as animation layers on exact (closed-form) springs: camera-turn and body
+  inertia, landing, strafe tilt, step bob synced to distance, breathing, slide/crouch/air poses,
+  equip overshoot, reload with mag drop and seat knock, empty charge, inspect track, ability
+  gesture, damage flinch, bolt/trigger mechanics, coil heat, mag window, live ammo screen.
+- Gloves/sleeves/armor take the hero's colors (HeroVisuals). Smoke test: tools/luau-smoke/smoke_viewmodel.luau.
+
 ## PR 25 — Benchmark interior, smoke tests, review renders, preset picker
 - Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
   cable tray), animated sliding doors on every opening (leaves never collide), hero reactor

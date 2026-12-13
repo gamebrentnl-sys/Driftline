@@ -7,7 +7,11 @@ Step-by-step instructions for every Studio step are in [../ASSET_IMPORT.md](../A
 
 | Asset | Made by | File | Studio step | Status |
 |---|---|---|---|---|
-| Kestrel AR viewmodel + gloved arms | tools/blender/build_kestrel.py | assets/models/Kestrel.fbx | Import 3D into ReplicatedStorage.DriftlineAssets.Viewmodels | imported (confirmed by screenshot) |
+| Kestrel AR viewmodel v1 | tools/blender/build_kestrel.py (old version) | replaced | — | imported (confirmed by screenshot), superseded by v2 |
+| Kestrel AR viewmodel v2 + arms, baked PBR (2048² gun, 1024² arms) | tools/blender/build_kestrel.py | assets/models/Kestrel.fbx, assets/models/textures/Kestrel_* | Step C in ASSET_IMPORT.md | exported, not imported |
+| Wisp SMG viewmodel + arms, baked PBR | tools/blender/build_wisp.py | assets/models/Wisp.fbx, textures/Wisp_* | Step D | exported, not imported |
+| Breaker SG viewmodel + arms, baked PBR | tools/blender/build_breaker.py | assets/models/Breaker.fbx, textures/Breaker_* | Step D | exported, not imported |
+| Weapon review renders | tools/blender/weapon_preview.py | assets/renders/weapons/ | none | generated |
 | PBR material library (12 sets) | tools/textures/generate_materials.py + tools/blender/build_material_swatches.py | assets/models/MaterialSwatches.fbx | Step B in ASSET_IMPORT.md: import swatch FBX, run tools/studio/CreateMaterialVariants.lua | exported, not imported |
 
 ## Built in code (no import)

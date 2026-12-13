@@ -170,8 +170,9 @@ function Viewmodel:_connectEvents()
 		table.insert(
 			self._connections,
 			player:GetAttributeChangedSignal("Legend"):Connect(function()
-				if self._built then
-					ViewmodelLooks.applyHero(self._built, player)
+				-- Rebuild: the new hero may bring its own arm meshes.
+				if self._built and self._weaponId then
+					self:setWeapon(self._weaponId, self._weapon)
 				end
 			end)
 		)
@@ -279,7 +280,7 @@ end
 	  ads (0..1), sprinting, lowered, moveSpeed (studs/s), grounded,
 	  drawProgress (0..1, 1 = ready), reloadProgress (0..1 or nil), reloadEmpty
 	optional: inspectProgress (0..1 or nil), ammo, magSize, firing,
-	  movementState, velocity, crouching
+	  movementState, velocity, crouching, swayScale (attachments)
 ]]
 function Viewmodel:update(dt: number, camera: Camera, info)
 	local built = self._built
@@ -291,7 +292,8 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local perWeapon = VM.PerWeapon[self._weaponId] or {}
 	self._time += dt
 	local ads = ease(info.ads)
-	local steady = 1 - ads * (1 - ANIM.AdsMotionScale) -- every procedural motion shrinks while aiming
+	-- Every procedural motion shrinks while aiming; attachments (stocks) can scale sway further.
+	local steady = (1 - ads * (1 - ANIM.AdsMotionScale)) * (info.swayScale or 1)
 
 	-- Movement state (prefer the movement controller, fall back to info).
 	local movement = self._movement

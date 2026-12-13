@@ -2,7 +2,8 @@
 	ViewmodelLooks
 
 	Presentation details of a built viewmodel that are not motion:
-	  - hero arms: gloves, sleeves and armor take the selected legend's colors
+	  - hero arms: the hero's own imported arm meshes replace the weapon's
+	    (HeroArms), and gloves, sleeves and armor take the selected legend's colors
 	    (from Shared.Characters.HeroVisuals when it exists, otherwise from
 	    GunplayConfig.Viewmodel.Looks). Baked arm textures are neutral grey and
 	    get tinted through SurfaceAppearance.Color.
@@ -20,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local HeroArms = require(script.Parent.HeroArms)
 
 local VM = GunplayConfig.Viewmodel
 local ENERGY = VM.Animation.Energy
@@ -77,6 +79,9 @@ local function heroLook(player: Player?, lookName: string)
 			return look
 		end
 	end
+	if lookName == "Energy" then
+		return { Color = VM.DefaultGlowColor, Material = "Neon" }
+	end
 	return VM.Looks[lookName]
 end
 
@@ -86,11 +91,14 @@ function ViewmodelLooks.applyHero(built, player: Player?)
 	end
 	for i, part in built.parts do
 		local lookName = built.looks[i]
-		if ARM_LOOKS[lookName] then
+		if ARM_LOOKS[lookName] or part:GetAttribute("HeroArm") then
 			local look = heroLook(player, lookName)
 			if look and typeof(look.Color) == "Color3" then
 				local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
-				if appearance then
+				if appearance and part:GetAttribute("HeroArm") then
+					-- The hero's own textures already carry their colors.
+					continue
+				elseif appearance then
 					-- Baked arm maps are neutral grey: the tint gives the color.
 					pcall(function()
 						(appearance :: any).Color = look.Color
@@ -153,6 +161,7 @@ end
 
 -- Call once after WeaponModels.build.
 function ViewmodelLooks.prepare(built, weapon, player: Player?)
+	HeroArms.apply(built, player)
 	built.coilParts = {}
 	built.magGlowParts = {}
 	built.glowBase = weapon.GlowColor or VM.DefaultGlowColor
