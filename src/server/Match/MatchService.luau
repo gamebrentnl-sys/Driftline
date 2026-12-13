@@ -504,7 +504,7 @@ function MatchService:_runMatch()
 			MatchConfig.studs(map.SizeMeters),
 			ringConfig.StartRadiusScale,
 			ringConfig.EdgeBias,
-			ringConfig.HiddenTime,
+			settings.ringHiddenTime,
 			settings.ringTimeScale,
 			nil
 		)

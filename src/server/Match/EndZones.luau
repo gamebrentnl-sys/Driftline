@@ -105,7 +105,7 @@ function EndZones.buildSchedule(rng: Random, settings: MatchConfig.Settings): ({
 		MatchConfig.studs(map.SizeMeters),
 		ring.StartRadiusScale,
 		ring.EdgeBias,
-		ring.HiddenTime,
+		settings.ringHiddenTime,
 		settings.ringTimeScale,
 		point,
 		isValid
