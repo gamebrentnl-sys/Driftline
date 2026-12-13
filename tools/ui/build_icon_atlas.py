@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Rasterises assets/ui/icons/*.svg into one 1024x1024 white-on-transparent atlas.
+
+  python3 tools/ui/build_icon_atlas.py
+
+Writes:
+  assets/ui/build/hud_icons.png        16 x 16 cells of 64 px, 1 px transparent gutter per cell
+  assets/ui/build/contact_sheet.png    every icon at 24 px and 64 px, on dark and on bright backgrounds
+  src/shared/Ui/IconAtlas.luau         id -> cell index (keeps AtlasId if one is already set)
+
+Needs Pillow and cairosvg (pip install pillow cairosvg). rsvg-convert is used when
+cairosvg is missing. Icons are white glyphs; shapes cut out of a fill are drawn
+black in the SVG and become transparent here (alpha = coverage * luminance).
+"""
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from PIL import Image, ImageDraw
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+ICONS = os.path.join(ROOT, "assets", "ui", "icons")
+BUILD = os.path.join(ROOT, "assets", "ui", "build")
+LUAU = os.path.join(ROOT, "src", "shared", "Ui", "IconAtlas.luau")
+CELL = 64
+COLUMNS = 16
+GUTTER = 1
+
+# Cell order (stable: changing it changes every icon's index, so append new icons).
+ORDER = (
+    "Tailwind CrosswindGate Slipstream SonarDart Tideline LateralLine AnchorPost Breakwall Ballast ability_unknown "
+    "weapon_kestrel_ar weapon_wisp_smg weapon_breaker_sg weapon_fists weapon_unknown "
+    "ammo_light ammo_heavy ammo_energy ammo_shell ammo_long "
+    "heal_patch heal_fieldkit shield_cell shield_battery grenade_frag grenade_generic "
+    "armor backpack tier_pip "
+    "kill knock skull_squad downed revive banner beacon disconnected ult_ready shield_break heal_incoming "
+    "squads players ring ring_closing ring_damage dropship jumpmaster kill_leader "
+    "ping_location ping_enemy ping_loot ping_danger ping_going ping_defend ping_watch ping_ack "
+    "mouse_left mouse_right mouse_middle mouse_wheel "
+    "chevron caret_down close check lock cut_corner_9slice"
+).split()
+
+
+def rasterise(path: str, size: int) -> Image.Image:
+    try:
+        import cairosvg
+
+        data = cairosvg.svg2png(url=path, output_width=size, output_height=size)
+    except ImportError:
+        exe = shutil.which("rsvg-convert")
+        if not exe:
+            sys.exit("Install cairosvg (pip install cairosvg) or rsvg-convert.")
+        data = subprocess.check_output([exe, "-w", str(size), "-h", str(size), path])
+    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    out = Image.new("RGBA", img.size, (255, 255, 255, 0))
+    src = img.load()
+    dst = out.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, _, _, a = src[x, y]
+            dst[x, y] = (255, 255, 255, round(a * r / 255))
+    return out
+
+
+def main():
+    files = {f[:-4] for f in os.listdir(ICONS) if f.endswith(".svg")}
+    missing = files - set(ORDER)
+    unknown = set(ORDER) - files
+    if missing or unknown:
+        sys.exit(f"ORDER and assets/ui/icons differ. Not in ORDER: {sorted(missing)}. No SVG: {sorted(unknown)}")
+    assert len(ORDER) <= COLUMNS * COLUMNS
+
+    os.makedirs(BUILD, exist_ok=True)
+    atlas = Image.new("RGBA", (CELL * COLUMNS, CELL * COLUMNS), (255, 255, 255, 0))
+    glyphs = {}
+    for index, name in enumerate(ORDER):
+        glyph = rasterise(os.path.join(ICONS, name + ".svg"), CELL - 2 * GUTTER)
+        glyphs[name] = glyph
+        col, row = index % COLUMNS, index // COLUMNS
+        atlas.paste(glyph, (col * CELL + GUTTER, row * CELL + GUTTER))
+    atlas.save(os.path.join(BUILD, "hud_icons.png"), optimize=True)
+
+    # Contact sheet: 24 px and 64 px, dark (plate colour) and bright (sky) backgrounds.
+    per_row = 11
+    pad = 10
+    cell_w = 64 + 24 + pad * 3
+    rows = (len(ORDER) + per_row - 1) // per_row
+    sheet = Image.new("RGB", (per_row * cell_w * 2, rows * (64 + pad * 2)), (18, 22, 29))
+    draw = ImageDraw.Draw(sheet)
+    half = per_row * cell_w
+    draw.rectangle((half, 0, half * 2, sheet.height), fill=(190, 215, 240))
+    for index, name in enumerate(ORDER):
+        col, row = index % per_row, index // per_row
+        glyph = glyphs[name]
+        small = glyph.resize((24, 24), Image.LANCZOS)
+        for side, tint in ((0, (242, 244, 247)), (half, (11, 14, 19))):
+            x = side + col * cell_w + pad
+            y = row * (64 + pad * 2) + pad
+            for g, ox in ((glyph, 0), (small, 64 + pad)):
+                solid = Image.new("RGBA", g.size, tint + (255,))
+                solid.putalpha(g.getchannel("A"))
+                sheet.paste(solid, (x + ox, y + (0 if g is glyph else 20)), solid)
+    sheet.save(os.path.join(BUILD, "contact_sheet.png"), optimize=True)
+
+    atlas_id = ""
+    if os.path.exists(LUAU):
+        match = re.search(r'AtlasId = "([^"]*)"', open(LUAU).read())
+        if match:
+            atlas_id = match.group(1)
+    lines = [
+        "--!strict",
+        "--[[",
+        "\tIconAtlas (generated by tools/ui/build_icon_atlas.py, do not edit by hand)",
+        "",
+        "\tOne 1024 x 1024 atlas of white icons (16 x 16 cells of 64 px, 1 px gutter),",
+        "\ttinted with ImageColor3. AtlasId is empty until the atlas is uploaded:",
+        "\tAsset Manager -> Import assets/ui/build/hud_icons.png -> Copy ID, then",
+        '\tset AtlasId = "rbxassetid://<id>". Until then Ui/Icon draws the Frame fallback.',
+        "]]",
+        "",
+        "local IconAtlas = {}",
+        "",
+        f'IconAtlas.AtlasId = "{atlas_id}"',
+        f"IconAtlas.CellSize = {CELL}",
+        f"IconAtlas.Columns = {COLUMNS}",
+        f"IconAtlas.Gutter = {GUTTER}",
+        "",
+        "-- id -> cell index (0-based, row major)",
+        "IconAtlas.Cells = {",
+    ]
+    for index, name in enumerate(ORDER):
+        lines.append(f"\t{name} = {index},")
+    lines += ["}", "", "return IconAtlas", ""]
+    with open(LUAU, "w") as f:
+        f.write("\n".join(lines))
+    print(f"{len(ORDER)} icons -> {os.path.normpath(BUILD)}/hud_icons.png and contact_sheet.png")
+
+
+if __name__ == "__main__":
+    main()
