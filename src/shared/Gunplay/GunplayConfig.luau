@@ -527,6 +527,9 @@ GunplayConfig.Debug = {
 -- tier written next to them and refill 3 seconds after the last hit.
 GunplayConfig.Range = {
 	Enabled = true,
+	-- true: the Proving Yard (docs/specs/firing-range.md), built by Server/Range.
+	-- false: the old flat range below, kept for one release and then deleted.
+	UseProvingYard = true,
 	Origin = Vector3.new(0, 0, -40), -- start of the range, it runs toward -Z (the map-slice pad sits just in front)
 	DummyDistancesMeters = { 10, 25, 50, 75, 100 },
 	DummyShieldTiers = { 0, 1, 2, 3, 5 },

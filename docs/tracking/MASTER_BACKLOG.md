@@ -264,3 +264,14 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | PG-02 | Dedicated ping sounds and recorded voice lines | audio | P2 | PG-01 | M/L | Planned | — | `PingConfig.Sounds` cues exist; VO assets for `VO_<Legend>_<Key>_<n>` |
 | PG-03 | Mute-a-squadmate toggle in the squad panel | squads | P2 | squads spec | S/L | Planned | — | Sets `DL_PingMuted_<userId>` |
 | PG-04 | Big-map pings and inventory requests (`PingClient.requestAt`) | ping | P3 | map, loot | M/L | Planned | — | Spec 3, 9.2 |
+
+## E15 · Firing range "Proving Yard" (spec `docs/specs/firing-range.md`, `docs/RANGE.md`)
+
+| ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
+|---|---|---|---|---|---|---|---|---|
+| FR-A | Layout module + environment: road and gate, armory shed, lanes, gantries, mantlets, yard pens, towers and pit, long field, berms, spawn pad | range | P0 | — | L/M | Integrated (**needs Studio**) | unit (Range.spec) + smoke | Spec 10 look and function 1-2 |
+| FR-B | Training frames + dummy behaviour (replaces art-pass T4) | range | P0 | FR-A | M/M | Planned | — | Spec 7.1, 7.2 |
+| FR-C | Range console, leader, dynamic stats, debug overlay | range | P0 | FR-B | L/M | Planned | — | Spec 7.3-7.5 |
+| FR-D | Armory loot, range inventory mode, infinite ammo | range | P1 | FR-C | L/M | Planned | — | Spec 7.6 |
+| FR-E | Steel plates, carriages, long-range targets | range | P1 | FR-A | M/M | Planned | — | Spec 7.7 |
+| FR-F | Photo cams, metrics, docs, legacy range removal | range | P2 | FR-A..E | S/L | Planned | — | Spec 10, 11.3 |

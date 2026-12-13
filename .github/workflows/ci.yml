@@ -121,3 +121,6 @@ jobs:
 
       - name: Run the Coil Station interior smoke test
         run: tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_interior.luau
+
+      - name: Run the Proving Yard smoke test
+        run: tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/smoke_range.luau
