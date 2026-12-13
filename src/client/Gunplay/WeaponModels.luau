@@ -9,12 +9,21 @@
 	  Muzzle  where tracers and the muzzle flash start
 	Parts named "Mag" and "Pump" are moved by reload and pump animations.
 
-	Swap these out for real meshes later: keep the Aim and Muzzle points.
+	If a Blender-made model has been imported into
+	ReplicatedStorage.DriftlineAssets.Viewmodels (see ImportedViewmodel and
+	docs/ASSET_IMPORT.md), that one is used instead of these blocks.
+
+	Every part gets a group that decides how the animations move it:
+	  Gun      moves with the gun
+	  Mag      also follows the magazine during reloads
+	  Pump     also follows the shotgun pump
+	  LeftArm  the support hand; reaches for the mag during reloads
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local ImportedViewmodel = require(script.Parent.ImportedViewmodel)
 
 local WeaponModels = {}
 
@@ -72,6 +81,7 @@ local SPECS = {}
 SPECS.Kestrel = {
 	aim = Vector3.new(0, 0.39, 0),
 	muzzle = Vector3.new(0, 0.05, -2.15),
+	eject = Vector3.new(0.16, 0.08, -0.3),
 	parts = {
 		p("Receiver", Vector3.new(0.3, 0.38, 1.5), Vector3.new(0, 0, -0.3), "Body"),
 		p("Handguard", Vector3.new(0.28, 0.3, 0.8), Vector3.new(0, 0.02, -1.35), "Dark"),
@@ -105,6 +115,7 @@ SPECS.Kestrel = {
 SPECS.Wisp = {
 	aim = Vector3.new(0, 0.33, -0.2),
 	muzzle = Vector3.new(0, 0.04, -1.25),
+	eject = Vector3.new(0.15, 0.08, -0.2),
 	parts = {
 		p("Receiver", Vector3.new(0.28, 0.34, 1.0), Vector3.new(0, 0, -0.25), "Body"),
 		p(
@@ -140,6 +151,7 @@ SPECS.Wisp = {
 SPECS.Breaker = {
 	aim = Vector3.new(0, 0.27, 0),
 	muzzle = Vector3.new(0, 0.08, -2.1),
+	eject = Vector3.new(0.17, 0.05, -0.25),
 	parts = {
 		p("Receiver", Vector3.new(0.32, 0.4, 1.2), Vector3.new(0, 0, -0.2), "Body"),
 		p(
@@ -173,13 +185,31 @@ export type BuiltModel = {
 	model: Model,
 	parts: { BasePart },
 	offsets: { CFrame },
+	groups: { string },
 	byName: { [string]: number },
 	aim: Vector3,
 	muzzle: Vector3,
+	eject: Vector3?, -- where spent casings come out
+	magGrab: Vector3?, -- where the left hand grabs the mag
+	leftHand: Vector3?, -- left hand's rest point
+	imported: boolean?,
+}
+
+local GROUP_BY_NAME = {
+	Mag = "Mag",
+	Pump = "Pump",
+	PumpHand = "Pump",
+	LeftHand = "LeftArm",
+	LeftSleeve = "LeftArm",
 }
 
 -- Builds the viewmodel for a weapon. Parts are anchored and moved every frame.
 function WeaponModels.build(weaponId: string, weapon): BuiltModel
+	local imported = ImportedViewmodel.build(weaponId, weapon)
+	if imported then
+		return imported
+	end
+
 	local spec = SPECS[weaponId] or SPECS.Kestrel
 	local model = Instance.new("Model")
 	model.Name = "Viewmodel_" .. weaponId
@@ -194,9 +224,13 @@ function WeaponModels.build(weaponId: string, weapon): BuiltModel
 		model = model,
 		parts = {},
 		offsets = {},
+		groups = {},
 		byName = {},
 		aim = spec.aim,
 		muzzle = spec.muzzle,
+		eject = spec.eject,
+		magGrab = nil,
+		leftHand = if spec.leftHandName then nil else spec.leftHand,
 	}
 	for _, partSpec in specs do
 		local part = Instance.new("Part")
@@ -224,7 +258,16 @@ function WeaponModels.build(weaponId: string, weapon): BuiltModel
 		part.Parent = model
 		table.insert(built.parts, part)
 		table.insert(built.offsets, partSpec.cframe)
+		local group = GROUP_BY_NAME[partSpec.name] or "Gun"
+		if spec.leftHandName and partSpec.name == "LeftSleeve" then
+			group = "Gun" -- shotgun: the left hand rides the pump, the sleeve stays put
+		end
+		table.insert(built.groups, group)
 		built.byName[partSpec.name] = #built.parts
+		if partSpec.name == "Mag" then
+			-- Grab the mag a little below its center.
+			built.magGrab = (partSpec.cframe * CFrame.new(0, -0.12, 0)).Position
+		end
 	end
 	return built
 end

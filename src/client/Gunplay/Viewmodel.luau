@@ -8,7 +8,8 @@
 	  - sway (the gun lags a little behind fast mouse turns)
 	  - bob while moving
 	  - kick spring on every shot (visual only; real recoil moves the camera)
-	  - draw, reload (mag out, mag in, charge on empty) and shotgun pump motions
+	  - draw, reload (left hand pulls the mag, new mag in, charge on empty) and
+	    shotgun pump motions
 	  - lowered while mantling
 
 	Parts live under the camera, so only you see them.
@@ -94,6 +95,14 @@ function Viewmodel:muzzleCFrame(): CFrame?
 	return self._rootCFrame * CFrame.new(self._built.muzzle)
 end
 
+-- World CFrame of the ejection port (for spent casings), if the model has one.
+function Viewmodel:ejectCFrame(): CFrame?
+	if not self._built or not self._rootCFrame or not self._built.eject then
+		return nil
+	end
+	return self._rootCFrame * CFrame.new(self._built.eject)
+end
+
 --[[
 	info fields:
 	  ads (0..1), sprinting, lowered, moveSpeed (studs/s), grounded,
@@ -139,7 +148,9 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	self._lowerAlpha += (lowerTarget - self._lowerAlpha) * math.clamp(dt * 12, 0, 1)
 
 	-- Hip <-> ADS.
+	local hipRot = VM.HipRotation
 	local hip = CFrame.new(VM.HipOffset)
+		* CFrame.Angles(math.rad(hipRot.X), math.rad(hipRot.Y), math.rad(hipRot.Z))
 	local ads = CFrame.new(0, 0, -VM.AdsDistance) * CFrame.new(-built.aim)
 	local pose = hip:Lerp(ads, ease(info.ads))
 
@@ -155,6 +166,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	-- Reload: tilt the gun, mag out and back in, charge at the end of an empty reload.
 	local reloadPose = CFrame.identity
 	local magOffset = CFrame.identity
+	local leftArmOffset = CFrame.identity
 	if info.reloadProgress then
 		local r = info.reloadProgress
 		local tilt = bump(r, 0, 1)
@@ -163,6 +175,13 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		local ammoAt = self._weapon.ReloadAmmoAt
 		local out = bump(r, 0.12, ammoAt)
 		magOffset = CFrame.new(0, -1.1 * out, 0.15 * out)
+		-- The left hand reaches for the mag, pulls it out, brings the new one in
+		-- and goes back to the handguard.
+		if built.magGrab and built.leftHand then
+			local reach = ease((r - 0.02) / 0.1) * (1 - ease((r - ammoAt) / 0.14))
+			leftArmOffset = CFrame.new(magOffset.Position * reach + (built.magGrab - built.leftHand) * reach)
+				* CFrame.Angles(0, 0, math.rad(-15 * reach))
+		end
 		if info.reloadEmpty then
 			local charge = bump(r, ammoAt + 0.05, 0.98)
 			reloadPose *= CFrame.new(0, 0, 0.08 * charge) * CFrame.Angles(math.rad(-6 * charge), 0, 0)
@@ -191,15 +210,18 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	self._rootCFrame = root
 
 	local cframes = self._cframes
-	local magIndex = built.byName.Mag
-	local pumpIndex = built.byName.Pump
-	local pumpHandIndex = built.byName.PumpHand
+	local groups = built.groups
 	for i, offset in built.offsets do
-		local cf = root * offset
-		if i == magIndex then
+		local group = groups[i]
+		local cf
+		if group == "Mag" then
 			cf = root * magOffset * offset
-		elseif i == pumpIndex or i == pumpHandIndex then
+		elseif group == "Pump" then
 			cf = root * pumpOffset * offset
+		elseif group == "LeftArm" then
+			cf = root * leftArmOffset * offset
+		else
+			cf = root * offset
 		end
 		cframes[i] = cf
 	end

@@ -1,0 +1,85 @@
+# Importing Blender models into Studio
+
+Driftline's detailed models (first-person guns and arms, later the interior kit) are built by
+Python scripts in `tools/blender/`, not by hand. The scripts export FBX files to
+`assets/models/`, and those files are committed, so you don't need Blender to use them.
+
+Roblox doesn't let game scripts or Rojo upload meshes. Meshes only become usable after
+Studio's **3D Importer** uploads them to your account. That's a one-time step per model,
+described below. Until you do it, the game keeps using the block placeholders, so nothing
+breaks.
+
+## Import the Kestrel viewmodel (Windows, Studio)
+
+1. Open the Driftline place in Studio and start `rojo serve` + connect the Rojo plugin as
+   usual (so the latest code is in).
+2. In the top bar, open the **Home** tab (or **Avatar** tab) and click **Import 3D**.
+   (Older Studio: **File → Import 3D**.)
+3. Pick `assets\models\Kestrel.fbx` from your Driftline folder and click **Open**.
+4. The 3D Importer window opens with a preview. On the left, click the top line
+   (the file name) to see the settings, then check:
+   - **Merge Meshes**: OFF (each part must stay a separate MeshPart).
+   - **Anchored**: ON.
+   - **Import Only As Model**: ON if you see it.
+   - Leave scale, "World Forward" and "World Up" at their defaults. The game finds the
+     right size and direction by itself from the small `Marker_...` cubes in the file.
+   - Warnings about tiny parts (the markers) are fine.
+5. Click **Import**. A model named `Kestrel` appears in the Workspace, somewhere near the
+   camera. Studio uploads the meshes to your account. This can take a minute.
+6. In the **Explorer**:
+   1. Right-click **ReplicatedStorage → Insert Object → Folder**. Rename it to
+      `DriftlineAssets` (exact spelling, capital D and A).
+   2. Right-click `DriftlineAssets` **→ Insert Object → Folder**. Rename it to `Viewmodels`.
+   3. Drag the `Kestrel` model from Workspace into `Viewmodels`.
+      Check its name is exactly `Kestrel`.
+7. Save the place (**File → Save to Roblox**, or Ctrl+S). The meshes live in the place,
+   not in Git, so this save matters. Rojo leaves `DriftlineAssets` alone.
+8. Press **Play**. With the Kestrel equipped you should see the new gun with gloved arms.
+   If the output window says the markers are missing, the import merged or dropped them:
+   delete the model and import again with Merge Meshes off.
+
+The folder should look like this:
+
+```
+ReplicatedStorage
+  DriftlineAssets   (Folder)
+    Viewmodels      (Folder)
+      Kestrel       (Model with Gun_Body, Gun_Dark, ..., Marker_Root, ...)
+```
+
+## How the game uses the model
+
+`src/client/Gunplay/ImportedViewmodel.luau` reads the imported model:
+
+- Mesh names are `<Group>_<Look>`. Group decides animation: `Gun`, `Mag` (follows the mag in
+  reloads), `Pump`, `LeftArm` (the support hand that grabs the mag), `RightArm`.
+- Look (`Body`, `Dark`, `Accent`, `Glow`, `Rubber`, `Glove`, `Sleeve`, `Armor`) picks color
+  and material from `GunplayConfig.Viewmodel.Looks`. `Body` and `Accent` use the weapon's
+  `Color` and `AccentColor`; `Glow` is Neon, so it blooms.
+- If you add a SurfaceAppearance to a mesh part in Studio (texture maps), the game keeps it
+  and skips the flat color for that part.
+- Markers: `Root` (top of the grip), `Front` (1 stud forward), `Top` (1 stud up) set the
+  position, direction and scale. `Aim`, `Muzzle`, `Eject`, `MagGrab` and `LeftHand` are the
+  sight, muzzle-flash point, casing ejection point and reload hand targets.
+
+Hip position and tilt are in `GunplayConfig.Viewmodel.HipOffset` and `HipRotation`.
+
+## Rebuilding a model
+
+Edit `tools/blender/build_kestrel.py`, then run one of these from the repo folder:
+
+```
+blender --background --python tools/blender/build_kestrel.py -- --out assets/models --render
+python tools/blender/build_kestrel.py --out assets/models --render   # needs: pip install bpy (Python 3.11)
+```
+
+`--render` also writes preview images next to the FBX. After rebuilding, import again (delete
+the old `Kestrel` model first, then follow the steps above).
+
+## Limits to know about
+
+- Every model is procedural (hard-surface shapes, bevels, boolean cuts, panel grooves). There
+  are no hand-sculpted details or painted textures yet. Colors come from Roblox materials.
+  That reads well for the clean sci-fi style, but a hand-made model by a 3D artist would have
+  more detail.
+- Roblox caps a single mesh at 20,000 triangles. The Kestrel's largest part is about 2,500.
