@@ -23,6 +23,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
@@ -40,6 +41,7 @@ local GROUND_PROBE = 2000
 local TOUCHDOWN_MARGIN = 1.5
 -- Set by the server when a skydive starts (Traversal/Redeploy): tells a new skydive from an old one.
 local SKYDIVE_STAMP = "DriftlineSkydiveStartedAt"
+local STICK_DEADZONE = 0.2
 local FLOOR_TRUST_HEIGHT = 8 -- studs: above this, a non-Air FloorMaterial is ignored
 
 local SkydiveClient = {}
@@ -109,9 +111,37 @@ end
 function SkydiveClient:_moveVector(): Vector3
 	local controls = self._controls
 	if controls then
-		return controls:GetMoveVector()
+		local ok, vector = pcall(function()
+			return controls:GetMoveVector()
+		end)
+		if ok and typeof(vector) == "Vector3" and vector.Magnitude > 0.01 then
+			return vector
+		end
 	end
-	return Vector3.zero
+	-- Fallback when the PlayerModule controls are missing or idle (it happened in
+	-- Studio): read WASD and the left stick directly.
+	local x, z = 0, 0
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+		z -= 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+		z += 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+		x -= 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+		x += 1
+	end
+	if x == 0 and z == 0 and UserInputService.GamepadEnabled then
+		for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+			if input.KeyCode == Enum.KeyCode.Thumbstick1 and input.Position.Magnitude > STICK_DEADZONE then
+				x, z = input.Position.X, -input.Position.Y
+			end
+		end
+	end
+	local vector = Vector3.new(x, 0, z)
+	return if vector.Magnitude > 1 then vector.Unit else vector
 end
 
 function SkydiveClient:_bindActions()

@@ -813,15 +813,11 @@ function MovementController:_step(dt: number)
 		targetSpeed *= MovementLink.getSpeedMultiplier() -- ability slows (e.g. Anchor Post)
 	end
 
-	-- Just landed from a zipline/balloon, faster than a sprint: friction sheds the speed
-	-- gently unless you steer against it (holding back still brakes hard).
+	-- Just landed from a zipline/balloon: friction sheds the speed gently instead of
+	-- the hard stop, unless you steer against it (holding back still brakes hard).
 	local deceleration = config.GroundDeceleration
-	if
-		now < self._rideCarryUntil
-		and speed > config.SprintSpeed
-		and (inputAmount <= 0.1 or wishDir:Dot(horizontal) >= 0)
-	then
-		deceleration = config.GroundOverspeedDeceleration
+	if now < self._rideCarryUntil and (inputAmount <= 0.1 or wishDir:Dot(horizontal) >= 0) then
+		deceleration = config.RideLandingDeceleration
 	end
 	horizontal = MovementMath.groundStep(
 		horizontal,

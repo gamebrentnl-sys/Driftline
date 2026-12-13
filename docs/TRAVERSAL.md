@@ -59,7 +59,7 @@ Anchors are found after the arena is built; a pair missing one anchor logs a war
 ## Landing after a ride
 
 Landing after a zipline or balloon exit keeps momentum: for `MovementConfig.RideLandingCarryTime`
-(0.6 s) speed above a sprint is shed at `GroundOverspeedDeceleration` (45 studs/s²) instead of the
+(1 s) letting go of the keys brakes at `RideLandingDeceleration` (28 studs/s²) instead of the
 hard stop (130), unless you steer against it. A fall stun after a ride keeps at least
 `RideLandingStunSpeedKeep` (50 %) of the speed. Holding crouch still lands in a slide.
 
@@ -67,6 +67,8 @@ The balloon skydive is the match `SkydiveClient`: `Redeploy` gives the client ne
 stamps `DriftlineSkydiveStartedAt` (a new skydive even if the client never saw the last one end)
 and sets `DriftlineSkydiving` + the movement hand-off. In Studio the Output shows `[Skydive] ...`
 lines, and the rider warns when the skydive did not take over 0.4 s after the launch.
+
+Skydive steering falls back to WASD / left stick when the PlayerModule controls are missing.
 
 Test teleports call `MovementMonitor.grace(player, 3)` so the monitor does not flag them.
 
