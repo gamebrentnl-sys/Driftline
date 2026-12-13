@@ -19,13 +19,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
 local HudStyle = require(script.Parent.HudStyle)
+local UiTheme = require(ReplicatedStorage.Shared.Ui.UiTheme)
+local HudRects = require(script.Parent.Parent.Ui.HudRects)
 
 local DAMAGE = HudConfig.Damage
 local COLORS = HudStyle.Colors
-local LAYOUT = HudStyle.Layout
 local SHIELD_CELL = 25
-local SLANT = 18 -- degrees
-local VITALS_WIDTH = LAYOUT.VitalsWidth
+local SLANT = 12 -- degrees (spec 7.5)
+local VITALS_WIDTH = 300
 local CHIP_DELAY = 0.45 -- seconds before the damage chip starts to drain
 local CHIP_SPEED = 0.9 -- share of the bar per second
 
@@ -87,10 +88,19 @@ function Vitals.new(player: Player, gui: Instance, overlay: Instance)
 		Name = "Vitals",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, HudStyle.Margin, 1, -LAYOUT.VitalsBottom),
-		Size = UDim2.fromOffset(VITALS_WIDTH, 34),
+		Size = UDim2.fromOffset(VITALS_WIDTH, 32),
 	})
 	self._vitals = vitals
+	-- ShieldBar and HealthBar rects come from HudLayout (shield row on top, health under it).
+	local function place()
+		local shield = HudRects.get("ShieldBar")
+		if shield then
+			vitals.AnchorPoint = Vector2.zero
+			vitals.Position = UDim2.fromOffset(shield.x, shield.y)
+		end
+	end
+	place()
+	HudRects.Changed:Connect(place)
 	self._shieldCells = {}
 	self._shieldRow = frame(vitals, {
 		Name = "Shield",
@@ -101,6 +111,18 @@ function Vitals.new(player: Player, gui: Instance, overlay: Instance)
 		Name = "Health",
 		Position = UDim2.fromOffset(0, 20),
 	})
+	self._noArmor = text(vitals, {
+		Name = "NoArmor",
+		Size = UDim2.fromOffset(VITALS_WIDTH, 14),
+		Text = "NO ARMOR",
+		TextSize = 15,
+		FontFace = UiTheme.font("Label", Enum.FontWeight.SemiBold),
+		TextColor3 = COLORS.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Visible = false,
+	})
+	self._noArmor.TextStrokeTransparency = 0.35
+	self._shieldBreakUntil = 0
 	self._health = {
 		slant = health,
 		back = health:layer(COLORS.Empty, 0.25, 1),
@@ -112,14 +134,15 @@ function Vitals.new(player: Player, gui: Instance, overlay: Instance)
 		last = 1,
 		flashUntil = 0,
 	}
+	-- Optional numbers (DL_VitalsNumbers, default off), right of the bars.
 	self._healthNumber = text(vitals, {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, 0, 0, -4),
-		Size = UDim2.fromOffset(120, 16),
-		TextSize = 13,
-		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
+		Position = UDim2.fromOffset(VITALS_WIDTH + 4, -2),
+		Size = UDim2.fromOffset(60, 34),
+		TextSize = 20,
+		FontFace = UiTheme.font("Numeral", Enum.FontWeight.SemiBold),
 		TextColor3 = COLORS.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Visible = false,
 	})
 	self._lastShield = 0
 	self._lastHealth = 0
@@ -144,7 +167,7 @@ function Vitals:_rebuildShieldCells(cells: number)
 	if cells <= 0 then
 		return
 	end
-	local gap = 5
+	local gap = 3
 	local width = (VITALS_WIDTH - gap * (cells - 1)) / cells
 	for i = 1, cells do
 		local slant = HudStyle.slant(self._shieldRow, Vector2.new(width, 14), SLANT, {
@@ -153,11 +176,23 @@ function Vitals:_rebuildShieldCells(cells: number)
 		})
 		self._shieldCells[i] = {
 			slant = slant,
-			back = slant:layer(COLORS.Empty, 0.25, 1),
+			back = slant:layer(UiTheme.Color.Track, 0.35, 1),
 			chip = slant:layer(COLORS.Ghost, 0, 2),
 			fill = slant:layer(Color3.new(1, 1, 1), 0, 3),
 			chipValue = 0,
 		}
+		-- Top highlight on the fill: bright at the top, 20 % darker at the bottom.
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = 90
+		gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.8, 0.8, 0.8))
+		gradient.Parent = self._shieldCells[i].fill
+		-- Capacity outline: empty cells show their tier colour as a 1 px line.
+		local outline = Instance.new("UIStroke")
+		outline.Thickness = 1
+		outline.Transparency = 0.4
+		outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		outline.Parent = self._shieldCells[i].back
+		self._shieldCells[i].outline = outline
 	end
 end
 
@@ -177,16 +212,24 @@ function Vitals:_updateBars(t: number)
 	local tierInfo = GunplayConfig.ShieldTiers[tier]
 	local color = if tierInfo then tierInfo.Color else Color3.new(1, 1, 1)
 	local regenerating = shield > self._lastShield + 0.01
+	if self._lastShield > 0.5 and shield <= 0.01 and maxShield > 0 then
+		self._shieldBreakUntil = t + 0.1 -- whole bar flashes white, then the cells are empty
+	end
+	self._noArmor.Visible = maxShield <= 0
+	local breaking = t < self._shieldBreakUntil
 	if shield < self._lastShield - 0.5 then
 		self._shieldHoldUntil = t + CHIP_DELAY
 	end
 	for i, cell in self._shieldCells do
 		local amount = math.clamp(shield - (i - 1) * SHIELD_CELL, 0, SHIELD_CELL) / SHIELD_CELL
 		cell.slant:place(cell.fill, 0, amount)
-		cell.fill.BackgroundColor3 = if regenerating
-				and amount < 1
-				and amount > 0
-			then color:Lerp(Color3.new(1, 1, 1), 0.35 + 0.25 * math.sin(t * 12))
+		cell.outline.Color = color
+		cell.fill.BackgroundColor3 = if breaking
+			then Color3.new(1, 1, 1)
+			elseif regenerating and amount < 1 and amount > 0 then color:Lerp(
+				Color3.new(1, 1, 1),
+				0.35 + 0.25 * math.sin(t * 12)
+			)
 			else color
 		-- Damage chip trails behind the fill.
 		if amount >= cell.chipValue or t < (self._shieldHoldUntil or 0) then
@@ -221,9 +264,13 @@ function Vitals:_updateBars(t: number)
 		then COLORS.Accent:Lerp(COLORS.Health, 0.5)
 		elseif low then COLORS.Red:Lerp(COLORS.Health, 0.35)
 		else COLORS.Health
-	self._healthNumber.Text = if maxShield > 0
-		then string.format("%d  ·  %d", math.ceil(shield), math.ceil(humanoid.Health))
-		else tostring(math.ceil(humanoid.Health))
+	local numbers = self._player:GetAttribute("DL_VitalsNumbers") == true
+	self._healthNumber.Visible = numbers
+	if numbers then
+		self._healthNumber.Text = if maxShield > 0
+			then string.format("%d\n%d", math.ceil(humanoid.Health), math.ceil(shield))
+			else tostring(math.ceil(humanoid.Health))
+	end
 	self._lowHealth = low and humanoid.Health > 0
 	self._lastT = t
 end

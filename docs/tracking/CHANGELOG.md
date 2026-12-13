@@ -239,3 +239,6 @@
 
 ## HUD U2 icons (spec 12)
 - 66 original icon SVGs, atlas builder, contact sheet, IconAtlas.luau, Ui/Icon with fallback, Open Cloud upload script, Lune test.
+
+## HUD U3 bottom left and centre (spec 12)
+- Vitals, portrait, name row, tactical, ultimate ring, squad cards, comms feed restyled on the design system; HudRects added.

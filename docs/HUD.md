@@ -103,3 +103,11 @@ Shared design system, used by every later HUD task and the main lobby:
 - `python3 tools/ui/build_icon_atlas.py` builds `assets/ui/build/hud_icons.png` (1024x1024, 16x16 cells), `contact_sheet.png` and `src/shared/Ui/IconAtlas.luau` (keeps `AtlasId`).
 - `Ui/Icon.new(parent, id, size, color)` draws an atlas cell, or the Frame line art from `Hud/Icons` while `IconAtlas.AtlasId` is empty.
 - Upload (one time): Studio, Asset Manager, Import `assets/ui/build/hud_icons.png`, Copy ID, set `IconAtlas.AtlasId = "rbxassetid://<id>"`. Or `tools/ui/upload_image.py` with `ROBLOX_API_KEY` + `ROBLOX_USER_ID` in the environment.
+
+## U3 bottom left and centre (spec 12)
+
+- `Ui/HudRects` is the live layout (HudLayout over the current canvas, safe area, preset and LayoutState); modules call `HudRects.get(id)`, `HudRects.setState`, `HudRects.Changed`.
+- Vitals: 300 px bars with 12 degree slant, 3 px cell gaps, capacity outline in tier colour, top highlight, NO ARMOR caption, white shield-break flash, optional numbers (`DL_VitalsNumbers`).
+- AbilityHud: Portrait (passive icon, class edge, armor tier pips), name row, Tactical and Ultimate plates with cut corner, key chips (`DL_ButtonHints`), 40-segment charge ring, READY/ACTIVE text, shake on refusal; refusals use `Ui/Toast`.
+- SquadCards: 280 x 46 cards, mini shield cells, state icons, downed tint, ult-ready diamond. PingFeed uses the CommsFeed rect.
+- Not done in U3: heal preview segment on the health bar (needs the heal system's timing), Path2D ring (segment ring used), weapons/consumables (U4).
