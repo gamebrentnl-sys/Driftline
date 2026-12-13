@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local HeroArms = require(script.Parent.HeroArms)
+local SkinnedArms = require(script.Parent.SkinnedArms)
 
 local VM = GunplayConfig.Viewmodel
 local ENERGY = VM.Animation.Energy
@@ -161,7 +162,9 @@ end
 
 -- Call once after WeaponModels.build.
 function ViewmodelLooks.prepare(built, weapon, player: Player?)
-	HeroArms.apply(built, player)
+	if not SkinnedArms.apply(built, player) then
+		HeroArms.apply(built, player)
+	end
 	built.coilParts = {}
 	built.magGlowParts = {}
 	built.glowBase = weapon.GlowColor or VM.DefaultGlowColor

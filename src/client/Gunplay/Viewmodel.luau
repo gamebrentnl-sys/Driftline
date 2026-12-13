@@ -22,6 +22,11 @@
 	                    pull, charging handle, energy coil heat, mag window and
 	                    a live ammo counter on the gun
 
+	Field of view: Roblox draws the viewmodel at the world FOV, so the whole viewmodel
+	(part sizes, offsets, bones) is scaled by tan(world / 2) / tan(reference / 2)
+	about a pivot (ViewmodelFov, GunplayConfig.Viewmodel.Fov). Skinned arms (SkinnedArms)
+	are placed like any part and posed by two-bone IK for the support hand.
+
 	Everything visual only: no gameplay values are read back from here. ADS
 	scales every motion down so aiming stays steady. Parts live under the camera,
 	so only you see them.
@@ -37,7 +42,10 @@ local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local Spring = require(ReplicatedStorage.Shared.Gunplay.Spring)
+local ViewmodelDebug = require(script.Parent.ViewmodelDebug)
+local ViewmodelFov = require(ReplicatedStorage.Shared.Gunplay.ViewmodelFov)
 local ViewmodelLooks = require(script.Parent.ViewmodelLooks)
 local WeaponModels = require(script.Parent.WeaponModels)
 
@@ -147,6 +155,10 @@ function Viewmodel.new(movement: any?)
 	self._lastReload = nil :: number?
 	self._abilityTime = math.huge
 	self._cframes = {}
+	self._scale = 1
+	self._appliedScale = nil :: number?
+	self._baseSizes = {}
+	self._mapped = {}
 	self._lastAmmo = nil :: number?
 	self._frame = 0
 	self._lastShotFrame = -1
@@ -203,6 +215,9 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._built = WeaponModels.build(weaponId, weapon)
 	ViewmodelLooks.prepare(self._built, weapon, self._player)
 	self._built.model.Parent = Workspace.CurrentCamera
+	self._appliedScale = nil
+	self._baseSizes = {}
+	self._mapped = {}
 	self._kickPosition:reset()
 	self._kickRotation:reset()
 	self._pumpTime = math.huge
@@ -258,12 +273,41 @@ function Viewmodel:flinch(amount: number)
 	self._inertiaSpring:impulse(Vector3.new(0, -strength * 0.02, strength * 0.02))
 end
 
+-- Design-space point after the FOV scale.
+function Viewmodel:_map(point: Vector3): Vector3
+	return ViewmodelFov.map(point, self._scale, VM.Fov.Pivot)
+end
+
+-- Rescales part sizes and cached offsets to the FOV scale `s` (only when it changed enough).
+function Viewmodel:_applyScale(s: number)
+	local built = self._built
+	self._appliedScale = s
+	self._scale = s
+	local pivot = VM.Fov.Pivot
+	for i, part in built.parts do
+		local group = built.groups[i]
+		local offset = built.offsets[i]
+		self._mapped[i] = CFrame.new(ViewmodelFov.map(offset.Position, s, pivot)) * offset.Rotation
+		if group ~= "Skinned" then
+			local base = self._baseSizes[i]
+			if not base then
+				base = part.Size
+				self._baseSizes[i] = base
+			end
+			part.Size = base * s
+		end
+	end
+	if built.skinned then
+		built.skinned:setScale(s)
+	end
+end
+
 -- World CFrame of the muzzle (for tracers and the flash).
 function Viewmodel:muzzleCFrame(): CFrame?
 	if not self._built or not self._rootCFrame then
 		return nil
 	end
-	return self._rootCFrame * CFrame.new(self._built.muzzle)
+	return self._rootCFrame * CFrame.new(self:_map(self._built.muzzle))
 end
 
 -- World CFrame of the ejection port (for spent casings), if the model has one.
@@ -271,7 +315,7 @@ function Viewmodel:ejectCFrame(): CFrame?
 	if not self._built or not self._rootCFrame or not self._built.eject then
 		return nil
 	end
-	return self._rootCFrame * CFrame.new(self._built.eject)
+	return self._rootCFrame * CFrame.new(self:_map(self._built.eject))
 end
 
 -- ─── Per-frame update ───────────────────────────────────────────────────────
@@ -331,11 +375,28 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local strafeTarget = math.clamp(localVelocity.X / 20, -1, 1) * (1 - ads * 0.8)
 	w.strafe = approach(w.strafe, strafeTarget, ANIM.StrafeRate, dt)
 
+	-- ── FOV emulation: scale of everything about the pivot ──
+	local fov = VM.Fov
+	local wanted = 1
+	if fov.Compensate then
+		local worldFov = MovementConfig.BaseFieldOfView
+		if fov.TrackKick and info.worldFov then
+			worldFov = info.worldFov
+		end
+		wanted = ViewmodelFov.scaleFor(worldFov, fov.Reference)
+	end
+	if ViewmodelFov.changed(self._appliedScale, wanted, fov.RescaleStep) then
+		self:_applyScale(wanted)
+	end
+	local fovScale = self._scale
+	local pivot = fov.Pivot
+
 	-- ── Layer 1: base pose ──
-	local hipOffset = perWeapon.HipOffset or VM.HipOffset
+	local hipOffset = ViewmodelFov.hipOffset(perWeapon.HipOffset or VM.HipOffset, fovScale, pivot)
 	local hipRot = perWeapon.HipRotation or VM.HipRotation
 	local hip = CFrame.new(hipOffset) * angles(hipRot)
-	local adsPose = CFrame.new(0, 0, -VM.AdsDistance) * CFrame.new(-built.aim)
+	local adsPose = CFrame.new(0, 0, -VM.AdsDistance)
+		* CFrame.new(-ViewmodelFov.map(built.aim, fovScale, pivot))
 	local base = hip:Lerp(adsPose, ads)
 
 	local stance = pose(VM.SprintOffset, VM.SprintRotation, ease(w.sprint))
@@ -437,6 +498,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local leftArmOffset = CFrame.identity
 	local chargeOffset = CFrame.identity
 	local boltLocked = info.ammo == 0
+	local magReach = 0
 
 	if info.reloadProgress then
 		local r = info.reloadProgress
@@ -455,6 +517,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 			* CFrame.Angles(math.rad(-25 * outT), 0, math.rad(12 * outT))
 		if built.magGrab and built.leftHand then
 			local reach = window(r, 0.02, 0.12, ammoAt, ammoAt + 0.14)
+			magReach = reach
 			leftArmOffset = CFrame.new(magOffset.Position * reach + (built.magGrab - built.leftHand) * reach)
 				* CFrame.Angles(0, 0, math.rad(-15 * reach))
 		end
@@ -492,6 +555,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		action *= CFrame.new(offset) * angles(rotation)
 		if inspect > 0.68 and inspect < 0.9 and built.magGrab then
 			local tap = bump(inspect, 0.7, 0.86)
+			magReach = tap
 			magOffset = CFrame.new(0, -0.18 * tap, 0)
 			if built.leftHand then
 				leftArmOffset =
@@ -550,24 +614,36 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 			* CFrame.new(-pivot)
 	end
 
+	-- Dynamic offsets (design units) scaled like everything else, so the support hand and
+	-- the magazine it reaches for stay together at any FOV.
+	local function scaled(cf: CFrame): CFrame
+		return CFrame.new(cf.Position * fovScale) * cf.Rotation
+	end
+	local magScaled = scaled(magOffset)
+	local leftScaled = scaled(leftArmOffset)
+	local pumpScaled = scaled(pumpOffset)
+	local chargeScaled = scaled(chargeOffset)
+	local boltScaled = scaled(boltOffset)
+
 	local cframes = self._cframes
+	local mapped = self._mapped
 	local groups = built.groups
 	local looks = built.looks
-	for i, offset in built.offsets do
+	for i, offset in mapped do
 		local group = groups[i]
 		local cf
 		if group == "Mag" then
-			cf = root * magOffset * offset
+			cf = root * magScaled * offset
 		elseif group == "Pump" then
 			-- A pump-action support hand rides the pump and also reaches during reloads.
 			local isHand = looks ~= nil and ARM_LOOKS[looks[i]] == true
-			cf = if isHand then root * leftArmOffset * pumpOffset * offset else root * pumpOffset * offset
+			cf = if isHand then root * leftScaled * pumpScaled * offset else root * pumpScaled * offset
 		elseif group == "LeftArm" then
-			cf = root * leftArmOffset * offset
+			cf = root * leftScaled * offset
 		elseif group == "Bolt" then
-			cf = root * boltOffset * offset
+			cf = root * boltScaled * offset
 		elseif group == "Charge" then
-			cf = root * chargeOffset * offset
+			cf = root * chargeScaled * offset
 		elseif group == "Trigger" then
 			cf = root * triggerOffset * offset
 		else
@@ -576,6 +652,18 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		cframes[i] = cf
 	end
 	Workspace:BulkMoveTo(built.parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+
+	-- Skinned arms: the right hand stays on the grip; the support hand follows the weapon's
+	-- left-hand point plus the reload/pump offsets, fingers follow the trigger and the mag.
+	local skinned = built.skinned
+	if skinned then
+		local leftChain = if built.leftGroup == "Pump" then leftArmOffset * pumpOffset else leftArmOffset
+		skinned:setLeftPose(perWeapon.LeftHandPose or "Handguard")
+		skinned:update(leftChain, self._triggerPull, magReach)
+	end
+	if Workspace:GetAttribute("DL_ViewmodelDebug") then
+		ViewmodelDebug.update(self, camera, dt)
+	end
 
 	-- Energy indicators and ammo counter.
 	self._heat = approach(self._heat, 0, ANIM.Energy.CoolRate, dt)

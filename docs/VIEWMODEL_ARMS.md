@@ -5,7 +5,7 @@ thread (viewmodel code). Code: `src/client/Gunplay/HeroArms.luau` (hero meshes) 
 `src/client/Gunplay/ViewmodelLooks.luau` (colors). More on the viewmodel in
 [weapons/VIEWMODEL.md](weapons/VIEWMODEL.md).
 
-## v3: skinned arms with finger bones (spec 10, H2; runtime in H3)
+## v3: skinned arms with finger bones (spec 10, H2; runtime `SkinnedArms.luau`, H3)
 
 Kestrel's arms v3 are one skinned rig instead of rigid hand/forearm meshes. Built by
 `tools/blender/build_kestrel_arms_v3.py` on the CC0 human base (`docs/characters/HUMAN_BASE.md`)
@@ -42,18 +42,46 @@ into `assets/models/KestrelArmsV3.fbx` (report next to it, renders in `assets/re
 - **Fallbacks stay:** without the v3 model (or until H3 lands) the v2 rigid arms below and the
   weapon-built arms keep working.
 
-Measured facts the H3 runtime should know (from `KestrelArmsV3_report.txt`):
+### How the H3 runtime drives them (`src/client/Gunplay/SkinnedArms.luau`)
 
-- The spec's IK shoulder points (`ShoulderLeft = (-0.45, -0.95, 0.25)` in camera space) are out of
-  reach of anatomical arms: with today's `HipOffset` the left hand sits about 3.3 studs from that
-  point and the arm (upper + forearm) is 1.71 studs long. In the bind pose the left shoulder lands
-  in front of the camera, low (camera space about (0.09, -1.61, -1.20)), below the frame at 70°.
-  H3 should take the shoulder points from `Marker_<Side>Shoulder` transformed by the hip pose
-  (or move them forward), not stretch the arms.
-- Framing proposal at the 70° reference FOV (coverage measured on a mask render, HipRotation
-  unchanged): `HipOffset ≈ (0.95, -0.31, -1.10)` puts the muzzle at 60 % x / 55 % y with gun + arms
-  covering about 19 %. With the current `(0.68, -0.66, -1.5)` they cover about 9 %. H3 owns the
-  final values.
+- `ViewmodelLooks.prepare` tries `SkinnedArms.apply` first (needs `DriftlineAssets.Arms.<Legend>` with
+  Bones, `Marker_Root/Front/Top` and `Marker_<Side>Shoulder/Elbow/Wrist`), then the rigid `HeroArms`,
+  then the weapon's own arms. The four MeshParts are cloned into a `SkinnedArms` model inside the
+  viewmodel and placed rigidly at the gun root (group `Skinned`), like every other part.
+- **Only rotations are written** (`Bone.Transform` without translation), so unit/scale questions about
+  bone offsets never matter. Per bone: `W^-1 * parentDelta^-1 * delta * W` with `W` the bind rotation
+  taken from the imported `Bone.CFrame` chain (`ArmIK.boneTransform`).
+- **Right arm** stays in the bind pose (right hand on the shared pistol grip). **Left arm:** two-bone IK
+  in design space (`src/shared/Gunplay/ArmIK.luau`). Shoulder, elbow and wrist come from the
+  `Marker_<Side>Shoulder/Elbow/Wrist` cubes (the spec's fixed shoulder points were unreachable);
+  the wrist target is the weapon's `Marker_LeftHand` (+ the arms' palm offset) moved by the viewmodel's
+  reload/pump/inspect offsets, the hand rotates with them, half of the hand roll goes to
+  `lowerarm_twist`. The bend side is the bind pose's own bend; out of reach the hand stops short on the
+  line to the target (no popping, no stretching).
+- `Marker_LeftHandFwd/Up` (weapon-models spec) are read by `ImportedViewmodel` (`built.leftHandFwd/Up`)
+  and rotate the hand from the gun axes to the weapon's frame; absent (Kestrel today) = identity.
+- **Fingers:** `PoseBlend` of `HandPoses`: right `GripPistol -> GripTrigger` by the trigger pull,
+  left `PerWeapon[id].LeftHandPose -> MagGrab` while the hand reaches for the magazine (reload,
+  inspect tap). Recomputed only when the quantised inputs change.
+- **FOV:** `ViewmodelFov` scales the whole viewmodel (part sizes, offsets, `SkinnedArms` model via
+  `ScaleTo`) by `tan(world/2)/tan(70/2)` about `GunplayConfig.Viewmodel.Fov.Pivot` and moves the hip
+  anchor so the pivot keeps its screen position. Sprint/slide FOV kicks are not followed
+  (`Fov.TrackKick = false`, spec fallback); ADS zoom is never compensated.
+- **Final framing** (Kestrel, FOV 70 reference, `tools/blender/viewmodel_framing.py` on the real FBX
+  meshes): `HipOffset (0.95, -0.40, -1.10)`, `HipRotation` unchanged (1, 3, -3):
+
+  | World FOV | scale | silhouette coverage | muzzle x/y | support hand x/y |
+  |---|---|---|---|---|
+  | 70 | 1.000 | 17.5 % | 60 / 57 | 64 / 68 |
+  | 80 (default) | 1.198 | 18.6 % | 59 / 56 | 64 / 67 |
+  | 90 | 1.428 | 17.6 % | 59 / 56 | 63 / 67 |
+  | 100 | 1.702 | 17.1 % | 58 / 55 | 63 / 66 |
+
+  The spec asks muzzle y 52-58 % *and* support hand y 70-85 %; on this gun the two points are only
+  about 11 points apart, so the support hand sits 2-3 points under its window. Wisp and Breaker use the
+  same hip values until their own FBX/arms are retuned.
+- Debug: Workspace attribute `DL_ViewmodelDebug = true` prints coverage, muzzle and support-hand screen
+  positions, the FOV scale and whether the IK clamped every 2 s (Studio only).
 
 ## v2: rigid hero arm meshes (fallback)
 
@@ -103,4 +131,4 @@ Measured facts the H3 runtime should know (from `KestrelArmsV3_report.txt`):
 
 - Hero hands are authored for a 0.35-wide handguard; on the Wisp's narrow shroud the fingers sit a
   little wide. A per-weapon left-hand pose would fix it (not built).
-- Forearms are rigid; there is no IK. The fixed elbow points keep the forearms out of the camera.
+- Forearms are rigid; there is no IK (v2 only; v3 has it).

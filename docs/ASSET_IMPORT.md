@@ -15,7 +15,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | to do |
 | H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
 | I | Kestrel body v3 (`assets/models/KestrelBody.fbx`, skinned), see [below](#step-i-kestrel-body-v3-skinned-third-person-body). Only visible in game once task C2 is merged; importing earlier is safe | ~5 min | to do |
-| J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | waits for H3 |
+| J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | ready (H3 merged) |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -272,8 +272,9 @@ back.
 
 `assets/models/KestrelArmsV3.fbx`: one skinned rig (39 bones, fingers included) with the meshes
 `Arms_Glove`, `Arms_Sleeve`, `Arms_Armor`, `Arms_Energy` and the `Marker_*` cubes; textures are
-embedded. **Import it together with task H3** (the runtime that drives the bones): before H3 the
-current `HeroArms` code would show it rigid, in its rest pose.
+embedded. The runtime that drives the bones is `src/client/Gunplay/SkinnedArms.luau` (task H3, merged). With the
+model in place the support arm bends with two-bone IK and the fingers follow the trigger and the
+magazine; without it the old rigid arms stay (`HeroArms`).
 
 1. Studio: **Home → Import 3D** (or Asset Manager → Bulk Import) → `assets/models/KestrelArmsV3.fbx`.
 2. In the import window: **Rig General → Rig Type: Custom** (keeps the bones; R15 breaks them, see
@@ -281,8 +282,23 @@ current `HeroArms` code would show it rigid, in its rest pose.
 3. Move the old `ReplicatedStorage → DriftlineAssets → Arms → Kestrel` (v2) to `ServerStorage`
    and rename it `Kestrel_v2` (rollback).
 4. Rename the new model to `Kestrel` and put it in `ReplicatedStorage → DriftlineAssets → Arms`.
-5. Check: the model contains 39 `Bone` objects and four MeshParts with a `SurfaceAppearance` each
-   except `Arms_Energy`. Play solo and take the spec 10 section 11 screenshots once H3 is in.
+5. Check: the model contains 39 `Bone` objects per MeshPart and four MeshParts with a
+   `SurfaceAppearance` each except `Arms_Energy`.
+6. **H3 check (10 minutes, Studio command bar + Play):**
+   1. Set Workspace attribute `DL_ViewmodelDebug = true` (Properties > Attributes) and press Play.
+   2. Output prints every 2 s `[ViewmodelDebug] coverage .. % | muzzle x .. y .. | support hand x .. y ..
+      | fov scale .. | ik clamped=..`. Expected at FOV 80, standing, Kestrel: muzzle x 58-62 / y 52-58 %,
+      support hand x 60-72 / y 64-72 %, `fov scale 1.198`. Box-hull coverage prints about 27 %
+      (it overestimates; the silhouette target 16-22 % was 18.6 % in the Blender check).
+   3. If the Output says `Arms 'Kestrel' miss Marker_...` or `bone ... missing`, the import lost
+      markers or bones: re-import with Rig Type Custom and do not delete anything.
+   4. Screenshots (1920x1080, High): hip standing; same at FOV 70 and 100 (Settings > Field of View);
+      ADS; reload mid-way (mag out); inspect (T); sprint. Compare with spec 10 section 11.
+   5. **Fist check** (the one thing nobody could verify without Studio): in the command bar run
+      `for _, d in workspace.CurrentCamera:GetDescendants() do if d:IsA("Bone") and string.find(d.Name, "_0[123]_r$") then d.Transform = CFrame.Angles(math.rad(70), 0, 0) end end`
+      while the game runs. The right-hand fingers must curl towards the palm (not splay sideways).
+      If they bend the wrong way, tell the coordinator: the bone axes did not survive the import and
+      `HandPoses` needs a one-line axis fix.
 
 ## Import the sounds
 

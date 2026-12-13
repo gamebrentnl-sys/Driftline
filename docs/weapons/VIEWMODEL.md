@@ -3,9 +3,11 @@
 Arms convention: [../VIEWMODEL_ARMS.md](../VIEWMODEL_ARMS.md).
 
 Code: `src/client/Gunplay/Viewmodel.luau` (motion), `ViewmodelLooks.luau` (hero colors, energy
-indicators, ammo screen), `HeroArms.luau` (hero arm meshes), `ImportedViewmodel.luau` (reads the
+indicators, ammo screen), `HeroArms.luau` (rigid hero arm meshes), `SkinnedArms.luau` (skinned v3 arms with IK and finger poses), `ViewmodelDebug.luau` (framing numbers), `ImportedViewmodel.luau` (reads the
 imported FBX), `WeaponModels.luau` (block placeholders when nothing is imported).
 Tuning: `GunplayConfig.Viewmodel` (hip pose, looks) and `GunplayConfig.Viewmodel.Animation`.
+The whole viewmodel is scaled to emulate a 70 degree viewmodel FOV (`GunplayConfig.Viewmodel.Fov`,
+`src/shared/Gunplay/ViewmodelFov.luau`), see [../VIEWMODEL_ARMS.md](../VIEWMODEL_ARMS.md).
 Everything here is visual only; gameplay recoil, spread and timings live in the gunplay code and
 are not read back from the viewmodel.
 

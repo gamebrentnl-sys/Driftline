@@ -148,6 +148,8 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		eject = toDesign(markers.Eject),
 		magGrab = toDesign(markers.MagGrab),
 		leftHand = toDesign(markers.LeftHand),
+		leftHandFwd = toDesign(markers.LeftHandFwd), -- support fingers' direction (weapon-models spec)
+		leftHandUp = toDesign(markers.LeftHandUp), -- back of the support hand
 		charge = toDesign(markers.Charge),
 		counter = toDesign(markers.Counter),
 		triggerPivot = toDesign(markers.Trigger),
