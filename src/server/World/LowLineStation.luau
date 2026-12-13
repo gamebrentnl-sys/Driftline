@@ -655,7 +655,7 @@ end
 -- ─── Vent tower ─────────────────────────────────────────────────────────────
 
 local function buildTower(ctx: Ctx)
-	local env, W, D, S = ctx.env, ctx.W, ctx.D, ctx.S
+	local env, W, S = ctx.env, ctx.W, ctx.S
 	local at = env.at
 	local lane1, lane2 = -58, -52
 	local ramps = {}
