@@ -10,6 +10,7 @@ local config = place.require(place.find("ReplicatedStorage.Shared.Gunplay.Gunpla
 local player = r.Instance.new("Player")
 player:SetAttribute("Legend", "Kestrel")
 player:SetAttribute("DL_InPractice", true)
+local withArt = require("@lune/process").args[2] == "art"
 local frames = 0
 local defaultTrack = config.Viewmodel.Fov.TrackKick
 r.implementMethod("Workspace", "BulkMoveTo", function(_, parts, poses)
@@ -34,6 +35,8 @@ for _, tracking in { defaultTrack, true } do
 		config = place.require(settings)
 	end
 	local view = module("Viewmodel")
+	local meshes = module("YardMeshes")
+	local library = if withArt then require("./meshfixture")(place, meshes) else nil
 	view._connectEvents = function() end
 	local vm = view.new()
 	vm._player = player
@@ -48,11 +51,15 @@ for _, tracking in { defaultTrack, true } do
 			built.joints.Left and built.joints.Right and built.heroArms == "Kestrel",
 			"missing wrist joints"
 		)
+		if withArt then
+			built.waitForHands, built.waitForTrim = true, id
+			assert(meshes.install(built, library) and built.fingers, "hand replacement missing")
+		end
 		local pairsBySide = {}
 		for side, joint in built.joints do
 			local item = { joint = joint }
 			for i, part in built.parts do
-				if part.Name == side .. "Hand_Glove" then
+				if part.Name == (if withArt then "Yard_" .. side else side .. "Hand_Glove") then
 					item.hand = i
 				elseif part.Name == side .. "Forearm_Sleeve" then
 					item.arm = i
@@ -95,6 +102,12 @@ for _, tracking in { defaultTrack, true } do
 				if i == 215 then
 					assert(not vm._yardTransition.fromBody, "blend did not finish")
 				end
+			end
+		end
+		if withArt then
+			for _, item in built.fingers do
+				assert(item.mesh.writes > 0, "static glove")
+				print(item.part.Name, "max vertex travel", item.mesh.peak)
 			end
 		end
 		assert(built.counterLabel.Text == "08" and built.dial.total.Text == "12", "incorrect display")

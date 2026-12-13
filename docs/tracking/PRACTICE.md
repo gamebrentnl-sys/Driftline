@@ -45,3 +45,22 @@ Driftline-Hands.rbxl supersedes the earlier review build for first-person work. 
 The saved Kestrel arms use separate rigid hand and forearm meshes. YardMotion rotates each sleeve about its wrist marker with bounded elbow tracking. Wisp and Breaker have separate inspection arcs. Kestrel uses its existing clip with an extra motion layer. Interruptions blend back over 145 ms. Skinned fallback validation now happens before the original meshes are removed. A new fully deforming finger rig is still outstanding.
 
 Run lune run tools/range/posecheck Driftline-Hands.rbxl for headless verification. Lune intercepts BulkMoveTo and skips event connections. 3,072 frames ran against the packaged defaults and 3,072 against an in-memory dynamic FOV configuration at 65, 85 and 105 degrees. Max numeric wrist marker separation below 0.000001 stud. This checks joint transforms, interrupted inspection, swaps, cosmetic flags and display values. It cannot verify skin deformation, mesh clipping, light balance or visual quality. No new screenshots or FPS result. Standard suite 522/522, security 16/16, imported art 510/522 with the same 12 failures as before. Serialized content verified for 417 scripts and modules, 243 meshes, 78 surface sets and 12 material variants.
+
+## Articulated Yard gloves • 13 December 2026
+
+Driftline-Gloves.rbxl is the local Studio review build. Choose Kestrel in Proving Yard. The supplied Kestrel, Wisp and Breaker meshes retain their imported shapes and surface maps. Their original Blender display surrounds and insignia add 2,548, 3,028 and 2,620 triangles respectively. The paired Kestrel hands derive from assets/models/hero/GloveHero.fbx, the project CC0-based rig documented in tools/hero/glove_hero.py. Left has 7,629 triangles and right has 7,856. Blender world coordinates convert to project studs. The panel masks drive vertex colors without a new texture upload.
+
+GloveMotion applies 30 local joint rotations to weighted vertices, including the raised finger pads. Pose timing varies across digits and phalanges. Clips supply finger channels when present. Changes blend back after interruption. The renderer caches templates, skips unchanged vertices and caps the deformation update rate at 60 Hz. Studio client support for EditableMesh is required. Existing hands stay visible until both replacements are available. No change to gameplay values.
+
+Headless checks passed 526/526 default and 16/16 security tests. With saved art the result was 514/526 and the same 12 failures as before. The serialized build retained all 427 scripts/modules and matched the original imported asset counts. Lune posecheck with art ran 6,144 frames including a test-only dynamic FOV config and measured peak wrist anchor error under 0.000001 stud. Meshfixture substitutes an in-memory geometry sink for Roblox rendering. Live mesh allocation, clipping, frame time, shader appearance and in-game motion still require a Studio review. No screen access used.
+
+Regenerate using Blender background mode with tools/range/gloves.py and trim.py. After assembly run the following from the repository root.
+
+```sh
+lune run tools/range/posecheck Driftline-Gloves.rbxl art
+lune run tools/range/gloveframes Driftline-Gloves.rbxl frames.json
+blender -b --python tools/range/glovepreview.py -- frames.json output
+blender -b --python tools/range/trimreview.py -- output
+```
+
+Create the output directory first. GloveMotion shows 25 samples from the solver for an isolated left-hand gesture. YardModels shows the project FBXs with cosmetic relief, neutral review materials and blank display surfaces. Both are offline art reviews. The local bundle requires the original 0221333 base.

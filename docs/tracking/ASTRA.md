@@ -29,3 +29,4 @@ Studio on RTX 3060 Ti showed 16.7 ms mean, 60 fps, 2314 MB total over a two-seco
 ## Remaining work
 
 Hold wider deployment. Improve contact shadows and black trim, reduce repeated panels, resolve side gaps and check alignment while walking. Recheck the full match with the Studio library at Headwater and the first-person camera. Compare the same rooftop before and after at matched quality. Validate HUD scaling, inspect clipping and profile a populated match. The full outdoor landscape, first-person models, Kestrel character, animation, effects and broad HUD redesign remain unfinished.
+- 2026-12-13. See PRACTICE.md for the headless weighted glove and Yard display pass. Review EditableMesh allocation, wrist seams, finger clipping and render cost in Studio before rollout.

@@ -60,6 +60,7 @@ local ViewmodelLooks = require(script.Parent.ViewmodelLooks)
 local WeaponModels = require(script.Parent.WeaponModels)
 
 local Motion = require(ReplicatedStorage.Shared.Range.YardMotion)
+local YardMeshes = require(script.Parent.YardMeshes)
 local YardFinish = require(script.Parent.YardFinish)
 local VM = GunplayConfig.Viewmodel
 local ANIM = VM.Animation
@@ -239,6 +240,7 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._weaponId = weaponId
 	self._built = WeaponModels.build(weaponId, weapon)
 	ViewmodelLooks.prepare(self._built, weapon, self._player, weaponId)
+	YardMeshes.start(self._built, weaponId)
 	self._built.model.Parent = Workspace.CurrentCamera
 	self._appliedScale = nil
 	self._baseSizes = {}
@@ -364,6 +366,9 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	local built = self._built
 	if not built or dt <= 0 then
 		return
+	end
+	if (built.waitForHands or built.waitForTrim) and YardMeshes.install(built) then
+		self._appliedScale = nil
 	end
 	self._frame += 1
 	local weapon = self._weapon
@@ -661,8 +666,12 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		if tracks.Charge then
 			chargeOffset = ClipPlayer.cframe(tracks.Charge, time)
 		end
-		if built.skinned then
-			leftArmOffset = CFrame.identity -- the clip's arm bones carry the hand
+		if built.skinned or built.fingers then
+			if built.skinned then
+				leftArmOffset = CFrame.identity
+			elseif tracks.LeftHand then
+				leftArmOffset = ClipPlayer.cframe(tracks.LeftHand, time)
+			end
 			clipWeight = ClipPlayer.blendWeight(time, length, VM.Ik.ClipBlend)
 			clipBones = self._clipBones
 			for name, track in tracks do
@@ -824,6 +833,18 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 		local leftChain = if built.leftGroup == "Pump" then leftArmOffset * pumpOffset else leftArmOffset
 		skinned:setLeftPose(perWeapon.LeftHandPose or "Handguard")
 		skinned:update(leftChain, self._triggerPull, magReach, clipBones, clipWeight)
+	end
+	if built.fingers then
+		YardMeshes.animate(built, dt, {
+			draw = draw,
+			inspect = inspect,
+			gesture = self._abilityTime / ANIM.Ability.Duration,
+			reach = magReach,
+			pull = self._triggerPull,
+			pose = perWeapon.LeftHandPose or "Handguard",
+			bones = clipBones,
+			weight = clipWeight,
+		})
 	end
 	if Workspace:GetAttribute("DL_ViewmodelDebug") then
 		ViewmodelDebug.update(self, camera, dt)
