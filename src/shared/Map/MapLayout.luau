@@ -148,7 +148,7 @@ MapLayout.Locations = {
 	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, true),
 	loc("Relay Ridge", 1070, -1290, 20, 160, "Minor", "Low", "Custom", "Rock", { 120, 140, 170 }, false),
 	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, true),
-	loc("Gannet Point", 1500, 1850, 30, 170, "Medium", "Mid", "Flat", "Rock", { 160, 170, 180 }, false),
+	loc("Gannet Point", 1500, 1850, 30, 170, "Medium", "Mid", "Flat", "Rock", { 160, 170, 180 }, true),
 	loc("Headwater", -1150, 1750, 6, 160, "Minor", "Low", "Custom", "Concrete", { 140, 160, 150 }, false),
 	loc("Copperline", 600, 1350, 12, 140, "Minor", "Low", "Flat", "Ground", { 170, 140, 110 }, false),
 	loc("Gale Row", 1000, -250, 24, 150, "Minor", "Low", "Flat", "Ground", { 150, 160, 130 }, false),
@@ -422,6 +422,23 @@ do
 		sz = 29.5,
 		yaw = yaw,
 	})
+end
+-- Gannet Point command bunker (P9): half buried, pad centre (1500,1850) at y 30, floor -6.
+do
+	local function bunkerVoid(x0: number, x1: number, z0: number, z1: number)
+		table.insert(MapLayout.TerrainVoids, {
+			cx = 1500 + (x0 + x1) / 2,
+			cy = 30 + (-6.8 + 1.5) / 2,
+			cz = 1850 + (z0 + z1) / 2,
+			sx = x1 - x0,
+			sy = 8.3,
+			sz = z1 - z0,
+			yaw = 0,
+		})
+	end
+	bunkerVoid(28, 64, 0, 20) -- rooms
+	bunkerVoid(10.5, 28, 6.7, 13.3) -- west ramp
+	bunkerVoid(64, 81.5, 6.7, 13.3) -- east ramp
 end
 -- Filled by the ring package (P0-C).
 -- Final-circle candidates (docs/specs/map/p0c-ring-endzones.md section 4), numbered 1-36 in this order.

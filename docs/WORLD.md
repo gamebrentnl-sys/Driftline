@@ -275,6 +275,21 @@ on the gallery; the funicular `Highstep.Funicular` runs T1 to T5 from masts at y
 Storytelling: washing lines, a boarded-up row with an eviction notice, chalk drawings, surge relief
 notices.
 
+## 4i. Gannet Point (Medium, Mid loot, built)
+
+The Coast Guard Directorate's forward post on the north-east headland (local centre (1500, 1850),
+pad y 30, radius 170; the sea cliff starts at pad x ~190). A 6 high perimeter wall (square, gates
+W and S, rubble breaches N and E), the **signal tower** (landmark, 20x26 footprint rather than the
+spec's 20x20 so the switchback runs have landings; 5 floors of 12, lantern room at 60 with a
+spinning lamp and radar arm, parapet 3 = high point), the half buried command bunker (floor -6,
+roof 6, terrain voids in `MapLayout`, ramps at both ends, roof ramp, footbridge from the roof to the
+tower's floor 1, ops room with map table), two barracks (roof ramps), a helipad, the garage with a
+mezzanine ramp, and the cliff path: one 30 degree flight from the east breach down to the beach plus
+the zipline `GannetPoint.Cliff`. `GannetPoint.Tower` is the vertical line on the tower's north
+face. Deviations: the cliff path is a single straight flight (the cliff is steeper than any
+walkable ramp, so it overhangs the terrain), tower 20x26. Storytelling: half closed storm shutters,
+sign-in board with crossed-out names, rescue boat on a trailer, rescue sector map table.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -289,6 +304,7 @@ notices.
 | Basalt Cut | Built (section 4f, `World/BasaltCut.luau`, spec P6). Not yet tested in Studio by a person. |
 | Saltworks | Built (section 4g, `World/Saltworks.luau`, spec P5). Not yet tested in Studio by a person. |
 | Highstep | Built (section 4h, `World/Highstep.luau`, spec P8). Not yet tested in Studio by a person. |
+| Gannet Point | Built (section 4i, `World/GannetPoint.luau`, spec P9). Not yet tested in Studio by a person. |
 | Relay Ridge | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
