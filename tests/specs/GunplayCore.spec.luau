@@ -287,13 +287,13 @@ return function(t, place)
 	t.test("ledger: magazine can't be overdrawn", function()
 		local l = AmmoLedger.new(getStats, LOADOUT, 0.25, 1.2)
 		l:equip("Breaker", 0, 0)
-		local t = 1
+		local now = 1
 		local fired = 0
 		for _ = 1, 10 do
-			if l:fire("Breaker", t) then
+			if l:fire("Breaker", now) then
 				fired += 1
 			end
-			t += 1.2
+			now += 1.2
 		end
 		t.eq(fired, 6)
 	end)
