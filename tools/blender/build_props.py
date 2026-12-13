@@ -8,6 +8,9 @@ Part version for the mesh once it's imported (src/server/Interior/PropLibrary.lu
     Reactor   radius 3, height 20 (SciFiKit.reactor)
     Crate     5 x 4 x 5 (SciFiKit.crate default; scaled per crate in game)
     Console   width 5 (SciFiKit.console default; scaled in X in game)
+    DoorFrame opening 10 x 11 (SciFiKit.doorFrame; only swapped at that size)
+    LightFixture  3.4 x 0.4 x 1.6 ceiling fixture (SciFiKit.lightFixture)
+    Vent      diameter 4 (SciFiKit.vent; scaled uniformly)
 
 Mesh names: <Group>_<Look>. Look = Baked (textured), Glow (Neon in game),
 Glass, Accent (tinted in game). Marker_Root/Front/Top give position,
@@ -185,8 +188,105 @@ def console():
             pb.part(kit.box(f"Vent{side}{j}", (side * (w / 2 + 0.02), 1.0 + j * 0.35, 0), (0.05, 0.14, 1.4)), "PaintedPanelDark")
     pb.part(kit.smooth(kit.cylinder("Conduit", (-w / 2 + 0.6, 0, 1.05), (-w / 2 + 0.6, 3.2, 1.05), 0.22, segments=12)), "Rubber")
 
+# --------------------------------------------------------------------------
+# Door frame (opening 10 x 11; the frame base is the floor center of the
+# opening, -Z = the side the hazard plates face)
+# --------------------------------------------------------------------------
 
-PROPS = {"Reactor": (reactor, 2048), "Crate": (crate, 1024), "Console": (console, 1024)}
+
+def door_frame():
+    w, h = 10.0, 11.0
+    for side in (-1, 1):
+        x = side * (w / 2 + 0.7)
+        jamb = kit.bevel(kit.box(f"Jamb{side}", (x, (h + 1.4) / 2, 0), (1.4, h + 1.4, 2)), 0.08, 2)
+        groove = kit.box(f"Groove{side}", (x, h / 2, -1.0), (0.5, h - 2, 0.12))
+        pb.part(kit.cut(jamb, groove), "PaintedPanel", NAVY)
+        kit.add("Trim_Accent", kit.box(f"Trim{side}", (side * (w / 2 + 0.15), h / 2, 0), (0.3, h, 2.1)))
+        # Hazard plate and a hydraulic piston on the front face.
+        pb.part(kit.box(f"Hazard{side}", (x, 2.2, -1.05), (1.2, 3, 0.1)), "Hazard")
+        pb.part(kit.smooth(kit.cylinder(f"Piston{side}", (x, 4.2, -1.12), (x, h - 1.2, -1.12), 0.16, segments=12)), "BrushedAluminum")
+        for y in (4.0, h - 1.0):
+            pb.part(kit.bevel(kit.box(f"PistonMount{side}{y}", (x, y, -1.1), (0.6, 0.4, 0.3)), 0.03), "RawSteel")
+        for y in (0.6, h + 0.6):
+            for z in (-0.6, 0.6):
+                pb.part(kit.cylinder(f"Bolt{side}{y}{z}", (x + side * 0.7, y, z), (x + side * 0.76, y, z), 0.1, segments=8), "RawSteel")
+    header = kit.bevel(kit.box("Header", (0, h + 0.7, 0), (w + 2.8, 1.4, 2)), 0.08, 2)
+    pb.part(header, "PaintedPanel", NAVY)
+    kit.add("Trim_Accent", kit.box("HeaderTrim", (0, h + 0.15, 0), (w, 0.3, 2.1)))
+    pb.part(kit.box("StatusPlate", (0, h + 0.8, -1.03), (3.2, 0.7, 0.08)), "PaintedPanelDark")
+    kit.add("Status_Glow", kit.box("Status", (0, h + 0.8, -1.08), (2.4, 0.3, 0.06)))
+    # Floor threshold plate.
+    pb.part(kit.bevel(kit.box("Threshold", (0, 0.05, 0), (w + 2.8, 0.1, 2.2)), 0.03), "FloorPlate")
+
+
+# --------------------------------------------------------------------------
+# Ceiling light fixture (housing 3.4 x 0.4 x 1.6, origin = housing center)
+# --------------------------------------------------------------------------
+
+
+def light_fixture():
+    pb.part(kit.bevel(kit.box("Housing", (0, 0.05, 0), (3.4, 0.3, 1.6)), 0.04, 2), "PaintedPanelDark")
+    # Frame lip around the diffuser and end caps.
+    for z in (-0.75, 0.75):
+        pb.part(kit.box(f"Lip{z}", (0, -0.15, z), (3.4, 0.1, 0.1)), "BrushedAluminum")
+    for x in (-1.65, 1.65):
+        pb.part(kit.bevel(kit.box(f"Cap{x}", (x, -0.08, 0), (0.12, 0.3, 1.6)), 0.02), "BrushedAluminum")
+    # Grille bars across the tubes.
+    for i in range(5):
+        x = -1.2 + i * 0.6
+        pb.part(kit.box(f"Bar{i}", (x, -0.26, 0), (0.05, 0.04, 1.5)), "RawSteel")
+    # Hanger brackets on top.
+    for x in (-1.2, 1.2):
+        pb.part(kit.box(f"Hanger{x}", (x, 0.3, 0), (0.12, 0.2, 0.9)), "RawSteel")
+    for off in (-0.4, 0.4):
+        kit.add("Tubes_Glow", kit.smooth(kit.cylinder(f"Tube{off}", (-1.5, -0.2, off), (1.5, -0.2, off), 0.08, segments=12)))
+
+
+# --------------------------------------------------------------------------
+# Wall vent (diameter 4; frame faces -Z, origin = frame center)
+# --------------------------------------------------------------------------
+
+
+def vent():
+    d = 4.0
+    frame = kit.bevel(kit.box("Frame", (0, 0, 0), (d + 1, d + 1, 0.4)), 0.06, 2)
+    hole = kit.cylinder("Hole", (0, 0, 0.5), (0, 0, -0.5), d / 2 - 0.05, segments=48)
+    pb.part(kit.cut(frame, hole), "PaintedPanel", STEEL)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            pb.part(kit.cylinder(f"Bolt{x}{y}", (x * (d / 2 + 0.2), y * (d / 2 + 0.2), -0.2), (x * (d / 2 + 0.2), y * (d / 2 + 0.2), -0.28), 0.12, segments=8), "RawSteel")
+    pb.part(kit.ring("Rim", (0, 0, -0.22), (0, 0, 1), d / 2, 0.12, 48, 8), "BrushedAluminum")
+    # Duct sleeve and dark back.
+    sleeve = kit.cylinder("Sleeve", (0, 0, -0.1), (0, 0, 1.2), d / 2, segments=48)
+    inner = kit.cylinder("SleeveIn", (0, 0, -0.2), (0, 0, 1.3), d / 2 - 0.12, segments=48)
+    pb.part(kit.cut(sleeve, inner), "RawSteel")
+    pb.part(kit.cylinder("Back", (0, 0, 1.1), (0, 0, 1.2), d / 2 - 0.1, segments=48), "PaintedPanelDark")
+    # Angled fan blades and hub.
+    for k in range(6):
+        a = k * 60
+        blade = kit.box(f"Blade{k}", (0, 0, 0), (d / 2 - 0.5, 0.55, 0.06), (20, 0, 0))
+        blade.location = (0, 0, 0)
+        import mathutils
+        rot = mathutils.Matrix.Rotation(math.radians(a), 4, "Z") @ mathutils.Matrix.Translation(((d / 2 - 0.5) / 2 + 0.45, 0, 0.5))
+        blade.data.transform(rot)
+        pb.part(blade, "BrushedAluminum")
+    kit.add("Hub_Accent", kit.cylinder("Hub", (0, 0, 0.3), (0, 0, 0.7), 0.5, segments=24))
+    # Front grille: horizontal bars across the opening.
+    for i in range(-4, 5):
+        y = i * 0.42
+        half = math.sqrt(max(0.0, (d / 2) ** 2 - y * y))
+        if half > 0.2:
+            pb.part(kit.box(f"Grille{i}", (0, y, -0.12), (2 * half, 0.07, 0.07)), "RawSteel")
+
+
+PROPS = {
+    "Reactor": (reactor, 2048),
+    "Crate": (crate, 1024),
+    "Console": (console, 1024),
+    "DoorFrame": (door_frame, 1024),
+    "LightFixture": (light_fixture, 512),
+    "Vent": (vent, 512),
+}
 
 def build(name, res, out_dir, render):
     builder, default_res = PROPS[name]

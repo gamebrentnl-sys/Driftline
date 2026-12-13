@@ -54,6 +54,48 @@
       },
       "version": 1
     },
+    "env.prop.doorframe": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/DoorFrame.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          12.92,
+          12.4,
+          2.38
+        ],
+        "meshes": 3,
+        "textureSize": 1024,
+        "tris": 972
+      },
+      "version": 1
+    },
+    "env.prop.lightfixture": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/LightFixture.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          3.42,
+          0.68,
+          1.6
+        ],
+        "meshes": 2,
+        "textureSize": 512,
+        "tris": 392
+      },
+      "version": 1
+    },
     "env.prop.reactor": {
       "category": "environment",
       "dependencies": [
@@ -72,6 +114,27 @@
         "meshes": 7,
         "textureSize": 2048,
         "tris": 12812
+      },
+      "version": 1
+    },
+    "env.prop.vent": {
+      "category": "environment",
+      "dependencies": [
+        "mat.library"
+      ],
+      "export": "assets/models/props/Vent.fbx",
+      "integration": "exported",
+      "notes": "Baked PBR (color with AO, roughness, metalness, normal). Swapped in by PropLibrary once imported.",
+      "source": "tools/blender/build_props.py",
+      "stats": {
+        "dimensions": [
+          5.0,
+          5.0,
+          1.54
+        ],
+        "meshes": 2,
+        "textureSize": 512,
+        "tris": 2028
       },
       "version": 1
     },

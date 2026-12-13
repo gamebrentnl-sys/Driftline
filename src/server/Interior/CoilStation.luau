@@ -184,7 +184,7 @@ local function corridor(folder: Instance, origin: CFrame)
 		"CorridorZone",
 		start * CFrame.new(0, Hc / 2, -L / 2),
 		Vector3.new(Wc - 1, Hc, L - 1),
-		"Interior"
+		"Corridor"
 	)
 end
 
@@ -381,14 +381,14 @@ function CoilStation.build(parent: Instance, origin: CFrame): (Folder, Vector3)
 		"HallZone",
 		origin * CFrame.new(0, H / 2, 0),
 		Vector3.new(W - 1, H, D - 1),
-		"Interior"
+		"ReactorHall"
 	)
 	LightingZones.makeZone(
 		folder,
 		"ControlZone",
 		origin * CFrame.new(-W / 2 - 11, 6.5, 0),
 		Vector3.new(20, 13, 30),
-		"Interior"
+		"ControlRoom"
 	)
 
 	folder.Parent = parent

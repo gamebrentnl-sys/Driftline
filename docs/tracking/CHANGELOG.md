@@ -1,5 +1,12 @@
 # Changelog (main)
 
+## PR 43 — More mesh props, per-area bloom
+- Door frame (10 x 11 openings), ceiling light fixture and wall vent as baked-PBR Blender props,
+  swapped in by PropLibrary after import (step F). Light fixtures are now their own SciFiKit
+  builder (`SciFiKit.lightFixture`), so World areas using the kit get them too.
+- Coil Station lighting zones split into Corridor / ReactorHall / ControlRoom profiles with
+  their own bloom, exposure and grade.
+
 ## PR 39 — Blender props with baked PBR
 - Reactor, crate and console as Blender meshes (tools/blender/build_props.py) with one baked
   texture set each (color with ambient occlusion, roughness, metalness, normal) made from the

@@ -11,7 +11,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | C | Kestrel third-person character (`assets/models/KestrelCharacter.fbx`), see [below](#import-the-kestrel-character-third-person-hero-armor) | ~5 min | to do |
 | D | Sounds: 25 files from `assets\audio\upload\` into `ReplicatedStorage → DriftlineAudio`, see [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes) | ~10 min | to do |
 | E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Optional for now: no code reads it yet | ~3 min | optional |
-| F | Coil Station props: import `Reactor.fbx`, `Crate.fbx`, `Console.fbx` from `assets/models/props/` | ~5 min | to do (optional) |
+| F | Coil Station props: import the 6 FBX files in `assets/models/props/` (Reactor, Crate, Console, DoorFrame, LightFixture, Vent) | ~5 min | to do (optional) |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -40,7 +40,7 @@ pick its four images from that folder. Base material and studs-per-tile per mate
 `assets/textures/materials.json`. This takes longer but always works.
 
 
-### Step F: Coil Station props (reactor, crate, console)
+### Step F: Coil Station props (reactor, crate, console, door frame, light fixture, vent)
 
 These are Blender meshes with baked textures (wear and contact shadows painted in). Without
 them the Coil Station uses the block versions, so this step is optional.
@@ -48,11 +48,12 @@ them the Coil Station uses the block versions, so this step is optional.
 1. In the Explorer, make sure `ReplicatedStorage > DriftlineAssets` exists (it does after the
    Kestrel import) and add a **Folder** in it named `Props`.
 2. **Home → Import 3D** → pick `assets\models\props\Reactor.fbx` → **Merge Meshes OFF** →
-   **Import**. Repeat for `Crate.fbx` and `Console.fbx`.
+   **Import**. Repeat for `Crate.fbx`, `Console.fbx`, `DoorFrame.fbx`, `LightFixture.fbx` and `Vent.fbx`.
 3. Move each imported model into `DriftlineAssets > Props` and make sure it is named exactly
-   `Reactor`, `Crate` or `Console`. Keep the `Marker_...` parts inside (the game needs them).
+   `Reactor`, `Crate`, `Console`, `DoorFrame`, `LightFixture` or `Vent`. Keep the `Marker_...` parts inside (the game needs them).
 4. Check `Reactor > Reactor_Baked`: it should contain a **SurfaceAppearance** with four maps.
-5. Save, press Play, go to the Coil Station. The reactor, crates and consoles should now be the
+5. Save, press Play, go to the Coil Station. The reactor, crates, consoles, door frames, ceiling
+   lights and vents should now be the
    detailed versions. Collision is still the simple block shape, so movement doesn't change.
 
 If something looks wrong, delete the model from `Props`: the game goes back to the block version.

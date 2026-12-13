@@ -35,6 +35,9 @@ end
 fake("Crate", "Crate_Baked", Vector3.new(0, 2, 0), Vector3.new(5, 4, 5))
 fake("Console", "Console_Baked", Vector3.new(0, 2.6, 0), Vector3.new(5, 5.3, 2.5))
 fake("Reactor", "Reactor_Baked", Vector3.new(0, 9.3, 0), Vector3.new(12.6, 18.6, 12.6))
+fake("DoorFrame", "DoorFrame_Baked", Vector3.new(0, 6.2, 0), Vector3.new(12.9, 12.4, 2.4))
+fake("LightFixture", "LightFixture_Baked", Vector3.new(0, 0.06, 0), Vector3.new(3.4, 0.7, 1.6))
+fake("Vent", "Vent_Baked", Vector3.new(0, 0, 0.43), Vector3.new(5, 5, 1.54))
 
 runFile(root .. "/src/server/InteriorPoi.server.luau", game:GetService("ServerScriptService"))
 local folder = game:GetService("Workspace"):FindFirstChild("DriftlineInterior")
@@ -62,5 +65,27 @@ for _, d in folder:GetDescendants() do
 	end
 end
 assert(crates > 0, "no crates")
+local swapped: { [string]: number } = {}
+for _, d in folder:GetDescendants() do
+	if d.ClassName == "Model" and string.sub(d.Name, -4) == "Mesh" then
+		swapped[d.Name] = (swapped[d.Name] or 0) + 1
+	end
+end
+for name, n in swapped do
+	print("swapped", name, n)
+end
+assert(swapped.DoorFrameMesh and swapped.LightFixtureMesh and swapped.VentMesh, "door/fixture/vent not swapped")
+-- Door frames: only 10 x 11 openings swap; leaves must survive the swap.
+for _, d in folder:GetDescendants() do
+	if d.Name == "SlidingDoor" then
+		local leaves = 0
+		for _, c in d:GetChildren() do
+			if c.Name == "Leaf" then
+				leaves += 1
+			end
+		end
+		assert(leaves == 2, "sliding door lost its leaves")
+	end
+end
 print("meshes placed", meshes, "crates", crates)
 print("PROPS SMOKE OK")
