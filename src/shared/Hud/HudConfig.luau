@@ -27,6 +27,7 @@ HudConfig.Minimap = {
 	PoiLabels = true, -- show area names on the minimap
 	MinPartFootprint = 5, -- skip parts smaller than this (studs) when drawing the map
 	MaxParts = 2500, -- safety cap on drawn map pieces
+	ForceFrameFallback = false, -- true: draw the terrain base layer as a grid of Frames (for testing the fallback)
 	-- Places outside the match map that get their own minimap while you are
 	-- inside them. name = an Instance anywhere in Workspace (first match),
 	-- range = zoom (studs across), ceiling = leave out parts that start this
