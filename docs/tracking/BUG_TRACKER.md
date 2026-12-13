@@ -26,14 +26,14 @@ tell the QA thread; QA keeps IDs, severities and statuses consistent.
 | G6 | P2 | `ShotFired` goes reliably to every player with all pellet directions (network cost with 45 players). | pre-existing | networking audit | fixed in PR 29 (unreliable, 600 m filter); Studio untested | gunplay thread |
 | G7 | P3 | A non-Instance `hitPart` makes `Deployables.fromPart` throw and drops the rest of that hit batch (self-only). | pre-existing | networking audit | implemented in PR 21 (`typeof(hitPart)` check); Studio untested | gunplay thread |
 | MV1 | P1 | No server check of movement: speed, teleport and fly hacks are invisible to the server. | pre-existing | networking audit | mitigated in PR 19 (MovementMonitor logs, Observe mode); real fix is the Server Authority port | movement + networking threads |
-| B8 | P3 | Viewmodel never gets movement state: `GunplayController` calls `Viewmodel.new(movement)` ("the viewmodel may read movement state itself (slide/air poses)"), but `Viewmodel.new()` takes no arguments, so the argument is dropped and no slide/air pose exists. Integration gap between gunplay (PR 21) and the viewmodel. Found by luau-lsp (`GunplayController.luau(85,34)`). | regression (after baseline) | QA re-run 04:50 UTC | pending (routed) | weapons thread (viewmodel) |
-| B9 | P2 | CI "Unit tests" job failed on main `a703777` at "Install Rokit": raw.githubusercontent.com returned 403 to the runner, even with curl retries. Not a code failure; later merges were green. | regression (CI) | QA re-run | implemented: Rokit now comes from the GitHub release via `gh release download` with the workflow token, and the luau-lsp definitions via the GitHub API | QA thread |
 | B7 | P3 | luau-lsp reports type diagnostics (15 at baseline, 21 on main `070b691`) (nil-able values, `unknown` from `GetAttribute`, one implicit return in `GunplayServer.onFire`). Reviewed: none is a runtime bug today, but they hide real ones. | pre-existing | luau-lsp 1.62.0 | pending | owners of each file, low priority |
 
 ## Closed
 
 | ID | Sev | Bug | Origin | Status | Fix |
 |---|---|---|---|---|---|
+| B8 | P3 | Viewmodel never got movement state (`Viewmodel.new()` dropped the movement argument, so no slide/air poses) | regression | implemented in PR 41; verified by QA on main `6835e30`: `Viewmodel.new(movement: any?)` stores and reads it, luau-lsp no longer flags it, 155/155 tests pass. Poses untested in Studio | weapons thread |
+| B9 | P2 | CI "Install Rokit" 403 from raw.githubusercontent / GitHub API rate limits on runners | regression (CI) | completed: tools come from GitHub releases with the workflow token and are cached (PR 44); CI green since | QA thread |
 | B2 | P2 | Outdoor scene washed out and pastel | pre-existing | implemented, untested in Studio | Frontier preset (PR 11) |
 | B4 / A1 | P1 | Tactical cooldown bypass: `Debug.SelectLegend` worked on live servers at any time and refilled charges (found independently by QA review and the networking audit). | pre-existing | implemented in PR 19 (merged), untested in Studio | Lobby-only, same-legend no-op, rate limit |
 | A2 | P3 | Slipstream passive trusted client-reported speed | pre-existing | implemented in PR 19 (merged), untested | Server-measured speed |
