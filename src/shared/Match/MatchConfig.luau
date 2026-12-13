@@ -54,6 +54,7 @@ MatchConfig.Map = {
 	Center = Vector3.new(0, 0, 9000),
 	SizeMeters = 1200, -- research doc: ~1.2-1.5 km for 30-45 players
 	BuildGreybox = true, -- false once a real map exists (it must then be centred on Center)
+	DisplayName = "Storm Coast Proving Grounds", -- shown by the match intro (frontend)
 }
 
 -- ─── Drop ship ──────────────────────────────────────────────────────────────

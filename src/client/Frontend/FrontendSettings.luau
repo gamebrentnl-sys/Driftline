@@ -21,9 +21,14 @@ local Players = game:GetService("Players")
 
 local FrontendSettings = {}
 
-local player = Players.LocalPlayer
 local changed = Instance.new("BindableEvent")
 FrontendSettings.Changed = changed.Event
+
+-- LocalPlayer is read lazily so this module also loads outside a live client
+-- (the unit tests require every module).
+local function localPlayer(): Player?
+	return Players.LocalPlayer
+end
 
 local NAMES = {
 	DL_ReducedMotion = true,
@@ -32,11 +37,19 @@ local NAMES = {
 	DL_UiScale = true,
 }
 
-player.AttributeChanged:Connect(function(name)
-	if NAMES[name] then
-		changed:Fire(name)
-	end
-end)
+local player = localPlayer()
+if player then
+	player.AttributeChanged:Connect(function(name)
+		if NAMES[name] then
+			changed:Fire(name)
+		end
+	end)
+end
+
+local function attribute(name: string): any
+	local p = localPlayer()
+	return if p then p:GetAttribute(name) else nil
+end
 
 local function robloxReducedMotion(): boolean
 	local ok, value = pcall(function()
@@ -52,19 +65,19 @@ pcall(function()
 end)
 
 function FrontendSettings.reducedMotion(): boolean
-	return player:GetAttribute("DL_ReducedMotion") == true or robloxReducedMotion()
+	return attribute("DL_ReducedMotion") == true or robloxReducedMotion()
 end
 
 function FrontendSettings.reducedFlashes(): boolean
-	return player:GetAttribute("DL_ReducedFlashes") == true
+	return attribute("DL_ReducedFlashes") == true
 end
 
 function FrontendSettings.reducedCinematics(): boolean
-	return player:GetAttribute("DL_ReducedCinematics") == true
+	return attribute("DL_ReducedCinematics") == true
 end
 
 function FrontendSettings.uiScale(): number
-	local value = player:GetAttribute("DL_UiScale")
+	local value = attribute("DL_UiScale")
 	if type(value) ~= "number" then
 		return 1
 	end

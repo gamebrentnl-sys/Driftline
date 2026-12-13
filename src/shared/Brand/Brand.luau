@@ -29,18 +29,18 @@ Brand.Tagline = "Ride the edge. Outlast the storm."
 
 -- ─── Palette ────────────────────────────────────────────────────────────────
 Brand.Colors = {
-	Ink = Color3.fromHex("0D1118"),
-	Panel = Color3.fromHex("151B24"),
-	PanelRaised = Color3.fromHex("1D2531"),
-	Line = Color3.fromHex("2C3746"),
-	Muted = Color3.fromHex("8A97A8"),
-	Text = Color3.fromHex("E8EDF3"),
+	Ink = Color3.fromRGB(13, 17, 24),
+	Panel = Color3.fromRGB(21, 27, 36),
+	PanelRaised = Color3.fromRGB(29, 37, 49),
+	Line = Color3.fromRGB(44, 55, 70),
+	Muted = Color3.fromRGB(138, 151, 168),
+	Text = Color3.fromRGB(232, 237, 243),
 	White = Color3.new(1, 1, 1),
-	Cyan = Color3.fromHex("48DDF4"),
-	CyanDeep = Color3.fromHex("1C7F92"),
-	Amber = Color3.fromHex("FFC04A"),
-	Red = Color3.fromHex("ED4545"),
-	Green = Color3.fromHex("5BE08C"),
+	Cyan = Color3.fromRGB(72, 221, 244),
+	CyanDeep = Color3.fromRGB(28, 127, 146),
+	Amber = Color3.fromRGB(255, 192, 74),
+	Red = Color3.fromRGB(237, 69, 69),
+	Green = Color3.fromRGB(91, 224, 140),
 }
 local C = Brand.Colors
 

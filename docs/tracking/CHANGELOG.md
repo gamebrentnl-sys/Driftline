@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Frontend and presentation (thread "Build Driftline main menu and presentation")
+- Loading screen with real steps and an escape hatch; main menu in a 3D operations hangar; legend staging with procedural poses and intros; weapon inspect on a plinth using the in-game models; match intro band; end-of-match lineup with real stats (new server MatchStats); brand system. See docs/FRONTEND.md.
+
 ## PR 11 — Rendering foundation
 - Frontier default lighting preset, clouds, interior lighting zones, Low/Medium/High/Ultra/Cinematic presets.
 

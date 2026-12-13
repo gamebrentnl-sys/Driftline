@@ -43,6 +43,7 @@ local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQualit
 local HangarLayout = require(ReplicatedStorage.Shared.Frontend.HangarLayout)
 local LegendPresentation = require(ReplicatedStorage.Shared.Frontend.LegendPresentation)
 local PresentationGate = require(ReplicatedStorage.Shared.Frontend.PresentationGate)
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local FrontendSettings = require(script.Parent.FrontendSettings)
 local HeroPreview = require(script.Parent.HeroPreview)
 local MenuScene = require(script.Parent.MenuScene)
@@ -115,6 +116,7 @@ local dragging = false
 local stick = Vector2.zero
 local triggers = { L = 0, R = 0 }
 local selectedLegend: string? = nil
+local base: string? = nil -- the shot hide() returns to while the main menu is open
 
 -- ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -391,7 +393,13 @@ local function makeInputLayer()
 		end
 		if input.UserInputType == Enum.UserInputType.MouseWheel then
 			weapon:addZoom(-input.Position.Z * 0.08)
-		elseif dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		elseif
+			dragging
+			and (
+				input.UserInputType == Enum.UserInputType.MouseMovement
+				or input.UserInputType == Enum.UserInputType.Touch
+			)
+		then
 			weapon:rotate(input.Delta.X * 0.012, -input.Delta.Y * 0.006)
 		end
 	end)
@@ -545,9 +553,31 @@ function Stage.flythrough()
 	flyUntil = clock + FLYTHROUGH_TIME
 end
 
+-- True while the local player is alive in a running match: the stage must
+-- never take the camera away from someone who is playing.
+local function inLiveMatch(): boolean
+	if OrbitCamera.isActive() then
+		return true
+	end
+	local match = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+	local state = match and match:GetAttribute("State")
+	local live = state == MatchShared.States.Dropping or state == MatchShared.States.Playing
+	return live and player:GetAttribute(MatchShared.PlayerAttributes.MatchAlive) == true
+end
+Stage.inLiveMatch = inLiveMatch
+
+-- While a base shot is set (the main menu is open), hide() goes back to it
+-- instead of returning the camera to gameplay. The main menu sets and clears it.
+function Stage.setBase(name: string?)
+	base = name
+end
+
 function Stage.show(name: string, args: { [string]: any }?)
 	if not hangarReady() then
 		warn("[Driftline] Stage.show called before the hangar exists")
+		return
+	end
+	if name ~= "Lineup" and inLiveMatch() then
 		return
 	end
 	args = args or {}
@@ -576,7 +606,10 @@ function Stage.show(name: string, args: { [string]: any }?)
 		ensureScene()
 		local weaponId = (args :: any).weaponId
 		if not weapon then
-			weapon = WeaponPreview.new(scene :: Folder, HangarLayout.worldCFrame(CFrame.new(HangarLayout.Points.Weapon)))
+			weapon = WeaponPreview.new(
+				scene :: Folder,
+				HangarLayout.worldCFrame(CFrame.new(HangarLayout.Points.Weapon))
+			)
 		end
 		if weaponId and weaponId ~= weapon.weaponId then
 			weapon:setWeapon(weaponId)
@@ -597,7 +630,8 @@ function Stage.show(name: string, args: { [string]: any }?)
 		for i, who in players do
 			local slot = slots[order[i] or i]
 			if slot then
-				local feet = HangarLayout.worldCFrame(CFrame.new(slot) * CFrame.Angles(0, math.rad(-slot.X * 3), 0))
+				local feet =
+					HangarLayout.worldCFrame(CFrame.new(slot) * CFrame.Angles(0, math.rad(-slot.X * 3), 0))
 				local preview = HeroPreview.new(scene :: Folder, feet, legendOf(who), who)
 				preview:setPose(if i == 1 then pose else (if pose == "Victory" then "Braced" else pose))
 				table.insert(lineup, preview)
@@ -616,10 +650,21 @@ function Stage.hide()
 	if not active then
 		return
 	end
+	if base then
+		Stage.show(base)
+		return
+	end
 	Stage.current = nil
 	shot = nil
 	deactivate()
 	changed:Fire(nil)
+end
+
+-- Leaves every shot and gives the camera back, even with a base set (used
+-- when gameplay needs the camera: a match starting, the menu closing).
+function Stage.release()
+	base = nil
+	Stage.hide()
 end
 
 -- Settings can change while a shot is up.

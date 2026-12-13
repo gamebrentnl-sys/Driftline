@@ -63,7 +63,10 @@ local function hook()
 	if Combat.Damaged then
 		Combat.Damaged:Connect(function(victim: Model, attacker: Player?, amount: number)
 			if attacker and inMatch[attacker] and Players:GetPlayerFromCharacter(victim) ~= attacker then
-				attacker:SetAttribute(A.Damage, (attacker:GetAttribute(A.Damage) or 0) + math.floor(amount + 0.5))
+				attacker:SetAttribute(
+					A.Damage,
+					(attacker:GetAttribute(A.Damage) or 0) + math.floor(amount + 0.5)
+				)
 			end
 		end)
 	end

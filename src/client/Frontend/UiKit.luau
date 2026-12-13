@@ -79,7 +79,13 @@ end
 	that grows on hover/selection, ticks around it while focused. `sub` is an
 	optional small caption under the label.
 ]]
-function UiKit.navButton(parent: Instance, label: string, sub: string?, order: number, width: number?): TextButton
+function UiKit.navButton(
+	parent: Instance,
+	label: string,
+	sub: string?,
+	order: number,
+	width: number?
+): TextButton
 	local height = if sub then 62 else 48
 	local button = Instance.new("TextButton")
 	button.Name = label

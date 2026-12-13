@@ -36,6 +36,7 @@ local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local Ballistics = require(ReplicatedStorage.Shared.Gunplay.Ballistics)
 local MovementModifiers = require(ReplicatedStorage.Shared.MovementModifiers)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
+local PresentationGate = require(ReplicatedStorage.Shared.Frontend.PresentationGate)
 local Viewmodel = require(script.Parent.Viewmodel)
 local Projectiles = require(script.Parent.Projectiles)
 local GunplayHud = require(script.Parent.GunplayHud)
@@ -479,7 +480,9 @@ function GunplayController:_aimStep(dt: number)
 	local camera = Workspace.CurrentCamera
 	local character = self._player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not camera or not character or not humanoid or humanoid.Health <= 0 then
+	-- A menu stage owns the camera (main menu, inspect, end lineup): no gun on screen, no firing.
+	local presenting = PresentationGate.active
+	if presenting or not camera or not character or not humanoid or humanoid.Health <= 0 then
 		MovementModifiers.speedMultiplier = 1
 		MovementModifiers.sprintBlocked = false
 		UserInputService.MouseDeltaSensitivity = 1

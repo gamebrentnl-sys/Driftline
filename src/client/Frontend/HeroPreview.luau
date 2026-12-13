@@ -4,11 +4,11 @@
 	Puts a hero on the hangar platform (or in the end-of-match lineup) and
 	poses it.
 
-	Which model is shown, in order:
-	  1. ReplicatedStorage.DriftlineAssets.Characters.<LegendId> (a rigged Model
-	     with a Humanoid), once the hero roster's models are imported.
-	  2. Otherwise the player's own avatar. That is a stand-in, and the menu says
-	     so ("Hero model in production"), so nobody mistakes it for the final hero.
+	The model is a copy of the player's R15 avatar. When the legend's hero
+	meshes are imported (DriftlineAssets.Characters, see the characters
+	thread's Shared.Characters.HeroArmor), the copy is dressed in them; until
+	then the plain avatar is a stand-in and the menu says so ("hero model in
+	production"), so nobody mistakes it for the final hero.
 
 	The copy is purely local: no physics, no collisions, no scripts. Poses come
 	from HeroPoses (procedural Motor6D transforms). Each legend has a short
@@ -39,16 +39,18 @@ local REMOVE_CLASSES = {
 	Animator = true,
 }
 
--- Finds an imported hero model for a legend, if the roster has one.
-local function assetModel(legendId: string?): Model?
-	if not legendId then
-		return nil
-	end
-	local assets = ReplicatedStorage:FindFirstChild("DriftlineAssets")
-	local characters = assets and assets:FindFirstChild("Characters")
-	local found = characters and characters:FindFirstChild(legendId)
-	if found and found:IsA("Model") and found:FindFirstChildOfClass("Humanoid") then
-		return found
+-- The characters thread's armour fitter (Shared.Characters.HeroArmor), if present.
+-- apply(rig, legendId) dresses a standard R15 rig in the hero's imported meshes
+-- and returns false (changing nothing) when that hero isn't imported yet.
+local function heroArmor(): any
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local folder = shared and shared:FindFirstChild("Characters")
+	local module = folder and folder:FindFirstChild("HeroArmor")
+	if module and module:IsA("ModuleScript") then
+		local ok, result = pcall(require, module)
+		if ok and type(result) == "table" and type(result.apply) == "function" then
+			return result
+		end
 	end
 	return nil
 end
@@ -102,19 +104,26 @@ local function prepare(source: Model): Model?
 	return rig
 end
 
--- Builds the preview rig for a legend (imported hero) or a player (their avatar).
--- Returns the rig and whether it is a stand-in.
+-- Builds the preview rig: a copy of the player's avatar, dressed in the
+-- legend's imported hero armour when it exists. Returns the rig and whether it
+-- is a stand-in (plain avatar, hero not imported yet).
 function HeroPreview.makeRig(legendId: string?, player: Player?): (Model?, boolean)
-	local imported = assetModel(legendId)
-	if imported then
-		return prepare(imported), false
-	end
 	local who = player or Players.LocalPlayer
-	local character = who.Character
-	if character and character:FindFirstChildOfClass("Humanoid") then
-		return prepare(character), true
+	local character = who and who.Character
+	if not character or not character:FindFirstChildOfClass("Humanoid") then
+		return nil, true
 	end
-	return nil, true
+	local rig = prepare(character)
+	if not rig then
+		return nil, true
+	end
+	local standIn = true
+	local armor = heroArmor()
+	if armor and legendId then
+		local ok, applied = pcall(armor.apply, rig, legendId)
+		standIn = not (ok and applied == true)
+	end
+	return rig, standIn
 end
 
 function HeroPreview.new(parent: Instance, feet: CFrame, legendId: string?, player: Player?)
@@ -168,10 +177,9 @@ end
 -- Shows a legend: swaps the model if the legend has its own, sets the pose
 -- and plays its intro (unless intros are reduced).
 function HeroPreview:setLegend(legendId: string?, playIntro: boolean)
-	local hadImported = assetModel(self.legendId) ~= nil
-	local hasImported = assetModel(legendId) ~= nil
+	local changed = legendId ~= self.legendId
 	self.legendId = legendId
-	if hadImported or hasImported or not self.rig then
+	if changed or not self.rig then
 		self:_rebuild()
 	end
 	local look = LegendPresentation.get(legendId)
@@ -290,8 +298,10 @@ function HeroPreview:_dust()
 	emitter.Enabled = false
 	emitter.Color = ColorSequence.new(Color3.fromRGB(150, 146, 140))
 	emitter.LightInfluence = 1
-	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1.8) })
-	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	emitter.Size =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1.8) })
+	emitter.Transparency =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
 	emitter.Lifetime = NumberRange.new(0.6, 1.1)
 	emitter.Speed = NumberRange.new(4, 8)
 	emitter.SpreadAngle = Vector2.new(85, 85)

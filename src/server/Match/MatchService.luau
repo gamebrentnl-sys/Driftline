@@ -73,6 +73,7 @@ function MatchService.new()
 	local map = MatchConfig.Map
 	folder:SetAttribute("MapCenter", map.Center)
 	folder:SetAttribute("MapSize", MatchConfig.studs(map.SizeMeters))
+	folder:SetAttribute("MapName", map.DisplayName or "")
 	return self
 end
 

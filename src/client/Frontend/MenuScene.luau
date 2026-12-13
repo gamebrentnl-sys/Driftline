@@ -255,7 +255,8 @@ local function updateStatusScreen()
 		labels.Detail.Text = ""
 	end
 	local count = #Players:GetPlayers()
-	labels.Players.Text = string.format("%d %s ON THIS SERVER", count, if count == 1 then "PLAYER" else "PLAYERS")
+	labels.Players.Text =
+		string.format("%d %s ON THIS SERVER", count, if count == 1 then "PLAYER" else "PLAYERS")
 end
 
 -- ─── Dust ───────────────────────────────────────────────────────────────────
@@ -381,11 +382,18 @@ function MenuScene.step(dt: number)
 			elseif kind == "Swing" then
 				local range = math.rad(instance:GetAttribute("Range") or 20)
 				local period = instance:GetAttribute("Period") or 10
-				setPivot(instance, mover.base * CFrame.fromAxisAngle(axis, math.sin(t * 2 * math.pi / period) * range))
+				setPivot(
+					instance,
+					mover.base * CFrame.fromAxisAngle(axis, math.sin(t * 2 * math.pi / period) * range)
+				)
 			elseif kind == "Slide" then
 				local range = instance:GetAttribute("Range") or 5
 				local period = instance:GetAttribute("Period") or 30
-				setPivot(instance, mover.base + mover.base:VectorToWorldSpace(axis) * math.sin(t * 2 * math.pi / period) * range)
+				setPivot(
+					instance,
+					mover.base
+						+ mover.base:VectorToWorldSpace(axis) * math.sin(t * 2 * math.pi / period) * range
+				)
 			end
 		end
 	end

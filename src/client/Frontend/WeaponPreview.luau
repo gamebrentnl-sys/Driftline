@@ -87,12 +87,14 @@ function WeaponPreview:setWeapon(weaponId: string)
 			table.insert(self._offsets, built.offsets[i])
 			local offset = built.offsets[i]
 			local half = part.Size / 2
-			for _, corner in {
-				Vector3.new(half.X, half.Y, half.Z),
-				Vector3.new(-half.X, -half.Y, -half.Z),
-				Vector3.new(half.X, -half.Y, half.Z),
-				Vector3.new(-half.X, half.Y, -half.Z),
-			} do
+			for _, corner in
+				{
+					Vector3.new(half.X, half.Y, half.Z),
+					Vector3.new(-half.X, -half.Y, -half.Z),
+					Vector3.new(half.X, -half.Y, half.Z),
+					Vector3.new(-half.X, half.Y, -half.Z),
+				}
+			do
 				local p = offset * corner
 				minV = minV:Min(p)
 				maxV = maxV:Max(p)
@@ -133,7 +135,9 @@ end
 
 -- The gun's orientation: muzzle to screen right, plus the player's turn.
 function WeaponPreview:_rotation(): CFrame
-	return CFrame.Angles(0, -math.pi / 2, 0) * CFrame.Angles(0, self._yaw, 0) * CFrame.Angles(0, 0, self._pitch)
+	return CFrame.Angles(0, -math.pi / 2, 0)
+		* CFrame.Angles(0, self._yaw, 0)
+		* CFrame.Angles(0, 0, self._pitch)
 end
 
 function WeaponPreview:_place()

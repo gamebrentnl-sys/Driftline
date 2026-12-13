@@ -145,7 +145,8 @@ function MainMenu:_build()
 		Position = UDim2.new(1, -64, 1, -64),
 		Size = UDim2.fromOffset(420, 130),
 	})
-	self._plateMark = Brand.frame(plate, "MarkHolder", { BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) })
+	self._plateMark =
+		Brand.frame(plate, "MarkHolder", { BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) })
 	self._plateName = Brand.text(plate, "Name", "", Brand.Fonts.Display, 40, C.White, {
 		Position = UDim2.fromOffset(56, -4),
 		Size = UDim2.new(1, -56, 0, 50),
@@ -180,7 +181,11 @@ function MainMenu:_build()
 end
 
 function MainMenu:_buildLegendsPage(root: Frame)
-	local page = Brand.frame(root, "LegendsPage", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false })
+	local page = Brand.frame(
+		root,
+		"LegendsPage",
+		{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }
+	)
 	self._legendsPage = page
 	Brand.text(page, "Title", "LEGENDS", Brand.Fonts.Display, 34, C.White, {
 		Position = UDim2.fromOffset(56, 150),
@@ -215,7 +220,8 @@ function MainMenu:_buildLegendsPage(root: Frame)
 	-- Detail panel on the right: bio and kit.
 	local detail = UiKit.panel(page, "Detail", UDim2.fromOffset(440, 600), UDim2.new(1, -500, 0.5, -300))
 	Brand.padding(detail, 22, 20)
-	local content = Brand.frame(detail, "Content", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
+	local content =
+		Brand.frame(detail, "Content", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
 	Brand.list(content, 8)
 	self._legendDetail = content
 
@@ -231,7 +237,11 @@ function MainMenu:_buildLegendsPage(root: Frame)
 end
 
 function MainMenu:_buildArsenalPage(root: Frame)
-	local page = Brand.frame(root, "ArsenalPage", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false })
+	local page = Brand.frame(
+		root,
+		"ArsenalPage",
+		{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }
+	)
 	self._arsenalPage = page
 	Brand.text(page, "Title", "ARSENAL", Brand.Fonts.Display, 34, C.White, {
 		Position = UDim2.fromOffset(56, 150),
@@ -266,7 +276,8 @@ function MainMenu:_buildArsenalPage(root: Frame)
 
 	local detail = UiKit.panel(page, "Detail", UDim2.fromOffset(400, 520), UDim2.new(1, -460, 0, 150))
 	Brand.padding(detail, 22, 20)
-	local content = Brand.frame(detail, "Content", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
+	local content =
+		Brand.frame(detail, "Content", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
 	Brand.list(content, 6)
 	self._weaponDetail = content
 
@@ -278,12 +289,14 @@ function MainMenu:_buildArsenalPage(root: Frame)
 		Size = UDim2.fromOffset(640, 48),
 	})
 	Brand.list(bar, 8, true)
-	for index, spec in {
-		{ "Overview", "Overview" },
-		{ "Muzzle", "Muzzle" },
-		{ "Magazine", "Magazine" },
-		{ "Sights", "Sights" },
-	} do
+	for index, spec in
+		{
+			{ "Overview", "Overview" },
+			{ "Muzzle", "Muzzle" },
+			{ "Magazine", "Magazine" },
+			{ "Sights", "Sights" },
+		}
+	do
 		local button = UiKit.navButton(bar, spec[1], nil, index, 150)
 		button.Activated:Connect(function()
 			local preview = Stage.weaponPreview()
@@ -293,12 +306,20 @@ function MainMenu:_buildArsenalPage(root: Frame)
 			end
 		end)
 	end
-	Brand.text(page, "Controls", "DRAG TO TURN  ·  WHEEL, PINCH OR TRIGGERS TO ZOOM  ·  RIGHT STICK TO TURN", Brand.Fonts.Heading, 13, C.Muted, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.6, 0, 1, -96),
-		Size = UDim2.fromOffset(640, 18),
-		TextXAlignment = Enum.TextXAlignment.Center,
-	})
+	Brand.text(
+		page,
+		"Controls",
+		"DRAG TO TURN  ·  WHEEL, PINCH OR TRIGGERS TO ZOOM  ·  RIGHT STICK TO TURN",
+		Brand.Fonts.Heading,
+		13,
+		C.Muted,
+		{
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.6, 0, 1, -96),
+			Size = UDim2.fromOffset(640, 18),
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}
+	)
 end
 
 -- ─── Pages ──────────────────────────────────────────────────────────────────
@@ -311,7 +332,14 @@ local function clear(frame: Instance)
 	end
 end
 
-local function para(parent: Instance, text: string, order: number, color: Color3?, size: number?, font: Font?): TextLabel
+local function para(
+	parent: Instance,
+	text: string,
+	order: number,
+	color: Color3?,
+	size: number?,
+	font: Font?
+): TextLabel
 	return Brand.text(parent, "Para", text, font or Brand.Fonts.Body, size or 15, color or C.Text, {
 		LayoutOrder = order,
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -336,8 +364,24 @@ function MainMenu:_previewLegend(id: string)
 	local class = Classes[legend.class]
 	local content = self._legendDetail
 	clear(content)
-	Brand.text(content, "Name", string.upper(legend.displayName), Brand.Fonts.Display, 30, C.White, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 38) })
-	Brand.text(content, "Class", string.upper(legend.class) .. (if class then "  ·  " .. string.upper(class.role) else ""), Brand.Fonts.Heading, 15, legend.color, { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 20) })
+	Brand.text(
+		content,
+		"Name",
+		string.upper(legend.displayName),
+		Brand.Fonts.Display,
+		30,
+		C.White,
+		{ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 38) }
+	)
+	Brand.text(
+		content,
+		"Class",
+		string.upper(legend.class) .. (if class then "  ·  " .. string.upper(class.role) else ""),
+		Brand.Fonts.Heading,
+		15,
+		legend.color,
+		{ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 20) }
+	)
 	if look.origin ~= "" then
 		para(content, look.origin, 3, C.Muted, 13, Brand.Fonts.Heading)
 	end
@@ -345,20 +389,50 @@ function MainMenu:_previewLegend(id: string)
 	para(content, look.bio, 5, C.Text, 15)
 	Brand.rule(content, C.Cyan, 6)
 	local function ability(order: number, slot: string, def: any, extra: string?)
-		para(content, string.format("<b>%s</b>  <font color=\"#8A97A8\">%s%s</font>", string.upper(def.name), slot, extra or ""), order, C.White, 15, Brand.Fonts.Title)
+		para(
+			content,
+			string.format(
+				'<b>%s</b>  <font color="#8A97A8">%s%s</font>',
+				string.upper(def.name),
+				slot,
+				extra or ""
+			),
+			order,
+			C.White,
+			15,
+			Brand.Fonts.Title
+		)
 		para(content, def.description, order + 1, C.Text, 14)
 	end
 	ability(20, "PASSIVE", legend.passive)
 	local tac = legend.tactical
-	local tacExtra = if tac.cooldown then string.format("  ·  %ds%s", tac.cooldown, if (tac.charges or 1) > 1 then string.format(" ×%d", tac.charges) else "") else ""
+	local tacExtra = if tac.cooldown
+		then string.format(
+			"  ·  %ds%s",
+			tac.cooldown,
+			if (tac.charges or 1) > 1 then string.format(" ×%d", tac.charges) else ""
+		)
+		else ""
 	ability(22, "TACTICAL", tac, tacExtra)
 	local ult = legend.ultimate
-	ability(24, "ULTIMATE", ult, if ult.chargeTime then string.format("  ·  %ds charge", ult.chargeTime) else "")
+	ability(
+		24,
+		"ULTIMATE",
+		ult,
+		if ult.chargeTime then string.format("  ·  %ds charge", ult.chargeTime) else ""
+	)
 	if class and class.perks then
 		Brand.rule(content, C.Amber, 30)
 		local lines = {}
 		for _, perk in class.perks do
-			table.insert(lines, string.format("<b>%s</b>%s", perk.name, if perk.implemented then "" else " <font color=\"#8A97A8\">(not in the game yet)</font>"))
+			table.insert(
+				lines,
+				string.format(
+					"<b>%s</b>%s",
+					perk.name,
+					if perk.implemented then "" else ' <font color="#8A97A8">(not in the game yet)</font>'
+				)
+			)
 		end
 		para(content, "CLASS PERKS:  " .. table.concat(lines, "   "), 31, C.Text, 13)
 	end
@@ -407,7 +481,11 @@ function MainMenu:_inspectWeapon(id: string)
 	clear(content)
 	local makerId = Brand.WeaponMaker[id]
 	local maker = makerId and Brand.Manufacturers[makerId]
-	local header = Brand.frame(content, "Header", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 1 })
+	local header = Brand.frame(
+		content,
+		"Header",
+		{ BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 1 }
+	)
 	if makerId then
 		Brand.makerMark(header, makerId, 40)
 	end
@@ -415,10 +493,18 @@ function MainMenu:_inspectWeapon(id: string)
 		Position = UDim2.fromOffset(52, 0),
 		Size = UDim2.new(1, -52, 0, 28),
 	})
-	Brand.text(header, "Maker", string.upper((if maker then maker.name .. "  ·  " else "") .. weaponClass(id, weapon)), Brand.Fonts.Heading, 13, C.Muted, {
-		Position = UDim2.fromOffset(52, 28),
-		Size = UDim2.new(1, -52, 0, 18),
-	})
+	Brand.text(
+		header,
+		"Maker",
+		string.upper((if maker then maker.name .. "  ·  " else "") .. weaponClass(id, weapon)),
+		Brand.Fonts.Heading,
+		13,
+		C.Muted,
+		{
+			Position = UDim2.fromOffset(52, 28),
+			Size = UDim2.new(1, -52, 0, 18),
+		}
+	)
 	if maker then
 		para(content, maker.blurb, 2, C.Text, 13)
 	end
@@ -440,13 +526,18 @@ function MainMenu:_inspectWeapon(id: string)
 		order += 1
 		UiKit.statRow(content, label, value, order, bar)
 	end
-	local damageText = if pellets > 1 then string.format("%d × %d", weapon.Damage, pellets) else tostring(weapon.Damage)
+	local damageText = if pellets > 1
+		then string.format("%d × %d", weapon.Damage, pellets)
+		else tostring(weapon.Damage)
 	row("Damage per shot", damageText, weapon.Damage * pellets / best.damage)
 	row("Fire rate", string.format("%d rpm", weapon.RPM or 0), (weapon.RPM or 0) / best.rpm)
 	row("Damage per second", string.format("%d", math.floor(dps + 0.5)), dps / best.dps)
 	row("Magazine", tostring(weapon.MagSize or 0), (weapon.MagSize or 0) / best.mag)
 	row("Headshot", string.format("×%.2g", weapon.HeadMultiplier or 1))
-	row("Reload (tactical / empty)", string.format("%.1fs / %.1fs", weapon.TacticalReload or 0, weapon.EmptyReload or 0))
+	row(
+		"Reload (tactical / empty)",
+		string.format("%.1fs / %.1fs", weapon.TacticalReload or 0, weapon.EmptyReload or 0)
+	)
 	row("Fire modes", table.concat(weapon.FireModes or {}, ", "))
 	order += 1
 	Brand.rule(content, C.Amber, order)
@@ -514,7 +605,9 @@ function MainMenu:_updatePlate()
 	self._plateClass.TextColor3 = legend.color
 	self._plateTag.Text = legend.tagline
 	local preview = Stage.heroPreview()
-	self._plateNote.Text = if preview and preview.standIn then "Shown on your avatar: hero model in production" else ""
+	self._plateNote.Text = if preview and preview.standIn
+		then "Shown on your avatar: hero model in production"
+		else ""
 end
 
 -- Real match status for the status line.
@@ -558,6 +651,7 @@ function MainMenu:open(withFlythrough: boolean?)
 	end
 	self._open = true
 	self.gui.Enabled = true
+	Stage.setBase("Hangar")
 	self:showPage("Home")
 	if withFlythrough then
 		Stage.flythrough()
@@ -590,6 +684,7 @@ function MainMenu:close()
 	end
 	self._open = false
 	self.gui.Enabled = false
+	Stage.release()
 	ContextActionService:UnbindAction(BACK_ACTION)
 	if self._legendConn then
 		self._legendConn:Disconnect()
