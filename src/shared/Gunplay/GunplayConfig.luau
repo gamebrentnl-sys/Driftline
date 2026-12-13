@@ -65,6 +65,13 @@ GunplayConfig.Effects = {
 	ShellColor = Color3.fromRGB(200, 45, 40),
 	CasingLifetime = 1.6,
 	MaxCasings = 30,
+	-- Shield hits (shooter's screen): a flash on the body in the shield tier's
+	-- color and colored sparks; a bigger burst when the shield breaks.
+	ShieldFlashTime = 0.12, -- seconds the target glows per hit
+	ShieldFlashFill = 0.55, -- Highlight fill transparency at the start of the glow
+	ShieldHitSparks = 8,
+	ShieldBreakShards = 28,
+	ShieldBreakTime = 0.35,
 }
 
 -- ─── Aiming down sights ─────────────────────────────────────────────────────

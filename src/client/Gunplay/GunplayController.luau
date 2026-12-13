@@ -727,7 +727,11 @@ function GunplayController:start()
 		self._connections,
 		self._remotes.HitConfirmed.OnClientEvent:Connect(function(confirms)
 			self._hud:onHitsConfirmed(confirms)
+<<<<<<< Updated upstream
 			WeaponEvents.fire("HitConfirmed", { confirms = confirms })
+=======
+			self:_shieldEffects(confirms)
+>>>>>>> Stashed changes
 		end)
 	)
 	table.insert(
@@ -795,6 +799,29 @@ function GunplayController:destroy()
 	MovementModifiers.speedMultiplier = 1
 	MovementModifiers.sprintBlocked = false
 	UserInputService.MouseDeltaSensitivity = 1
+end
+
+-- Shield VFX for confirmed hits (shooter's screen): glow + sparks in the
+-- shield tier's color, and a burst when the shield breaks.
+function GunplayController:_shieldEffects(confirms: any)
+	if type(confirms) ~= "table" then
+		return
+	end
+	local effects = self._projectiles:effects()
+	for _, confirm in confirms do
+		if type(confirm) ~= "table" or typeof(confirm.target) ~= "Instance" then
+			continue
+		end
+		if typeof(confirm.position) ~= "Vector3" or (tonumber(confirm.shieldDamage) or 0) <= 0 then
+			continue
+		end
+		local tier = GunplayConfig.ShieldTiers[confirm.tierBefore or 0] or GunplayConfig.ShieldTiers[0]
+		if confirm.shieldBroken then
+			effects:shieldBreak(confirm.target, confirm.position, tier.Color)
+		else
+			effects:shieldHit(confirm.target, confirm.position, tier.Color)
+		end
+	end
 end
 
 return GunplayController
