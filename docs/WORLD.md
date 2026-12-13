@@ -137,17 +137,11 @@ whether fights are fun, whether the slide and mantle *feel* right on these surfa
 | Location | Status |
 | --- | --- |
 | Tidewall | Built (benchmark). Not yet tested in Studio by a person. |
-| Glasshouse | Concept only (below). Still the greybox block cluster in the arena. |
+| Glasshouse | Built (section 6). Not yet tested in Studio by a person. |
 | Old Observatory | Concept only (below). Still the greybox block cluster in the arena. |
 | Saltworks, Relay Ridge, Cinder Yard, Pumpline | Greybox block clusters, untouched. |
 | Distant scenery | Not built. |
 
-### Glasshouse (concept)
-Verdance Biosystems research complex. Landmark: a central greenhouse chamber (a ribbed
-white vault with glazed panels, kept to one glass layer for performance). Around it:
-reinforced glass corridors, a seed vault, climate plant (chillers, fans, water tanks),
-labs and a control room. White structure, dark machinery, restrained green/cyan light.
-Vegetation in beds inside the chamber (low, so it doesn't hide players).
 
 ### Old Observatory (concept)
 Halden Trust survey-era observatory on high ground, partly taken over by later users.
@@ -161,7 +155,30 @@ Energy plant (Corvane tidal hall), Coast Guard forward operations post, undergro
 transit station, fabrication works, container freight hub, terraced residential district,
 research lab, relay tower, mountain installation, maintenance tunnel network.
 
-## 6. Performance approach
+## 6. Glasshouse (built)
+
+Verdance Biosystems' climate-crop station near the middle of the arena. Landmark: the
+**greenhouse chamber**, an 80-stud single-skin glass barrel vault, 36 high, with white
+ribs, a green ridge light and GLASSHOUSE lettering; inside, a glowing **climate column**.
+Second landmark: a white water tower with VERDANCE lettering. Glass is one layer only,
+never casts shadows, and collides (you can't shoot through it).
+
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Chamber floor** | Growing bays | Big doors W and E, glass corridor S, two side doors S, two doors N | Ramps to both mezzanines | Climate column | Glass, white composite, dark resin floor | Daylight through the vault, grow lights, column glow, bright-interior zone | Planting beds with irrigation, misting, end-wall fans | Bay A / Bay C crop signs, climate readout | Beds 2.6 high (crouch cover), planters with small trees; plants never block bullets |
+| **Mezzanines** (y 12) | Service walkways | Ramps, the cross bridge, east door to the deck | Drop to floor | View down the chamber | Diamond plate, white columns | Daylight | Misting nozzles | none | Height advantage over the beds |
+| **Glass corridor** | Link to the lab | Chamber door, lab door (auto door) | none | none | Glass walls and roof, white frames | Cyan strip | none | Green floor line | Exposed: glass all round |
+| **Lab, ground floor** | Germplasm lab | Corridor door, two south doors, west door | Ramp to the control room | Island benches | White composite, tiled floor, slate bench tops | Ceiling panels, interior zone | Benches with microscopes and samples, freezer cabinets | Lab 3, quarantine notice | Benches as waist cover |
+| **Control room** (lab, y 12) | Climate control | Ramp | Window bands look into the chamber | Climate screen | Panelled, coffered ceiling | Interior zone, screens | Consoles, server cabinets | Chamber climate screen | Overlooks the chamber's south side |
+| **Climate plant** (north) | Water and cooling | Open ground | Tanks (14 high) are climbable | Water tower | White tanks, galvanised chillers | Flood masts | 3 greywater tanks, 3 chillers with fans, pipes into the chamber | W-1..W-3 greywater | Tanks and chillers as hard cover |
+| **Seed vault** | Seed bank | Front door (6 x 8) | Earth berms (~30 degrees) up to its roof | Round vault door | Concrete, grass berms | Cyan strip, interior zone | Seed racks | Seed Vault 3, -18 C | Close-quarters room |
+| **Observation deck** (east, y 12) | Visitor deck | Ramp from the ground, door from the north mezzanine | none | none | Diamond plate, glass windbreaks | Flood mast | none | Observation sign | Overlooks the east approach |
+
+Storytelling: line 7 samples are on quarantine hold (notice and a sealed red case on a
+bench); crop bays are labelled for drought and salt tolerance, which is why Verdance is
+on a surge coast.
+
+## 7. Performance approach
 - The arena model is persistent (the drop ship must see it); location **detail** goes into
   a separate streamed model (`DriftlineWorldDetail`), so a phone only loads detail near it.
 - Small detail is tagged `DriftlineDecor` and hidden on the Low preset.
@@ -170,7 +187,7 @@ research lab, relay tower, mountain installation, maintenance tunnel network.
   short ranges.
 - Animation runs on the client, only within 320 studs (140 on Low), screens only within 90.
 
-## 7. Required external assets (not made, not uploaded)
+## 8. Required external assets (not made, not uploaded)
 - PBR texture sets (concrete board-marked, painted steel, galvanised, diamond plate, glass
   grime) as SurfaceAppearance / MaterialVariant: need Studio import + upload by the owner.
 - Ambient audio is handled by the sound thread (`DriftlinePoi`, `DriftlineAudioSource` hooks

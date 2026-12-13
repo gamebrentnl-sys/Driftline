@@ -1,6 +1,6 @@
 # Overdracht: ochtendrapport
 
-> **Tussenversie** (2026-12-13, 05:35). Dit bestand wordt in de loop van de nacht bijgewerkt naarmate
+> **Tussenversie** (2026-12-13, 05:45). Dit bestand wordt in de loop van de nacht bijgewerkt naarmate
 > de andere threads hun werk mergen. De laatste versie staat altijd op `main`.
 
 ## In het kort
@@ -8,8 +8,10 @@
 Er is nog **geen vertical slice die af is**, maar er is veel bijgekomen. Op `main` staan nu ook het
 benchmark-interieur in Coil Station (gang, schuifdeuren, reactor, observatieramen), een PBR-materiaal-
 bibliotheek, schild-effecten, een nieuwe HUD met minimap en kompas, een menu (P) met legends,
-wapens en instellingen, een wapen-state-machine met attachments, en beveiliging van alle remotes.
-Er draaien nu 119 automatische tests en 16 beveiligingstests bij elke PR, en die slagen allemaal.
+wapens en instellingen, een wapen-state-machine met attachments, beveiliging van alle remotes,
+het Kestrel-personage in third-person, de locatie Tidewall in de match-map, en 109 eigen geluiden
+(die pas hoorbaar zijn nadat je ze importeert).
+Er draaien nu 126 automatische tests en 16 beveiligingstests bij elke PR, en die slagen allemaal.
 Niets van wat vannacht is gebouwd is in Roblox Studio gespeeld, want Claude heeft geen Studio.
 "Getest" betekent hier dus: automatische tests, niet gespeeld.
 

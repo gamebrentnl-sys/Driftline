@@ -8,9 +8,14 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 |---|---|---|---|
 | A | Kestrel viewmodel (`assets/models/Kestrel.fbx`) | done | imported 2026-12-13 |
 | B | Material library: import `assets/models/MaterialSwatches.fbx`, paste one script | ~5 min | to do |
-| C | Coil Station props: import `Reactor.fbx`, `Crate.fbx`, `Console.fbx` from `assets/models/props/` | ~5 min | to do (optional) |
+| C | Kestrel third-person character (`assets/models/KestrelCharacter.fbx`), see [below](#import-the-kestrel-character-third-person-hero-armor) | ~5 min | to do |
+| D | Sounds: 25 files from `assets\audio\upload\` into `ReplicatedStorage → DriftlineAudio`, see [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes) | ~10 min | to do |
+| E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Optional for now: no code reads it yet | ~3 min | optional |
+| F | Coil Station props: import `Reactor.fbx`, `Crate.fbx`, `Console.fbx` from `assets/models/props/` | ~5 min | to do (optional) |
 
-Everything else (lighting, presets, interior, effects) is built by code and needs nothing.
+Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
+Without an import the game still runs: it falls back to placeholders, built-in materials, your own
+avatar, or silence.
 
 ### Step B: material library (12 PBR materials)
 
@@ -27,7 +32,15 @@ Everything else (lighting, presets, interior, effects) is built by code and need
    keep their textures). Save the place (Ctrl+S).
 6. Press Play and go to the Coil Station: walls, floors, ducts and pipes now show real textures.
 
-### Step C: Coil Station props (reactor, crate, console)
+**If step 3 shows no SurfaceAppearance** (the importer didn't pick up the embedded textures):
+use the plain image files instead. Run `python tools/textures/generate_materials.py` to create
+them in `assets/textures/`, then in Studio open **View → Material Manager**, create a
+MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_PaintedPanel`) and
+pick its four images from that folder. Base material and studs-per-tile per material are in
+`assets/textures/materials.json`. This takes longer but always works.
+
+
+### Step F: Coil Station props (reactor, crate, console)
 
 These are Blender meshes with baked textures (wear and contact shadows painted in). Without
 them the Coil Station uses the block versions, so this step is optional.
@@ -43,13 +56,6 @@ them the Coil Station uses the block versions, so this step is optional.
    detailed versions. Collision is still the simple block shape, so movement doesn't change.
 
 If something looks wrong, delete the model from `Props`: the game goes back to the block version.
-
-**If step 3 shows no SurfaceAppearance** (the importer didn't pick up the embedded textures):
-use the plain image files instead. Run `python tools/textures/generate_materials.py` to create
-them in `assets/textures/`, then in Studio open **View → Material Manager**, create a
-MaterialVariant per material named `Driftline_<Name>` (for example `Driftline_PaintedPanel`) and
-pick its four images from that folder. Base material and studs-per-tile per material are in
-`assets/textures/materials.json`. This takes longer but always works.
 
 ---
 

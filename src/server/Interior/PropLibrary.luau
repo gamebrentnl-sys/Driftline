@@ -3,7 +3,7 @@
 
 	Swaps a Part-built kit prop for its Blender mesh version once that mesh
 	has been imported (tools/blender/build_props.py, docs/ASSET_IMPORT.md
-	step C). Put the imported models here:
+	step F). Put the imported models here:
 
 	  ReplicatedStorage
 	    DriftlineAssets   (Folder)

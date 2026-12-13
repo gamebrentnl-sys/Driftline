@@ -11,7 +11,7 @@ Step-by-step instructions for every Studio step are in [../ASSET_IMPORT.md](../A
 | Kestrel character (suit + armor, third person) | tools/blender/build_kestrel_character.py | assets/models/KestrelCharacter.fbx | Import into ReplicatedStorage.DriftlineAssets.Characters, rename to Kestrel | exported, not imported |
 | Kestrel first-person arms (hands + forearms) | tools/blender/build_kestrel_arms.py | assets/models/KestrelArms.fbx | Import into ReplicatedStorage.DriftlineAssets.Arms, rename to Kestrel | exported, not imported; viewmodel code doesn't read it yet |
 | PBR material library (12 sets) | tools/textures/generate_materials.py + tools/blender/build_material_swatches.py | assets/models/MaterialSwatches.fbx | Step B in ASSET_IMPORT.md: import swatch FBX, run tools/studio/CreateMaterialVariants.lua | exported, not imported |
-| Coil Station props: Reactor, Crate, Console (baked PBR) | tools/blender/build_props.py | assets/models/props/*.fbx | Step C in ASSET_IMPORT.md: Import 3D each into ReplicatedStorage.DriftlineAssets.Props | exported, not imported (optional; block versions are used until then) |
+| Coil Station props: Reactor, Crate, Console (baked PBR) | tools/blender/build_props.py | assets/models/props/*.fbx | Step F in ASSET_IMPORT.md: Import 3D each into ReplicatedStorage.DriftlineAssets.Props | exported, not imported (optional; block versions are used until then) |
 | Audio: 8 sound sheets + 17 loops (109 procedural sounds) | sound design thread (PR 34) | assets/audio/upload | docs/AUDIO.md: upload, then into ReplicatedStorage.DriftlineAudio | exported, not imported |
 
 ## Built in code (no import)

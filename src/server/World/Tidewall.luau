@@ -54,14 +54,6 @@ local Tidewall = {}
 Tidewall.Name = "Tidewall"
 Tidewall.Radius = 200 -- clear random greybox hills/rocks within this distance
 
--- Faces: rotation that makes a piece's -Z (its front) look that way.
-local FACE = {
-	S = CFrame.new(),
-	N = CFrame.Angles(0, math.pi, 0),
-	W = CFrame.Angles(0, math.pi / 2, 0),
-	E = CFrame.Angles(0, -math.pi / 2, 0),
-}
-
 local function op(center: number, width: number, bottom: number, top: number): WorldKit.Opening
 	return { center = center, width = width, bottom = bottom, top = top }
 end
@@ -73,36 +65,7 @@ type Ctx = {
 }
 
 local function makeHelpers(ctx: Ctx)
-	local origin = ctx.origin
-	local function at(x: number, y: number, z: number, face: string?): CFrame
-		return origin * CFrame.new(x, y, z) * (if face then FACE[face] else CFrame.new())
-	end
-	local function pt(x: number, y: number, z: number): Vector3
-		return (origin * CFrame.new(x, y, z)).Position
-	end
-	-- Axis-aligned box from min/max corners (local coords).
-	local function box(
-		parent: Instance,
-		name: string,
-		x0: number,
-		x1: number,
-		y0: number,
-		y1: number,
-		z0: number,
-		z1: number,
-		color: Color3?,
-		material: Enum.Material?
-	): Part
-		return WorldKit.block(
-			parent,
-			name,
-			Vector3.new(math.abs(x1 - x0), math.abs(y1 - y0), math.abs(z1 - z0)),
-			at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
-			color,
-			material
-		)
-	end
-	return at, pt, box
+	return WorldKit.helpers(ctx.origin)
 end
 
 -- ─── Seawall, gallery and crown ─────────────────────────────────────────────

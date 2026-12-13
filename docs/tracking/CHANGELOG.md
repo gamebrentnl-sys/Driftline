@@ -4,7 +4,7 @@
 - Reactor, crate and console as Blender meshes (tools/blender/build_props.py) with one baked
   texture set each (color with ambient occlusion, roughness, metalness, normal) made from the
   material library (tools/blender/prop_baker.py). FBX files in assets/models/props/.
-- PropLibrary swaps the Part version for the mesh once imported (Studio step C); collision and
+- PropLibrary swaps the Part version for the mesh once imported (Studio step F); collision and
   lights stay from the Part version. Smoke test with a fake import (tools/luau-smoke/smoke_props.luau).
 - Ability deployables get a finished look (KitModels): library materials, legend-colored emitters,
   fins, collars, hazard marks and small shadowless lights. Details never collide or take
