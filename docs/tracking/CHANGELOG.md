@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Proving Yard tuning round 2
+- After the retest (shed p50 54.8 / 45 % bright, outdoors flat and bright): Shed exposure +0.25, ambient 95, contrast 0.22, lamps about 30 % lower, shed floor and lane slab/wear/apron darker, hazard and amber less saturated, yard_shed cam closer to the racks.
+
 ## Proving Yard fixes after the first Studio test
 - F6/F7 now ignore `gameProcessed` (legend select and the ship swallowed F7). The "server refused" note can no longer stick (it hid only while a weapon was held). The range stats strip hides during presentation, menus and photo mode. The K console holds the mouse free every frame. Shed much brighter (profile and lamps), range palette slightly less saturated and a darker lane slab, to meet the photo-cam metrics; needs a new screenshot round to confirm.
 
