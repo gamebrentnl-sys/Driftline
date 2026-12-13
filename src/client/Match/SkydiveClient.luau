@@ -327,10 +327,9 @@ function SkydiveClient:_step(dt: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local wanted = character ~= nil and character:GetAttribute(CharacterAttributes.Skydiving) == true
 
-	if not wanted then
-		self._finishedLocally = false
-	elseif self._finishedLocally and character:GetAttribute(SKYDIVE_STAMP) ~= self._finishedStamp then
-		-- A new skydive started (balloon launch) before we saw the last one end.
+	-- Reset a local landing when the skydive ended, or when a new one started (balloon
+	-- launch) before we saw the last one end.
+	if not wanted or character:GetAttribute(SKYDIVE_STAMP) ~= self._finishedStamp then
 		self._finishedLocally = false
 	end
 	if
