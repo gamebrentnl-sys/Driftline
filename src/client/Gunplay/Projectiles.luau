@@ -19,9 +19,9 @@ local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local WeaponEffects = require(script.Parent.WeaponEffects)
 
 local TRACER_BLEND_DISTANCE = 40 -- studs over which the tracer joins the real path
-local IMPACT_LIFETIME = 0.35
 
 type Bullet = {
 	position: Vector3,
@@ -56,6 +56,7 @@ function Projectiles.new()
 	self._folder = Instance.new("Folder")
 	self._folder.Name = "DriftlineEffects"
 	self._folder.Parent = Workspace
+	self._effects = WeaponEffects.new(self._folder)
 	self._ownParams = RaycastParams.new()
 	self._ownParams.FilterType = Enum.RaycastFilterType.Exclude
 	self._ownParams.CollisionGroup = GunplayNet.CollisionGroups.Bullets
@@ -64,6 +65,11 @@ end
 
 function Projectiles:effectsFolder(): Folder
 	return self._folder
+end
+
+-- Muzzle flashes, impacts and casings.
+function Projectiles:effects()
+	return self._effects
 end
 
 -- Call when the local character changes so your own bullets ignore you.
@@ -90,30 +96,6 @@ local function makeTracer(folder: Instance, color: Color3): Part
 	tracer.CollisionGroup = GunplayNet.CollisionGroups.Effects
 	tracer.Parent = folder
 	return tracer
-end
-
-function Projectiles:_impact(position: Vector3, normal: Vector3, isCharacter: boolean)
-	local spark = Instance.new("Part")
-	spark.Name = "Impact"
-	spark.Anchored = true
-	spark.CanCollide = false
-	spark.CanQuery = false
-	spark.CanTouch = false
-	spark.CastShadow = false
-	spark.Material = Enum.Material.Neon
-	spark.Shape = Enum.PartType.Ball
-	spark.Color = if isCharacter then Color3.fromRGB(255, 120, 90) else Color3.fromRGB(255, 230, 170)
-	spark.Size = Vector3.new(0.35, 0.35, 0.35)
-	spark.CFrame = CFrame.new(position + normal * 0.05)
-	spark.CollisionGroup = GunplayNet.CollisionGroups.Effects
-	spark.Parent = self._folder
-	task.delay(IMPACT_LIFETIME * 0.4, function()
-		spark.Transparency = 0.6
-		spark.Size *= 0.6
-	end)
-	task.delay(IMPACT_LIFETIME, function()
-		spark:Destroy()
-	end)
 end
 
 --[[
@@ -147,7 +129,9 @@ function Projectiles:spawn(
 		age = 0,
 		traveled = 0,
 		visualOffset = muzzle - origin,
-		tracer = if drawTracer then makeTracer(self._folder, weapon.AccentColor) else nil,
+		tracer = if drawTracer
+			then makeTracer(self._folder, weapon.FlashColor or GunplayConfig.Effects.DefaultFlashColor)
+			else nil,
 		onHit = onHit,
 		params = params,
 	})
@@ -173,6 +157,7 @@ function Projectiles:_drawTracer(bullet: Bullet)
 end
 
 function Projectiles:step(dt: number)
+	self._effects:step(dt)
 	local bullets = self._bullets
 	local i = 1
 	while i <= #bullets do
@@ -194,7 +179,7 @@ function Projectiles:step(dt: number)
 				if (isHitbox or isDeployable(result.Instance)) and bullet.onHit then
 					bullet.onHit(result, flightTime)
 				end
-				self:_impact(result.Position, result.Normal, isHitbox)
+				self._effects:impact(result, isHitbox)
 				bullet.position = result.Position
 				finished = true
 			else
@@ -221,29 +206,12 @@ function Projectiles:step(dt: number)
 	end
 end
 
-function Projectiles:muzzleFlash(cframe: CFrame, color: Color3)
-	local flash = Instance.new("Part")
-	flash.Name = "MuzzleFlash"
-	flash.Anchored = true
-	flash.CanCollide = false
-	flash.CanQuery = false
-	flash.CanTouch = false
-	flash.CastShadow = false
-	flash.Material = Enum.Material.Neon
-	flash.Color = color
-	flash.Transparency = 0.2
-	flash.Size = Vector3.new(0.28, 0.28, 0.5)
-	flash.CFrame = cframe * CFrame.new(0, 0, -0.25) * CFrame.Angles(0, 0, math.random() * math.pi)
-	flash.CollisionGroup = GunplayNet.CollisionGroups.Effects
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = 10
-	light.Brightness = 3
-	light.Parent = flash
-	flash.Parent = self._folder
-	task.delay(0.045, function()
-		flash:Destroy()
-	end)
+function Projectiles:muzzleFlash(cframe: CFrame, weapon)
+	self._effects:muzzleFlash(
+		cframe,
+		weapon.FlashColor or GunplayConfig.Effects.DefaultFlashColor,
+		weapon.FlashScale
+	)
 end
 
 return Projectiles
