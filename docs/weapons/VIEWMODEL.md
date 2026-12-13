@@ -29,6 +29,32 @@ All motion is scaled down to `AdsMotionScale` (15%) while aiming and by the atta
 and a 144 FPS player see the same motion. `tools/luau-smoke/smoke_viewmodel.luau` checks this
 (mid-landing pose identical at 30/60/144 FPS) and runs every state without errors.
 
+## Clips (Kestrel AR: equip, reload, empty reload, inspect)
+
+Spec 10 H4. The Kestrel AR plays authored clips instead of the procedural reload/inspect/equip:
+`src/shared/Gunplay/Clips/KestrelAR.luau` (generated, do not edit) through `ClipPlayer.luau`
+(pure sampler) and the clip layer in `Viewmodel.luau`.
+
+- A clip holds tracks: `Root` (gun offset, replaces the layer-4 reload/inspect/equip motion),
+  `Mag`, `Charge` (group offsets), `LeftHand` (support palm, used by rigid arms) and bone tracks for
+  the support arm (`upperarm_l`, `lowerarm_l`, `lowerarm_twist_l`, `hand_l`) and all 30 finger bones.
+  Bone tracks override the IK/finger pose of `SkinnedArms` with a 0.08 s fade in and out
+  (`Viewmodel.Ik.ClipBlend`). The right arm stays on the grip; only its fingers re-grip.
+- **Clips never own time**: the playhead is the weapon state machine's progress times the clip
+  length (reload/inspect/draw progress), so gameplay timings, attachments that speed up reloads and
+  cancels work unchanged. `MagSeat` sits at 0.72 of both reload clips (= `ReloadAmmoAt`) and replaces
+  the procedural seat knock.
+- Events (`MagRelease`, `MagSeat`, `MagSlap`, `ChargeGrab`, `ChargePull`, `ChargeRelease`,
+  `EquipReady`, `InspectTurn`, `InspectFlip`, `InspectMagTap`) go to `Viewmodel.onClipEvent(name, weaponId)`
+  (nil by default; the audio thread can hook it). Weapons without clip data keep the procedural
+  animation; `GunplayConfig.Viewmodel.Ik.ClipsEnabled = false` turns clips off.
+- Authoring: `tools/blender/clips_kestrel_ar.py` (scripted keys, same IK maths as `ArmIK.luau`,
+  keys Blender actions `<Clip>|rig/Root/Mag/Charge/LeftHand`) then `tools/blender/export_clips.py`
+  (actions -> Luau, thinned with 0.0004 tolerance). Contact sheets: `assets/renders/hands/clips/`
+  (bare skin arms, the glove meshes are not part of the clip tool). A hand-animated clip made in
+  Studio's Animation Editor converts with `tools/studio/keyframes_to_luau.lua` (untested).
+- Regenerate: `python -I tools/blender/clips_kestrel_ar.py` (about 1 minute with renders).
+
 ## Arms
 
 1. **Weapon-built arms** (always available): each weapon FBX contains gloved arms posed for that

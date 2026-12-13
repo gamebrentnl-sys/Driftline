@@ -22,6 +22,13 @@
 	                    pull, charging handle, energy coil heat, mag window and
 	                    a live ammo counter on the gun
 
+	Clips: when the weapon has clip data (Shared.Gunplay.Clips, made in Blender by
+	tools/blender/clips_kestrel_ar.py), equip, reload, empty reload and inspect play it
+	instead of the procedural motion: gun root, magazine and charging-handle offsets plus the
+	support arm's bones and all finger bones. A clip never owns time: its position is the
+	weapon state machine's progress (reload/inspect/draw) times its length, so gameplay timings
+	do not change. Without clip data the procedural layers below are used.
+
 	Field of view: Roblox draws the viewmodel at the world FOV, so the whole viewmodel
 	(part sizes, offsets, bones) is scaled by tan(world / 2) / tan(reference / 2)
 	about a pivot (ViewmodelFov, GunplayConfig.Viewmodel.Fov). Skinned arms (SkinnedArms)
@@ -41,6 +48,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local ClipPlayer = require(ReplicatedStorage.Shared.Gunplay.ClipPlayer)
+local Clips = require(ReplicatedStorage.Shared.Gunplay.Clips)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local Spring = require(ReplicatedStorage.Shared.Gunplay.Spring)
@@ -162,6 +171,11 @@ function Viewmodel.new(movement: any?)
 	self._lastAmmo = nil :: number?
 	self._frame = 0
 	self._lastShotFrame = -1
+	self._clipName = nil :: string?
+	self._clipLast = -1
+	self._clipEvents = {}
+	self._clipBones = {} :: { [string]: { number } }
+	self.onClipEvent = nil :: ((name: string, weaponId: string) -> ())? -- sound hook (WeaponEvents)
 
 	self:_connectEvents()
 	return self
@@ -225,8 +239,12 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._heat = 0
 	self._lastAmmo = nil
 	self._weights.inspect = 0
-	-- Settle wobble once the gun comes up.
-	self._actionSpring:impulse(Vector3.new(0, 0, ANIM.EquipSettle))
+	-- Settle wobble once the gun comes up (a clip has its own settle).
+	local clipSet = if VM.Ik.ClipsEnabled then Clips.forWeapon(weaponId) else nil
+	if not (clipSet and clipSet.Equip) then
+		self._actionSpring:impulse(Vector3.new(0, 0, ANIM.EquipSettle))
+	end
+	self._clipName = nil
 end
 
 function Viewmodel:setVisible(visible: boolean)
@@ -487,8 +505,29 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 
 	-- ── Layer 4: actions ──
 	-- Equip: rise from below with a little overshoot, then the settle spring.
+	-- Which clip (if any) plays: it follows the state machine's progress.
+	local clipSet = if VM.Ik.ClipsEnabled then Clips.forWeapon(self._weaponId) else nil
+	local clipName: string? = nil
+	local clipProgress = 0
+	if clipSet then
+		if info.reloadProgress then
+			clipName = if info.reloadEmpty then "ReloadEmpty" else "Reload"
+			clipProgress = info.reloadProgress
+		elseif info.inspectProgress then
+			clipName = "Inspect"
+			clipProgress = info.inspectProgress
+		elseif info.drawProgress < 1 then
+			clipName = "Equip"
+			clipProgress = info.drawProgress
+		end
+	end
+	local clip = if clipName and clipSet then clipSet[clipName] else nil
+	if not clip then
+		clipName = nil
+	end
+
 	local draw = info.drawProgress
-	local drawLower = 1 - easeOutBack(draw, ANIM.EquipOvershoot)
+	local drawLower = if clipName == "Equip" then 0 else 1 - easeOutBack(draw, ANIM.EquipOvershoot)
 	local loweredAmount = math.max(drawLower, ease(w.lower))
 	local lower = CFrame.new(VM.LowerOffset * loweredAmount)
 		* CFrame.Angles(math.rad(-30 * loweredAmount), math.rad(10 * drawLower), math.rad(20 * drawLower))
@@ -521,7 +560,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 			leftArmOffset = CFrame.new(magOffset.Position * reach + (built.magGrab - built.leftHand) * reach)
 				* CFrame.Angles(0, 0, math.rad(-15 * reach))
 		end
-		if self._lastReload and self._lastReload < ammoAt and r >= ammoAt then
+		if self._lastReload and self._lastReload < ammoAt and r >= ammoAt and not clip then
 			self:_seat()
 		end
 		if info.reloadEmpty then
@@ -562,6 +601,64 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 					CFrame.new((built.magGrab - built.leftHand) * tap + Vector3.new(0, -0.18 * tap, 0))
 			end
 		end
+	end
+
+	-- Clip layer: replaces the procedural reload/inspect/equip motion with the clip's tracks.
+	local clipBones: { [string]: { number } }? = nil
+	local clipWeight = 0
+	if clip and clipName then
+		local length = clip.length
+		local time = math.clamp(clipProgress, 0, 1) * length
+		if self._clipName ~= clipName then
+			self._clipName = clipName
+			self._clipLast = -1
+		end
+		-- Events (MagSeat knocks the gun, the rest go to the sound hook).
+		for _, name in ClipPlayer.eventsBetween(clip, self._clipLast, time, self._clipEvents) do
+			if name == "MagSeat" then
+				self:_seat()
+			end
+			if self.onClipEvent then
+				self.onClipEvent(name, self._weaponId)
+			end
+		end
+		self._clipLast = time
+		local tracks = clip.tracks
+		if tracks.Root then
+			action = ClipPlayer.cframe(tracks.Root, time)
+		else
+			action = CFrame.identity
+		end
+		if tracks.Mag then
+			magOffset = ClipPlayer.cframe(tracks.Mag, time)
+		end
+		if tracks.Charge then
+			chargeOffset = ClipPlayer.cframe(tracks.Charge, time)
+		end
+		if built.skinned then
+			leftArmOffset = CFrame.identity -- the clip's arm bones carry the hand
+			clipWeight = ClipPlayer.blendWeight(time, length, VM.Ik.ClipBlend)
+			clipBones = self._clipBones
+			for name, track in tracks do
+				if name ~= "Root" and name ~= "Mag" and name ~= "Charge" and name ~= "LeftHand" then
+					local qx, qy, qz, qw = ClipPlayer.rotation(track, time)
+					if qx then
+						local q = clipBones[name]
+						if not q then
+							q = { 0, 0, 0, 1 }
+							clipBones[name] = q
+						end
+						q[1], q[2], q[3], q[4] = qx, qy, qz, qw
+					end
+				end
+			end
+		elseif tracks.LeftHand then
+			-- Rigid arms: the support hand follows the palm track.
+			leftArmOffset = ClipPlayer.cframe(tracks.LeftHand, time)
+		end
+		magReach = 0
+	else
+		self._clipName = nil
 	end
 
 	-- Shotgun pump after each shot.
@@ -659,7 +756,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	if skinned then
 		local leftChain = if built.leftGroup == "Pump" then leftArmOffset * pumpOffset else leftArmOffset
 		skinned:setLeftPose(perWeapon.LeftHandPose or "Handguard")
-		skinned:update(leftChain, self._triggerPull, magReach)
+		skinned:update(leftChain, self._triggerPull, magReach, clipBones, clipWeight)
 	end
 	if Workspace:GetAttribute("DL_ViewmodelDebug") then
 		ViewmodelDebug.update(self, camera, dt)

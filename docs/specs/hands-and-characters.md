@@ -764,6 +764,26 @@ Code: `ArmIK`, `PoseBlend`, `ViewmodelFov`, `ViewCoverage` (shared, Lune-tested 
   left arm moves on reload, FOV scale 1.198 at base FOV 80); `tools/blender/viewmodel_framing.py`
   reproduces the framing numbers on the real FBX meshes.
 
+### 14d. H4 results (clip system, filled in by the H4 builder)
+
+Code: `ClipPlayer` (pure, `tests/specs/Clips.spec.luau`), clip layer in `Viewmodel.luau`, bone override in
+`SkinnedArms`, `Shared.Gunplay.Clips` registry + generated `Clips/KestrelAR.luau`; authoring
+`tools/blender/clips_kestrel_ar.py` + `export_clips.py`, Studio converter `tools/studio/keyframes_to_luau.lua`.
+Details: `docs/weapons/VIEWMODEL.md` section Clips. Contact sheets: `assets/renders/hands/clips/*.png`.
+
+- Clips: Equip 0.5 s, Reload 2.3 s, ReloadEmpty 3.0 s, Inspect 3.5 s (= TacticalReload / EmptyReload of the
+  Kestrel config); 8-18 authored keys each, baked at 30 fps and thinned. Anticipation (gun dips and the hand
+  lets go of the guard before the reach), overshoot (equip rises past the hold, return settles), fingers
+  open on the reach, close on the grab, re-grip after the seat; empty reload adds grab, pull and snap of the
+  charging handle.
+- Deviations: (1) the playhead is `progress * length` (spec: "time-scaled to reloadProgress"); (2) there is
+  an extra `LeftHand` track (palm target) so rigid arms still follow the clip; (3) clip files are flat arrays
+  (`positions = {x,y,z,..}`, `rotations = {x,y,z,w,..}`) instead of arrays of tables; (4) the magazine travels
+  0.8 studs (procedural: 1.1) to stay in view with the new hip pose; (5) contact sheets show the bare skin
+  arms (not the glove meshes); (6) events are only delivered to `Viewmodel.onClipEvent`, no sound is wired.
+- Not verified in Studio: that bone-local frames match (Fist check first), how the clip arm looks with the
+  real glove mesh, the equip against the lowered pose of other systems (mantle).
+
 ---
 
 ## 15. Open decisions

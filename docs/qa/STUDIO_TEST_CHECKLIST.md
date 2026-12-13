@@ -260,3 +260,8 @@ Set Workspace attribute `DL_ViewmodelDebug = true` first (Output prints framing 
 | H7 | ADS | Aim down sights | Sight centred, arms do not cross the sight picture | UNTESTED |
 | H8 | Other guns | Equip Wisp and Breaker | Hands still on the gun (rigid or skinned), no errors in Output; Breaker support hand rides the pump | UNTESTED |
 | H9 | Sprint / slide | Sprint, slide, jump | No forearm clipping into the camera, arms follow the gun | UNTESTED |
+| H10 | Equip clip | Switch weapon / respawn | Gun rises from below with a small overshoot, hands close on the gun at the end, no pop | UNTESTED |
+| H11 | Reload clip | Reload with rounds left | Gun tilts, support hand goes to the magazine, pulls it down, brings it back, seat knock at 72 % of the reload, hand returns to the guard; reload duration unchanged | UNTESTED |
+| H12 | Empty reload clip | Fire until empty, reload | As H11 plus the hand grabs the charging handle, pulls and lets it snap forward | UNTESTED |
+| H13 | Inspect clip | Press T | Gun turns to show the left side, hand slides along the receiver, flips, taps the magazine, returns; cancel by firing or sprinting works | UNTESTED |
+| H14 | Clip off | Set `GunplayConfig.Viewmodel.Ik.ClipsEnabled = false` (command bar before Play) and reload | The old procedural reload plays, no errors | UNTESTED |

@@ -80,6 +80,8 @@ into `assets/models/KestrelArmsV3.fbx` (report next to it, renders in `assets/re
   The spec asks muzzle y 52-58 % *and* support hand y 70-85 %; on this gun the two points are only
   about 11 points apart, so the support hand sits 2-3 points under its window. Wisp and Breaker use the
   same hip values until their own FBX/arms are retuned.
+- Clips (reload, inspect, equip) override the left arm bones through `SkinnedArms:update(.., clipBones, weight)`, see
+  [weapons/VIEWMODEL.md](weapons/VIEWMODEL.md#clips-kestrel-ar-equip-reload-empty-reload-inspect).
 - Debug: Workspace attribute `DL_ViewmodelDebug = true` prints coverage, muzzle and support-hand screen
   positions, the FOV scale and whether the IK clamped every 2 s (Studio only).
 
