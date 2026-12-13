@@ -42,7 +42,10 @@ end
 function OrbitCamera.claim(owner: string)
 	local camera = Workspace.CurrentCamera
 	if not anyClaim() and camera then
-		savedCameraType = camera.CameraType
+		-- Never "restore" to Scriptable: if a menu stage had the camera, go back to Custom.
+		savedCameraType = if camera.CameraType == Enum.CameraType.Scriptable
+			then Enum.CameraType.Custom
+			else camera.CameraType
 		local _, yaw = camera.CFrame:ToOrientation()
 		OrbitCamera.yaw = yaw
 	end

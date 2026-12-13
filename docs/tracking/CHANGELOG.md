@@ -24,6 +24,8 @@
 - Training: moving dummies at 15/30/60 m, TTK readout, bench on N (attachments, accuracy, debug),
   shielded dummies inside the Coil Station. Test matrix: docs/COMBAT_TEST_MATRIX.md.
 
+## Frontend and presentation (thread "Build Driftline main menu and presentation")
+- Loading screen with real steps and an escape hatch; main menu in a 3D operations hangar; legend staging with procedural poses and intros; weapon inspect on a plinth using the in-game models; match intro band; end-of-match lineup with real stats (new server MatchStats); brand system. See docs/FRONTEND.md.
 ## PR 24 — Kestrel hero character, third-person animation layers, roster
 - Kestrel third-person body + hard-surface armor on the R15 rig (Blender FBX, 65 meshes), welded at runtime by HeroArmor; R15 parts only made transparent, hitboxes unchanged.
 - Kestrel first-person hands/forearms FBX for the per-hero arms convention.

@@ -28,6 +28,10 @@ local Combat = {}
 
 local diedEvent = Instance.new("BindableEvent")
 Combat.Died = diedEvent.Event
+-- Fires (victimCharacter, attackerPlayer?, damage, info) after every hit that
+-- dealt damage. Used for match statistics (Match/MatchStats.luau).
+local damagedEvent = Instance.new("BindableEvent")
+Combat.Damaged = damagedEvent.Event
 
 export type DamageInfo = {
 	attacker: Player?,
@@ -121,6 +125,11 @@ function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?)
 	character:SetAttribute("Shield", newShield)
 	character:SetAttribute("LastDamaged", Workspace:GetServerTimeNow())
 	humanoid.Health = newHealth
+
+	local dealt = shieldDamage + healthDamage
+	if dealt > 0 then
+		damagedEvent:Fire(character, info.attacker, dealt, info)
+	end
 
 	local killed = newHealth <= 0
 	if killed then
