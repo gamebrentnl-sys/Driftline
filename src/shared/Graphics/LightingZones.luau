@@ -56,6 +56,19 @@ LightingZones.Profiles = {
 		Saturation = 0.02,
 		TintColor = Color3.fromRGB(244, 255, 250),
 	},
+	-- Main menu hangar (frontend presentation): a touch darker base than a
+	-- play interior so the hero's key and rim lights do the shaping, gentle
+	-- bloom on screens and neon, a little more contrast for a filmed look.
+	Presentation = {
+		ExposureOffset = 0.15,
+		Ambient = Color3.fromRGB(30, 35, 46),
+		EnvironmentDiffuseScale = 0.45,
+		EnvironmentSpecularScale = 0.85,
+		Bloom = { Intensity = 0.32, Size = 22, Threshold = 1.2 },
+		Contrast = 0.2,
+		Saturation = 0.04,
+		TintColor = Color3.fromRGB(244, 248, 255),
+	},
 } :: { [string]: Profile }
 
 -- Server helper: an invisible zone box. cframe/size cover the interior.
