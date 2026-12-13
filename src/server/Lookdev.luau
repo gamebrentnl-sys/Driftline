@@ -41,8 +41,9 @@ local Lookdev = {}
 
 local FOLDER_NAME = "DriftlineLookdev"
 
--- Everything is laid out around this point, behind the spawn.
-local ORIGIN = Vector3.new(0, 0, -70)
+-- Everything is laid out around this point: behind the spawn and to the right,
+-- clear of the firing range (which runs from z = -40 toward -Z between x = -60 and 60).
+local ORIGIN = Vector3.new(190, 0, -110)
 
 local PALETTE = {
 	plinth = Color3.fromRGB(150, 146, 138),

@@ -32,6 +32,7 @@ local Roster = require(script.Parent.Roster)
 local Ring = require(script.Parent.Ring)
 local DropShip = require(script.Parent.DropShip)
 local Dummies = require(script.Parent.Dummies)
+local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 
 local States = MatchShared.States
 local PlayerAttributes = MatchShared.PlayerAttributes
@@ -42,6 +43,7 @@ local Events = MatchShared.Events
 local UPDATE_INTERVAL = 0.1
 local RING_KILL_WINDOW = 3 -- a death within this many seconds of a ring hit counts as a ring death
 local REQUEST_COOLDOWN = 0.2
+local LANDED_MAX_HEIGHT = 30 -- studs: a "Landed" report must have ground this close below
 
 local MatchService = {}
 MatchService.__index = MatchService
@@ -447,12 +449,29 @@ end
 
 -- ─── Requests ───────────────────────────────────────────────────────────────
 
+-- True when the character is close enough to the ground to have landed. The
+-- server also ends skydives by itself once a diver settles; this only stops a
+-- client from ending its skydive early high in the air.
+local function nearGround(player: Player): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not root or not root:IsA("BasePart") then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	return Workspace:Raycast(root.Position, Vector3.new(0, -LANDED_MAX_HEIGHT, 0), params) ~= nil
+end
+
 function MatchService:_onRequest(player: Player, request: unknown)
-	if type(request) ~= "string" then
+	if not RemoteGuard.isOneOf(request, Requests) then
+		RemoteGuard.reject(player, "MatchRemote", "unknown request")
 		return
 	end
 	local now = os.clock()
 	if now - (self._lastRequest[player] or 0) < REQUEST_COOLDOWN then
+		RemoteGuard.reject(player, "MatchRemote", "too fast")
 		return
 	end
 	self._lastRequest[player] = now
@@ -468,6 +487,10 @@ function MatchService:_onRequest(player: Player, request: unknown)
 	elseif request == Requests.BreakOff then
 		ship:requestBreakOff(player)
 	elseif request == Requests.Landed then
+		if not nearGround(player) then
+			RemoteGuard.reject(player, "MatchRemote", "landed while still high up")
+			return
+		end
 		ship:finishSkydive(player)
 	end
 end

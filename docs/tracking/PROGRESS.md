@@ -13,3 +13,8 @@ Times are Europe/Amsterdam.
 - 05:0x  12 procedural PBR texture sets generated (tools/textures/generate_materials.py).
 - 05:1x  PR 11 merged, PR 12 (tracking docs) merged. Ownership split: weapons, characters, world, HUD, QA and integration threads.
 - 05:1x  PR 15: material library + registry.
+- 05:0x  PR 13: giant floating area names replaced by small signs; areas tagged as POIs. Merged.
+- 05:1x  PR 16: HUD redesign (minimap from the real map, compass, vitals, weapon panel, ability
+  icons, damage arcs, F3 developer overlay). Merged.
+- 05:2x  PR 20: in-game menu (LEGENDS / ARSENAL / SETTINGS with accessibility and FOV), minimap
+  zones for Coil Station and the map slice (H-07). Merged.
