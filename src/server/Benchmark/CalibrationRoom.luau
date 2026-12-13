@@ -10,7 +10,7 @@
 	- reference cards: white (sRGB 243), 18 % grey (118) and black (52),
 	  matte, so exposure can be read straight from a screenshot;
 	- a Glass sphere and three Neon spheres at three emissive levels;
-	- three WallHero modules on the right wall (hero asset 1, import step K3);
+	- three WallHero modules on the +X wall (hero asset 1, import step K3);
 	- one shadowed key light and one soft fill, both neutral white.
 
 	The "Calibration" lighting zone turns bloom, colour correction and haze
@@ -126,7 +126,8 @@ function CalibrationRoom.build(parent: Instance, origin: CFrame?): Model
 	end
 
 	-- Hero asset 1 (docs/benchmark/HERO_ASSETS.md): three WallHero modules
-	-- (8 studs wide each) on the right wall, facing into the room, so the
+	-- (8 studs wide each) on the +X wall (left of the board as seen from
+	-- the arrival point), facing into the room, so the
 	-- wall can be judged under the same neutral light as the material board.
 	for _, z in { -8, 0, 8 } do
 		local wall = KitLibrary.place(

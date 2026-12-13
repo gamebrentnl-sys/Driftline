@@ -23,13 +23,16 @@ SMALL_RES = 2048
 
 # look: base sRGB, metal, rough lo..hi, breakup scale, bump, wear (amount, colour sRGB, metal, rough)
 LOOKS = {
-    "Gunmetal": ((70, 74, 80), 0.55, (0.28, 0.5), 260.0, 0.02, (0.55, (150, 152, 156), 1.0, 0.28)),
-    "Polymer": ((32, 33, 35), 0.0, (0.6, 0.72), 900.0, 0.12, (0.25, (58, 59, 61), 0.0, 0.5)),
-    "Steel": ((150, 152, 156), 1.0, (0.36, 0.5), 400.0, 0.02, (0.4, (190, 192, 196), 1.0, 0.25)),
-    "Navy": ((34, 44, 66), 0.0, (0.5, 0.6), 500.0, 0.03, (0.5, (130, 132, 136), 1.0, 0.3)),
-    "Gold": ((196, 150, 52), 0.0, (0.46, 0.56), 500.0, 0.03, (0.5, (130, 132, 136), 1.0, 0.3)),
-    "Rubber": ((28, 28, 29), 0.0, (0.8, 0.9), 1400.0, 0.2, (0.0, (40, 40, 40), 0.0, 0.8)),
-    "Stencil": ((196, 192, 182), 0.0, (0.55, 0.65), 600.0, 0.0, (0.5, (70, 74, 80), 0.55, 0.4)),
+    # round 4 (in engine): v1 values read almost black in Roblox (weapon p50 4.7 in the
+    # benchmark), so the dark materials sit at the top of spec 09's ranges and the anodised
+    # metal is less metallic (a dark env turns metal black)
+    "Gunmetal": ((96, 100, 106), 0.35, (0.3, 0.48), 260.0, 0.02, (0.55, (160, 162, 166), 1.0, 0.28)),
+    "Polymer": ((46, 47, 50), 0.0, (0.58, 0.7), 900.0, 0.12, (0.25, (70, 71, 74), 0.0, 0.5)),
+    "Steel": ((160, 162, 166), 1.0, (0.34, 0.48), 400.0, 0.02, (0.4, (196, 198, 202), 1.0, 0.25)),
+    "Navy": ((44, 58, 88), 0.0, (0.48, 0.58), 500.0, 0.03, (0.3, (140, 142, 146), 1.0, 0.3)),
+    "Gold": ((200, 154, 56), 0.0, (0.44, 0.54), 500.0, 0.03, (0.4, (140, 142, 146), 1.0, 0.3)),
+    "Rubber": ((36, 36, 38), 0.0, (0.78, 0.88), 1400.0, 0.2, (0.0, (40, 40, 40), 0.0, 0.8)),
+    "Stencil": ((200, 196, 186), 0.0, (0.55, 0.65), 600.0, 0.0, (0.5, (96, 100, 106), 0.35, 0.4)),
 }
 GROUP_MESH = {"Gun": "Gun_Body", "Guard": "Guard_Body", "Mag": "Mag_Body", "Bolt": "Bolt_Metal", "Charge": "Charge_Body", "Trigger": "Trigger_Body"}
 
@@ -297,7 +300,10 @@ def export_kestrel(groups, imgs, markers, path):
     bpy.context.view_layer.objects.active = next(iter(groups.values()))
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
-        path_mode="COPY", embed_textures=True, mesh_smooth_type="FACE", use_tspace=True,
+        path_mode="COPY", embed_textures=True, mesh_smooth_type="OFF", use_tspace=True,
+        # studs = metres in Blender; FBX_SCALE_ALL writes them so Roblox imports 1:1
+        # (round 4: without it the import came in 100x too large)
+        apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
         add_leaf_bones=False, bake_anim=False, use_triangles=True,
     )
     return os.path.getsize(path)

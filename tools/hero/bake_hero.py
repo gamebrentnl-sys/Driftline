@@ -104,31 +104,65 @@ def lookdev(mat_name, look):
     cr.color_ramp.elements[0].color = (*ramp[0], 1)
     cr.color_ramp.elements[1].color = (*ramp[1], 1)
     links.new(rng.outputs["Result"], cr.inputs["Fac"])
-    # convex edge wear: pointiness lifts paint towards bare steel on sharp edges
-    geo = nodes.new("ShaderNodeNewGeometry")
-    wear = nodes.new("ShaderNodeMapRange")
-    wear.inputs["From Min"].default_value = 0.53
-    wear.inputs["From Max"].default_value = 0.62
-    links.new(geo.outputs["Pointiness"], wear.inputs["Value"])
+    # convex edge wear (v4): an AO "inside" probe sees little at outer edges; a
+    # low-frequency noise breaks the edge band into chips that show bare steel
+    oc = nodes.new("ShaderNodeTexCoord")
+    ao = nodes.new("ShaderNodeAmbientOcclusion")
+    ao.inside = True
+    ao.only_local = True
+    ao.samples = 16
+    ao.inputs["Distance"].default_value = 0.06
+    edge = nodes.new("ShaderNodeMapRange")
+    edge.inputs["From Min"].default_value = 0.7
+    edge.inputs["From Max"].default_value = 0.35
+    links.new(ao.outputs["AO"], edge.inputs["Value"])
+    chipn = nodes.new("ShaderNodeTexNoise")
+    chipn.inputs["Scale"].default_value = 3.0
+    chipn.inputs["Detail"].default_value = 8.0
+    links.new(oc.outputs["Object"], chipn.inputs["Vector"])
+    gate = nodes.new("ShaderNodeMapRange")
+    gate.inputs["From Min"].default_value = 0.44
+    gate.inputs["From Max"].default_value = 0.58
+    links.new(chipn.outputs["Fac"], gate.inputs["Value"])
+    wear = nodes.new("ShaderNodeMath")
+    wear.operation = "MULTIPLY"
+    wear.use_clamp = True
+    links.new(edge.outputs["Result"], wear.inputs[0])
+    links.new(gate.outputs["Result"], wear.inputs[1])
     mix = nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    links.new(wear.outputs["Result"], mix.inputs["Factor"])
+    links.new(wear.outputs["Value"], mix.inputs["Factor"])
     links.new(cr.outputs["Color"], mix.inputs["A"])
-    mix.inputs["B"].default_value = (0.30, 0.30, 0.31, 1)
-    # factor scaled down: subtle wear only
-    scale = nodes.new("ShaderNodeMath")
-    scale.operation = "MULTIPLY"
-    scale.inputs[1].default_value = 0.35
-    links.new(wear.outputs["Result"], scale.inputs[0])
-    links.new(scale.outputs["Value"], mix.inputs["Factor"])
-    links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    mix.inputs["B"].default_value = (0.42, 0.42, 0.43, 1)
+    # grime: surfaces darken toward the floor (first 3 studs)
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(oc.outputs["Object"], sep.inputs["Vector"])
+    gz = nodes.new("ShaderNodeMapRange")
+    gz.inputs["From Min"].default_value = 0.0
+    gz.inputs["From Max"].default_value = 3.0
+    gz.inputs["To Min"].default_value = 0.7
+    gz.inputs["To Max"].default_value = 1.0
+    links.new(sep.outputs["Z"], gz.inputs["Value"])
+    grime = nodes.new("ShaderNodeMix")
+    grime.data_type = "RGBA"
+    grime.blend_type = "MULTIPLY"
+    grime.inputs["Factor"].default_value = 1.0
+    links.new(mix.outputs["Result"], grime.inputs["A"])
+    links.new(gz.outputs["Result"], grime.inputs["B"])
+    links.new(grime.outputs["Result"], bsdf.inputs["Base Color"])
     rough = tex("Rough")
     # the scan is semi-gloss; remap it into the family's calibrated range
     radd = nodes.new("ShaderNodeMapRange")
     radd.inputs["To Min"].default_value = rough_range[0]
     radd.inputs["To Max"].default_value = rough_range[1]
     links.new(rough.outputs["Color"], radd.inputs["Value"])
-    links.new(radd.outputs["Result"], bsdf.inputs["Roughness"])
+    # chipped edges are bare, smoother steel
+    rmix = nodes.new("ShaderNodeMix")
+    rmix.data_type = "FLOAT"
+    links.new(wear.outputs["Value"], rmix.inputs["Factor"])
+    links.new(radd.outputs["Result"], rmix.inputs["A"])
+    rmix.inputs["B"].default_value = 0.3
+    links.new(rmix.outputs["Result"], bsdf.inputs["Roughness"])
     nrm = tex("nor_gl")
     nm = nodes.new("ShaderNodeNormalMap")
     nm.uv_map = "Tile"
@@ -136,7 +170,7 @@ def lookdev(mat_name, look):
     links.new(nrm.outputs["Color"], nm.inputs["Color"])
     links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
-    return m, mix, radd
+    return m, grime, rmix
 
 
 def metal_lookdev():
@@ -160,8 +194,9 @@ def metal_lookdev():
     rr.inputs["To Max"].default_value = 0.40
     links.new(noise.outputs["Fac"], rr.inputs["Value"])
     links.new(rr.outputs["Result"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Base Color"].default_value = (0.52, 0.52, 0.54, 1)
-    bsdf.inputs["Metallic"].default_value = 1.0
+    bsdf.inputs["Base Color"].default_value = (0.6, 0.6, 0.62, 1)
+    # 0.8, not 1: in a dark room full metal mirrors the dark and merges with the dark paint
+    bsdf.inputs["Metallic"].default_value = 0.8
     return m, None, rr
 
 
@@ -241,7 +276,7 @@ def bake(joined, samples=256, ao_power=1.4):
         final.pixels.foreach_set(a * k)
         metal = bpy.data.images.new(f"{obj.name}_Metalness", 64, 64, alpha=False)
         metal.colorspace_settings.name = "Non-Color"
-        v = 1.0 if mat_name == "Metal" else 0.0
+        v = 0.8 if mat_name == "Metal" else 0.0
         metal.pixels = [v, v, v, 1.0] * (64 * 64)
         for img in (final, rough, normal, metal, ao):
             img.filepath_raw = os.path.join(OUT, f"{img.name}.png")

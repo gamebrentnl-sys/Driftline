@@ -122,7 +122,7 @@ def build():
     box((-3.62, -1.34, 0.0), (-3.38, -1.26, 14.0), "Metal", "PilasterGroove", bevel=0.01)
     # plinth: sloped top so it reads as a heavy base, rubber kick strip
     plinth = [(0.0, 0.0), (-0.95, 0.0), (-0.95, 0.75), (-0.55, 1.15), (0.0, 1.15)]
-    prism(plinth, "yz", -3.0, 4.0, "Paint_Dark", "Plinth", bevel=0.04)
+    prism(plinth, "yz", -3.0, 4.0, "Paint_White", "Plinth", bevel=0.04)
     box((-3.0, -1.0, 0.0), (4.0, -0.93, 0.28), "Rubber", "KickStrip", bevel=0.015)
     # header: deep soffit with a chamfered underside and a recessed light slot
     header = [(0.0, 11.8), (-0.35, 11.8), (-1.15, 12.6), (-1.15, 14.0), (0.0, 14.0)]

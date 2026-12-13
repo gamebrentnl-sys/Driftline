@@ -439,7 +439,7 @@ attribute `DL_SkinSpike = true`, press Play. Full steps and the results table:
    (6 meshes, 3,693 tris in total; 5 SurfaceAppearances with 2048 Color/Normal/Roughness maps; `White_Glow` has none).
 2. Move the model into `ReplicatedStorage → DriftlineAssets → Benchmark`, named `WallHero`; keep the three
    `Marker_*` parts.
-3. Play, step on **TO CALIBRATION ROOM** and look right: three modules stand on the right wall. Shoot
+3. Play, step on **TO CALIBRATION ROOM** and look left: three modules stand on the wall left of the board. Shoot
    1920 x 1080 at graphics 10: one wide (whole wall), one close-up of the vent/pipes, one of the plinth.
    Quality gate: docs/benchmark/HERO_ASSETS.md.
 
