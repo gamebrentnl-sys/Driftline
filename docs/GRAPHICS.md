@@ -187,4 +187,4 @@ kit gained `SciFiKit.LightColors`, `SciFiKit.lamp` (bare point/spot light), spot
 (`lightFixture` options `kind = "Spot"`), explicit ceiling placement (`ceiling` option
 `fixtures`), and wall options `stripLights`, `stripEvery`, `stripHeight`. Defaults are unchanged,
 so the other locations build exactly as before. `tools/luau-smoke/count_lights.luau` lists every
-light and the smoke test asserts the budget (<= 36 lights, <= 9 shadowed).
+light and the smoke test asserts the budget (<= 44 lights, <= 9 shadowed).
