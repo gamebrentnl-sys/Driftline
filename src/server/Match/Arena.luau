@@ -40,6 +40,7 @@ local BuiltMarkers = {
 	["Cinder Yard"] = require(script.Parent.Parent.World.Markers.CinderYard),
 	["Ferrous Quay"] = require(script.Parent.Parent.World.Markers.FerrousQuay),
 	Pumpline = require(script.Parent.Parent.World.Markers.Pumpline),
+	["Basalt Cut"] = require(script.Parent.Parent.World.Markers.BasaltCut),
 	["Low Line Station"] = require(script.Parent.Parent.World.Markers.LowLineStation),
 }
 

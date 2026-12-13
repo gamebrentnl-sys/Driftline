@@ -17,6 +17,7 @@
 ]]
 
 local Backdrop = require(script.Backdrop)
+local BasaltCut = require(script.BasaltCut)
 local CinderYard = require(script.CinderYard)
 local FerrousQuay = require(script.FerrousQuay)
 local LowLineStation = require(script.LowLineStation)
@@ -34,6 +35,7 @@ World.Locations = {
 	["Cinder Yard"] = CinderYard,
 	["Ferrous Quay"] = FerrousQuay,
 	["Pumpline"] = Pumpline,
+	["Basalt Cut"] = BasaltCut,
 	["Low Line Station"] = LowLineStation,
 }
 

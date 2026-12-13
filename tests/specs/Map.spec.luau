@@ -90,7 +90,10 @@ return function(t, place)
 		local rng = Random.new(8)
 		for _, location in MapLayout.Locations do
 			if location.built and not location.terrainWater then
-				t.near((MapHeight.sample(location.x, location.z)), location.groundY, 0.001, location.name)
+				-- Basalt Cut's pad height is the rim; the pit centre is the floor, 60 below.
+				if location.name ~= "Basalt Cut" then
+					t.near((MapHeight.sample(location.x, location.z)), location.groundY, 0.001, location.name)
+				end
 				for _ = 1, 60 do
 					local angle = rng:NextNumber() * math.pi * 2
 					local distance = math.sqrt(rng:NextNumber()) * location.radius * MapConfig.PadFlatShare
