@@ -56,7 +56,37 @@ function WeaponPreview.new(parent: Instance, center: CFrame)
 	self._pivotOffset = CFrame.identity
 	self._points = {} :: { [string]: Vector3 }
 	self.length = 3
+	self:_buildLights()
 	return self
+end
+
+-- The hangar's inspection room is dark blue; the gun gets its own key and rim light so the
+-- model reads against it (spec 11 polish). Two invisible anchors carrying spot-like point lights.
+function WeaponPreview:_buildLights()
+	local function anchor(name: string, offset: Vector3, color: Color3, brightness: number, range: number)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Transparency = 1
+		part.Size = Vector3.one * 0.2
+		part.CFrame = self._center * CFrame.new(offset)
+		local light = Instance.new("PointLight")
+		light.Color = color
+		light.Brightness = brightness
+		light.Range = range
+		light.Shadows = false
+		light.Parent = part
+		part.Parent = self._parent
+		return part
+	end
+	self._lightParts = {
+		anchor("WeaponKey", Vector3.new(-2.5, 3.2, 4), Color3.fromRGB(255, 244, 228), 3.2, 16),
+		anchor("WeaponRim", Vector3.new(3.5, 2, -3.5), Color3.fromRGB(120, 220, 255), 2.4, 14),
+		anchor("WeaponFill", Vector3.new(0, -1.2, 4), Color3.fromRGB(190, 205, 255), 1.1, 12),
+	}
 end
 
 function WeaponPreview:setWeapon(weaponId: string)
@@ -192,6 +222,10 @@ end
 
 function WeaponPreview:destroy()
 	self:_clear()
+	for _, part in self._lightParts or {} do
+		part:Destroy()
+	end
+	self._lightParts = nil
 end
 
 return WeaponPreview

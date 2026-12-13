@@ -288,7 +288,13 @@ function Lobby:_onKey(_, state: Enum.UserInputState, input: InputObject): Enum.C
 		elseif key == KEYS.Panel or key == pad.Panel then
 			self:setPanelOpen(not self._panelOpen)
 		elseif key == KEYS.Mode or key == pad.Mode then
-			self:_openModes()
+			if self._modes:isOpen() then
+				self._modes:close()
+				self._lastSize = Vector2.zero
+				self._stateTimer = 0
+			else
+				self:_openModes()
+			end
 		elseif key == pad.Play or table.find(KEYS.Play, key) then
 			if self._modes:isOpen() then
 				return Enum.ContextActionResult.Pass

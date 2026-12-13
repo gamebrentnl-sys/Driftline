@@ -178,3 +178,9 @@ Window 1920x1080, High graphics, Test > Clients and Servers for the multi-player
 - Arsenal: detail panel is as tall as the screen allows, the close-up buttons sit between the list and the panel, the weapon is framed at 47 % of the width. The cyan arc at the bottom is not found yet.
 - Ship: the Jumpmaster panel sits at the bottom edge, below the DROP ZONE band.
 - A queued player the match did not take (no character in time) is dequeued, so no second match starts by itself after LOBBY.
+
+## Second polish pass
+
+- V closes the mode select again. Arsenal: weapon framed smaller (left of the stats card), close-up buttons lower, heading uppercased in code (the display font drew a lowercase t), and the weapon preview has its own key, rim and fill lights (`WeaponPreview:_buildLights`).
+- Cyan arcs on the Arsenal screen are hangar scenery (neon rings in the inspection room), not UI; left as is.
+- Chat name colour is Roblox's own PrefixText colour; not changed.

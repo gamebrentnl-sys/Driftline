@@ -200,9 +200,9 @@ local function weaponShot(): Shot
 	local zoom = if preview then preview.zoom else 1
 	return {
 		focus = focus,
-		height = length * 0.62 * zoom,
-		width = length * 1.25 * zoom,
-		screenX = 0.47, -- between the weapon list and the detail panel
+		height = length * 0.95 * zoom,
+		width = length * 1.7 * zoom,
+		screenX = 0.45, -- between the weapon list and the detail panel
 		yaw = 0,
 		pitch = 10,
 		fov = 30,

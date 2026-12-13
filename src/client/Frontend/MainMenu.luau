@@ -226,7 +226,7 @@ function MainMenu:_buildArsenalPage(root: Frame)
 	local bar = Brand.frame(page, "Focus", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 380, 1, -40),
+		Position = UDim2.new(0, 380, 1, -16),
 		Size = UDim2.fromOffset(520, 48),
 	})
 	Brand.list(bar, 8, true)
@@ -256,7 +256,7 @@ function MainMenu:_buildArsenalPage(root: Frame)
 		C.Muted,
 		{
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 380, 1, -96),
+			Position = UDim2.new(0, 380, 1, -68),
 			Size = UDim2.fromOffset(520, 18),
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}
@@ -430,7 +430,7 @@ function MainMenu:_inspectWeapon(id: string)
 	if makerId then
 		Brand.makerMark(header, makerId, 40)
 	end
-	Brand.text(header, "Name", weapon.DisplayName or id, Brand.Fonts.Display, 24, C.White, {
+	Brand.text(header, "Name", string.upper(weapon.DisplayName or id), Brand.Fonts.Display, 24, C.White, {
 		Position = UDim2.fromOffset(52, 0),
 		Size = UDim2.new(1, -52, 0, 28),
 	})
