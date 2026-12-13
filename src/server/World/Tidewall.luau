@@ -549,15 +549,7 @@ local function buildGateTowers(ctx: Ctx)
 		-- Hoist drums and counterweights.
 		for _, sign in { -1, 1 } do
 			local hoist = at(93, gantryY + 3.5, zc + sign * gap * 0.3)
-			SciFiKit.detail(
-				D,
-				"HoistDrum",
-				Vector3.new(6, 3.2, 3.2),
-				hoist * CFrame.Angles(0, 0, 0),
-				C.Safety,
-				METAL,
-				Enum.PartType.Cylinder
-			)
+			WorldKit.hoistDrum(D, hoist, C.Safety)
 			SciFiKit.cylinderBetween(
 				D,
 				"HoistCable",
@@ -571,26 +563,7 @@ local function buildGateTowers(ctx: Ctx)
 		end
 		-- The gate leaf itself: a curved (faceted) radial gate, raised.
 		local gateBottom = if big then 18 else 12
-		for k = 0, 3 do
-			local y = gateBottom + k * 4.2
-			SciFiKit.detail(
-				D,
-				"GateLeaf",
-				Vector3.new(1, 4.4, gap - 1),
-				at(100.5 - math.abs(k - 1.5) * 0.9, y + 2.1, zc)
-					* CFrame.Angles(0, 0, math.rad((k - 1.5) * 9)),
-				C.AuthorityTeal,
-				METAL
-			)
-			SciFiKit.decor(
-				D,
-				"GateRib",
-				Vector3.new(1.2, 0.5, gap - 1),
-				at(100.7 - math.abs(k - 1.5) * 0.9, y + 4.2, zc),
-				C.SteelDark,
-				METAL
-			)
-		end
+		WorldKit.radialGate(D, at(100.5, gateBottom, zc), gap - 1, C.AuthorityTeal)
 		-- Water spilling under the raised gate (spray + rotor in the culvert).
 		WorldKit.steam(
 			D,
@@ -912,14 +885,13 @@ local function buildPumpStation(ctx: Ctx)
 			C.SteelDark,
 			METAL
 		)
-		SciFiKit.detail(
+		WorldKit.pipeElbow(
 			inside,
-			"Elbow",
-			Vector3.one * 4.4,
-			at(57, 9.6, z),
-			C.SteelDark,
-			METAL,
-			Enum.PartType.Ball
+			pt(57, 9.6, z),
+			pt(57, 9.6, z) - pt(53, 5.2, z),
+			pt(WALL_LAND, 9.6, z) - pt(57, 9.6, z),
+			4,
+			C.SteelDark
 		)
 		SciFiKit.cylinderBetween(
 			inside,
@@ -1004,16 +976,7 @@ local function buildPumpStation(ctx: Ctx)
 	SciFiKit.duct(inside, { pt(PARTITION_X + 2, 21.5, 0), pt(66, 21.5, 0) }, 2)
 	-- Valve wheels on the discharge lines.
 	for _, z in { -12.5, 12.5 } do
-		SciFiKit.detail(
-			inside,
-			"Valve",
-			Vector3.new(0.3, 2.4, 2.4),
-			at(64, 12.4, z) * CFrame.Angles(0, 0, math.pi / 2),
-			C.Signal,
-			METAL,
-			Enum.PartType.Cylinder
-		)
-		SciFiKit.decor(inside, "ValveStem", Vector3.new(0.3, 1.2, 0.3), at(64, 11.8, z), C.SteelDark, METAL)
+		WorldKit.valveWheel(inside, at(64, 12.4, z), 2.4, C.Signal)
 	end
 	-- Ground-level cover in the aisles.
 	SciFiKit.crate(inside, at(30, 0, -5), Vector3.new(4, 3.6, 4), C.AuthorityTeal)

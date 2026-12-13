@@ -12,6 +12,10 @@ Part version for the mesh once it's imported (src/server/Interior/PropLibrary.lu
     LightFixture  3.4 x 0.4 x 1.6 ceiling fixture (SciFiKit.lightFixture)
     Vent      diameter 4 (SciFiKit.vent; scaled uniformly)
     PumpHousing  length 28, diameter 8 (WorldKit.pumpHousing; shell tinted in game)
+    SluiceGateWide / SluiceGateNarrow  radial gate leaf 21 / 11 wide (WorldKit.radialGate)
+    HoistDrum  length 6, diameter 3.2 with pedestals, gear, motor (WorldKit.hoistDrum)
+    ValveWheel  diameter 2.4 handwheel + stem/yoke (WorldKit.valveWheel; scaled uniformly)
+    PipeElbow45  45-degree flanged elbow, pipe diameter 4 (WorldKit.pipeElbow; scaled uniformly)
 
 Mesh names: <Group>_<Look>. Look = Baked (textured), Glow (Neon in game),
 Glass, Accent (tinted in game). Marker_Root/Front/Top give position,
@@ -336,6 +340,175 @@ def pump_housing():
     pb.part(kit.tube("Conduit", [(-length * 0.1, ay + 0.7, -r - 0.4), (-length * 0.1, 1.6, -r - 0.6), (-length * 0.1 - 1, 0.9, -r - 0.8)], 0.12, 8), "Rubber")
 
 
+# --------------------------------------------------------------------------
+# Tidewall machinery: sluice gate leaf, hoist drum, valve wheel, pipe elbow
+# --------------------------------------------------------------------------
+
+
+def arc_band(name, cx, cy, r0, r1, a0, a1, z0, z1, segments=24):
+    """Curved slab: ring sector in the XY plane (centre cx, cy; angles in
+    radians from +X), radii r0..r1, extruded over z0..z1."""
+    outer = [(cx + r1 * math.cos(a0 + (a1 - a0) * i / segments), cy + r1 * math.sin(a0 + (a1 - a0) * i / segments)) for i in range(segments + 1)]
+    inner = [(cx + r0 * math.cos(a0 + (a1 - a0) * i / segments), cy + r0 * math.sin(a0 + (a1 - a0) * i / segments)) for i in range(segments, -1, -1)]
+    return kit.prism(name, outer + inner, "z", z0, z1)
+
+
+def sluice_gate(width):
+    """Radial (Tainter) gate leaf, convex side toward +X, bottom at y 0,
+    matching the faceted Part leaf in Tidewall (4 x 4.2 high, centre bulge
+    at x 0, edges ~1.4 back). Skin plate tinted in game."""
+    R, cy, h = 26.0, 8.4, 17.0
+    cx = -R
+    a = math.asin((h / 2 + 0.2) / R)
+    hw = width / 2
+    skin = arc_band("Skin", cx, cy, R - 0.25, R + 0.25, -a, a, -hw, hw, 32)
+    kit.add("Skin_Accent", kit.smooth(skin))
+    # Splice straps and a hazard band on the water face.
+    for y in (4.2, 8.4, 12.6):
+        ang = math.asin((y - cy) / R)
+        pb.part(arc_band(f"Strap{y}", cx, cy, R + 0.2, R + 0.34, ang - 0.012, ang + 0.012, -hw, hw, 2), "PaintedPanelDark")
+    ang0 = math.asin((0.15 - cy) / R)
+    pb.part(arc_band("HazardBand", cx, cy, R + 0.2, R + 0.3, ang0, ang0 + 0.045, -hw + 0.2, hw - 0.2, 3), "Hazard")
+    # Horizontal girders behind the skin (web + back flange).
+    for y in (1.6, 6.1, 10.7, 15.3):
+        ang = math.asin((y - cy) / R)
+        x = cx + (R - 0.25) * math.cos(ang)
+        pb.part(kit.bevel(kit.box(f"Web{y}", (x - 0.55, y, 0), (1.1, 0.25, width - 0.6), (0, 0, math.degrees(ang))), 0.03), "PaintedPanelDark")
+        bx = cx + (R - 1.35) * math.cos(ang)
+        pb.part(kit.bevel(kit.box(f"Flange{y}", (bx, y, 0), (0.2, 0.9, width - 0.6), (0, 0, math.degrees(ang))), 0.03), "PaintedPanelDark")
+    # Vertical stiffeners and end plates (follow the curve).
+    n = max(2, round(width / 3.5))
+    for i in range(1, n):
+        z = -hw + width * i / n
+        pb.part(arc_band(f"Stiff{i}", cx, cy, R - 1.3, R - 0.25, -a + 0.01, a - 0.01, z - 0.1, z + 0.1, 16), "RawSteel")
+    for side in (-1, 1):
+        z = side * (hw - 0.15)
+        pb.part(arc_band(f"EndPlate{side}", cx, cy, R - 1.5, R + 0.3, -a, a, z - 0.15, z + 0.15, 24), "PaintedPanelDark")
+        pb.part(arc_band(f"SideSeal{side}", cx, cy, R - 0.1, R + 0.35, -a, a, side * hw, side * (hw + 0.18), 24), "Rubber")
+        # Trunnion arm stubs at the girders' ends.
+        for y in (3.0, 13.8):
+            ang = math.asin((y - cy) / R)
+            x = cx + (R - 1.5) * math.cos(ang)
+            pb.part(kit.bevel(kit.box(f"ArmStub{side}{y}", (x - 0.9, y, z), (1.8, 0.9, 0.6), (0, 0, math.degrees(ang) * 0.5)), 0.05), "RawSteel")
+    # Bottom seal.
+    xb = cx + R * math.cos(-a)
+    yb = cy + R * math.sin(-a)
+    pb.part(kit.box("BottomSeal", (xb, yb - 0.08, 0), (0.6, 0.18, width)), "Rubber")
+    # Lifting lugs and pins where the hoist cables attach (gap * 0.3 from centre).
+    xt = cx + (R - 0.6) * math.cos(a)
+    for side in (-1, 1):
+        z = side * (width + 1) * 0.3
+        for dz in (-0.35, 0.35):
+            pb.part(kit.bevel(kit.box(f"Lug{side}{dz}", (xt, h + 0.25, z + dz), (1.2, 1.4, 0.2)), 0.04), "RawSteel")
+        pb.part(kit.cylinder(f"Pin{side}", (xt, h + 0.5, z - 0.55), (xt, h + 0.5, z + 0.55), 0.2, segments=12), "BrushedAluminum")
+
+
+def hoist_drum():
+    """Gantry hoist: drum (axis X, length 6, diameter 3.2, centre at the
+    origin) on two bearing pedestals standing on the deck 2.3 below, with a
+    spur gear, motor and brake. Drum tinted in game."""
+    kit.add("Drum_Accent", kit.smooth(kit.cylinder("Drum", (-2.4, 0, 0), (2.4, 0, 0), 1.5, segments=40)))
+    for side in (-1, 1):
+        kit.add("Drum_Accent", kit.bevel(kit.cylinder(f"Cheek{side}", (side * 2.4, 0, 0), (side * 2.7, 0, 0), 2.0, segments=40), 0.04))
+        # Bearing pedestal and cap.
+        pb.part(kit.bevel(kit.box(f"Pedestal{side}", (side * 3.3, -1.25, 0), (0.9, 2.1, 1.8)), 0.06), "PaintedPanelDark")
+        pb.part(kit.box(f"Sole{side}", (side * 3.3, -2.25, 0), (1.4, 0.12, 2.4)), "RawSteel")
+        pb.part(kit.cylinder(f"Bearing{side}", (side * 2.9, 0, 0), (side * 3.7, 0, 0), 0.62, segments=24), "RawSteel")
+        for bz in (-0.95, 0.95):
+            pb.part(kit.cylinder(f"Anchor{side}{bz}", (side * 3.3, -2.19, bz), (side * 3.3, -2.0, bz), 0.1, segments=6), "RawSteel")
+    pb.part(kit.cylinder("Shaft", (-4.2, 0, 0), (4.2, 0, 0), 0.32, segments=16), "BrushedAluminum")
+    # Wire rope wraps on the middle of the drum.
+    for i in range(9):
+        x = -1.6 + i * 0.32
+        pb.part(kit.ring(f"Wrap{i}", (x, 0, 0), (1, 0, 0), 1.6, 0.14, 24, 6), "RawSteel")
+    # Spur gear with teeth, pinion and motor on the +X end.
+    pb.part(kit.cylinder("Gear", (3.9, 0, 0), (4.2, 0, 0), 1.75, segments=40), "RawSteel")
+    for k in range(28):
+        ang = TAU * k / 28
+        pb.part(kit.box(f"Tooth{k}", (4.05, 1.85 * math.sin(ang), 1.85 * math.cos(ang)), (0.3, 0.22, 0.22), (math.degrees(ang), 0, 0)), "RawSteel")
+    pb.part(kit.cylinder("Pinion", (3.9, -1.25, 1.1), (4.2, -1.25, 1.1), 0.55, segments=16), "RawSteel")
+    pb.part(kit.bevel(kit.box("Motor", (4.9, -1.35, 1.1), (1.3, 1.5, 1.5)), 0.08), "PaintedPanel", NAVY)
+    for k in range(5):
+        pb.part(kit.box(f"MotorFin{k}", (4.9, -1.35, 1.1 - 0.6 + k * 0.3), (1.2, 1.62, 0.06)), "PaintedPanel", NAVY)
+    pb.part(kit.bevel(kit.box("MotorBase", (4.9, -2.2, 1.1), (1.6, 0.2, 1.8)), 0.03), "RawSteel")
+    # Brake drum and caliper on the -X end.
+    pb.part(kit.cylinder("BrakeDrum", (-4.3, 0, 0), (-3.9, 0, 0), 0.9, segments=24), "BrushedAluminum")
+    pb.part(kit.bevel(kit.box("Caliper", (-4.1, -0.8, 0), (0.6, 0.6, 1.4)), 0.05), "PaintedPanelRed")
+    kit.add("Brake_Glow", kit.box("BrakeLamp", (-4.1, -0.45, -0.72), (0.25, 0.12, 0.05)))
+
+
+def valve_wheel():
+    """Handwheel on a valve bonnet: wheel centre at the origin (axis Y,
+    diameter 2.4), stem and yoke down to the pipe top 0.8 below. Rim tinted."""
+    kit.add("Rim_Accent", kit.smooth(kit.ring("Rim", (0, 0, 0), (0, 1, 0), 1.08, 0.13, 32, 8)))
+    for k in range(5):
+        ang = TAU * k / 5
+        pb.part(kit.cylinder(f"Spoke{k}", (0.2 * math.cos(ang), 0, 0.2 * math.sin(ang)), (1.0 * math.cos(ang), 0, 1.0 * math.sin(ang)), 0.06, segments=8), "BrushedAluminum")
+    pb.part(kit.bevel(kit.cylinder("Hub", (0, -0.12, 0), (0, 0.14, 0), 0.24, segments=16), 0.02), "RawSteel")
+    pb.part(kit.cylinder("Stem", (0, 0.14, 0), (0, -0.6, 0), 0.08, segments=10), "BrushedAluminum")
+    pb.part(kit.cylinder("StemTop", (0, 0.14, 0), (0, 0.3, 0), 0.06, segments=8), "BrushedAluminum")
+    for side in (-1, 1):
+        pb.part(kit.bevel(kit.box(f"YokePost{side}", (side * 0.32, -0.42, 0), (0.12, 0.42, 0.22)), 0.02), "PaintedPanelDark")
+    pb.part(kit.bevel(kit.box("YokeTop", (0, -0.2, 0), (0.8, 0.1, 0.3)), 0.02), "PaintedPanelDark")
+    pb.part(kit.bevel(kit.cylinder("Bonnet", (0, -0.63, 0), (0, -0.8, 0), 0.5, segments=20), 0.02), "PaintedPanelDark")
+    for k in range(6):
+        ang = TAU * k / 6
+        pb.part(kit.cylinder(f"BonnetBolt{k}", (0.4 * math.cos(ang), -0.63, 0.4 * math.sin(ang)), (0.4 * math.cos(ang), -0.56, 0.4 * math.sin(ang)), 0.05, segments=6), "RawSteel")
+    kit.add("Tag_Accent", kit.box("Tag", (0.55, -0.35, 0.18), (0.02, 0.3, 0.2)))
+
+
+def _arc_pipe(name, radius, bend, angle, t, segments=16, sides=24):
+    """Tube along the elbow arc: starts at (0, 0, t) heading -Z and turns
+    toward +Y by `angle` around the centre (0, bend, t)."""
+    import bmesh
+    from mathutils import Vector
+
+    bm = bmesh.new()
+    rings = []
+    for i in range(segments + 1):
+        phi = angle * i / segments
+        c = Vector((0, bend - bend * math.cos(phi), t - bend * math.sin(phi)))
+        n = Vector((0, -math.cos(phi), -math.sin(phi)))
+        ring = []
+        for j in range(sides):
+            b = TAU * j / sides
+            ring.append(bm.verts.new(c + radius * (math.cos(b) * Vector((1, 0, 0)) + math.sin(b) * n)))
+        rings.append(ring)
+    for i in range(segments):
+        for j in range(sides):
+            k = (j + 1) % sides
+            bm.faces.new((rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]))
+    bm.faces.new(rings[0])
+    bm.faces.new(list(reversed(rings[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return kit._from_bmesh(name, bm)
+
+
+def pipe_elbow_45():
+    """45-degree flanged elbow for diameter 4 pipe. The corner (where the two
+    pipe axes meet) is the origin; the inlet runs along +Z, flow heads -Z and
+    turns up (+Y). Built slightly oversize so it sleeves the pipe Parts."""
+    angle, bend, r = math.radians(45), 2.4, 2.15
+    t = bend * math.tan(angle / 2)
+    pb.part(kit.smooth(_arc_pipe("Bend", r, bend, angle, t)), "RawSteel")
+    ends = [((0, 0, t), (0, 0, 1)), ((0, bend - bend * math.cos(angle), t - bend * math.sin(angle)), (0, math.sin(angle), -math.cos(angle)))]
+    for i, (p, d) in enumerate(ends):
+        p0 = tuple(p[k] - d[k] * 0.05 for k in range(3))
+        p1 = tuple(p[k] + d[k] * 0.45 for k in range(3))
+        pb.part(kit.bevel(kit.cylinder(f"Flange{i}", p0, p1, 2.7, segments=40), 0.04, 2), "PaintedPanelDark")
+        # Bolt heads around the flange (on the side away from the bend).
+        from mathutils import Vector
+
+        dv = Vector(d)
+        u = dv.orthogonal().normalized()
+        v = dv.cross(u)
+        for k in range(12):
+            b = TAU * k / 12
+            c = Vector(p1) + 2.4 * (math.cos(b) * u + math.sin(b) * v)
+            pb.part(kit.cylinder(f"Bolt{i}{k}", tuple(c), tuple(c + dv * 0.15), 0.13, segments=6), "RawSteel")
+    pb.part(kit.bevel(kit.box("Plate", (2.2, 0.6, t * 0.2), (0.06, 0.8, 1.4)), 0.01), "BrushedAluminum")
+
+
 PROPS = {
     "Reactor": (reactor, 2048),
     "Crate": (crate, 1024),
@@ -344,6 +517,11 @@ PROPS = {
     "LightFixture": (light_fixture, 512),
     "Vent": (vent, 512),
     "PumpHousing": (pump_housing, 2048),
+    "SluiceGateWide": (lambda: sluice_gate(21.0), 2048),
+    "SluiceGateNarrow": (lambda: sluice_gate(11.0), 1024),
+    "HoistDrum": (hoist_drum, 1024),
+    "ValveWheel": (valve_wheel, 512),
+    "PipeElbow45": (pipe_elbow_45, 512),
 }
 
 def build(name, res, out_dir, render):

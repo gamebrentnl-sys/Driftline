@@ -201,20 +201,111 @@ CFrame.fromAxisAngle = function(axis, angle)
 	local c, s, t = math.cos(angle), math.sin(angle), 1 - math.cos(angle)
 	local x, y, z = u.X, u.Y, u.Z
 	return mk(Vector3.zero, {
-		t * x * x + c, t * x * y - s * z, t * x * z + s * y,
-		t * x * y + s * z, t * y * y + c, t * y * z - s * x,
-		t * x * z - s * y, t * y * z + s * x, t * z * z + c,
+		t * x * x + c,
+		t * x * y - s * z,
+		t * x * z + s * y,
+		t * x * y + s * z,
+		t * y * y + c,
+		t * y * z - s * x,
+		t * x * z - s * y,
+		t * y * z + s * x,
+		t * z * z + c,
 	})
 end
 CFrame.identity = CFrame.new()
 
 -- Color3, Enum, misc ---------------------------------------------------------
-local C3 = { __index = function(_, k)
-	error("Color3 has no member " .. tostring(k), 2)
-end }
+local C3 = {
+	__index = function(_, k)
+		error("Color3 has no member " .. tostring(k), 2)
+	end,
+}
 C3.__eq = function(a, b)
 	return a.R == b.R and a.G == b.G and a.B == b.B
 end
+local V2 = {}
+V2.__index = V2
+Vector2 = {
+	new = function(x, y)
+		return setmetatable({ X = x or 0, Y = y or 0 }, V2)
+	end,
+}
+V2.__add = function(a, b)
+	return Vector2.new(a.X + b.X, a.Y + b.Y)
+end
+V2.__sub = function(a, b)
+	return Vector2.new(a.X - b.X, a.Y - b.Y)
+end
+V2.__mul = function(a, b)
+	if type(a) == "number" then
+		return Vector2.new(a * b.X, a * b.Y)
+	elseif type(b) == "number" then
+		return Vector2.new(a.X * b, a.Y * b)
+	end
+	return Vector2.new(a.X * b.X, a.Y * b.Y)
+end
+V2.__div = function(a, b)
+	return Vector2.new(a.X / b, a.Y / b)
+end
+Vector2.zero = Vector2.new(0, 0)
+Vector2.one = Vector2.new(1, 1)
+
+-- Deterministic Random (LCG); NextNumber/NextInteger only.
+Random = {
+	new = function(seed)
+		local state = (seed or 1) % 2147483647
+		local r = {}
+		local function step()
+			state = (state * 48271) % 2147483647
+			return state / 2147483647
+		end
+		function r:NextNumber(lo, hi)
+			lo, hi = lo or 0, hi or 1
+			return lo + (hi - lo) * step()
+		end
+		function r:NextInteger(lo, hi)
+			return math.floor(lo + (hi - lo + 1) * step())
+		end
+		return r
+	end,
+}
+
+-- Opaque value types (only constructed, never inspected here).
+local function opaque(kind)
+	return {
+		new = function(...)
+			return { _kind = kind, _args = { ... } }
+		end,
+		fromRGB = function(...)
+			return { _kind = kind, _args = { ... } }
+		end,
+		fromOffset = function(...)
+			return { _kind = kind, _args = { ... } }
+		end,
+		fromScale = function(...)
+			return { _kind = kind, _args = { ... } }
+		end,
+	}
+end
+for _, kind in
+	{
+		"ColorSequence",
+		"ColorSequenceKeypoint",
+		"NumberSequence",
+		"NumberSequenceKeypoint",
+		"NumberRange",
+		"UDim",
+		"UDim2",
+		"Font",
+		"Rect",
+		"PhysicalProperties",
+	}
+do
+	if _G[kind] == nil then
+		_G[kind] = opaque(kind)
+	end
+end
+
 Color3 = {
 	new = function(r, g, b)
 		return setmetatable({ R = r or 0, G = g or 0, B = b or 0 }, C3)
@@ -245,9 +336,11 @@ Enum = setmetatable({}, {
 		return e
 	end,
 })
-TweenInfo = { new = function(...)
-	return { ... }
-end }
+TweenInfo = {
+	new = function(...)
+		return { ... }
+	end,
+}
 UDim2 = {
 	new = function(...)
 		return { ... }
@@ -259,9 +352,11 @@ UDim2 = {
 		return { ... }
 	end,
 }
-NumberSequence = { new = function(...)
-	return { ... }
-end }
+NumberSequence = {
+	new = function(...)
+		return { ... }
+	end,
+}
 ColorSequence = NumberSequence
 NumberRange = NumberSequence
 
@@ -289,7 +384,13 @@ Inst.__index = function(self, k)
 		return props.CFrame.Position
 	end
 	local class = props.ClassName
-	if class == "Part" or class == "MeshPart" or class == "WedgePart" or class == "Model" or class == "Folder" then
+	if
+		class == "Part"
+		or class == "MeshPart"
+		or class == "WedgePart"
+		or class == "Model"
+		or class == "Folder"
+	then
 		local defaults = { Transparency = 0, CanCollide = true, Material = Enum.Material.Plastic }
 		if defaults[k] ~= nil then
 			return defaults[k]
@@ -320,11 +421,24 @@ Inst.__newindex = function(self, k, v)
 		assert(props.ClassName == "Part", "Shape on non-Part")
 	end
 	if k == "Angle" or k == "Face" then
-		assert(props.ClassName == "SpotLight" or props.ClassName == "SurfaceLight", k .. " on " .. props.ClassName)
+		local ok = props.ClassName == "SpotLight" or props.ClassName == "SurfaceLight"
+		if k == "Face" then
+			ok = ok
+				or props.ClassName == "SurfaceGui"
+				or props.ClassName == "Decal"
+				or props.ClassName == "Texture"
+		end
+		assert(ok, k .. " on " .. props.ClassName)
 	end
-	if k == "Size" and (props.ClassName == "Part" or props.ClassName == "MeshPart" or props.ClassName == "WedgePart") then
+	if
+		k == "Size"
+		and (props.ClassName == "Part" or props.ClassName == "MeshPart" or props.ClassName == "WedgePart")
+	then
 		assert(isV(v), "Size must be Vector3")
-		assert(v.X >= 0 and v.Y >= 0 and v.Z >= 0, string.format("negative size on %s: %g %g %g", tostring(props.Name), v.X, v.Y, v.Z))
+		assert(
+			v.X >= 0 and v.Y >= 0 and v.Z >= 0,
+			string.format("negative size on %s: %g %g %g", tostring(props.Name), v.X, v.Y, v.Z)
+		)
 		if v.X < 0.001 or v.Y < 0.001 or v.Z < 0.001 then
 			Stats.tinyParts = (Stats.tinyParts or 0) + 1
 		end
@@ -332,7 +446,10 @@ Inst.__newindex = function(self, k, v)
 	if k == "CFrame" then
 		assert(getmetatable(v) == CF, "CFrame property must be a CFrame (" .. tostring(props.Name) .. ")")
 	end
-	if k == "Color" and props.ClassName ~= "PointLight" and props.ClassName ~= "SpotLight" and props.ClassName ~= "SurfaceLight" then
+	if
+		k == "Color"
+		and (props.ClassName == "Part" or props.ClassName == "MeshPart" or props.ClassName == "WedgePart")
+	then
 		assert(getmetatable(v) == C3, "Color must be Color3 on " .. tostring(props.Name))
 	end
 	props[k] = v
@@ -346,7 +463,10 @@ local function newInstance(class, path)
 	if class == "PointLight" or class == "SpotLight" or class == "SurfaceLight" then
 		Stats.lights += 1
 	end
-	local o = setmetatable({ _props = { ClassName = class, Name = class }, _children = {}, _path = path, _attrs = {}, _tags = {} }, Inst)
+	local o = setmetatable(
+		{ _props = { ClassName = class, Name = class }, _children = {}, _path = path, _attrs = {}, _tags = {} },
+		Inst
+	)
 	return o
 end
 methods.IsA = function(self, class)
@@ -425,7 +545,10 @@ end
 methods.Clone = function(self)
 	local props = table.clone(rawget(self, "_props"))
 	props.Parent = nil
-	local o = setmetatable({ _props = props, _children = {}, _attrs = table.clone(rawget(self, "_attrs")), _tags = {} }, getmetatable(self))
+	local o = setmetatable(
+		{ _props = props, _children = {}, _attrs = table.clone(rawget(self, "_attrs")), _tags = {} },
+		getmetatable(self)
+	)
 	Stats.instances += 1
 	if props.ClassName == "Part" or props.ClassName == "MeshPart" then
 		Stats.parts += 1
@@ -454,11 +577,13 @@ end
 methods.GetPropertyChangedSignal = function()
 	return { Connect = methods.Connect }
 end
-local signal = setmetatable({}, { __index = function()
-	return function()
-		return { Disconnect = function() end }
-	end
-end })
+local signal = setmetatable({}, {
+	__index = function()
+		return function()
+			return { Disconnect = function() end }
+		end
+	end,
+})
 
 Instance = {
 	new = function(class, parent)

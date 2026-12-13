@@ -30,9 +30,27 @@ for _, d in folder:GetDescendants() do
 		end
 	end
 end
-print(string.format("parts %d (colliding %d, neon %d), lights %d (shadowed %d)", parts, colliding, neon, lights, shadowLights))
-print("decor-tagged", Stats.tags.DriftlineDecor or 0, "zones", Stats.tags.DriftlineLightingZone or 0, "tiny parts", Stats.tinyParts or 0)
-for _, n in { "Leaf", "Glass", "Core", "Containment", "LightChannel", "GuideStrip", "Skirting", "WindowPanel" } do
+print(
+	string.format(
+		"parts %d (colliding %d, neon %d), lights %d (shadowed %d)",
+		parts,
+		colliding,
+		neon,
+		lights,
+		shadowLights
+	)
+)
+print(
+	"decor-tagged",
+	Stats.tags.DriftlineDecor or 0,
+	"zones",
+	Stats.tags.DriftlineLightingZone or 0,
+	"tiny parts",
+	Stats.tinyParts or 0
+)
+for _, n in
+	{ "Leaf", "Glass", "Core", "Containment", "LightChannel", "GuideStrip", "Skirting", "WindowPanel" }
+do
 	print(n, names[n] or 0)
 end
 

@@ -1,6 +1,10 @@
 # Changelog (main)
 
-## Pump housing mesh (Tidewall)
+## Tidewall machinery meshes
+- Sluice gate leaf (21 and 11 wide), gantry hoist drum (pedestals, gear, motor, brake), handwheel
+  valve and 45-degree flanged pipe elbow as baked-PBR props, via new WorldKit builders
+  (`radialGate`, `hoistDrum`, `valveWheel`, `pipeElbow`) that Tidewall now calls. The Part
+  versions are unchanged until the FBX files are imported (step F). Untested in Studio.
 - Baked-PBR pump housing (28 x 8, flanges, saddles, foundation, hatch) for the Tidewall pump hall.
   `WorldKit.pumpHousing` swaps it in after import (step F) only at 28 x 8; body, saddles and
   foundation stay as invisible colliders and the pulsing status light stays a Part. Untested in Studio.
