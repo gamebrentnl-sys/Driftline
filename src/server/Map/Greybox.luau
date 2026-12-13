@@ -178,7 +178,6 @@ end
 -- Places `count` blocks inside a circle, on gentle ground, not overlapping.
 local function scatterBlocks(
 	rng: Random,
-	centre: Vector3,
 	x0: number,
 	z0: number,
 	radius: number,
@@ -312,7 +311,7 @@ function Greybox.build(location: MapLayout.Location, parent: Instance, centre: V
 		local range = CLASS_BLOCKS[location.class]
 		local count = rng:NextInteger(range[1], range[2])
 		local maxFloors = if location.class == "Major" then 3 else 2
-		scatterBlocks(rng, centre, location.x, location.z, location.radius, count, 30, 62, maxFloors, blocks)
+		scatterBlocks(rng, location.x, location.z, location.radius, count, 30, 62, maxFloors, blocks)
 	end
 	for _, block in blocks do
 		building(parent, centre, block, color)
@@ -357,7 +356,7 @@ function Greybox.buildCamp(camp: MapLayout.Camp, parent: Instance, centre: Vecto
 	local blocks: { Block } = {}
 	local color = Color3.fromRGB(150, 146, 134)
 	local count = rng:NextInteger(2, 4)
-	scatterBlocks(rng, centre, camp.x, camp.z, camp.radius, count, 14, 22, 1, blocks)
+	scatterBlocks(rng, camp.x, camp.z, camp.radius, count, 14, 22, 1, blocks)
 	for i, block in blocks do
 		if i % 2 == 0 then
 			-- A shipping container (8.6 x 8.6 x 17.2) instead of a hut.
