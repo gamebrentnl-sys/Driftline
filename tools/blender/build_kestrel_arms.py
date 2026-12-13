@@ -5,18 +5,19 @@ from any weapon, following the arms convention agreed with the viewmodel code
 
     Model ReplicatedStorage.DriftlineAssets.Arms.Kestrel
       RightHand_<Look>, RightForearm_<Look>, LeftHand_<Look>, LeftForearm_<Look>
-      Marker_RightPalm     grip centre of the right hand
-      Marker_RightPalmFwd  1 stud along the axis the fingers wrap around (= weapon forward)
-      Marker_RightPalmUp   1 stud towards the back of the hand
+      Marker_RightPalm     palm centre (optional reference)
       Marker_RightWrist    forearm pivot (where the forearm meets the glove cuff)
       Marker_RightElbow    end of the forearm (aim this at the shoulder point)
       ... same for Left; plus Marker_Root/Front/Top for scale, like every FBX.
 
-Hand frame (design coordinates, studs): origin = grip centre, -Z = wrap axis
-(weapon forward), +Y = back of the hand. Right hand: wrapped round a
-0.17 x 0.2 grip, index finger forward along the trigger. Left hand: cupped
-round a 0.34 wide handguard. The right hand is built at x = +2, the left at
-x = -2, so the two never overlap in the file; markers carry the real frames.
+Pose (revised with the weapons thread): both hands are authored directly in
+weapon design space on the furniture every Driftline gun shares (studs, grip
+top at the origin, -Z forward, Y up). Right hand around the pistol grip
+(palm ~ (0, -0.25, 0.11), index on the trigger), forearm back to RIGHT_ELBOW.
+Left hand cupping a 0.35-wide handguard from below with its palm at LEFT_PALM
+(the game moves it to each weapon's Marker_LeftHand), forearm to LEFT_ELBOW.
+The game aims each forearm from Marker_<Side>Wrist at its shoulder point.
+The hand pose itself is the shared one from build_kestrel.py.
 
 Run:
     python tools/blender/build_kestrel_arms.py --out assets/models --render
@@ -30,9 +31,16 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy  # noqa: E402, I001
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import driftline_kit as kit  # noqa: E402
+
+# Weapon design space, shared with every Driftline gun (weapon_kit.py):
+# grip top at the origin, -Z forward, Y up.
+RIGHT_PALM = (0, -0.25, 0.11)
+RIGHT_ELBOW = (0.5, -0.95, 1.25)
+LEFT_PALM = (-0.02, -0.24, 0.0)  # the game moves it to each weapon's Marker_LeftHand
+LEFT_ELBOW = (-0.55, -0.95, 0.94)
 
 LOOKS = {
     "Glove": ("#2B2F36", 0.0, 0.75, 0),
@@ -54,79 +62,59 @@ def _srgb(hex_value):
     return tuple(out)
 
 
-def hand(side, origin, grip_half_w, grip_half_h, trigger_finger):
-    """side: "Right" or "Left". Builds in a mirrored frame for Left (x -> -x)."""
+def _forearm_frame(wrist, elbow, outward_x):
+    """Matrix whose local +Z runs wrist -> elbow and local +X points to the
+    arm's outer side (world +X for the right arm, -X for the left)."""
+    wrist, elbow = Vector(wrist), Vector(elbow)
+    z = (elbow - wrist).normalized()
+    x = Vector((outward_x, 0, 0))
+    x = (x - z * x.dot(z)).normalized()
+    y = z.cross(x).normalized()
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    return Matrix.Translation(wrist) @ m, (elbow - wrist).length
+
+
+def _local(obj, frame):
+    obj.data.transform(frame)
+    return obj
+
+
+def forearm(side, wrist, elbow):
     s = 1 if side == "Right" else -1
-    ox, oy, oz = origin
-
-    def P(x, y, z):
-        return (ox + s * x, oy + y, oz + z)
-
-    H, F = side + "Hand", side + "Forearm"
-    w, h = grip_half_w, grip_half_h
-    back_y = h + 0.1
-
-    # Back of the hand and palm block, sitting on top of the grip.
-    kit.add(H + "_Glove", kit.bevel(kit.box("palm", Vector(P(0.02, h + 0.05, 0.03)), (0.27, 0.11, 0.34)), 0.05, 3, 30))
-    # Segmented low-profile knuckle guard (graphite polymer).
-    for i, z in enumerate((-0.1, -0.03, 0.04)):
-        kit.add(H + "_Armor", kit.bevel(kit.box("knuckle", Vector(P(0.04, back_y + 0.01, z)), (0.22, 0.035, 0.06)), 0.012, 2, 30))
-    # Gold pull tab on the cuff.
-    kit.add(H + "_Accent", kit.bevel(kit.box("tab", Vector(P(0.0, back_y - 0.01, 0.24)), (0.07, 0.03, 0.08)), 0.01, 1, 30))
-
-    # Fingers wrap over the +x side of the grip and under it.
-    fingers = [(-0.12, 0.034), (-0.04, 0.036), (0.04, 0.034), (0.11, 0.03)]
-    for idx, (z, r) in enumerate(fingers):
-        if trigger_finger and idx == 0:
-            # Index finger forward along the trigger.
-            pts = [P(0.12, h + 0.02, -0.12), P(0.15, h - 0.08, -0.24), P(0.12, -0.02, -0.34), P(0.08, -0.06, -0.38)]
-            kit.add(H + "_Glove", kit.tube("index", pts, r, 8, taper=0.8))
-            continue
-        pts = [
-            P(0.12, h + 0.03, z),
-            P(w + 0.06, h - 0.02, z),
-            P(w + 0.07, -h * 0.4, z),
-            P(w * 0.5, -h - 0.05, z),
-            P(-w * 0.35, -h - 0.04, z + 0.01),
-        ]
-        kit.add(H + "_Glove", kit.tube("finger", pts, r, 8, taper=0.8))
-    # Grip pads on the finger tips (lighter, touch-sensitive).
-    # Thumb on the -x side.
-    thumb = [P(-0.1, h + 0.02, 0.1), P(-w - 0.05, h - 0.06, 0.0), P(-w - 0.05, -0.04, -0.09), P(-w + 0.01, -0.08, -0.15)]
-    kit.add(H + "_Glove", kit.tube("thumb", thumb, 0.04, 8, taper=0.85))
-
-    # Cuff and forearm (forearm runs back along +z from the wrist).
-    wrist = P(0.0, h + 0.02, 0.24)
-    elbow = P(0.05 * 1, h + 0.06, 1.65)
-    kit.add(H + "_Rubber", kit.smooth(kit.cylinder("cuff", P(0.0, h + 0.02, 0.2), P(0.0, h + 0.02, 0.34), 0.115, 0.112, 20)))
-    kit.add(F + "_Sleeve", kit.smooth(kit.cylinder("sleeve", wrist, elbow, 0.1, 0.13, 20)))
-    # Diagonal ribbed panel on top of the forearm (airflow motif) with bone piping.
+    F = side + "Forearm"
+    frame, length = _forearm_frame(wrist, elbow, s)
+    # Sleeve, gold-tabbed glove cuff, ribbed airflow panel, bone piping.
+    kit.add(F + "_Sleeve", kit.smooth(_local(kit.cylinder("sleeve", (0, 0, 0.08), (0, 0, length), 0.095, 0.125, 20), frame)))
+    kit.add(side + "Hand_Rubber", kit.smooth(_local(kit.cylinder("cuff", (0, 0, -0.03), (0, 0, 0.12), 0.108, 0.106, 20), frame)))
+    kit.add(side + "Hand_Accent", kit.bevel(_local(kit.box("tab", Vector((0, 0.11, 0.06)), (0.06, 0.03, 0.07)), frame), 0.01, 1, 30))
     for i in range(5):
-        z = 0.55 + i * 0.12
-        kit.add(F + "_Sleeve", kit.bevel(kit.box("rib", Vector(P(0.0, h + 0.14 + i * 0.004, z)), (0.11, 0.02, 0.05), (0, 25 * s, 0)), 0.006, 1, 30))
-    kit.add(F + "_Trim", kit.smooth(kit.cylinder("piping", P(0.11, h + 0.04, 0.42), P(0.125, h + 0.06, 1.5), 0.01, 0.01, 6)))
-
+        z = 0.32 + i * 0.1
+        rib = kit.box("rib", Vector((0, 0.108 + i * 0.003, z)), (0.1, 0.02, 0.045), (0, 25 * s, 0))
+        kit.add(F + "_Sleeve", kit.bevel(_local(rib, frame), 0.006, 1, 30))
+    kit.add(F + "_Trim", kit.smooth(_local(kit.cylinder("piping", (0.1, 0.03, 0.2), (0.12, 0.04, length - 0.15), 0.01, 0.01, 6), frame)))
     if side == "Left":
-        # Crosswind Gate emitter on the outer (-x) side of the left forearm.
-        kit.add(F + "_Armor", kit.bevel(kit.box("emitter", Vector(P(0.12, h + 0.04, 0.7)), (0.1, 0.16, 0.6)), 0.03, 2, 30))
-        kit.add(F + "_Armor", kit.prism("fin", [(0.45, 0.0), (0.95, 0.0), (1.05, 0.16), (0.6, 0.08)], "x",
-                                        min(P(0.165, 0, 0)[0], P(0.185, 0, 0)[0]), max(P(0.165, 0, 0)[0], P(0.185, 0, 0)[0])))
-        # Move the fin up to the emitter height.
-        fin = kit._groups[F + "_Armor"][-1]
-        fin.location = Vector((0, h + 0.1, oz))
-        kit.add(F + "_Energy", kit.box("slot", Vector(P(0.175, h + 0.04, 0.7)), (0.012, 0.04, 0.44)))
-        kit.add(F + "_Accent", kit.bevel(kit.box("tip", Vector(P(0.12, h + 0.04, 0.39)), (0.11, 0.17, 0.04)), 0.01, 1, 30))
+        # Crosswind Gate emitter on the outer side of the left forearm.
+        kit.add(F + "_Armor", kit.bevel(_local(kit.box("emitter", Vector((0.12, 0.02, 0.5)), (0.09, 0.15, 0.55)), frame), 0.03, 2, 30))
+        kit.add(F + "_Armor", kit.bevel(_local(kit.box("fin", Vector((0.17, 0.1, 0.62)), (0.025, 0.08, 0.36), (25, 0, 0)), frame), 0.008, 1, 30))
+        kit.add(F + "_Energy", _local(kit.box("slot", Vector((0.168, 0.02, 0.5)), (0.012, 0.04, 0.4)), frame))
+        kit.add(F + "_Accent", kit.bevel(_local(kit.box("tip", Vector((0.12, 0.02, 0.21)), (0.1, 0.16, 0.035)), frame), 0.01, 1, 30))
     else:
-        # Thin aerodynamic splint on the right forearm.
-        kit.add(F + "_Armor", kit.bevel(kit.box("splint", Vector(P(0.1, h + 0.06, 0.75)), (0.05, 0.12, 0.7)), 0.02, 2, 30))
+        kit.add(F + "_Armor", kit.bevel(_local(kit.box("splint", Vector((0.1, 0.05, 0.5)), (0.045, 0.11, 0.6)), frame), 0.02, 2, 30))
+    return [kit.marker(side + "Wrist", tuple(Vector(wrist))), kit.marker(side + "Elbow", tuple(Vector(elbow)))]
 
-    return [
-        kit.marker(side + "Palm", P(0, 0, 0)),
-        kit.marker(side + "PalmFwd", P(0, 0, -1)),
-        kit.marker(side + "PalmUp", P(0, 1, 0)),
-        kit.marker(side + "Wrist", wrist),
-        kit.marker(side + "Elbow", elbow),
-    ]
+
+def hands():
+    """Pose: the shared viewmodel hand pose from build_kestrel.py (weapon design
+    space), regrouped as <Side>Hand_<Look>."""
+    import build_kestrel as pose
+
+    pose.LEFT_HAND = LEFT_PALM
+    right_wrist = pose.right_hand()
+    left_wrist = pose.left_hand()
+    for old, new in (("RightArm_", "RightHand_"), ("LeftArm_", "LeftHand_")):
+        for group in [g for g in list(kit._groups) if g.startswith(old)]:
+            kit._groups.setdefault(new + group[len(old) :], []).extend(kit._groups.pop(group))
+    return right_wrist, left_wrist
 
 
 def render(path, hidden):
@@ -137,19 +125,22 @@ def render(path, hidden):
         obj.hide_render = True
     preview._setup(scene)
     scene.cycles.samples = 40
-    # Stand-in grips so the pose reads (not exported).
-    for x, (w, h) in ((2, (0.085, 0.1)), (-2, (0.17, 0.1))):
-        grip = kit.box("Grip", Vector((x, 0, -0.2)), (2 * w, 2 * h, 1.2))
-        grip.data.transform(kit.DESIGN_TO_BLENDER)
-        mat = bpy.data.materials.new("GripMat")
-        mat.use_nodes = True
-        mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.3, 0.3, 0.32, 1)
-        grip.data.materials.append(mat)
-    for name, loc, target in (
-        ("_right", preview._design(3.4, 0.9, -1.3), preview._design(2, 0.05, 0.3)),
-        ("_left", preview._design(-3.4, 0.9, -1.3), preview._design(-2, 0.05, 0.3)),
+    # Stand-in pistol grip and handguard so the pose reads (not exported).
+    mat = bpy.data.materials.new("GripMat")
+    mat.use_nodes = True
+    mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.26, 0.28, 1)
+    for name, center, size, rot in (
+        ("Grip", (0, -0.22, 0.08), (0.17, 0.46, 0.2), (-19, 0, 0)),
+        ("Guard", (-0.02, -0.03, -0.1), (0.35, 0.26, 0.9), (0, 0, 0)),
     ):
-        preview._camera(scene, loc, target, 50)
+        obj = kit.box(name, Vector(center), size, rot)
+        obj.data.transform(kit.DESIGN_TO_BLENDER)
+        obj.data.materials.append(mat)
+    for name, loc, target in (
+        ("_right", preview._design(1.6, 0.3, -0.9), preview._design(0.1, -0.3, 0.3)),
+        ("_left", preview._design(-1.6, -0.9, -0.9), preview._design(-0.1, -0.3, 0.2)),
+    ):
+        preview._camera(scene, loc, target, 45)
         base, ext = os.path.splitext(path)
         scene.render.filepath = os.path.abspath(base + name + ext)
         bpy.ops.render.render(write_still=True)
@@ -170,8 +161,10 @@ def main():
         look: kit.material(look, _srgb(hx), metal, rough, ((_srgb(hx), em) if em else None))
         for look, (hx, metal, rough, em) in LOOKS.items()
     }
-    markers = hand("Right", (2, 0, 0), 0.085, 0.1, True)
-    markers += hand("Left", (-2, 0, 0), 0.17, 0.1, False)
+    right_wrist, left_wrist = hands()
+    markers = forearm("Right", right_wrist, RIGHT_ELBOW)
+    markers += forearm("Left", left_wrist, LEFT_ELBOW)
+    markers += [kit.marker("RightPalm", RIGHT_PALM), kit.marker("LeftPalm", LEFT_PALM)]
     finals = kit.bake_groups(materials)
     markers += [kit.marker("Root", (0, 0, 0)), kit.marker("Front", (0, 0, -1)), kit.marker("Top", (0, 1, 0))]
     objects = finals + markers
