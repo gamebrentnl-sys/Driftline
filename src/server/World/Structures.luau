@@ -647,7 +647,7 @@ function Structures.capShadows(roots: { Instance }, max: number)
 end
 
 -- Pair of zipline anchors (P0-B reads Attachments named ZiplineAnchor with a shared ZiplinePair).
-function Structures.zipAnchors(env: Env, parent: Instance, id: string, bottom: Vector3, top: Vector3): Model
+function Structures.zipAnchors(_env: Env, parent: Instance, id: string, bottom: Vector3, top: Vector3): Model
 	local m = WorldKit.model(parent, "Zipline_" .. id)
 	for i, point in { bottom, top } do
 		local p = detail(

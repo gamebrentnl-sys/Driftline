@@ -509,7 +509,7 @@ local function wedgePair(
 )
 	-- Two wedges back to back make a ridge. Run is chosen for about 33 degrees.
 	local run = height / math.tan(math.rad(33))
-	for i, sign in { -1, 1 } do
+	for _, sign in { -1, 1 } do
 		local wedge = Instance.new("WedgePart")
 		wedge.Name = "AshHeap"
 		wedge.Anchored = true
