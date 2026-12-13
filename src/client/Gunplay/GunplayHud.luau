@@ -195,6 +195,8 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 	-- Scaled layer: weapon panel and vitals.
 	local panels = HudStyle.screenGui(player, "GunplayPanels", 4, true)
 	self._panels = panels
+	HudStyle.hideDuringPresentation(overlay)
+	HudStyle.hideDuringPresentation(panels)
 	self._weaponPanel = WeaponPanel.new(panels)
 	self._vitals = Vitals.new(player, panels, overlay)
 

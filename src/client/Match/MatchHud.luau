@@ -94,6 +94,7 @@ end
 function MatchHud:_build()
 	local gui = HudStyle.screenGui(self._player, "DriftlineMatchHud", 3, true)
 	self._gui = gui
+	HudStyle.hideDuringPresentation(gui)
 
 	-- Top left: minimap and ring panel.
 	self._minimap = Minimap.new(gui)
