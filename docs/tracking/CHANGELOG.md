@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Visual art pass: finishing touches after the PR 110 re-measure
+- Corridor gain 0.8 -> 0.7 and a grey (not white) ceiling light channel (`corridor` option `channelColor`); reactor core 2.4 -> 2.1, H1/H2 slightly lower (reactor dark share); control room work light 1.4 -> 1.7 (p95) and a smaller, calmer status screen (loud share). Unmeasured.
+
 ## Proving Yard tuning round 2
 - After the retest (shed p50 54.8 / 45 % bright, outdoors flat and bright): Shed exposure +0.25, ambient 95, contrast 0.22, lamps about 30 % lower, shed floor and lane slab/wear/apron darker, hazard and amber less saturated, yard_shed cam closer to the racks.
 
