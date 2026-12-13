@@ -5,7 +5,7 @@
 	(docs/specs/map/p0b-traversal.md section 6).
 
 	- Each frame (when not riding) it looks for the nearest cable within
-	  AttachRange of your root (64-stud spatial grid) and shows the "E Zipline"
+	  AttachRange of your reach point (root + ReachHeight; 64-stud spatial grid) and shows the "E Zipline"
 	  prompt when you aim within AimCone of the cable (either way), or always
 	  when you're in the air or the cable is vertical.
 	- E attaches at once (client prediction) and tells the server; a refusal
@@ -43,6 +43,8 @@ local CUES = TraversalConfig.Cues
 
 local RENDER_STEP_NAME = "DriftlineZipline"
 local ACTION_DETACH = "DriftlineZiplineDetach"
+local ACTION_GRAB = "DriftlineZiplineGrab"
+local TEST_ATTRIBUTE = "DriftlineTraversalTest"
 local ACTION_JUMP = "DriftlineZiplineJump"
 local ACTION_CROUCH = "DriftlineZiplineCrouch"
 local POSITION_GAIN = 14 -- per second: how hard the rider is pulled onto the cable line
@@ -232,6 +234,11 @@ local function cameraLook(): Vector3
 	return if camera then camera.CFrame.LookVector else Vector3.new(0, 0, -1)
 end
 
+-- Where you reach from: about head height. Range checks (client and server) use this.
+function ZiplineRider.reachPoint(root: BasePart): Vector3
+	return root.Position + Vector3.new(0, ZIP.ReachHeight, 0)
+end
+
 local function hangPoint(cable: Cable.Cable, t: number): Vector3
 	return Cable.point(cable, t) - Vector3.new(0, ZIP.HangOffset, 0)
 end
@@ -281,20 +288,37 @@ function ZiplineRider.findCandidate(position: Vector3, look: Vector3, inAir: boo
 	return bestId, bestT
 end
 
-local function canGrab(character: Model, humanoid: Humanoid, now: number): boolean
-	if ride or blocked(character, humanoid) then
-		return false
+-- Whether you may grab now, and why not (for the Studio debug output).
+local function grabState(character: Model, humanoid: Humanoid, now: number): (boolean, string?)
+	if ride then
+		return false, "already riding"
+	end
+	if blocked(character, humanoid) then
+		return false, "dead, downed, skydiving, in a pod or movement suspended"
 	end
 	if now - lastExit < ZIP.ReattachDelay then
-		return false
+		return false, "just let go"
 	end
 	if stateGetter and stateGetter() == "Mantle" then
-		return false
+		return false, "mantling"
 	end
 	if now - lastOffLine >= ZIP.AirtimeReset then
 		attachesUsed = 0
 	end
-	return attachesUsed < ZIP.AttachesPerAirtime
+	if attachesUsed >= ZIP.AttachesPerAirtime then
+		return false, "3 grabs this airtime"
+	end
+	return true, nil
+end
+
+local function canGrab(character: Model, humanoid: Humanoid, now: number): boolean
+	return (grabState(character, humanoid, now))
+end
+
+local function debugPrint(...: any)
+	if RunService:IsStudio() then
+		print("[Traversal]", ...)
+	end
 end
 
 local function updatePrompt(id: string?, t: number?)
@@ -356,17 +380,21 @@ local function destroyConstraints()
 end
 
 -- Starts riding cable `id` from parameter t (client prediction; the server confirms).
-function ZiplineRider.attach(id: string, t: number): boolean
+-- look (optional) replaces the camera aim for choosing the direction (Studio test hook).
+function ZiplineRider.attach(id: string, t: number, lookOverride: Vector3?): boolean
 	local info = cables[id]
 	local character, humanoid, root = characterParts()
 	if not info or not character or not humanoid or not root then
+		debugPrint("grab refused: no cable or no character", id)
 		return false
 	end
-	if not canGrab(character, humanoid, os.clock()) then
+	local ok, why = grabState(character, humanoid, os.clock())
+	if not ok then
+		debugPrint("grab refused:", why)
 		return false
 	end
 	local cable = info.cable
-	local look = cameraLook()
+	local look = lookOverride or cameraLook()
 	local sign = if info.balloon
 		then (if cable.chord.Y >= 0 then 1 else -1)
 		else Cable.travelSign(cable, t, look)
@@ -613,7 +641,7 @@ local function idleStep()
 		return
 	end
 	local inAir = humanoid.FloorMaterial == Enum.Material.Air
-	local id, t = ZiplineRider.findCandidate(root.Position, cameraLook(), inAir)
+	local id, t = ZiplineRider.findCandidate(ZiplineRider.reachPoint(root), cameraLook(), inAir)
 	updatePrompt(id, t)
 end
 
@@ -631,11 +659,22 @@ function ZiplineRider.start(localPlayer: Player, event: RemoteEvent)
 		cueEvent = cueInstance
 	end
 
-	-- Prompt: a ProximityPrompt on an attachment that follows the nearest cable point,
-	-- so it gets the Driftline prompt look (Hud/Prompts) and gamepad/touch for free.
+	-- Prompt: a ProximityPrompt on a small invisible local part that follows the nearest
+	-- cable point, so it gets the Driftline prompt look (Hud/Prompts) and touch support.
+	-- The key itself is bound below (E / gamepad X) and doesn't depend on the prompt.
+	local holder = Instance.new("Part")
+	holder.Name = "DriftlineZiplinePromptHolder"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.Transparency = 1
+	holder.Size = Vector3.new(0.2, 0.2, 0.2)
+	holder.CFrame = CFrame.new(0, -10000, 0)
+	holder.Parent = Workspace
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "DriftlineZiplinePrompt"
-	attachment.Parent = Workspace.Terrain
+	attachment.Parent = holder
 	local p = Instance.new("ProximityPrompt")
 	p.Name = "DriftlineZiplinePrompt"
 	p.ActionText = "Zipline"
@@ -644,7 +683,7 @@ function ZiplineRider.start(localPlayer: Player, event: RemoteEvent)
 	p.GamepadKeyCode = Enum.KeyCode.ButtonX
 	p.HoldDuration = 0
 	p.RequiresLineOfSight = false
-	p.MaxActivationDistance = ZIP.AttachRange + ZIP.HangOffset + 4
+	p.MaxActivationDistance = ZIP.AttachRange + ZIP.HangOffset + 8
 	p.Enabled = false
 	p.Parent = attachment
 	p.Triggered:Connect(function()
@@ -656,10 +695,34 @@ function ZiplineRider.start(localPlayer: Player, event: RemoteEvent)
 	prompt = p
 	promptAttachment = attachment
 
+	-- E / gamepad X grabs the current candidate directly (sunk only when it grabbed, so
+	-- other E prompts still work when no cable is in reach). The prompt's own trigger
+	-- may fire for the same press; attach() refuses the second call while riding.
+	ContextActionService:BindActionAtPriority(ACTION_GRAB, function(_, state)
+		if state ~= Enum.UserInputState.Begin or ride then
+			return Enum.ContextActionResult.Pass
+		end
+		local c = candidate
+		if c and ZiplineRider.attach(c.id, c.t) then
+			return Enum.ContextActionResult.Sink
+		end
+		if not c and RunService:IsStudio() then
+			ZiplineRider.debugNearest()
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, 2900, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+
+	if RunService:IsStudio() then
+		ZiplineRider._watchTestCommands(localPlayer)
+	end
+
 	-- The server refused an attach or took you off: only for the cable you are on
 	-- (a late refusal must not drop you from the next line).
-	event.OnClientEvent:Connect(function(message, _reason, cableId)
+	event.OnClientEvent:Connect(function(message, reason, cableId)
 		local current = ride
+		if message == REQUESTS.Detach then
+			debugPrint("server refused or detached:", reason, cableId)
+		end
 		if message == REQUESTS.Detach and current and (cableId == nil or cableId == current.id) then
 			ZiplineRider.exit("Server", false)
 		end
@@ -700,6 +763,87 @@ function ZiplineRider.start(localPlayer: Player, event: RemoteEvent)
 		end
 		pendingExit = nil
 		attachesUsed = 0
+	end)
+end
+
+-- Studio: prints the nearest cable and its distance (E pressed with nothing in reach).
+function ZiplineRider.debugNearest()
+	local _, _, root = characterParts()
+	if not root then
+		return
+	end
+	local reach = ZiplineRider.reachPoint(root)
+	local bestId, bestDistance = nil, math.huge
+	for id, info in cables do
+		local _, _, distance = Cable.closest(info.cable, reach)
+		if distance < bestDistance then
+			bestId, bestDistance = id, distance
+		end
+	end
+	if bestId then
+		debugPrint(
+			string.format(
+				"E: nothing in reach; nearest cable %s is %.1f studs away (reach %d)",
+				bestId,
+				bestDistance,
+				ZIP.AttachRange
+			)
+		)
+	else
+		debugPrint("E: no cables registered on this client")
+	end
+end
+
+--[[
+	Studio-only test hook, driven by the player attribute DriftlineTraversalTest
+	(set it from the server command bar through TestRig.command, which also
+	teleports you next to a line or balloon first). The value is
+	"<command>#<counter>" so the same command can be sent twice:
+	  grab    grab the nearest cable in reach, whatever you aim at
+	  jump | crouch | detach    leave the cable like Space / C / E
+	Prints what happened to the Output.
+]]
+function ZiplineRider.runTestCommand(command: string): boolean
+	local character, humanoid, root = characterParts()
+	if not character or not humanoid or not root then
+		debugPrint("test: no character")
+		return false
+	end
+	if command == "grab" then
+		local id, t = ZiplineRider.findCandidate(ZiplineRider.reachPoint(root), cameraLook(), true)
+		if not id or not t then
+			debugPrint("test: no cable within", ZIP.AttachRange, "studs of", ZiplineRider.reachPoint(root))
+			return false
+		end
+		-- Ride toward the far end, whatever the camera faces.
+		local direction = Cable.direction(cables[id].cable, t)
+		local ok = ZiplineRider.attach(id, t, if t < 0.5 then direction else -direction)
+		debugPrint("test: grab", id, string.format("t=%.3f", t), if ok then "riding" else "refused")
+		return ok
+	end
+	local exits = { jump = "Jump", crouch = "Crouch", detach = "Detach" }
+	local reason = exits[command]
+	if reason then
+		if not ride then
+			debugPrint("test: not riding")
+			return false
+		end
+		ZiplineRider.exit(reason)
+		debugPrint("test: exit", reason)
+		return true
+	end
+	debugPrint("test: unknown command", command)
+	return false
+end
+
+function ZiplineRider._watchTestCommands(localPlayer: Player)
+	localPlayer:GetAttributeChangedSignal(TEST_ATTRIBUTE):Connect(function()
+		local value = localPlayer:GetAttribute(TEST_ATTRIBUTE)
+		if type(value) == "string" and value ~= "" then
+			local command = string.split(value, "#")[1]
+			-- Run on the next frame, after the controller and physics caught up.
+			task.defer(ZiplineRider.runTestCommand, command)
+		end
 	end)
 end
 

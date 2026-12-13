@@ -20,7 +20,8 @@ TraversalConfig.Zipline = {
 	MountTime = 0.5, -- seconds to ease from where you grabbed onto the cable
 	JumpOffSpeed = 31, -- studs/s along the cable when jumping off (Apex 400 hu/s)
 	ExitSpeedManual = 34, -- studs/s cap for crouch-off and E detach (Apex 445 hu/s)
-	AttachRange = 6, -- studs from the root to the cable (client)
+	AttachRange = 6, -- studs from your reach point to the cable (client)
+	ReachHeight = 2.5, -- reach point = root + this (about head height): cables hang above you
 	ServerAttachRange = 8, -- studs (server's view of the root)
 	ServerAttachLagSlack = 0.15, -- seconds of server-measured speed added to the range (ping)
 	ServerOffCableRange = 10, -- studs: further than this while riding is "off cable"
