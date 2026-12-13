@@ -21,6 +21,8 @@
 	  Slide   - sliding; Source-style friction, slope gravity, light steering
 	  Air     - jumping or falling; momentum kept, limited air strafing
 	  Mantle  - wall climb or ledge vault (see Mantle.luau)
+	  Zipline - riding a zipline or balloon cable (Traversal/ZiplineRider drives;
+	            this controller only keeps camera effects and the debug HUD)
 
 	Networking note: this runs on the client, which owns its character physics
 	by default. See the README for the plan to move it to Server Authority.
@@ -45,6 +47,15 @@ local MovementModifiers = if modifiersModule and modifiersModule:IsA("ModuleScri
 -- Abilities (dashes, launch gates, slows) talk to movement through MovementLink.
 local linkModule = ReplicatedStorage.Shared:FindFirstChild("MovementLink")
 local MovementLink = if linkModule and linkModule:IsA("ModuleScript") then require(linkModule) :: any else nil
+
+-- Ziplines and balloons (Traversal/ZiplineRider): while you ride, the rider drives the
+-- character and this controller stands aside; the exit velocity comes back through
+-- consumeExit(). Looked up defensively like the hooks above.
+local traversalFolder = script.Parent.Parent:FindFirstChild("Traversal")
+local riderModule = traversalFolder and traversalFolder:FindFirstChild("ZiplineRider")
+local ZiplineRider = if riderModule and riderModule:IsA("ModuleScript")
+	then require(riderModule) :: any
+	else nil
 
 local flatten = MovementMath.flatten
 local safeUnit = MovementMath.safeUnit
@@ -119,6 +130,12 @@ function MovementController:start()
 				return self.state
 			end,
 		})
+	end
+
+	if ZiplineRider then
+		ZiplineRider.setStateGetter(function()
+			return self.state
+		end)
 	end
 
 	local function onCharacter(character: Model)
@@ -376,6 +393,19 @@ function MovementController:_step(dt: number)
 		end
 		if lock.jumpBlocked then
 			jumpPressed = false
+		end
+	end
+
+	-- ── Zipline / balloon: the rider is in charge; inputs above are dropped ──
+	if ZiplineRider then
+		if ZiplineRider.isRiding() then
+			self:_stepRiding(dt, camera, humanoid, root)
+			return
+		end
+		local exit = ZiplineRider.consumeExit()
+		if exit then
+			self:_leaveRiding(exit, dt, now, wishDir, camera, humanoid, root)
+			return
 		end
 	end
 
@@ -642,6 +672,9 @@ function MovementController:_step(dt: number)
 				verticalVelocity = velocity.Y,
 			})
 			if started then
+				if ZiplineRider then
+					ZiplineRider.onGroundedOrMantle() -- a mantle resets the zipline attach counter
+				end
 				if self._mantle:isClimbing() then
 					self._climbUsed = true
 				end
@@ -675,6 +708,9 @@ function MovementController:_step(dt: number)
 	self._groundFeetY = feetY
 	self._leftGroundByJump = false
 	self._climbUsed = false
+	if ZiplineRider then
+		ZiplineRider.onGroundedOrMantle() -- landing resets the zipline attach counter
+	end
 
 	if self.state == "Air" then
 		-- Landed: keep the speed we had in the air (unless we hit something).
@@ -778,6 +814,63 @@ function MovementController:_step(dt: number)
 	self:_finishFrame(dt, camera, humanoid, root, grounded)
 end
 
+-- One frame while ZiplineRider drives the character.
+function MovementController:_stepRiding(dt: number, camera: Camera, humanoid: Humanoid, root: BasePart)
+	if self.state ~= "Zipline" then
+		if self.state == "Mantle" then
+			self._mantle:cancel()
+			self._mantleJumpTime = nil
+		end
+		self.state = "Zipline"
+		self.sprinting = false
+		self.crouching = false
+		self._input:cancelSprintToggle()
+	end
+	-- Nothing for the Humanoid: the rider's LinearVelocity moves the root.
+	self._pendingHorizontal = nil
+	self._pendingNormal = nil
+	self._lastVerticalVelocity = root.AssemblyLinearVelocity.Y
+	self:_finishFrame(dt, camera, humanoid, root, false)
+end
+
+--[[
+	Leaving a zipline or balloon: continue in the air with the exit velocity,
+	through the same pending-velocity path as launches and mantle exits, so air
+	strafing, lurch (after a jump-off), wall bounces, mantles and landing slides
+	all work from the zipline's momentum.
+]]
+function MovementController:_leaveRiding(
+	exit: any,
+	dt: number,
+	now: number,
+	wishDir: Vector3,
+	camera: Camera,
+	humanoid: Humanoid,
+	root: BasePart
+)
+	local velocity: Vector3 = exit.velocity
+	self.state = "Air"
+	self.sprinting = false
+	self.crouching = false
+	self._airTime = 0
+	self._airPeakY = self:_feetY()
+	self._leftGroundByJump = true -- no coyote jump off a line
+	self._coyoteJumpUsed = true
+	self._touchingWall = false
+	self._wallBounceUsed = false
+	self._climbUsed = false -- one wall climb is available again after a line
+	self._mantleJumpTime = nil
+	self._moveVelocity = flatten(velocity)
+	self._lastVerticalVelocity = velocity.Y
+	self._pendingRootVelocity = velocity
+	if exit.jumped then
+		self:_resetJumpFatigue()
+		self:_onJump(now, wishDir, false) -- opens the lurch window like any jump
+	end
+	self:_applyHorizontal(flatten(velocity))
+	self:_finishFrame(dt, camera, humanoid, root, false)
+end
+
 -- Camera effects and debug readout, shared by every state.
 function MovementController:_finishFrame(
 	dt: number,
@@ -788,7 +881,10 @@ function MovementController:_finishFrame(
 )
 	local velocity = root.AssemblyLinearVelocity
 	local horizontalSpeed = flatten(velocity).Magnitude
-	local localVelocity = camera.CFrame:VectorToObjectSpace(velocity)
+	-- No strafe lean on a zipline (looking sideways would roll the camera).
+	local localVelocity = if self.state == "Zipline"
+		then Vector3.zero
+		else camera.CFrame:VectorToObjectSpace(velocity)
 
 	self._cameraEffects:update(dt, camera, humanoid, {
 		state = self.state,
