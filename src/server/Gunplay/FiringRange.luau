@@ -159,4 +159,39 @@ function FiringRange.buildCoilStation(registerCharacter: (Model, number) -> ())
 	end)
 end
 
+--[[
+	One training dummy in the AAA_VisualBenchmark corridor (middle ground of
+	the hero shot), placed from Shared/Benchmark/Layout.Dummy. Waits for the
+	benchmark; does nothing if it isn't in the place.
+]]
+function FiringRange.buildBenchmark(registerCharacter: (Model, number) -> ())
+	if not RANGE.Enabled then
+		return
+	end
+	task.spawn(function()
+		local benchmark = Workspace:WaitForChild("AAA_VisualBenchmark", 30)
+		if not benchmark then
+			return
+		end
+		local origin = benchmark:GetAttribute("BenchmarkOrigin")
+		if typeof(origin) ~= "CFrame" then
+			return
+		end
+		local BenchmarkLayout = require(ReplicatedStorage.Shared.Benchmark.Layout)
+		RangeDummies.init(registerCharacter)
+		local folder = Instance.new("Folder")
+		folder.Name = "BenchmarkDummies"
+		folder.Parent = benchmark
+		RangeDummies.spawn({
+			name = "BenchmarkDummy",
+			group = "Benchmark",
+			parent = folder,
+			position = origin:PointToWorldSpace(BenchmarkLayout.Dummy + Vector3.new(0, 0.05, 0)),
+			facing = origin:VectorToWorldSpace(Vector3.new(0, 0, 1)), -- toward the hero camera
+			tier = 1,
+		})
+		RangeDummies.start()
+	end)
+end
+
 return FiringRange

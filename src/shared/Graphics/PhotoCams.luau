@@ -72,6 +72,26 @@ PhotoCams.Sets = {
 	},
 } :: { Set }
 
+-- AAA_VisualBenchmark (docs/benchmark/BENCHMARK.md): the cameras live in the
+-- generated Shared/Benchmark/Layout (same as the Cycles review renders), in
+-- benchmark space; origin = Workspace.AAA_VisualBenchmark attribute BenchmarkOrigin.
+do
+	local BenchmarkLayout = require(script.Parent.Parent.Benchmark.Layout)
+	local cams = {}
+	for _, name in { "Hero", "Corridor", "Reactor", "Gallery", "HallWide", "Door", "Maintenance" } do
+		local cam = BenchmarkLayout.Cameras[name]
+		if cam then
+			table.insert(cams, { name = "bench_" .. string.lower(name), eye = cam.pos, target = cam.look })
+		end
+	end
+	table.insert(PhotoCams.Sets, {
+		id = "Benchmark",
+		originFolder = "AAA_VisualBenchmark",
+		originAttribute = "BenchmarkOrigin",
+		cams = cams,
+	})
+end
+
 -- Flat list of every camera in every set, in cycle order.
 function PhotoCams.flatten(): { { set: Set, cam: Cam } }
 	local list = {}

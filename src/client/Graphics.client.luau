@@ -15,6 +15,7 @@
 	- Runs ShadowBudget: only the nearest N local lights cast shadows (N per preset).
 	- Runs ZoneLighting: interiors get their own light profile.
 	- Studio only: \ cycles fixed photo cameras (Rendering/PhotoMode).
+	- Studio only: - puts you on the AAA_VisualBenchmark gameplay cameras (Rendering/BenchmarkShot).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -28,6 +29,7 @@ local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQualit
 local LightingApplier = require(ReplicatedStorage.Shared.Graphics.LightingApplier)
 local LightingPresets = require(ReplicatedStorage.Shared.Graphics.LightingPresets)
 local PhotoMode = require(script.Parent.Rendering.PhotoMode)
+local BenchmarkShot = require(script.Parent.Rendering.BenchmarkShot)
 local ShadowBudget = require(script.Parent.Rendering.ShadowBudget)
 local ZoneLighting = require(script.Parent.Rendering.ZoneLighting)
 
@@ -155,6 +157,7 @@ end
 currentPreset = serverPreset
 ShadowBudget.start()
 PhotoMode.start()
+BenchmarkShot.start()
 applyCurrent()
 
 -- If the server switches preset (e.g. a future day/night or map change), follow it.

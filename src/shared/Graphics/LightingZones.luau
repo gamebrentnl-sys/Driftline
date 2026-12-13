@@ -97,6 +97,22 @@ LightingZones.Profiles = {
 		TintColor = Color3.fromRGB(255, 248, 240),
 		PrioritizeLightingQuality = true,
 	},
+	-- AAA_VisualBenchmark (docs/benchmark/BENCHMARK.md): a closed facility lit
+	-- only by its fixtures and the reactor. Low neutral ambient so white panels
+	-- stay white and shadows stay readable; bloom only on Neon emitters.
+	-- First guess: tune from the Studio screenshots (DL_Gain-style live edit is
+	-- not wired here; change the numbers and press Play).
+	Benchmark = {
+		ExposureOffset = 0.35,
+		Ambient = Color3.fromRGB(36, 38, 42),
+		EnvironmentDiffuseScale = 0.22,
+		EnvironmentSpecularScale = 0.6,
+		Bloom = { Intensity = 0.5, Size = 24, Threshold = 1.4 },
+		Contrast = 0.16,
+		Saturation = -0.04,
+		TintColor = Color3.fromRGB(250, 251, 255),
+		PrioritizeLightingQuality = true,
+	},
 	-- Glass-heavy interiors still get a lot of sky light.
 	BrightInterior = {
 		ExposureOffset = 0.1,
