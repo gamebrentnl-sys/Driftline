@@ -78,6 +78,9 @@ return function(t, place)
 			t.ok(lo.ShadowLights <= hi.ShadowLights, `{chain[i]} shadow lights <= {chain[i - 1]}`)
 		end
 		t.eq(Quality.Tiers.Low.Decor, false)
+		for _, tier in Quality.Order do
+			t.ok(Quality.Tiers[tier].ShadowLights <= 12, `{tier} shadow lights capped at 12`)
+		end
 	end)
 
 	t.test("graphics slider maps 1-10 onto tiers", function()
@@ -121,5 +124,38 @@ return function(t, place)
 	t.test("frame-rate fallback numbers are sane", function()
 		t.ok(Quality.LowFpsThreshold > 0 and Quality.LowFpsThreshold < 60)
 		t.ok(Quality.LowFpsSeconds > 0 and Quality.WarmupSeconds >= 0)
+	end)
+	t.test("photo cameras: five Coil Station shots with distinct names and valid values", function()
+		local PhotoCams = place.require(place.find("ReplicatedStorage.Shared.Graphics.PhotoCams"))
+		local list = PhotoCams.flatten()
+		t.eq(#list, 5, "five shots")
+		local seen = {}
+		for _, entry in list do
+			t.ok(not seen[entry.cam.name], `{entry.cam.name} is unique`)
+			seen[entry.cam.name] = true
+			t.ok(entry.cam.eye ~= entry.cam.target, `{entry.cam.name} looks somewhere`)
+		end
+		t.eq(list[1].cam.name, "corridor")
+		t.eq(list[5].cam.name, "control_room")
+		range(PhotoCams.FieldOfView, 30, 120, "FieldOfView")
+	end)
+	t.test("interior zone profiles are dark, desaturated and prioritise lighting quality", function()
+		local Zones = place.require(place.find("ReplicatedStorage.Shared.Graphics.LightingZones"))
+		for _, name in { "Interior", "Corridor", "ReactorHall", "ControlRoom" } do
+			local p = Zones.Profiles[name]
+			t.ok(p ~= nil, `{name} exists`)
+			t.ok(p.ExposureOffset < 0, `{name} exposure offset is negative`)
+			t.ok(p.Saturation < 0, `{name} saturation is negative`)
+			t.ok(
+				p.Ambient.R < 0.1 and p.Ambient.G < 0.1 and p.Ambient.B < 0.1,
+				`{name} ambient is near black`
+			)
+			t.ok(p.Bloom.Threshold >= 1.5, `{name} bloom only on real emitters`)
+			t.eq(p.PrioritizeLightingQuality, true, `{name} prioritises lighting quality`)
+		end
+		t.eq(Zones.Profiles.BrightInterior.ExposureOffset, 0.1, "BrightInterior untouched")
+		t.eq(Zones.Profiles.Presentation.ExposureOffset, 0.15, "Presentation untouched")
+		local a = Zones.Profiles.ReactorHall.Atmosphere
+		t.ok(a ~= nil and a.Density == 0.32, "hall haze present")
 	end)
 end

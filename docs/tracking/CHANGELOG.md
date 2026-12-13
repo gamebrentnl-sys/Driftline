@@ -14,6 +14,14 @@
 - Loot is OFF in live matches (`LootConfig.EnabledInMatches = false`) until the UI lands in part D; only the
   Studio loot room uses it. Matches behave exactly as before.
 
+## Visual art pass T0+T1: photo mode and dark interior lighting foundation
+- Studio-only photo mode (`\`): 5 fixed Coil Station cameras in `Shared/Graphics/PhotoCams.luau`, HUD and viewmodel
+  hidden via PresentationGate, `DL_PhotoMode` player attribute. Baseline and how-to in `docs/art/BASELINE.md`.
+- Interior zone profiles (Interior, Corridor, ReactorHall, ControlRoom) retuned dark: negative exposure offset,
+  near-black ambient, bloom threshold 1.55-1.7, negative saturation; new `PrioritizeLightingQuality` and optional
+  `Atmosphere` (ReactorHall haze) blended by `ZoneLighting`. Frontier: saturation -0.05, OutdoorAmbient less blue.
+- `ShadowLights` caps now 12/12/10/5/0 (Cinematic/Ultra/High/Medium/Low). Studio readout shows active zone and shadows.
+
 ## Loot and inventory, part A: data and rules (spec 02)
 - New `src/shared/Loot/`: `ItemCatalog` (weapons, 5 ammo types, Patch/Field kit/Cell/Battery, armor tiers 1-5,
   backpacks 1-3), `LootConfig` (every number), `InventoryMath` (stacks, slots, two weapon slots, armor and

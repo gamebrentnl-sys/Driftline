@@ -19,10 +19,17 @@ local LightingZones = require(ReplicatedStorage.Shared.Graphics.LightingZones)
 
 local ZoneLighting = {}
 
+-- Fires with the zone profile name, or nil when the camera is outdoors.
+local zoneChanged = Instance.new("BindableEvent")
+ZoneLighting.ZoneChanged = zoneChanged.Event
+
 local base = nil
 local tierSettings = GraphicsQuality.Tiers.High
 local alpha = 0
 local activeProfile: LightingZones.Profile? = nil
+local activeName: string? = nil
+local tierName: GraphicsQuality.Tier = "High"
+local lastPrioritize: boolean? = nil
 local checkTimer = 0
 local target = 0
 
@@ -34,22 +41,42 @@ local function inside(zone: BasePart, point: Vector3): boolean
 		and math.abs(localPoint.Z) <= half.Z
 end
 
-local function findZone(point: Vector3): LightingZones.Profile?
+local function findZone(point: Vector3): (LightingZones.Profile?, string?)
 	for _, zone in CollectionService:GetTagged(LightingZones.Tag) do
 		if zone:IsA("BasePart") and zone:IsDescendantOf(Workspace) and inside(zone, point) then
 			local profile = LightingZones.Profiles[zone:GetAttribute("Profile") :: any]
 			if profile then
-				return profile
+				return profile, zone:GetAttribute("Profile") :: string
 			end
 		end
 	end
-	return nil
+	return nil, nil
+end
+
+-- Tiers that keep close-up shadow detail inside interiors.
+local PRIORITIZE_TIERS = { High = true, Ultra = true, Cinematic = true }
+
+local function setPrioritize(value: boolean)
+	if value == lastPrioritize then
+		return
+	end
+	lastPrioritize = value
+	pcall(function()
+		(Lighting :: any).PrioritizeLightingQuality = value
+	end)
+end
+
+local function atmosphere(): Atmosphere?
+	return Lighting:FindFirstChildOfClass("Atmosphere")
 end
 
 -- Call after LightingApplier.apply with the same preset and tier.
 function ZoneLighting.setBase(presetName: string, tier: GraphicsQuality.Tier)
 	base = LightingPresets.get(presetName)
 	tierSettings = GraphicsQuality.Tiers[tier]
+	tierName = tier
+	-- LightingApplier.apply just reset this to false; make sure we re-send it.
+	lastPrioritize = nil
 	ZoneLighting.apply()
 end
 
@@ -63,6 +90,20 @@ function ZoneLighting.apply()
 		return x + (y - x) * a
 	end
 	local post = base.Post
+	setPrioritize(
+		p ~= nil and a > 0.5 and p.PrioritizeLightingQuality == true and PRIORITIZE_TIERS[tierName] == true
+	)
+	local atmo = atmosphere()
+	if atmo then
+		local from = base.Atmosphere
+		local to = if p and p.Atmosphere then p.Atmosphere else from
+		atmo.Density = mix(from.Density, to.Density)
+		atmo.Offset = mix(from.Offset, to.Offset)
+		atmo.Color = from.Color:Lerp(to.Color, a)
+		atmo.Decay = from.Decay:Lerp(to.Decay, a)
+		atmo.Glare = mix(from.Glare, to.Glare)
+		atmo.Haze = mix(from.Haze, to.Haze)
+	end
 	Lighting.ExposureCompensation = base.ExposureCompensation + (if p then p.ExposureOffset * a else 0)
 	if p then
 		Lighting.Ambient = base.Ambient:Lerp(p.Ambient, a)
@@ -98,9 +139,13 @@ function ZoneLighting.step(dt: number)
 	local camera = Workspace.CurrentCamera
 	if checkTimer <= 0 and camera then
 		checkTimer = 0.15
-		local profile = findZone(camera.CFrame.Position)
+		local profile, name = findZone(camera.CFrame.Position)
 		if profile then
 			activeProfile = profile
+		end
+		if name ~= activeName then
+			activeName = name
+			zoneChanged:Fire(name)
 		end
 		target = if profile then 1 else 0
 	end
@@ -110,6 +155,11 @@ function ZoneLighting.step(dt: number)
 	local stepSize = dt / LightingZones.BlendTime
 	alpha = if target > alpha then math.min(target, alpha + stepSize) else math.max(target, alpha - stepSize)
 	ZoneLighting.apply()
+end
+
+-- For the readout: profile name the camera is in now (nil = outdoor).
+function ZoneLighting.currentZone(): string?
+	return activeName
 end
 
 return ZoneLighting

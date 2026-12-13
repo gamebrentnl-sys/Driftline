@@ -40,7 +40,12 @@ Change the default with `LightingPresets.Default`. To add a preset, copy one in
 - **]** cycles the lighting preset.
 - **[** cycles the quality tier (High, Medium, Low).
 
-A line in the bottom-left shows the current preset and tier for a few seconds.
+A line in the bottom-left shows the current preset and tier for a few seconds. In Studio it
+also shows the active lighting zone (`ReactorHall`, `Corridor`, ... or `outdoor`) and how many
+managed lights cast shadows (`shadows 7/21 lights (cap 10)`). The readout appears for 3 seconds
+after every zone change and stays on while photo mode is on.
+- **\\** (backslash, Studio only) cycles the fixed photo cameras (`PhotoCams.luau`); the HUD and
+  weapon hide. How to take comparable screenshots: `docs/art/BASELINE.md`.
 
 ## Quality tiers
 
@@ -60,9 +65,16 @@ The tier comes from the player's graphics slider (1-3 Low, 4-7 Medium, 8-10 High
 Automatic, phones and tablets start on Medium and everything else on High. If the frame rate
 stays under 40 FPS for 6 seconds, the game steps down a tier.
 
-`Lighting.PrioritizeLightingQuality` is off, so when a device has to cut quality it keeps view
-distance and gives up close shadow detail: in a battle royale, seeing someone far away
-matters more.
+`Lighting.PrioritizeLightingQuality` is off outdoors, so when a device has to cut quality it keeps
+view distance and gives up close shadow detail: in a battle royale, seeing someone far away
+matters more. Inside an interior zone on High, Ultra and Cinematic the zone profile turns it on
+(close-up shadows matter more in a hall).
+
+### Shadow budget caps
+
+The engine flickers once more than about 16 lights cast shadows (community reports, not
+documented), so `ShadowLights` is capped at 12 on every tier: Cinematic 12, Ultra 12, High 10,
+Medium 5, Low 0 (`GraphicsQuality.luau`, enforced by `ShadowBudget.luau`).
 
 ## Lookdev area
 
@@ -123,6 +135,10 @@ Step on the blue **TO COIL STATION** pad behind the spawn to go there.
   blends exposure, ambient, sky light, bloom and grade to the interior profile over 0.6 s
   (`src/client/Rendering/ZoneLighting.luau`). Only that module touches those properties after the
   preset is applied, so nothing fights over Lighting.
+  Interior profiles are dark on purpose (ambient ~(12-18), exposure -0.25 to -0.35, bloom threshold
+  1.55-1.7) so the few motivated lights make pools with dark gaps (`docs/specs/visual-art-pass.md`
+  section 6). Profiles may also set `PrioritizeLightingQuality` and an optional `Atmosphere`
+  (ReactorHall hall haze, experimental: set it to nil if doorways look wrong).
 - **Graphics presets**: Low, Medium, High, Ultra and Cinematic (`GraphicsQuality.luau`). They
   scale only Driftline's own extras: bloom and sun rays, particle counts of combat effects, the
   cloud layer, and decorative parts tagged `DriftlineDecor` (hidden on Low). Cinematic adds a

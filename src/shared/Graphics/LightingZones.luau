@@ -25,6 +25,11 @@ export type Profile = {
 	Contrast: number,
 	Saturation: number,
 	TintColor: Color3,
+	-- Keep close-up shadow/shader quality in this zone when a device has to cut
+	-- quality (applied on High, Ultra and Cinematic only).
+	PrioritizeLightingQuality: boolean?,
+	-- Optional hall haze, blended from the preset's atmosphere. Experimental.
+	Atmosphere: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number }?,
 }
 
 local LightingZones = {}
@@ -33,51 +38,64 @@ LightingZones.Tag = "DriftlineLightingZone"
 LightingZones.BlendTime = 0.6 -- seconds to fade between outdoor and zone light
 
 LightingZones.Profiles = {
-	-- Sci-fi industrial interior: cool neutral base, a bit brighter exposure,
-	-- low sky contribution, slightly stronger bloom so coils and strips glow.
+	-- Generic sci-fi industrial interior: near-black ambient, low sky
+	-- contribution, bloom only on true emitters.
 	Interior = {
-		ExposureOffset = 0.3,
-		Ambient = Color3.fromRGB(36, 42, 56),
-		EnvironmentDiffuseScale = 0.35,
-		EnvironmentSpecularScale = 0.7,
-		Bloom = { Intensity = 0.38, Size = 20, Threshold = 1.15 },
-		Contrast = 0.16,
-		Saturation = 0.02,
-		TintColor = Color3.fromRGB(242, 247, 255),
+		ExposureOffset = -0.3,
+		Ambient = Color3.fromRGB(14, 15, 18),
+		EnvironmentDiffuseScale = 0.12,
+		EnvironmentSpecularScale = 0.55,
+		Bloom = { Intensity = 0.45, Size = 22, Threshold = 1.65 },
+		Contrast = 0.22,
+		Saturation = -0.1,
+		TintColor = Color3.fromRGB(250, 250, 248),
+		PrioritizeLightingQuality = true,
 	},
-	-- Per-area tuning (Coil Station). Bloom is the main difference: a low
-	-- corridor puts the light channel right next to the camera, so it gets
-	-- a higher threshold; the reactor hall can take more glow; the control
-	-- room is lit by orange screens and gets a slightly warmer grade.
+	-- Per-area tuning (Coil Station). Interiors are dark on purpose: a very low
+	-- ambient so the few motivated lights make pools with dark gaps between them
+	-- (docs/specs/visual-art-pass.md section 6.2). Bloom threshold is high so
+	-- only real emitters (neon, lamp tubes, reactor glass) glow, never paint.
 	Corridor = {
-		ExposureOffset = 0.15,
-		Ambient = Color3.fromRGB(34, 40, 54),
-		EnvironmentDiffuseScale = 0.3,
-		EnvironmentSpecularScale = 0.7,
-		Bloom = { Intensity = 0.26, Size = 16, Threshold = 1.35 },
-		Contrast = 0.17,
-		Saturation = 0.02,
-		TintColor = Color3.fromRGB(240, 246, 255),
+		ExposureOffset = -0.3,
+		Ambient = Color3.fromRGB(14, 15, 18),
+		EnvironmentDiffuseScale = 0.1,
+		EnvironmentSpecularScale = 0.55,
+		Bloom = { Intensity = 0.45, Size = 20, Threshold = 1.7 },
+		Contrast = 0.22,
+		Saturation = -0.1,
+		TintColor = Color3.fromRGB(250, 250, 248),
+		PrioritizeLightingQuality = true,
 	},
 	ReactorHall = {
-		ExposureOffset = 0.3,
-		Ambient = Color3.fromRGB(34, 42, 58),
-		EnvironmentDiffuseScale = 0.35,
-		EnvironmentSpecularScale = 0.75,
-		Bloom = { Intensity = 0.42, Size = 22, Threshold = 1.1 },
-		Contrast = 0.17,
-		Saturation = 0.03,
-		TintColor = Color3.fromRGB(238, 246, 255),
+		ExposureOffset = -0.35,
+		Ambient = Color3.fromRGB(12, 13, 16),
+		EnvironmentDiffuseScale = 0.08,
+		EnvironmentSpecularScale = 0.6,
+		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.55 },
+		Contrast = 0.24,
+		Saturation = -0.08,
+		TintColor = Color3.fromRGB(248, 250, 255),
+		PrioritizeLightingQuality = true,
+		-- Subtle hall haze. Experimental: set to nil if doorways or outdoors look wrong.
+		Atmosphere = {
+			Density = 0.32,
+			Offset = 0.05,
+			Color = Color3.fromRGB(58, 60, 64),
+			Decay = Color3.fromRGB(40, 42, 48),
+			Glare = 0,
+			Haze = 0,
+		},
 	},
 	ControlRoom = {
-		ExposureOffset = 0.25,
-		Ambient = Color3.fromRGB(44, 40, 40),
-		EnvironmentDiffuseScale = 0.3,
-		EnvironmentSpecularScale = 0.6,
-		Bloom = { Intensity = 0.3, Size = 18, Threshold = 1.25 },
-		Contrast = 0.15,
-		Saturation = 0.04,
-		TintColor = Color3.fromRGB(255, 246, 236),
+		ExposureOffset = -0.25,
+		Ambient = Color3.fromRGB(18, 15, 14),
+		EnvironmentDiffuseScale = 0.1,
+		EnvironmentSpecularScale = 0.5,
+		Bloom = { Intensity = 0.4, Size = 22, Threshold = 1.65 },
+		Contrast = 0.2,
+		Saturation = -0.06,
+		TintColor = Color3.fromRGB(255, 248, 240),
+		PrioritizeLightingQuality = true,
 	},
 	-- Glass-heavy interiors still get a lot of sky light.
 	BrightInterior = {
