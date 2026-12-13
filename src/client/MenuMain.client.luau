@@ -1,13 +1,18 @@
 --[[
-	Menu entry point: keys for the shared menu (Menu/Menu.luau).
+	Menu entry point: keys for the shared menu (Menu/Menu.luau), and the
+	Driftline look for interaction prompts (Hud/Prompts).
 	  P / gamepad Select   SETTINGS
 	  Gamepad B            close
 	(L and D-pad up for LEGENDS stay bound by the ability system.)
 ]]
 
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Menu = require(script.Parent.Menu.Menu)
+local Prompts = require(script.Parent.Hud.Prompts)
+
+Prompts.start(Players.LocalPlayer)
 
 local menu = Menu.get()
 

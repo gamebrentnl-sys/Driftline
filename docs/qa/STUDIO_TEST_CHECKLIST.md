@@ -8,7 +8,7 @@ commit you tested (`git log -1 --oneline`).
 Setup for every run
 1. `git pull`, `rojo serve`, connect the Rojo plugin, press **Play** (F5).
 2. Open **View > Output** and keep it visible. Any red error line is a FAIL for the test that caused it.
-3. Press **F3** for the movement debug HUD (speed, state).
+3. Press **F3** for the developer overlay (movement, FPS, frame time, ping). It is hidden by default.
 4. Short-match debug mode is on automatically in Studio.
 
 Where things are
@@ -16,7 +16,7 @@ Where things are
 - Ability test range: x = −200, z ≈ −100.
 - Coil Station interior: around (−1500, 40, 200). Map slice: around (2600, 0, 300). Match arena: centre (0, 0, 9000).
 
-Keys: WASD, Shift sprint, Ctrl crouch/slide, Space jump, 1/2/3 weapons, R reload, B fire mode, right mouse ADS, Q tactical, Z ultimate, E pick up, L legend menu, ] lighting preset, [ quality tier, F3 debug HUD.
+Keys: WASD, Shift sprint, Ctrl crouch/slide, Space jump, 1/2/3 weapons, R reload, B fire mode, right mouse ADS, Q tactical, Z ultimate, E pick up, L legend menu, P settings, ] lighting preset, [ quality tier, F3 debug HUD.
 
 ## 1. Movement (compare with the feel the person approved on 2026-12-13)
 
@@ -117,3 +117,19 @@ print(#workspace:GetDescendants(), #game:GetService("Lighting"):GetDescendants()
 | D1 | Resolutions | Device emulator: 1920×1080, 1366×768, 2560×1440, 21:9 | HUD inside safe area, nothing cut off | UNTESTED |
 | D2 | Phone | Device emulator: a phone preset | Medium tier picked, touch controls usable | UNTESTED |
 | D3 | Controller | Gamepad (if available): LB tactical, LB+RB ult, DPad up legend menu | All work | UNTESTED |
+
+## 8. HUD and menu (PRs 13, 16, 20)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| H1 | Lobby HUD | Play, look around | Compass top centre turns with you, heading number matches; status panel top left; no debug text | UNTESTED |
+| H2 | Vitals | Get shot by the firing range or ring | Shield cells empty from the right in tier colour, red-pink chip trails then drains, health bar slanted; edge flash blue on shield, red on health | UNTESTED |
+| H3 | Low health | Stand in the ring until under 30% | Soft red pulsing screen edge; none / steady with Settings > Reduce flashes | UNTESTED |
+| H4 | Weapon panel | Fire, reload, switch 1/2/3, B | Big magazine number, amber under 25%, red + "[R] RELOAD" at 0, slot underline moves, fire mode chip changes | UNTESTED |
+| H5 | Abilities | Q, Z, wait | Icons in boxes, cooldown seconds when empty, pips for charges, READY pulse on ultimate | UNTESTED |
+| H6 | Minimap in match | Debug match, land | Map shows hills and buildings (light = tall), turns with you, area names, purple ring + white next ring | UNTESTED |
+| H7 | Location banner | Walk into Glasshouse | "ENTERING / GLASSHOUSE" under the compass for ~3 s; area name under the minimap | UNTESTED |
+| H8 | Signs | Walk to an area landmark | Four small signs at the foot of the tower; no giant floating names | UNTESTED |
+| H9 | Minimap zones | Pad to Coil Station, walk inside | Minimap shows the station floor plan zoomed in, no roof; hidden on the lobby course | UNTESTED |
+| H10 | Menu | L, P, gamepad Select / B | LEGENDS / ARSENAL / SETTINGS tabs, mouse free, Play switches legend, Close works | UNTESTED |
+| H11 | Settings | Change HUD size, FOV, minimap rotation, compass, reduce camera motion | Each takes effect immediately | UNTESTED |
