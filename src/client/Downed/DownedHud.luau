@@ -93,7 +93,7 @@ function DownedHud:_build()
 
 	self.hint = HudStyle.text(gui, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.62, 0),
+		Position = UDim2.fromScale(0.5, 0.62),
 		Size = UDim2.fromOffset(500, 28),
 		TextSize = 22,
 		Text = "",
@@ -104,7 +104,7 @@ function DownedHud:_build()
 	local bar = HudStyle.panel(gui, {
 		Name = "ReviveBar",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.56, 0),
+		Position = UDim2.fromScale(0.5, 0.56),
 		Size = UDim2.fromOffset(240, 46),
 		Visible = false,
 	})

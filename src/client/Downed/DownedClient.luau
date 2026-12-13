@@ -11,7 +11,6 @@
 	  - Emits audio events (Downed, BleedHeartbeat, ReviveStart/Loop/Complete, PodFall/PodLand).
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
