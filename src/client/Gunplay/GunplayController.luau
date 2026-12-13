@@ -228,7 +228,9 @@ function GunplayController:_syncInventory()
 	local loot = LootClient.get()
 	local machine = self._machine
 	local active = loot:isActive()
-	machine:setInfiniteReserve(not active)
+	-- The range's "Infinite ammo" keeps reloads endless while the inventory is on (the
+	-- server sets RangeInfiniteAmmo and its own ledger flag).
+	machine:setInfiniteReserve(not active or self._player:GetAttribute("RangeInfiniteAmmo") == true)
 	if not active then
 		if self._lootWasActive then
 			self._lootWasActive = false

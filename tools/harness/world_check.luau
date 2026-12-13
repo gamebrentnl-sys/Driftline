@@ -295,6 +295,30 @@ if process.env.BREAKDOWN then
 	for i = 1, math.min(25, #rows) do
 		print("BREAKDOWN", rows[i][1], rows[i][2])
 	end
+	-- Non-colliding parts per group (the model two levels under the location's root).
+	local detailBy = {}
+	for _, root in { structure, streamed, detail } do
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and not d.CanCollide then
+				local node = d
+				while node.Parent and node.Parent.Parent and node.Parent.Parent.Parent ~= root do
+					node = node.Parent
+				end
+				local key = root.Name .. "/" .. node.Name
+				detailBy[key] = (detailBy[key] or 0) + 1
+			end
+		end
+	end
+	local detailRows = {}
+	for k, v in detailBy do
+		table.insert(detailRows, { k, v })
+	end
+	table.sort(detailRows, function(a, b)
+		return a[2] > b[2]
+	end)
+	for i = 1, math.min(20, #detailRows) do
+		print("DETAIL", detailRows[i][1], detailRows[i][2])
+	end
 end
 
 -- Convex overlap (separating axis theorem) on vertex sets: boxes and wedges

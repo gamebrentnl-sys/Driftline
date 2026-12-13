@@ -4,6 +4,12 @@
 - Queue: only players who press PLAY go into the match (`LobbyConfig.RequireQueue`); pure `LobbyQueue`, `LobbyService`, requests `SetReady` / `Queue` / `SetMode` / `Requeue`.
 - Scene: squad lineup in the hangar (`LobbyLineup`, `Stage.show("Lobby")`, lobby lights, idle layer, ready gesture). UI: tab bar, play panel, mode select, name plates, squad side panel, chat line, last match card. Flow: deploy fade, QUEUE AGAIN / LOBBY on the end screen, Proving Yard hand-off. Details and deviations: docs/LOBBY.md.
 
+## Firing range FR-F: photo cams, sky metric, Studio checklist
+- PhotoCams set `ProvingYard` (yard_firing_line, yard_shed, yard_gate, yard_overview); `screenshot_metrics.py --sky`; Studio checklist section 12 (R1-R20), combat matrix S15-S20, Dutch short checklist in `docs/RANGE.md`.
+
+## Firing range FR-D: armory loot, range inventory mode, infinite ammo, consoles
+- New pure `ArmoryPlan`, server `Armory` (17 slots as `LootRegistry` floor items, restock, drop despawn, cap, cleared when the range empties or a match starts). `RangeService` activates an empty loot inventory for players in the range and ends it on leaving, death or match start; legend and bench console prompts; infinite ammo through `RangeAction` plus the additive `Inventory.setInfiniteAmmo`.
+
 ## Visual art pass: undo the overshoot, add live tuning
 - PR 95 overshot (hall p50 50, bright 30 %). Hall spots set about 45 % of the way between PR 86 and PR 95, two soft fills instead of four, H6 shortened so it doesn't light the control room through the glass, catwalk lamps back to range 14, reactor zone +0.5, corridor stronger (zone +1.1, spots 4.4-4.8, fills 2.2). Control room values unchanged.
 - Studio-only live tuning: Workspace attributes `DL_Gain_<Room>` (server, `Interior/Tuning.luau`) and `DL_Zone_<Profile>_<Field>` (client, `ZoneLighting.luau`). See docs/GRAPHICS.md.
@@ -240,3 +246,9 @@
 
 ## HUD U2 icons (spec 12)
 - 66 original icon SVGs, atlas builder, contact sheet, IconAtlas.luau, Ui/Icon with fallback, Open Cloud upload script, Lune test.
+
+## HUD U3 bottom left and centre (spec 12)
+- Vitals, portrait, name row, tactical, ultimate ring, squad cards, comms feed restyled on the design system; HudRects added.
+
+## HUD U4 bottom right and crosshair (spec 12)
+- WeaponCard/WeaponTabs, consumables and ordnance plates, pickup feed, toast reuse, crosshair/hitmarker/damage-number restyle with DL_DamageNumbers.

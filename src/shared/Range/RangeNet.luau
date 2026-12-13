@@ -26,10 +26,19 @@ RangeNet.Remotes = {
 	RangeAction = "RangeAction",
 }
 
-RangeNet.Actions = { ResetDummies = true, TakeLead = true }
+RangeNet.Actions = {
+	ResetDummies = true,
+	TakeLead = true,
+	InfiniteOn = true, -- personal: your own ammo setting (any player in the range)
+	InfiniteOff = true,
+}
 
 -- ProximityPrompt on the range console (server creates it, the client opens the panel).
 RangeNet.ConsolePromptName = "RangeConsolePrompt"
+RangeNet.LegendPromptName = "RangeLegendPrompt" -- opens the legend select
+RangeNet.BenchPromptName = "RangeBenchPrompt" -- opens the N bench (attachments)
+-- Player attribute set by the server while the range inventory mode is on.
+RangeNet.InfiniteAmmoAttribute = "RangeInfiniteAmmo"
 
 RangeNet.Tags = {
 	Dummy = "DriftlineRangeDummy", -- every range dummy (all groups)

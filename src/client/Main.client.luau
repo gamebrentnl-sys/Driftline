@@ -24,10 +24,11 @@ local gunplay = GunplayController.new(player, controller)
 gunplay:start()
 
 -- Training bench (N): attachments, accuracy, Studio debug. Outside matches only.
-TrainingPanel.new(gunplay):start()
+local bench = TrainingPanel.new(gunplay)
+bench:start()
 
 -- Proving Yard: dummy bars, range console (K), dynamic stats, debug overlay.
-RangeClient.start(gunplay)
+RangeClient.start(gunplay, bench)
 
 -- Third-person procedural animation layers and hero armor visibility.
 CharacterPresentation.start(controller)

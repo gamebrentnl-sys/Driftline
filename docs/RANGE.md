@@ -9,7 +9,7 @@ A Directorate weapons-proving ground behind the lobby spawn. Downrange is -Z, th
 | Area | Where | What |
 |---|---|---|
 | Approach road | x -14..14, z -32..-200 | Concrete road, kerbs, floodmasts, gate arch "PROVING YARD", checkpoint booth |
-| Armory shed | x -56..56, z -200..-240 | Roofed, open towards the lanes. Racks, shelves, armor stands, hook bar, three consoles, stats board, workbench, warm and cool lamps (empty until FR-D) |
+| Armory shed | x -56..56, z -200..-240 | Roofed, open towards the lanes. Racks, shelves, armor stands, hook bar, three consoles, stats board, workbench, warm and cool lamps (stocked by FR-D) |
 | Firing line | z = -240, 6 bays | Painted line, bay numbers, low posts (nothing to block a slide) |
 | Lanes | x -60..60, z -240..-846 | Wear lines every 10 m, numbers every 25 m, gantries at 25/50/100/150/200 m, five lane dummies (10/25/50/75/100 m) on pads with steel mantlets, sandbags at 75 and 100 m |
 | Plate stands + rails | bays 1 and 6; rails at 20/40/80 m | Inside `Workspace.DriftlineRangeTargets` (Persistent): steel plates on the stands, one carriage per rail, silhouettes on the 250 and 300 m berms (FR-E) |
@@ -71,3 +71,35 @@ Tests: `Range.spec` covers the settings schema (everything outside the enum name
 - Known gaps: there is no dedicated steel-impact sound in `SoundLibrary`, so `Hit.Shield` is used until one exists. Other players' bullets do not flash plates (no hit event for remote shots).
 
 Tests: `Range.spec` covers TargetMath (Off, determinism, rail limit, speed limit, closing cycle, segment lengths, seeds, plate damage in studs).
+
+## FR-D: armory loot, range inventory mode, infinite ammo, legend and bench consoles (merged)
+
+- **Range inventory mode**: walk into the range outside a match and the server activates your loot inventory with an empty kit (`RangeConfig.Armory.StartKit`), so you pick weapons, ammo, heals, shields, armor and a backpack from the shed like in a match. It ends 3 s after you leave the range, at once when you die, and is left alone when a match takes over (`MatchAlive`). Legend swaps keep the inventory (`AbilityService.setLegend` only resets abilities).
+- **Armory** (`Server/Range/Armory`, plan in `Shared/Range/ArmoryPlan`): 17 slots as real floor items (`LootRegistry.spawn`, normal pickup, pings): Kestrel, Wisp and Light ammo on the light rack, Breaker and Shell ammo on the shell rack, Patch + Field kit and Cell + Battery on the two gear shelves, armor 1 to 5 on the stands, backpacks 1 to 3 on the hook bar. The Heavy, Energy and Long racks stay empty until those weapons exist. A taken slot refills after 1.5 s. Weapons, armor and backpacks that players drop in the range vanish after 30 s (attribute `RangeDrop`), and loose floor items are capped at 60.
+- The shed is only stocked while somebody is in the range and no match is Dropping or Playing. When the last visitor has left for 3 s, or a match starts, every range item is removed, so a match never starts with range loot lying around.
+- **Infinite ammo** (console, "You" section, default On) is personal. The console sends `RangeAction InfiniteOn/InfiniteOff`, the server sets `ledger.infiniteReserve` through the new `Inventory.setInfiniteAmmo` (kept across later inventory changes) and mirrors the choice in the player attribute `RangeInfiniteAmmo`. The client's reload gating and the weapon panel (shows no reserve number) follow that attribute. Off: ammo comes from the ammo items.
+- **Consoles**: the legend console prompt "Change legend" opens the legend select (`Menu.get():open("Legends")`, reachable directly, no BindableEvent needed). The bench console prompt "Attachments" opens the N bench (`TrainingPanel:setOpen(true)`; `Main.client` now passes the panel to `RangeClient.start`).
+
+Deviations: infinite ammo is a personal action (not a shared setting, matching FR-C's schema) and `Inventory` got one small additive API, `setInfiniteAmmo`, because `LedgerSync.push` resets the flag on every inventory change.
+
+Tests: `Range.spec` covers the armory plan (real items, full stacks, inside the shed, no overlaps, all kinds present), stocking only with visitors and no live match, the restock delay, the despawn and cap rules and the new actions.
+
+## FR-F: photo cams, metrics, Studio checklist (merged)
+
+- **Photo cams** (`Shared/Graphics/PhotoCams`, set `ProvingYard`, origin = `Workspace.DriftlineProvingYard` attribute `RangeOrigin`): `yard_firing_line` (bay 3, eye height, down the lanes), `yard_shed` (the racks), `yard_gate` (road, gate and shed) and `yard_overview` (from the height tower). In Studio press `=` to cycle; the HUD is hidden.
+- **Metrics**: `python tools/art/screenshot_metrics.py shot.png --region=full --sky` prints the value and colour numbers plus `sky_share` (top half, L* > 60, chroma > 5, Lab hue 180-285; the spec's 180-260 misses saturated blue sky). Targets: firing line mid_flat <= 60 %, chroma <= 14, dark 8-25 %, loud <= 6 %, sky <= 35 %; shed L_p50 30-50, dark 15-40 %, bright <= 12 %, chroma <= 14; gate chroma <= 14, loud <= 5 %.
+- The legacy flat range was already removed in FR-B; nothing references it.
+- Rows R1-R20 in `docs/qa/STUDIO_TEST_CHECKLIST.md` (section 12) and S15-S20 in `docs/COMBAT_TEST_MATRIX.md` are all UNTESTED until someone plays them in Studio.
+
+## Studio-checklist (kort, Nederlands)
+
+1. Druk op Play, draai je om en loop naar de poort. Maak met `=` de vier foto's (yard_gate, yard_shed, yard_firing_line, yard_overview).
+2. Pak in de schuur een geweer van het rek (F), een harnas en een batterij. Gebruik de batterij.
+3. Druk op K. Zet Lane movement op Strafe, speed op Run en Lane shield op Red. Kijk naar de banen.
+4. Schiet op een stalen plaat op 50 m: goud op de kop, rood op het lijf, een getal verschijnt.
+5. Schakel een baan-dummy uit: de TTK verschijnt rechtsboven in de stats-balk. Reset de stats.
+6. Zet Infinite ammo uit en weer aan en herlaad een paar keer.
+7. Druk op F6 vanuit de range: nieuw match-inventaris, geen range-spullen op de grond. F7 brengt je terug.
+8. Loop weer de range in: je krijgt weer een leeg inventaris en de schuur is gevuld.
+Meld per stap PASS of FAIL met de Output-regel erbij.
+

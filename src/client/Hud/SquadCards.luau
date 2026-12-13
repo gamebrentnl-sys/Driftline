@@ -14,10 +14,13 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.HudStyle)
+local HudRects = require(script.Parent.Parent.Ui.HudRects)
+local Icon = require(script.Parent.Parent.Ui.Icon)
+local Plate = require(script.Parent.Parent.Ui.Plate)
+local UiScale = require(script.Parent.Parent.Ui.UiScale)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local AbilityConfig = require(ReplicatedStorage.Shared.Abilities.AbilityConfig)
 local AbilityState = require(ReplicatedStorage.Shared.Abilities.AbilityState)
-local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local Legends = require(ReplicatedStorage.Shared.Abilities.Legends)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
@@ -27,7 +30,7 @@ local C = MatchShared.CharacterAttributes
 local Colors = HudStyle.Colors
 local Attr = AbilityConfig.Attr
 
-local CARD_WIDTH, CARD_HEIGHT, GAP = 240, 44, 6
+local CARD_WIDTH, CARD_HEIGHT, GAP = 280, 46, 8
 local STEP_NAME = "DriftlineSquadCards"
 local DOWNED_ATTRIBUTE = "DriftlineDowned"
 
@@ -36,16 +39,18 @@ SquadCards.__index = SquadCards
 
 type Card = {
 	frame: Frame,
-	stripe: Frame,
 	name: TextLabel,
-	legend: TextLabel,
 	distance: TextLabel,
-	state: TextLabel,
+	stateIcon: GuiObject?,
+	stateIconId: string?,
+	stateText: TextLabel,
+	shieldRow: Frame,
+	shieldCells: { Frame },
 	healthFill: Frame,
-	shieldFill: Frame,
-	ult: Frame,
+	ult: GuiObject,
 	lastHealth: number,
 	lastShield: number,
+	lastMaxShield: number,
 	lastTier: number,
 }
 
@@ -60,73 +65,69 @@ function SquadCards.new(folder: Folder)
 end
 
 function SquadCards:_newCard(parent: Instance, slot: number): Card
-	local frame = HudStyle.panel(parent, { Size = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT) })
-	local stripe = HudStyle.frame(frame, {
-		Size = UDim2.new(0, 4, 1, 0),
-		BackgroundColor3 = Colors.Squad[((slot - 1) % #Colors.Squad) + 1],
+	local frame = Plate.new(parent, {
+		style = "Hud",
+		name = "Card",
+		size = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT),
+		edge = Colors.Squad[((slot - 1) % #Colors.Squad) + 1],
 	})
 	local name = HudStyle.text(frame, {
 		Position = UDim2.fromOffset(12, 2),
-		Size = UDim2.fromOffset(130, 18),
-		TextSize = 14,
+		Size = UDim2.fromOffset(150, 22),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	local legend = HudStyle.text(frame, {
-		Position = UDim2.fromOffset(12, 20),
-		Size = UDim2.fromOffset(60, 14),
-		TextSize = 11,
-		TextColor3 = Colors.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
+	UiTheme.applyType(name, "Body")
+	name.TextStrokeTransparency = 0.6
 	local distance = HudStyle.text(frame, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 2),
-		Size = UDim2.fromOffset(60, 18),
-		TextSize = 14,
+		Position = UDim2.new(1, -30, 0, 3),
+		Size = UDim2.fromOffset(56, 20),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextColor3 = Colors.TextDim,
 	})
-	local state = HudStyle.text(frame, {
+	UiTheme.applyType(distance, "Caption")
+	local stateText = HudStyle.text(frame, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 20),
-		Size = UDim2.fromOffset(100, 14),
-		TextSize = 11,
+		Position = UDim2.new(1, -8, 0, 24),
+		Size = UDim2.fromOffset(76, 18),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextColor3 = Colors.Amber,
 	})
-	local ult = HudStyle.frame(frame, {
-		Position = UDim2.fromOffset(78, 24),
-		Size = UDim2.fromOffset(6, 6),
-		BackgroundColor3 = Colors.Amber,
-		Visible = false,
+	UiTheme.applyType(stateText, "Caption")
+	local ult = Icon.new(frame, "ult_ready", 10, UiTheme.Color.Accent)
+	ult.Position = UDim2.new(1, -92, 0, 29)
+	ult.Visible = false
+	ult.ZIndex = 3
+	-- Mini shield cells (6 px tall) over a 4 px health bar, 200 wide.
+	local shieldRow = HudStyle.frame(frame, {
+		Name = "ShieldRow",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(12, 27),
+		Size = UDim2.fromOffset(200, 6),
 	})
-	-- Shield bar over health bar along the bottom of the card.
-	local shieldBack = HudStyle.frame(frame, {
-		Position = UDim2.fromOffset(92, 25),
-		Size = UDim2.fromOffset(CARD_WIDTH - 184, 4),
-		BackgroundColor3 = Colors.Empty,
-	})
-	local shieldFill = HudStyle.frame(shieldBack, { Size = UDim2.fromScale(0, 1) })
 	local healthBack = HudStyle.frame(frame, {
-		Position = UDim2.fromOffset(92, 31),
-		Size = UDim2.fromOffset(CARD_WIDTH - 184, 6),
-		BackgroundColor3 = Colors.Empty,
+		Position = UDim2.fromOffset(12, 36),
+		Size = UDim2.fromOffset(200, 4),
+		BackgroundColor3 = UiTheme.Color.Track,
+		BackgroundTransparency = 0.35,
 	})
 	local healthFill =
 		HudStyle.frame(healthBack, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Colors.Health })
 	return {
 		frame = frame,
-		stripe = stripe,
 		name = name,
-		legend = legend,
 		distance = distance,
-		state = state,
+		stateIcon = nil,
+		stateIconId = nil,
+		stateText = stateText,
+		shieldRow = shieldRow,
+		shieldCells = {},
 		healthFill = healthFill,
-		shieldFill = shieldFill,
 		ult = ult,
 		lastHealth = 1,
 		lastShield = 0,
+		lastMaxShield = 0,
 		lastTier = 0,
 	}
 end
@@ -211,22 +212,22 @@ function SquadCards:_update()
 			card = self:_newCard(gui, entry.slot ~= 0 and entry.slot or index)
 			self._cards[entry.userId] = card
 		end
-		local offset = HudStyle.Layout.VitalsBottom + 90 + (index - 1) * (CARD_HEIGHT + GAP)
-		card.frame.Position = UDim2.new(0, HudStyle.Margin, 1, -offset)
+		-- Stacked upwards from the portrait: mate 1 sits closest to your own block.
+		local block = HudRects.get("SquadCards")
+		if block then
+			local y = block.y + block.h - index * CARD_HEIGHT - (index - 1) * GAP
+			card.frame.Position = UDim2.fromOffset(block.x, y)
+		end
 		card.name.Text = entry.name
+		card.distance.Visible = UiScale.preset() ~= "Compact"
 
 		if not mate then
-			card.legend.Text = ""
 			card.distance.Text = ""
-			card.state.Text = "LEFT"
-			card.state.TextColor3 = Colors.TextDim
+			self:_setState(card, "disconnected", "LEFT", Colors.TextDim)
 			card.ult.Visible = false
-			card.frame.BackgroundTransparency = 0.75
+			card.frame.BackgroundTransparency = 0.6
 			continue
 		end
-
-		local legend = Legends.get(mate:GetAttribute(Attr.Legend))
-		card.legend.Text = if legend then string.upper(legend.displayName) else ""
 
 		local character = mate.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -235,16 +236,15 @@ function SquadCards:_update()
 		local streamed = humanoid ~= nil and humanoid.Health > 0
 		if character and humanoid and streamed then
 			card.lastHealth = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
-			local maxShield = character:GetAttribute("MaxShield") or 0
-			card.lastShield = if maxShield > 0
-				then math.clamp((character:GetAttribute("Shield") or 0) / maxShield, 0, 1)
-				else 0
+			card.lastMaxShield = character:GetAttribute("MaxShield") or 0
+			card.lastShield = character:GetAttribute("Shield") or 0
 			card.lastTier = character:GetAttribute("ShieldTier") or 0
 		end
 		card.healthFill.Size = UDim2.fromScale(card.lastHealth, 1)
-		card.shieldFill.Size = UDim2.fromScale(card.lastShield, 1)
-		local tierInfo = GunplayConfig.ShieldTiers[card.lastTier]
-		card.shieldFill.BackgroundColor3 = if tierInfo then tierInfo.Color else Colors.Health
+		card.healthFill.BackgroundColor3 = if card.lastHealth <= 0.3
+			then UiTheme.Color.Danger
+			else Colors.Health
+		self:_setShield(card, card.lastShield, card.lastMaxShield, card.lastTier)
 
 		if root and root:IsA("BasePart") and myRoot and myRoot:IsA("BasePart") then
 			card.distance.Text =
@@ -253,26 +253,99 @@ function SquadCards:_update()
 			card.distance.Text = ""
 		end
 
-		local stateText, stateColor = "", Colors.Amber
+		local stateText, stateColor, stateIcon = "", Colors.Amber, nil
+		local downed = false
 		if not alive then
-			stateText, stateColor = "ELIMINATED", Colors.TextDim
+			stateText, stateColor, stateIcon = "ELIMINATED", Colors.TextDim, "skull_squad"
 		elseif character and character:GetAttribute(DOWNED_ATTRIBUTE) == true then
-			stateText, stateColor = "DOWN", Colors.Red
+			stateText, stateColor, stateIcon = "DOWN", UiTheme.Color.DangerText, "downed"
+			downed = true
 		elseif character and character:GetAttribute(C.InShip) == true then
-			stateText = if mate:GetAttribute(A.Jumpmaster) == true then "JUMPMASTER" else "IN SHIP"
+			if mate:GetAttribute(A.Jumpmaster) == true then
+				stateText, stateIcon = "JUMPMASTER", "jumpmaster"
+			else
+				stateText, stateIcon = "IN SHIP", "dropship"
+			end
 		elseif character and character:GetAttribute(C.Skydiving) == true then
-			stateText = "SKYDIVING"
+			stateText, stateIcon = "SKYDIVING", nil
 		end
-		card.state.Text = stateText
-		card.state.TextColor3 = stateColor
+		self:_setState(card, stateIcon, stateText, stateColor)
+		-- Downed: the card tints Danger; eliminated: half opacity.
+		card.frame.BackgroundColor3 = if downed
+			then UiTheme.Color.Danger:Lerp(UiTheme.Color.Plate, 0.7)
+			else UiTheme.Color.Plate
 		card.ult.Visible = alive and ultReady(mate, now)
-		card.frame.BackgroundTransparency = if alive and streamed then HudStyle.PanelTransparency else 0.75
+		card.frame.BackgroundTransparency = if not alive
+			then 0.6
+			elseif streamed then HudStyle.PanelTransparency
+			else 0.5
+	end
+	HudRects.setState({ squadCount = #mates })
+end
+
+-- State text plus a small 16 px state icon (hidden when the state has none).
+function SquadCards:_setState(card: Card, iconId: string?, text: string, color: Color3)
+	card.stateText.Text = text
+	card.stateText.TextColor3 = color
+	if card.stateIconId ~= iconId then
+		if card.stateIcon then
+			card.stateIcon:Destroy()
+			card.stateIcon = nil
+		end
+		card.stateIconId = iconId
+		if iconId then
+			local icon = Icon.new(card.frame, iconId, 16, color)
+			icon.AnchorPoint = Vector2.new(1, 0)
+			icon.Position = UDim2.new(1, -8, 0, 5)
+			icon.ZIndex = 3
+			card.stateIcon = icon
+		end
+	end
+	if card.stateIcon then
+		Icon.setColor(card.stateIcon, color)
+	end
+end
+
+-- Mini shield cells: one per 25 points of capacity, filled in tier colour.
+function SquadCards:_setShield(card: Card, shield: number, maxShield: number, tier: number)
+	local cells = math.ceil(maxShield / 25)
+	if #card.shieldCells ~= cells then
+		for _, cell in card.shieldCells do
+			cell:Destroy()
+		end
+		card.shieldCells = {}
+		local gap = 2
+		local width = if cells > 0 then (200 - gap * (cells - 1)) / cells else 0
+		for i = 1, cells do
+			local cell = HudStyle.frame(card.shieldRow, {
+				Name = "Cell" .. i,
+				Position = UDim2.fromOffset((i - 1) * (width + gap), 0),
+				Size = UDim2.fromOffset(width, 6),
+				BackgroundColor3 = UiTheme.Color.Track,
+				BackgroundTransparency = 0.35,
+			})
+			HudStyle.frame(cell, { Name = "Fill", Size = UDim2.fromScale(0, 1) })
+			local outline = Instance.new("UIStroke")
+			outline.Thickness = 1
+			outline.Transparency = 0.6
+			outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			outline.Parent = cell
+			card.shieldCells[i] = cell
+		end
+	end
+	local color = UiTheme.Color.ShieldTier[tier] or Colors.Health
+	for i, cell in card.shieldCells do
+		local amount = math.clamp(shield - (i - 1) * 25, 0, 25) / 25
+		local fill = cell:FindFirstChild("Fill") :: Frame
+		fill.Size = UDim2.fromScale(amount, 1)
+		fill.BackgroundColor3 = color
+		local outline = cell:FindFirstChildOfClass("UIStroke") :: UIStroke
+		outline.Color = color
 	end
 end
 
 function SquadCards:start()
 	local gui = HudStyle.screenGui(self._player, "DriftlineSquadCards", UiTheme.Layer.Hud, true)
-	HudStyle.hideDuringPresentation(gui)
 	self._gui = gui
 	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Last.Value, function()
 		self:_update()

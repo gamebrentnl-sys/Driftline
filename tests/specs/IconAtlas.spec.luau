@@ -28,13 +28,20 @@ return function(t, place)
 		local used = {}
 		for _, instance in place.find("StarterPlayer.StarterPlayerScripts.Client"):GetDescendants() do
 			if instance:IsA("LuaSourceContainer") then
-				for id in string.gmatch(instance.Source, 'Icon%.new%([^,]+,%s*"([%w_]+)"') do
+				for id in string.gmatch(instance.Source, 'Icon%.new%([^,]+,%s*"([%w_]+)"%s*[,)]') do
 					used[id] = instance.Name
 				end
 			end
 		end
 		for id, where in used do
 			t.ok(IconAtlas.Cells[id] ~= nil, `icon "{id}" used in {where} exists in the atlas`)
+		end
+	end)
+
+	t.test("ammo glyphs exist for every ammo type", function()
+		local ItemCatalog = place.require(place.find("ReplicatedStorage.Shared.Loot.ItemCatalog"))
+		for _, ammoType in ItemCatalog.AmmoTypes do
+			t.ok(IconAtlas.Cells["ammo_" .. string.lower(ammoType)] ~= nil, `ammo_{string.lower(ammoType)}`)
 		end
 	end)
 

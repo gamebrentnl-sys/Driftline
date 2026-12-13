@@ -37,7 +37,7 @@ return function(t, place)
 				built += 1
 			end
 		end
-		t.eq(built, 10)
+		t.eq(built, 9)
 		for _, camp in MapLayout.Camps do
 			local a = roblox.Instance.new("Folder")
 			local result = Greybox.buildCamp(camp, a, centre)
@@ -116,7 +116,7 @@ return function(t, place)
 		t.ok(RailPath.length() - samples[stairs[#stairs]].arc <= 350, "last stair near the quay")
 	end)
 	t.test("built locations with a zone plan get the section 7.1 counts", function()
-		for _, name in { "Cinder Yard", "Ferrous Quay" } do
+		for _, name in { "Cinder Yard", "Ferrous Quay", "Pumpline" } do
 			local plan = place.require(
 				place.find("ServerScriptService.Server.World.Markers." .. string.gsub(name, " ", ""))
 			)

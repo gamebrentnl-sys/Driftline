@@ -30,11 +30,18 @@ local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Vitals = require(script.Parent.Parent.Hud.Vitals)
+local Icon = require(script.Parent.Parent.Ui.Icon)
+local UiScale = require(script.Parent.Parent.Ui.UiScale)
 local WeaponPanel = require(script.Parent.Parent.Hud.WeaponPanel)
 
 local FEEDBACK = GunplayConfig.Feedback
 local DAMAGE = HudConfig.Damage
 local COLORS = HudStyle.Colors
+local T = UiTheme.Color
+
+-- Damage number modes (DL_DamageNumbers, spec 9): Stacking is the default.
+local NUMBER_MODES = { Stacking = true, Floating = true, Both = true, Off = true }
+local FLOAT_TIME = 0.7
 
 local GunplayHud = {}
 GunplayHud.__index = GunplayHud
@@ -66,9 +73,10 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 		local outline = frame(center, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = if vertical then UDim2.fromOffset(4, 12) else UDim2.fromOffset(12, 4),
-			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundColor3 = T.Ink,
 			BackgroundTransparency = 0.6,
 		})
+		outline:SetAttribute("Vertical", vertical)
 		frame(outline, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -77,6 +85,17 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 		})
 		self._ticks[i] = outline
 	end
+	-- Tick thickness follows the UI scale: max(2, round(2 * scale)) px, plus the 1 px outline.
+	local function resizeTicks()
+		local thickness = math.max(2, math.floor(2 * UiScale.get() + 0.5)) + 2
+		for _, tick in self._ticks do
+			tick.Size = if tick:GetAttribute("Vertical")
+				then UDim2.fromOffset(thickness, 12)
+				else UDim2.fromOffset(12, thickness)
+		end
+	end
+	resizeTicks()
+	UiScale.Changed:Connect(resizeTicks)
 	self._centerDot = frame(center, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(2, 2),
@@ -122,6 +141,14 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 		Text = "",
 	})
 	self._killTextUntil = 0
+	-- Shield-break glyph above the crosshair, tinted with the tier colour that broke.
+	self._breakIcon = Icon.new(center, "shield_break", 24, T.TextPrimary)
+	self._breakIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	self._breakIcon.Position = UDim2.fromOffset(0, -40)
+	self._breakIcon.ZIndex = 4
+	self._breakIcon.Visible = false
+	self._breakIconUntil = 0
+	self._floaters = {} :: { any }
 	-- Studio only: a small note when the server refused shots or hits, so a
 	-- tester can tell "missed" from "not registered". Players never see it.
 	self._rejectText = text(center, {
@@ -157,17 +184,6 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
 		Text = "RELOADING",
 	})
-	self._emptyPrompt = text(center, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(0, 70),
-		Size = UDim2.fromOffset(200, 18),
-		TextSize = 15,
-		Text = "[R] RELOAD",
-		TextColor3 = COLORS.Red,
-		TextStrokeTransparency = 0.5,
-		Visible = false,
-	})
-
 	-- Damage direction arcs.
 	self._arcs = {}
 	for i = 1, DAMAGE.MaxIndicators do
@@ -196,8 +212,6 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 	-- Scaled layer: weapon panel and vitals.
 	local panels = HudStyle.screenGui(player, "GunplayPanels", UiTheme.Layer.Hud, true)
 	self._panels = panels
-	HudStyle.hideDuringPresentation(overlay)
-	HudStyle.hideDuringPresentation(panels)
 	self._weaponPanel = WeaponPanel.new(panels)
 	self._vitals = Vitals.new(player, panels, overlay)
 
@@ -239,7 +253,6 @@ function GunplayHud:setUnarmed(slotNames: { string }?)
 	self._centerDot.Visible = false
 	self._adsDot.Visible = false
 	self._reloadBack.Visible = false
-	self._emptyPrompt.Visible = false
 	self._weaponPanel:setUnarmed(slotNames)
 end
 
@@ -276,6 +289,7 @@ function GunplayHud:update(info)
 		end
 	end
 	self._killText.Visible = t < self._killTextUntil
+	self._breakIcon.Visible = t < self._breakIconUntil
 	self._rejectText.Visible = t < self._rejectUntil
 
 	self._weaponPanel:update(info)
@@ -285,7 +299,6 @@ function GunplayHud:update(info)
 	if reloading then
 		self._reloadFill.Size = UDim2.fromScale(info.reloadProgress, 1)
 	end
-	self._emptyPrompt.Visible = info.ammo == 0 and not reloading and not info.lowered
 
 	self:_updateDamageArcs(t)
 	self._vitals:update(t)
@@ -333,6 +346,19 @@ function GunplayHud:_damageNumber(
 	if not FEEDBACK.DamageNumbers then
 		return
 	end
+	local mode = self._player:GetAttribute("DL_DamageNumbers")
+	if type(mode) ~= "string" or not NUMBER_MODES[mode] then
+		mode = "Stacking"
+	end
+	if mode == "Off" then
+		return
+	end
+	if mode == "Floating" or mode == "Both" then
+		self:_floatingNumber(position, amount, color, big)
+		if mode == "Floating" then
+			return
+		end
+	end
 	local t = os.clock()
 	local stack = self._stacks[target]
 	if not (FEEDBACK.StackDamageNumbers and stack and t - stack.last < FEEDBACK.StackWindow) then
@@ -346,16 +372,12 @@ function GunplayHud:_damageNumber(
 		anchor.Size = Vector3.new(0.1, 0.1, 0.1)
 		anchor.Parent = self._effects
 		local billboard = Instance.new("BillboardGui")
-		billboard.Size = UDim2.fromOffset(90, 34)
+		billboard.Size = UDim2.fromOffset(120, 44)
 		billboard.AlwaysOnTop = true
 		billboard.LightInfluence = 0
 		billboard.Adornee = anchor
 		billboard.Parent = anchor
-		local label = text(billboard, {
-			Size = UDim2.fromScale(1, 1),
-			TextScaled = true,
-			TextStrokeTransparency = 0.2,
-		})
+		local label = self:_numberLabel(billboard, big)
 		if stack and stack.anchor.Parent then
 			stack.anchor:Destroy()
 		end
@@ -369,10 +391,59 @@ function GunplayHud:_damageNumber(
 	s.basePosition = s.anchor.Position
 	s.label.Text = tostring(math.floor(s.total + 0.5))
 	s.label.TextColor3 = color
-	s.label.Parent.Size = if big then UDim2.fromOffset(110, 40) else UDim2.fromOffset(90, 34)
+	UiTheme.applyType(s.label, "NumeralM")
+	s.label.TextSize = math.floor((22 + if big then 2 else 0) * UiScale.get() + 0.5)
+end
+
+-- A damage number label: Numeral face, 22 design px (scaled), Ink stroke.
+function GunplayHud:_numberLabel(parent: Instance, headshot: boolean): TextLabel
+	local label = text(parent, { Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 1 })
+	UiTheme.applyType(label, "NumeralM")
+	label.TextSize = math.floor((22 + if headshot then 2 else 0) * UiScale.get() + 0.5)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = T.Ink
+	stroke.Thickness = 2
+	stroke.Transparency = 0.3
+	stroke.Parent = label
+	return label
+end
+
+-- Floating mode: one number per hit, rising and fading over 0.7 s.
+function GunplayHud:_floatingNumber(position: Vector3, amount: number, color: Color3, headshot: boolean)
+	local anchor = Instance.new("Part")
+	anchor.Name = "DamageNumber"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.1, 0.1, 0.1)
+	anchor.CFrame = CFrame.new(position + Vector3.new((math.random() - 0.5) * 1.5, 1.2, 0))
+	anchor.Parent = self._effects
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(120, 44)
+	billboard.AlwaysOnTop = true
+	billboard.LightInfluence = 0
+	billboard.Adornee = anchor
+	billboard.Parent = anchor
+	local label = self:_numberLabel(billboard, headshot)
+	label.Text = tostring(math.floor(amount + 0.5))
+	label.TextColor3 = if headshot then T.Warn else color
+	table.insert(self._floaters, { anchor = anchor, label = label, billboard = billboard, born = os.clock() })
 end
 
 function GunplayHud:_updateStacks(t: number)
+	for i = #self._floaters, 1, -1 do
+		local floater = self._floaters[i]
+		local age = (t - floater.born) / FLOAT_TIME
+		if age >= 1 then
+			floater.anchor:Destroy()
+			table.remove(self._floaters, i)
+		else
+			floater.billboard.StudsOffsetWorldSpace = Vector3.new(0, age * 3, 0)
+			floater.label.TextTransparency = age * age
+		end
+	end
 	for target, stack in self._stacks do
 		local s = stack :: any
 		local age = t - s.last
@@ -397,7 +468,7 @@ function GunplayHud:onHitsConfirmed(confirms)
 	-- Hitmarker priority: elimination (red) > shield break (tier color, thick)
 	-- > headshot (yellow) > health hit (white) > shield-only hit (tier color).
 	-- Everything here is server-confirmed; nothing is shown on the local shot.
-	local bestColor = Color3.new(1, 1, 1)
+	local bestColor = T.TextPrimary
 	local thickness = 2
 	local anyHead, anyBreak, anyKill, anyHealth = false, false, false, false
 	local shieldColor = nil
@@ -413,7 +484,13 @@ function GunplayHud:onHitsConfirmed(confirms)
 			anyHealth = true
 			color = GunplayConfig.HealthDamageColor
 		end
-		self:_damageNumber(confirm.target, confirm.position, confirm.damage, color, confirm.headshot)
+		self:_damageNumber(
+			confirm.target,
+			confirm.position,
+			confirm.damage,
+			if confirm.headshot then T.Warn else color,
+			confirm.headshot
+		)
 		anyHead = anyHead or confirm.headshot
 		anyBreak = anyBreak or confirm.shieldBroken
 		anyKill = anyKill or confirm.killed
@@ -425,8 +502,8 @@ function GunplayHud:onHitsConfirmed(confirms)
 		end
 	end
 	if anyKill then
-		bestColor = FEEDBACK.KillColor
-		thickness = 4
+		bestColor = T.Danger
+		thickness = 5
 		self._killText.Text = if killedDeployable then "DESTROYED" else "ELIMINATED"
 		self._killTextUntil = os.clock() + 1.2
 	elseif anyBreak then
@@ -434,14 +511,16 @@ function GunplayHud:onHitsConfirmed(confirms)
 		self._killText.Text = "SHIELD BROKEN"
 		self._killText.TextColor3 = breakColor or Color3.new(1, 1, 1)
 		self._killTextUntil = os.clock() + 0.8
+		Icon.setColor(self._breakIcon, breakColor or T.TextPrimary)
+		self._breakIconUntil = os.clock() + 0.5
 	elseif anyHead then
-		bestColor = FEEDBACK.HeadshotColor
+		bestColor = T.Warn
 		thickness = 3
 	elseif not anyHealth and shieldColor then
 		bestColor = shieldColor:Lerp(Color3.new(1, 1, 1), 0.35)
 	end
 	if anyKill then
-		self._killText.TextColor3 = FEEDBACK.KillColor
+		self._killText.TextColor3 = T.Danger
 	end
 	self:_showHitmarker(bestColor, thickness)
 

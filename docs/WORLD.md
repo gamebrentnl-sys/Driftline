@@ -185,6 +185,34 @@ is one concrete apron down to the basin bed. The freight line now ends at grade 
 - Customs seizure notice on the warehouse cage.
 - Chain lashings on the seaward crane legs; salt bloom on the quay wall.
 
+## 4d. Pumpline (Medium, Mid loot, built)
+
+Meridian Hydraulic Authority's lock and pumping station where the river is caught and turned
+into the flood canal (local centre (430, 430), pad y 0, radius 170). The river arrives from the
+north-west and ends at the pad centre, the canal leaves to the north-east, so Pumpline is the
+map's central water crossing. Terrain makes both channels (`terrainWater`); the module builds
+the lock around the canal's first 120 studs. The landmark is the **lock gantry**: two teal stair
+towers with winch houses (floor 30, roof 42) over the chamber, a portal frame up to 62 with two
+sweeping beacons and a pump motor hanging from its hook; the persistent parts (20) are the
+buttresses, deck girders and portal. Everything else streams. The freight line (P0-E) crosses
+over the river end on a steel truss (no piers in water), and R5 crosses it on bridge B4.
+
+### Room by room (local studs, y relative to the pad)
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Lock chamber** canal z 50..172, 36 wide, walls 10 | Mid fights, deadly from above | River end upstream, gap in gate 2 downstream, canal ramp B5 on the left wall, chamber ramp (33 degrees) to a gangway over the right wall | Walkways at 1.5 over both gates; painted ladders (6 per side, paint only) | Gate 1 open, gate 2 stuck half shut | Concrete, teal steel | Flood masts on the banks | Silt blocks, hoist, flood marks '71 and '84 | KOLK 1, GATE 2 FAULT | Covered from the sides, exposed from the gantry |
+| **Road bridge B4** | The choke | R5 both ends (approaches 14 degrees) | Deck at 4 over the river end and canal head | Parapets 3 | Asphalt, concrete | Flood masts | Stalled MHA truck, staggered jersey barriers | B4 PUMPLINE | Exposed |
+| **Lock gantry** (canal frame x +-16..30, z 98..122) | High point | Door S and outer door per tower, deck door on each house | Three switchback flights per tower (30), house roof ramps from the deck (30 to 42), vertical zipline `Pumpline.GantryNorth` on the north tower | Portal frame, beacons, hanging motor | Teal steel | Corridor / control room zones | Winch drums | MHA lettering on the deck girders | Perch over the whole complex |
+| **Weir and screen house** (river leg) | Close/mid fights | Walkway at 2 over the weir with ramps on both banks, house doors W/E/S/N | none | Stepped weir, trash screen | Concrete, panels | Masts | Rake carriage, screen drum, cabinets | WEIR 2 | Sandbag line on the north bank |
+| **Pump house** x 62..142, z -45..-5 | Close fights | Roller door W, doors S (x2), E and N | Internal ramp to the gallery at 12; exterior stair (35 degrees) to the roof (24, parapet 3) | Three pumps (hard cover) | Concrete | Interior zone | Console, cabinets, steam | MHA PUMP HOUSE 1 | Pumps as cover; the gallery overlooks them |
+| **Lock-keeper offices** x -52..-28 and 34..58, z 100..116 | Close fights | Doors S, N and on the walkway side | Roof ramps (12) on the west walls; covered walkway at 12 over the road | Covered walkway | Panels | Bright interior | Desks, cabinets | LOCK KEEPER | Roofs climbable |
+| **Pipe yard** and **valve shed** | Mid cover | Open | none | none | Steel | Masts | Pipe sections on cradles, containers, transformer | MHA container codes | Cover rows |
+
+### Environmental storytelling
+- Surge marks '71 and '84 painted in the chamber and on the weir.
+- Gate 2 jammed half shut with a fault tag; sandbags where the river overtopped the north bank.
+- A pump motor lifted out and left hanging from the gantry hook.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -194,7 +222,8 @@ is one concrete apron down to the basin bed. The freight line now ends at grade 
 | Old Observatory | Built (section 7). Not yet tested in Studio by a person. |
 | Cinder Yard | Built (section 4b, `World/CinderYard.luau`, spec P1). Not yet tested in Studio by a person. |
 | Ferrous Quay | Built (section 4c, `World/FerrousQuay.luau`, spec P3). Not yet tested in Studio by a person. |
-| Saltworks, Relay Ridge, Pumpline | Greybox block clusters, untouched. |
+| Pumpline | Built (section 4d, `World/Pumpline.luau`, spec P2). Not yet tested in Studio by a person. |
+| Saltworks, Relay Ridge | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
 

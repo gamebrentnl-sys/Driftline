@@ -273,6 +273,6 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | FR-A | Layout module + environment: road and gate, armory shed, lanes, gantries, mantlets, yard pens, towers and pit, long field, berms, spawn pad | range | P0 | — | L/M | Integrated (**needs Studio**) | unit (Range.spec) + smoke | Spec 10 look and function 1-2 |
 | FR-B | Training frames + dummy behaviour (replaces art-pass T4) | range | P0 | FR-A | M/M | Integrated (**needs Studio**) | unit (Range.spec) | Spec 7.1, 7.2 |
 | FR-C | Range console, leader, dynamic stats, debug overlay | range | P0 | FR-B | L/M | Integrated (**needs Studio**) | unit (Range.spec) | Spec 7.3-7.5 |
-| FR-D | Armory loot, range inventory mode, infinite ammo | range | P1 | FR-C | L/M | Planned | — | Spec 7.6 |
+| FR-D | Armory loot, range inventory mode, infinite ammo | range | P1 | FR-C | L/M | Integrated (**needs Studio**) | unit (Range.spec) | Spec 7.6 |
 | FR-E | Steel plates, carriages, long-range targets | range | P1 | FR-A | M/M | Integrated (**needs Studio**) | unit (Range.spec) | Spec 7.7 |
-| FR-F | Photo cams, metrics, docs, legacy range removal | range | P2 | FR-A..E | S/L | Planned | — | Spec 10, 11.3 |
+| FR-F | Photo cams, metrics, docs, legacy range removal | range | P2 | FR-A..E | S/L | Integrated (**needs Studio**) | — | Spec 10, 11.3; legacy range already removed in FR-B |

@@ -13,9 +13,16 @@
 	    checks, rate limited
 	  - a "Range settings" prompt on the range console in the armory shed
 
-	Dummies read the settings through RangeDummies.applySettings. Later tasks
-	read the same attributes (TargetSpeed for the carriages, InfiniteAmmo for
-	the armory).
+	Dummies read the settings through RangeDummies.applySettings.
+
+	Range inventory mode (FR-D, spec 7.6): a player who walks into the range
+	outside a match gets an empty loot inventory (Inventory.activate with
+	RangeConfig.Armory.StartKit) so they pick their kit from the armory like in
+	a match. It ends LeaveGrace seconds after leaving the range, at once on
+	death, and is left alone (the match takes over) when MatchAlive turns true.
+	Infinite ammo is personal: the client asks with RangeAction InfiniteOn /
+	InfiniteOff, the server flips the ledger and mirrors the choice in the
+	player attribute RangeInfiniteAmmo.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -30,7 +37,9 @@ local RangeLeader = require(ReplicatedStorage.Shared.Range.RangeLeader)
 local RangeNet = require(ReplicatedStorage.Shared.Range.RangeNet)
 local RangeSettings = require(ReplicatedStorage.Shared.Range.RangeSettings)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
+local Inventory = require(script.Parent.Parent.Loot.Inventory)
 local RangeDummies = require(script.Parent.RangeDummies)
+local Armory = require(script.Parent.Armory)
 
 local RangeService = {}
 
@@ -42,6 +51,10 @@ local remotes: { [string]: RemoteEvent } = {}
 local leader = RangeLeader.new(RangeConfig.Leader.AwaySeconds)
 local limiters: { Set: any, Action: any } = nil :: any
 local started = false
+
+type Mode = { leftAt: number? }
+local modes: { [Player]: Mode } = {} -- players in range inventory mode
+local infinitePref: { [Player]: boolean } = {} -- default On
 
 -- ─── Presence ───────────────────────────────────────────────────────────────
 
@@ -87,6 +100,8 @@ local function publishLeader()
 	end
 end
 
+local updateModes: (number) -> () -- range inventory mode, defined below
+
 local function presence()
 	local t = Workspace:GetServerTimeNow()
 	for _, player in Players:GetPlayers() do
@@ -94,6 +109,90 @@ local function presence()
 	end
 	leader:update(t)
 	publishLeader()
+	updateModes(t)
+end
+
+-- ─── Range inventory mode ───────────────────────────────────────────────────
+
+local function alive(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+local function applyInfinite(player: Player)
+	local on = infinitePref[player] ~= false
+	if modes[player] then
+		player:SetAttribute(RangeNet.InfiniteAmmoAttribute, on)
+		Inventory.setInfiniteAmmo(player, on)
+	end
+end
+
+local function leaveMode(player: Player, deactivate: boolean)
+	if not modes[player] then
+		return
+	end
+	modes[player] = nil
+	player:SetAttribute(RangeNet.InfiniteAmmoAttribute, nil)
+	-- A match that took over the inventory keeps it.
+	if deactivate and not inMatch(player) then
+		Inventory.deactivate(player)
+	end
+end
+
+local function enterMode(player: Player)
+	local mode: Mode = {}
+	modes[player] = mode
+	task.spawn(function()
+		Inventory.activate(player, RangeConfig.Armory.StartKit)
+		if modes[player] == mode then
+			applyInfinite(player)
+		elseif not modes[player] and Inventory.isActive(player) and not inMatch(player) then
+			-- Left the range while activating.
+			Inventory.deactivate(player)
+		end
+	end)
+end
+
+function updateModes(t: number)
+	for _, player in Players:GetPlayers() do
+		local mode = modes[player]
+		if inMatch(player) then
+			-- The match owns the inventory now (LootService activates it).
+			leaveMode(player, false)
+		elseif inRange(player) and alive(player) then
+			if mode then
+				mode.leftAt = nil
+			elseif not Inventory.isActive(player) then
+				enterMode(player)
+			end
+		elseif mode then
+			if not alive(player) then
+				leaveMode(player, true)
+			else
+				mode.leftAt = mode.leftAt or t
+				if t - (mode.leftAt :: number) >= RangeConfig.Armory.LeaveGrace then
+					leaveMode(player, true)
+				end
+			end
+		end
+	end
+end
+
+local function matchLive(): boolean
+	local matchFolder = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+	local state = matchFolder and matchFolder:GetAttribute("State")
+	return state == MatchShared.States.Dropping or state == MatchShared.States.Playing
+end
+
+local function visitorCount(): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if inRange(player) and not inMatch(player) then
+			count += 1
+		end
+	end
+	return count
 end
 
 -- ─── Settings ───────────────────────────────────────────────────────────────
@@ -168,6 +267,14 @@ local function onAction(player: Player, action: any)
 	if not limiters.Action:allow(player) then
 		return RemoteGuard.reject(player, "Range.Action", "rate limit")
 	end
+	if action == "InfiniteOn" or action == "InfiniteOff" then
+		if inMatch(player) or not inRange(player) then
+			return RemoteGuard.reject(player, "Range.Action", "not in the range")
+		end
+		infinitePref[player] = action == "InfiniteOn"
+		applyInfinite(player)
+		return
+	end
 	if action == "TakeLead" then
 		if inMatch(player) or not inRange(player) then
 			return RemoteGuard.reject(player, "Range.Action", "cannot take the lead here")
@@ -189,11 +296,15 @@ end
 
 -- ─── Console prompt ─────────────────────────────────────────────────────────
 
+local PROMPTS = {
+	Settings = { name = RangeNet.ConsolePromptName, action = "Range settings", object = "Range control" },
+	Legend = { name = RangeNet.LegendPromptName, action = "Change legend", object = "Legend select" },
+	Bench = { name = RangeNet.BenchPromptName, action = "Attachments", object = "Armory bench" },
+}
+
 local function attachPrompt(console: Instance)
-	if
-		console:GetAttribute("RangeConsole") ~= "Settings"
-		or console:FindFirstChild(RangeService.PromptName, true)
-	then
+	local spec = PROMPTS[console:GetAttribute("RangeConsole")]
+	if not spec or console:FindFirstChild(spec.name, true) then
 		return
 	end
 	local anchor = console:FindFirstChild("Body", true) or console:FindFirstChildWhichIsA("BasePart", true)
@@ -201,9 +312,9 @@ local function attachPrompt(console: Instance)
 		return
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = RangeService.PromptName
-	prompt.ActionText = "Range settings"
-	prompt.ObjectText = "Range control"
+	prompt.Name = spec.name
+	prompt.ActionText = spec.action
+	prompt.ObjectText = spec.object
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
@@ -235,6 +346,8 @@ function RangeService.start()
 	remotes.RangeAction.OnServerEvent:Connect(onAction)
 
 	Players.PlayerRemoving:Connect(function(player)
+		modes[player] = nil
+		infinitePref[player] = nil
 		leader:remove(player.UserId)
 		limiters.Set:forget(player)
 		limiters.Action:forget(player)
@@ -245,6 +358,18 @@ function RangeService.start()
 		attachPrompt(console)
 	end
 	CollectionService:GetInstanceAddedSignal(RangeService.ConsoleTag):Connect(attachPrompt)
+
+	local function watchCharacter(player: Player)
+		player.CharacterRemoving:Connect(function()
+			leaveMode(player, true) -- death or respawn: back to the plain lobby loadout
+		end)
+	end
+	for _, player in Players:GetPlayers() do
+		watchCharacter(player)
+	end
+	Players.PlayerAdded:Connect(watchCharacter)
+
+	Armory.start(visitorCount, matchLive)
 
 	task.spawn(function()
 		while true do
