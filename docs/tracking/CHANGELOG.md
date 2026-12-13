@@ -9,6 +9,14 @@
 ## PR 14 — Hero palette data
 - HeroVisuals.luau and first-person glove/sleeve specs.
 
+## PR 26 — Shield hit and break effects
+- Shooter sees the target glow in its shield tier's color with colored sparks on every shield
+  hit, and a flash, expanding ring, shards and a light pulse when the shield breaks.
+  Tuning in GunplayConfig.Effects (ShieldFlashTime, ShieldFlashFill, ShieldHitSparks,
+  ShieldBreakShards, ShieldBreakTime).
+- Ability tells: sonar ping, Tideline wave and Tailwind streak get spark bursts, light pulses
+  and a glowing ground edge ring. Timing and radius unchanged.
+
 ## PR 25 — Benchmark interior, smoke tests, review renders, preset picker
 - Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
   cable tray), animated sliding doors on every opening (leaves never collide), hero reactor

@@ -20,3 +20,4 @@ Times are Europe/Amsterdam.
   zones for Coil Station and the map slice (H-07). Merged.
 - 05:2x  PR 25: benchmark interior (corridor, sliding doors, reactor, observation windows),
   Luau smoke test + Blender review renders, graphics preset picker in settings.
+- 05:3x  PR 25 merged. PR 26: shield hit/break VFX.
