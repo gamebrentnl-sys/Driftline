@@ -53,6 +53,11 @@ local part = SciFiKit.part
 -- Brightness multiplier for the whole rig. The first Studio test (palette T3 + dark zones)
 -- measured median L* 0-5 against a target of 24-38, so every light is boosted; tune here.
 local GAIN = 2.2
+-- Per-room gains, tuned live in Studio (DL_Gain_<Room>, Interior/Tuning.luau) and baked:
+-- corridor 0.8, hall 0.9, control room 0.7, energy 1.0 (= ENERGY_GAIN as built).
+local GAIN_CORRIDOR = GAIN * 0.8
+local GAIN_HALL = GAIN * 0.9
+local GAIN_CONTROL = GAIN * 0.7
 -- The energy-blue lights (reactor, coils) stay close to their original strength: scaled
 -- like the fill they tinted the whole hall blue (chroma 27 against a target of 14).
 local ENERGY_GAIN = 0.9
@@ -74,10 +79,10 @@ CoilStation.CORRIDOR_LENGTH = 36
 CoilStation.CORRIDOR_WIDTH = 14
 CoilStation.CORRIDOR_HEIGHT = 10
 
-local function warmLight(parent: Instance, position: Vector3, range: number, brightness: number)
+local function warmLight(parent: Instance, position: Vector3, range: number, brightness: number, gain: number)
 	local anchor = SciFiKit.detail(parent, "WarmLight", Vector3.one * 0.2, CFrame.new(position), C.Orange)
 	anchor.Transparency = 1
-	SciFiKit.light(anchor, "PointLight", LC.WarmPractical, range, brightness * GAIN).Shadows = false
+	SciFiKit.light(anchor, "PointLight", LC.WarmPractical, range, brightness * gain).Shadows = false
 end
 
 -- A wall with a centered door opening (or none if doorWidth is nil).
@@ -203,7 +208,7 @@ local function corridor(folder: Instance, origin: CFrame)
 			kind = "Spot",
 			color = LC.WorkCool,
 			range = 24,
-			brightness = (if i == 2 then 4.8 else 4.4) * GAIN,
+			brightness = (if i == 2 then 4.8 else 4.4) * GAIN_CORRIDOR,
 			angle = 120,
 			shadows = i == 2,
 		})
@@ -213,7 +218,7 @@ local function corridor(folder: Instance, origin: CFrame)
 		SciFiKit.lamp(folder, "CorridorFill", (origin * CFrame.new(0, 6, z)).Position, {
 			color = LC.WorkCool,
 			range = 18,
-			brightness = 2.2 * GAIN,
+			brightness = 2.2 * GAIN_CORRIDOR,
 		})
 	end
 	-- End wall with the outer door (8 x 8), facing into the corridor.
@@ -241,7 +246,7 @@ local function corridor(folder: Instance, origin: CFrame)
 	)
 	SciFiKit.slidingDoor(folder, endBase * CFrame.new(0, 0, -0.5), doorW, doorH)
 	-- Outside: a warm light and a sign over the door.
-	warmLight(folder, (start * CFrame.new(0, doorH + 2, -L - 3)).Position, 16, 1.4)
+	warmLight(folder, (start * CFrame.new(0, doorH + 2, -L - 3)).Position, 16, 1.4, GAIN_CORRIDOR)
 	SciFiKit.warningSign(folder, start * CFrame.new(0, doorH + 2.6, -L - 1.1) * CFrame.Angles(0, math.pi, 0))
 	LightingZones.makeZone(
 		folder,
@@ -273,7 +278,7 @@ local function hall(folder: Instance, origin: CFrame)
 			kind = "Spot",
 			color = color,
 			range = range,
-			brightness = brightness * GAIN,
+			brightness = brightness * GAIN_HALL,
 			angle = angle,
 			shadows = shadows,
 		}
@@ -314,8 +319,20 @@ local function hall(folder: Instance, origin: CFrame)
 	)
 
 	-- Warm light over the front and back doors.
-	warmLight(folder, (origin * CFrame.new(0, CoilStation.DOOR_HEIGHT + 3, -D / 2 + 3)).Position, 18, 1.6)
-	warmLight(folder, (origin * CFrame.new(-8, CoilStation.DOOR_HEIGHT + 3, D / 2 - 3)).Position, 18, 1.6)
+	warmLight(
+		folder,
+		(origin * CFrame.new(0, CoilStation.DOOR_HEIGHT + 3, -D / 2 + 3)).Position,
+		18,
+		1.6,
+		GAIN_HALL
+	)
+	warmLight(
+		folder,
+		(origin * CFrame.new(-8, CoilStation.DOOR_HEIGHT + 3, D / 2 - 3)).Position,
+		18,
+		1.6,
+		GAIN_HALL
+	)
 
 	-- Hero reactor near the front (first thing you see from the corridor),
 	-- two coils behind it.
@@ -404,7 +421,7 @@ local function hall(folder: Instance, origin: CFrame)
 		SciFiKit.lamp(folder, "CatwalkLamp", (origin * CFrame.new(cwX - 1.5, 9, z)).Position, {
 			color = LC.WarmPractical,
 			range = 14,
-			brightness = 1.0 * GAIN,
+			brightness = 1.0 * GAIN_HALL,
 		})
 	end
 	-- Ramp: from the floor at the back up to the catwalk's end.
@@ -487,7 +504,7 @@ local function controlRoom(folder: Instance, origin: CFrame)
 			kind = "Spot",
 			color = color,
 			range = range,
-			brightness = brightness * GAIN,
+			brightness = brightness * GAIN_CONTROL,
 			angle = 100,
 			shadows = shadows,
 		}

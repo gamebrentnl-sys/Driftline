@@ -179,6 +179,12 @@ function ZoneLighting.step(dt: number)
 		if name ~= activeName then
 			activeName = name
 			zoneChanged:Fire(name)
+			-- Moving straight from one interior zone to another (corridor -> hall): alpha
+			-- is already at its target, so the blend below would never run and the old
+			-- zone's values would stay. Apply the new profile right away.
+			if profile then
+				ZoneLighting.apply()
+			end
 		end
 		target = if profile then 1 else 0
 	end

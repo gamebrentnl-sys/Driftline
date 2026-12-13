@@ -4,6 +4,10 @@
 - Queue: only players who press PLAY go into the match (`LobbyConfig.RequireQueue`); pure `LobbyQueue`, `LobbyService`, requests `SetReady` / `Queue` / `SetMode` / `Requeue`.
 - Scene: squad lineup in the hangar (`LobbyLineup`, `Stage.show("Lobby")`, lobby lights, idle layer, ready gesture). UI: tab bar, play panel, mode select, name plates, squad side panel, chat line, last match card. Flow: deploy fade, QUEUE AGAIN / LOBBY on the end screen, Proving Yard hand-off. Details and deviations: docs/LOBBY.md.
 
+## Visual art pass: bake live-tuned values, fix zone-to-zone blend
+- Fix: moving directly from one interior zone to another (corridor -> hall) kept the previous zone's lighting because the blend stopped at alpha == target; the new profile is now applied immediately.
+- Baked from the Studio live tuning (shots measured on target): room gains corridor 0.8, hall 0.9, control room 0.7, energy 1.0; Corridor zone exposure -2.0, contrast 1.0, saturation -0.3, ambient (28,28,30); ReactorHall exposure 0.8, env diffuse 0.6, saturation -0.4, ambient (62,62,66); ControlRoom exposure 0.6. The Corridor zone values are extreme, a cleaner follow-up is weaker corridor lights with a near-neutral zone.
+
 ## Firing range FR-F: photo cams, sky metric, Studio checklist
 - PhotoCams set `ProvingYard` (yard_firing_line, yard_shed, yard_gate, yard_overview); `screenshot_metrics.py --sky`; Studio checklist section 12 (R1-R20), combat matrix S15-S20, Dutch short checklist in `docs/RANGE.md`.
 
