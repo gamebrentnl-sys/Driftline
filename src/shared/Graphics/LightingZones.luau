@@ -97,24 +97,53 @@ LightingZones.Profiles = {
 		TintColor = Color3.fromRGB(255, 248, 240),
 		PrioritizeLightingQuality = true,
 	},
-	-- AAA_VisualBenchmark (docs/benchmark/BENCHMARK.md): a closed facility lit
-	-- only by its fixtures and the reactor. Low neutral ambient so white panels
-	-- stay white and shadows stay readable; bloom only on Neon emitters.
-	-- First guess: tune from the Studio screenshots (DL_Gain-style live edit is
-	-- not wired here; change the numbers and press Play).
+	-- AAA_VisualBenchmark (docs/benchmark/BENCHMARK.md). Round 1 in Studio was
+	-- badly overexposed (world p50 56-87, 27-53 % clipped): +0.35 exposure,
+	-- bloom 0.5 over hundreds of Neon strips and the outdoor haze (density
+	-- 0.24, haze 1) carried inside. Now: exposure one stop under the preset,
+	-- no haze indoors, bloom only far above paint brightness, almost no grade.
 	Benchmark = {
-		ExposureOffset = 0.35,
-		Ambient = Color3.fromRGB(36, 38, 42),
-		EnvironmentDiffuseScale = 0.22,
-		-- 1 = full indoor reflections: Future lighting captures an indoor probe where the
-		-- light grid is sky-occluded (the benchmark's opaque black shell guarantees that),
-		-- so metals reflect the room instead of the outdoor sky.
-		EnvironmentSpecularScale = 1.0,
-		Bloom = { Intensity = 0.5, Size = 24, Threshold = 1.4 },
-		Contrast = 0.16,
-		Saturation = -0.04,
-		TintColor = Color3.fromRGB(250, 251, 255),
+		ExposureOffset = -1.0,
+		Ambient = Color3.fromRGB(16, 17, 19),
+		EnvironmentDiffuseScale = 0.12,
+		-- Full indoor reflections: Future lighting captures an indoor probe where the
+		-- light grid is sky-occluded (the benchmark's opaque shell guarantees that).
+		EnvironmentSpecularScale = 0.9,
+		Bloom = { Intensity = 0.12, Size = 18, Threshold = 2.4 },
+		Contrast = 0.06,
+		Saturation = -0.1,
+		TintColor = Color3.fromRGB(255, 253, 250),
 		PrioritizeLightingQuality = true,
+		Atmosphere = {
+			Density = 0.02,
+			Offset = 0,
+			Color = Color3.fromRGB(120, 122, 126),
+			Decay = Color3.fromRGB(110, 112, 116),
+			Glare = 0,
+			Haze = 0,
+		},
+	},
+	-- Renderer calibration room (docs/benchmark/CALIBRATION.md): the renderer
+	-- alone. No bloom, no grade, no haze; exposure at the preset's value.
+	-- Read the 18 % grey card: it should land near sRGB 118 (L* ~50).
+	Calibration = {
+		ExposureOffset = 0,
+		Ambient = Color3.fromRGB(10, 10, 10),
+		EnvironmentDiffuseScale = 0.15,
+		EnvironmentSpecularScale = 1.0,
+		Bloom = { Intensity = 0, Size = 0, Threshold = 4 },
+		Contrast = 0,
+		Saturation = 0,
+		TintColor = Color3.fromRGB(255, 255, 255),
+		PrioritizeLightingQuality = true,
+		Atmosphere = {
+			Density = 0,
+			Offset = 0,
+			Color = Color3.fromRGB(128, 128, 128),
+			Decay = Color3.fromRGB(128, 128, 128),
+			Glare = 0,
+			Haze = 0,
+		},
 	},
 	-- Glass-heavy interiors still get a lot of sky light.
 	BrightInterior = {

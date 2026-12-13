@@ -278,7 +278,7 @@ def cameras():
     # name: (position, look-at, vertical FOV). Hero = the reference composition:
     # wall/column close left, corridor to the door ahead, reactor right.
     CAMS["Hero"] = ((-3.6, 5.2, 3.0), (12.0, 3.2, -40.0), 70)
-    CAMS["Corridor"] = ((0.0, 5.2, 6.0), (0.0, 4.6, -64.0), 70)
+    CAMS["Corridor"] = ((-2.0, 5.2, -2.0), (0.0, 4.6, -64.0), 70)
     CAMS["Reactor"] = ((10.0, 5.2, -28.0), (40.0, 7.0, -28.0), 70)
     CAMS["HallWide"] = ((66.0, 16.0, 4.0), (38.0, 0.0, -30.0), 70)
     CAMS["Door"] = ((0.0, 5.2, -36.0), (0.0, 6.0, -64.0), 70)

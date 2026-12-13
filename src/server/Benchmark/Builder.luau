@@ -142,13 +142,17 @@ local function buildLights(parent: Instance, origin: CFrame)
 			light = surface
 		end
 		light.Color = l.color
-		light.Brightness = l.brightness;
+		light.Brightness = l.brightness * Builder.LightScale;
 		(light :: any).Range = l.range
 		light.Shadows = l.shadows
 		light.Parent = anchor
 		anchor.Parent = parent
 	end
 end
+
+-- Global multiplier on the layout's light brightness (round 1 in Studio was
+-- overexposed; exposure and neon are the main fixes, this trims overlap).
+Builder.LightScale = 0.7
 
 function Builder.build(parent: Instance, origin: CFrame?): Model
 	local at = origin or Layout.Origin
