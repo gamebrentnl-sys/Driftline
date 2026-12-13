@@ -83,6 +83,8 @@ function MatchService.new()
 	self._connections = {} :: { RBXScriptConnection }
 	self._lastRequest = {} :: { [Player]: number }
 	self._ending = false
+	self._debugStart = false -- the debug start key was pressed (Studio only)
+	self._aborted = false -- the running match was cut short with the debug abort key
 	self._watch = {} :: { [any]: { RBXScriptConnection } }
 	self._watching = {} :: { [Player]: boolean }
 	self.downed = DownedService.new(self)
@@ -184,6 +186,10 @@ function MatchService:_runLobby()
 	local settings = self.settings
 	self.folder:SetAttribute("Debug", settings.debug)
 	self.folder:SetAttribute("MinPlayers", settings.minPlayersToStart)
+	local manual = MatchConfig.manualStart()
+	self.folder:SetAttribute("DebugControls", MatchConfig.debugControlsEnabled())
+	self.folder:SetAttribute("ManualStart", manual)
+	self._debugStart = false
 	self:_setState(States.Waiting, nil)
 
 	local countdownEnds: number? = nil
@@ -194,9 +200,15 @@ function MatchService:_runLobby()
 		-- The countdown only runs once the map (terrain, locations) is built. With no attribute
 		-- (an old arena path) the lobby behaves as before.
 		local mapReady = Workspace:GetAttribute("DriftlineMapReady") ~= false
-		if count >= settings.minPlayersToStart and mapReady then
+		-- Debug mode: wait for the start key unless the auto-start attribute is on. Re-read each
+		-- tick so a Workspace attribute change in Studio works without a restart.
+		manual = MatchConfig.manualStart()
+		self.folder:SetAttribute("ManualStart", manual)
+		local released = not manual or self._debugStart
+		if count >= settings.minPlayersToStart and mapReady and released then
 			if not countdownEnds then
-				countdownEnds = now + settings.lobbyCountdown
+				local delay = if manual then MatchConfig.DebugControls.StartDelay else settings.lobbyCountdown
+				countdownEnds = now + delay
 				self:_setState(States.Waiting, countdownEnds)
 			elseif now >= countdownEnds then
 				return
@@ -726,7 +738,9 @@ function MatchService:_runEnding()
 		self.folder:SetAttribute("ChampionNames", "")
 	end
 
-	task.wait(settings.endScreenTime)
+	-- A debug abort skips the champion screen: you asked to go back to the lobby.
+	task.wait(if self._aborted then 0.5 else settings.endScreenTime)
+	self._aborted = false
 
 	-- Back to the lobby.
 	for _, connection in self._connections do
@@ -829,6 +843,10 @@ function MatchService:_onRequest(player: Player, request: unknown, arg: unknown)
 		self.spectate:leave(player)
 		return
 	end
+	if request == Requests.DebugStart or request == Requests.DebugAbort then
+		self:_onDebugRequest(player, request, arg)
+		return
+	end
 	if request == Requests.SetFill then
 		if type(arg) ~= "boolean" then
 			RemoteGuard.reject(player, "MatchRemote", "SetFill needs a boolean")
@@ -869,6 +887,28 @@ function MatchService:_onRequest(player: Player, request: unknown, arg: unknown)
 			return
 		end
 		ship:finishSkydive(player)
+	end
+end
+
+-- Studio debug keys. Refused on live servers (and outside debug mode) no matter what the client says.
+function MatchService:_onDebugRequest(player: Player, request: string, arg: unknown)
+	if arg ~= nil then
+		RemoteGuard.reject(player, "MatchRemote", "unexpected argument")
+		return
+	end
+	if not MatchConfig.debugControlsEnabled() then
+		RemoteGuard.reject(player, "MatchRemote", "debug controls are off")
+		return
+	end
+	if request == Requests.DebugStart then
+		if self.state == States.Waiting then
+			self._debugStart = true
+		end
+	elseif self.state ~= States.Waiting and self.state ~= States.Ending and not self._ending then
+		self._aborted = true
+		self._winner = nil
+		self._ending = true
+		self:_feed("Debug: match aborted, back to the lobby")
 	end
 end
 

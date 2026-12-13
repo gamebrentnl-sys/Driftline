@@ -24,6 +24,14 @@
 	  screen alone in Studio. It is ON automatically in Studio and OFF on live
 	  servers. To force it, set DebugShortMatch below to true or false, or give
 	  Workspace a boolean attribute "DriftlineDebugMatch" in Studio.
+
+	Debug controls (Studio only)
+	  In debug mode the match does NOT start by itself: you roam the lobby, the
+	  training areas and Coil Station, press DebugControls.StartKey (F6) to start the
+	  short match and DebugControls.AbortKey (F7) to leave a running match and return
+	  to the lobby. The server checks both (Studio + debug mode); live servers ignore
+	  them. To get the old automatic start back, give Workspace a boolean attribute
+	  "DriftlineDebugAutoStart" = true, or set DebugControls.ManualStart to false.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -167,6 +175,13 @@ MatchConfig.Debug = {
 	LegendTurnTime = 2, -- seconds per legend pick
 }
 
+MatchConfig.DebugControls = {
+	ManualStart = true, -- false = the debug match counts down by itself like before
+	StartKey = Enum.KeyCode.F6,
+	AbortKey = Enum.KeyCode.F7,
+	StartDelay = 2, -- seconds between the start key and the legend select
+}
+
 function MatchConfig.isDebug(): boolean
 	local attribute = Workspace:GetAttribute("DriftlineDebugMatch")
 	if typeof(attribute) == "boolean" then
@@ -176,6 +191,40 @@ function MatchConfig.isDebug(): boolean
 		return MatchConfig.DebugShortMatch :: boolean
 	end
 	return RunService:IsStudio()
+end
+
+-- True when the debug start / abort keys exist: Studio only, and only in debug mode.
+function MatchConfig.debugControlsEnabled(): boolean
+	return RunService:IsStudio() and MatchConfig.isDebug()
+end
+
+-- True when the lobby waits for the start key instead of counting down by itself.
+function MatchConfig.manualStart(): boolean
+	if not MatchConfig.debugControlsEnabled() then
+		return false
+	end
+	local attribute = Workspace:GetAttribute("DriftlineDebugAutoStart")
+	if typeof(attribute) == "boolean" then
+		return not attribute
+	end
+	return MatchConfig.DebugControls.ManualStart
+end
+
+-- The hint text for the current match state (nil = show nothing). Pure, so it can be tested.
+function MatchConfig.debugHint(enabled: boolean, manual: boolean, state: string): string?
+	local keys = MatchConfig.DebugControls
+	if not enabled then
+		return nil
+	end
+	if state == "Waiting" then
+		if manual then
+			return string.format("%s  start debug match", keys.StartKey.Name)
+		end
+		return nil
+	elseif state == "Ending" then
+		return nil
+	end
+	return string.format("%s  abort match, back to lobby", keys.AbortKey.Name)
 end
 
 export type Settings = {

@@ -70,6 +70,8 @@ MatchShared.Requests = {
 	PickLegend = "PickLegend", -- (legendId) lock in a legend on your turn
 	SpectateNext = "SpectateNext", -- (1 | -1) watch the next / previous living squadmate
 	LeaveMatch = "LeaveMatch", -- stop spectating and go back to the lobby
+	DebugStart = "DebugStart", -- Studio debug only: start the match now
+	DebugAbort = "DebugAbort", -- Studio debug only: end the running match, back to the lobby
 }
 
 -- Server -> client events.

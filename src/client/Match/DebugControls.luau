@@ -1,0 +1,76 @@
+--[[
+	DebugControls
+
+	Studio-only keys for the short debug match, plus a small hint in the bottom-left corner:
+	  F6  start the match (while the lobby waits)
+	  F7  abort the running match and go back to the lobby
+	Keys live in MatchConfig.DebugControls. The server decides whether the keys work at all
+	(Studio + debug mode only); this module just sends the request and shows the hint when the
+	server says the controls exist (folder attribute DebugControls).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+
+local States = MatchShared.States
+
+local Requests = MatchShared.Requests
+
+local DebugControls = {}
+DebugControls.__index = DebugControls
+
+function DebugControls.new(folder: Folder, remote: RemoteEvent)
+	local self = setmetatable({}, DebugControls)
+	self._folder = folder
+	self._remote = remote
+	return self
+end
+
+function DebugControls:_refresh()
+	local hint = MatchConfig.debugHint(
+		self._folder:GetAttribute("DebugControls") == true,
+		self._folder:GetAttribute("ManualStart") == true,
+		self._folder:GetAttribute("State") or States.Waiting
+	)
+	self._label.Visible = hint ~= nil
+	self._label.Text = hint or ""
+end
+
+function DebugControls:start()
+	local gui = HudStyle.screenGui(Players.LocalPlayer, "DriftlineDebugControls", 6, true)
+	HudStyle.hideDuringPresentation(gui)
+	self._label = HudStyle.text(gui, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -16),
+		Size = UDim2.fromOffset(320, 24),
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = HudStyle.Colors.Amber,
+		Visible = false,
+	})
+	for _, name in { "DebugControls", "ManualStart", "State" } do
+		self._folder:GetAttributeChangedSignal(name):Connect(function()
+			self:_refresh()
+		end)
+	end
+	self:_refresh()
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or self._folder:GetAttribute("DebugControls") ~= true then
+			return
+		end
+		local keys = MatchConfig.DebugControls
+		if input.KeyCode == keys.StartKey then
+			self._remote:FireServer(Requests.DebugStart)
+		elseif input.KeyCode == keys.AbortKey then
+			self._remote:FireServer(Requests.DebugAbort)
+		end
+	end)
+end
+
+return DebugControls
