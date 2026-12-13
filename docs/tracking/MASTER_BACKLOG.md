@@ -255,3 +255,12 @@ Sources: networking brief, gunplay brief §3, overnight rules.
 | D-08 | Studio test mode (dummy squadmates, attribute actions) | downed | P1 | D-01 | S/L | Integrated (**needs Studio**) | — | Person can test alone |
 | D-09 | Polish: crawl pose, rim light + VFX, minimap blips, end-screen knocks/revives | downed | P2 | D-01 | M/L | Planned | — | Spec 01 section 9 |
 | D-10 | Knockdown shield, finisher (stretch) | downed | P3 | D-01 | M/M | Planned | — | Needs its own spec |
+
+## E14 · Ping system (spec `docs/specs/ping-system.md`, `docs/PING.md`)
+
+| ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
+|---|---|---|---|---|---|---|---|---|
+| PG-01 | Contextual ping: tap/double-tap/hold, wheel, replies, squad-only server delivery, markers, feed, minimap and compass | ping | P0 | — | L/M | Integrated (unit tested; **needs Studio**) | unit (Ping.spec) | Spec A1-A17 |
+| PG-02 | Dedicated ping sounds and recorded voice lines | audio | P2 | PG-01 | M/L | Planned | — | `PingConfig.Sounds` cues exist; VO assets for `VO_<Legend>_<Key>_<n>` |
+| PG-03 | Mute-a-squadmate toggle in the squad panel | squads | P2 | squads spec | S/L | Planned | — | Sets `DL_PingMuted_<userId>` |
+| PG-04 | Big-map pings and inventory requests (`PingClient.requestAt`) | ping | P3 | map, loot | M/L | Planned | — | Spec 3, 9.2 |

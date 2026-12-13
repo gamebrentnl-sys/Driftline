@@ -174,4 +174,55 @@ if gunplayFolder then
 	log("sent bad gunplay requests (server Output: '[Gunplay] rejected ...')")
 end
 
+-- ─── Ping (validated by PingService; logs '[Security] refused PingRequest') ─
+local pingFolder = ReplicatedStorage:FindFirstChild("DriftlinePing")
+if pingFolder then
+	local request = pingFolder:WaitForChild("PingRequest") :: RemoteEvent
+	local events = pingFolder:WaitForChild("PingEvent") :: RemoteEvent
+	local acks = 0
+	local connection = events.OnClientEvent:Connect(function(payload)
+		if type(payload) == "table" and payload.op == "Ack" and payload.id == nil then
+			acks += 1
+		end
+	end)
+	local here = character.HumanoidRootPart.Position
+	request:FireServer("not a table")
+	request:FireServer({ op = "Place", kind = "Going", pos = Vector3.new(NAN, 0, 0), clientId = 900001 })
+	request:FireServer({
+		op = "Place",
+		kind = "Going",
+		pos = here + Vector3.new(1e5, 0, 0),
+		clientId = 900002,
+	})
+	request:FireServer({ op = "Place", kind = "NotAKind", pos = here, clientId = 900003 })
+	request:FireServer({ op = "Place", kind = "Help", pos = here, clientId = 900004 }) -- not downed
+	request:FireServer({
+		op = "Place",
+		kind = "Item",
+		pos = here,
+		clientId = 900005,
+		target = Workspace.Terrain,
+	})
+	request:FireServer({ op = "Place", kind = string.rep("x", 5000), pos = here, clientId = 900006 })
+	request:FireServer({ op = "Reply", id = 123456 }) -- someone else's / unknown ping
+	request:FireServer({ op = "Cancel", id = 123456 })
+	local big = { op = "Place" }
+	for i = 1, 1000 do
+		big["k" .. i] = i
+	end
+	request:FireServer(big)
+	-- Flood: 100 valid pings in one frame; only about burst + rate may be placed.
+	for i = 1, 100 do
+		request:FireServer({
+			op = "Place",
+			kind = "Going",
+			pos = here + Vector3.new(0, 0, -20),
+			clientId = 901000 + i,
+		})
+	end
+	task.wait(1.5)
+	connection:Disconnect()
+	log(string.format("ping: %d rejections acknowledged (expect 6 + about 90 from the flood)", acks))
+end
+
 log("done. Compare with docs/NETWORK_SECURITY.md, Studio test procedure.")

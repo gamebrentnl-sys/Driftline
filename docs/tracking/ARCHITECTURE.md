@@ -63,6 +63,7 @@ modules (below) or `WaitForChild`, never through globals.
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
 | HUD + menu | — | `Hud/HudStyle`, `Minimap`, `MapZones`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`, `Prompts`; `Menu/Menu`, `MenuKit`, `Settings`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
 | Loot + inventory | `Loot/Inventory`, `LootRegistry`, `LootSpawner`, `DeathBox`, `UseItems`, `LootService`, `TestRoom`, `LootMain.server` | (part D) | `Loot/ItemCatalog`, `LootConfig`, `InventoryMath`, `LootTables`, `LootNet`, `LedgerSync`, `LootBox` | loot |
+| Ping | `Ping/PingService`, `PingValidation`, `PingTestObjects` | `Ping/PingClient`, `PingInput`, `PingTarget`, `PingWheel`, `PingMarkers`, `PingFeed`, `PingVoice`, `PingColors` | `Ping/PingConfig`, `PingKinds`, `PingMath`, `PingGesture`, `PingSlots`, `PingLines` | ping (docs/PING.md) |
 | Security | `Security/RemoteGuard`, `SecurityConfig`, `MovementMonitor`, `MovementCheck`, `SelfTest`; `Gunplay/HitValidation` | `SecurityProbe` (Studio only) | — | net |
 | Materials | — | — | `Graphics/MaterialLibrary` (uses MaterialVariants if imported, else built-in materials) | gfx |
 
@@ -93,6 +94,7 @@ modules (below) or `WaitForChild`, never through globals.
 | `ReplicatedStorage.GunplayRemotes` | `Equip`, `Reload`, `Fire`, `Hit` | `ShotFired`, `HitConfirmed`, `DamageTaken`, `AmmoCorrected` |
 | ability remotes (`AbilityRemotes`) | `Request`, `Debug` (legend select + test cheats) | `Result`, `Reveal`, `Effect` |
 | `ReplicatedStorage.DriftlineLoot` | `Pickup`, `Drop`, `Use`, `EquipSlot`, `BoxTake` | `InventorySnapshot`, `InventoryDiff`, `Feedback`, `LootNear` |
+| `ReplicatedStorage.DriftlinePing` | `PingRequest` (`Place`, `Reply`, `Cancel`) | `PingEvent` (`Add`, `Update`, `Remove`, `Ack`), squad only |
 | `ReplicatedStorage.DriftlineMatch.MatchRemote` | (see match-loop.md) | (see match-loop.md) |
 
 No `RemoteFunction`s. Every client→server remote goes through `Security/RemoteGuard` (argument

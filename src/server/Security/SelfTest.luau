@@ -174,6 +174,38 @@ test("observed speed matches the real speed", function()
 	expect(speed ~= nil and math.abs(speed - 30) < 0.01, "speed " .. tostring(speed))
 end)
 
+-- ─── Ping ───────────────────────────────────────────────────────────────────
+test("ping validation refuses hostile payloads", function()
+	local PingValidation = require(script.Parent.Parent.Ping.PingValidation)
+	local ctx = {
+		alive = true,
+		downed = false,
+		skydiving = false,
+		matchEnding = false,
+		squadId = 1,
+		allowSolo = false,
+		headPos = Vector3.zero,
+		resolveTarget = function()
+			return nil
+		end,
+	}
+	local function place(extra: { [string]: any })
+		local payload = { op = "Place", kind = "Going", pos = Vector3.new(0, 0, -50), clientId = 1 }
+		for key, value in extra do
+			payload[key] = value
+		end
+		return PingValidation.validatePlace(payload, ctx)
+	end
+	expect(place({}) ~= nil, "clean ping accepted")
+	expect(place({ pos = Vector3.new(NAN, 0, 0) }) == nil, "NaN position")
+	expect(place({ pos = Vector3.new(1e6, 0, 0) }) == nil, "far position")
+	expect(place({ kind = "Nope" }) == nil, "unknown kind")
+	expect(place({ kind = "Help" }) == nil, "Help while not downed")
+	expect(place({ kind = "Item" }) == nil, "Item without target")
+	expect(place({ clientId = NAN }) == nil, "NaN client id")
+	expect(select(1, PingValidation.opOf("x")) == nil, "string payload")
+end)
+
 function SelfTest.run(): (number, number)
 	local passed, failed = 0, 0
 	for _, case in cases do

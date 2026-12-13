@@ -92,6 +92,41 @@ function Settings.sections(): { Section }
 			},
 		},
 		{
+			title = "Communication",
+			items = {
+				{
+					id = "DL_PingScale",
+					label = "Ping marker size",
+					kind = "slider",
+					default = 1,
+					min = 0.75,
+					max = 1.5,
+					step = 0.05,
+					format = percent,
+				},
+				{
+					id = "DL_PingVoice",
+					label = "Ping voice lines",
+					description = "Spoken lines when a squadmate pings (text always shows)",
+					kind = "toggle",
+					default = true,
+				},
+				{
+					id = "DL_PingFeed",
+					label = "Ping text feed",
+					kind = "toggle",
+					default = true,
+				},
+				{
+					id = "DL_PingBeam",
+					label = "Ping light beam",
+					description = "A beam of light at location pings",
+					kind = "toggle",
+					default = true,
+				},
+			},
+		},
+		{
 			title = "Camera",
 			items = {
 				{
