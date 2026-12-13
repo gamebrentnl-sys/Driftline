@@ -99,7 +99,11 @@ end
 
 -- Hidden unless the F3 debug labels are on, photo mode is on, or a test key forced it.
 local function showStatus(seconds: number?, forced: boolean?)
-	if not forced and player:GetAttribute("DL_DebugLabels") ~= true and not PhotoMode.active() then
+	-- Never over a screenshot: photo mode hides this label even when a key forced it.
+	if PhotoMode.active() then
+		return
+	end
+	if not forced and player:GetAttribute("DL_DebugLabels") ~= true then
 		return
 	end
 	statusToken += 1

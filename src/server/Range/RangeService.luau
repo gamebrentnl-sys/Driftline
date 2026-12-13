@@ -126,7 +126,7 @@ end
 
 local function applyInfinite(player: Player)
 	local on = infinitePref[player] ~= false
-	if modes[player] then
+	if modes[player] or Inventory.isActive(player) then
 		player:SetAttribute(RangeNet.InfiniteAmmoAttribute, on)
 		Inventory.setInfiniteAmmo(player, on)
 	end

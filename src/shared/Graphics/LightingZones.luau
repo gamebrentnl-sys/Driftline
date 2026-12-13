@@ -112,15 +112,27 @@ LightingZones.Profiles = {
 	-- one side, so it only softens the outdoor light; the lamps do the rest.
 	Shed = {
 		-- Studio shots: first 7.7 median (too dark), then 54.8 with 45 % bright (too much); this is the middle.
-		ExposureOffset = 0.25,
-		Ambient = Color3.fromRGB(95, 98, 104),
+		ExposureOffset = 0.3,
+		Ambient = Color3.fromRGB(122, 124, 130),
 		EnvironmentDiffuseScale = 0.85,
 		EnvironmentSpecularScale = 0.7,
-		Bloom = { Intensity = 0.35, Size = 20, Threshold = 1.6 },
-		Contrast = 0.22,
+		Bloom = { Intensity = 0.18, Size = 18, Threshold = 2.2 },
+		Contrast = 0.06,
 		Saturation = -0.1,
 		TintColor = Color3.fromRGB(252, 250, 246),
 		PrioritizeLightingQuality = false,
+	},
+	-- Proving Yard outdoors: the sky-lit scene read flat and bright (median L* 70, 4-7 %
+	-- dark). Lower exposure, more contrast, less colour; the shed has its own zone.
+	Yard = {
+		ExposureOffset = -0.55,
+		Ambient = Color3.fromRGB(40, 44, 52),
+		EnvironmentDiffuseScale = 0.55,
+		EnvironmentSpecularScale = 0.8,
+		Bloom = { Intensity = 0.2, Size = 18, Threshold = 1.5 },
+		Contrast = 0.32,
+		Saturation = -0.16,
+		TintColor = Color3.fromRGB(248, 250, 252),
 	},
 	-- Main menu hangar (frontend presentation): a touch darker base than a
 	-- play interior so the hero's key and rim lights do the shaping, gentle

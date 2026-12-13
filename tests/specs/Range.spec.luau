@@ -149,6 +149,15 @@ return function(t, place)
 		t.eq(shed.PrioritizeLightingQuality, false)
 	end)
 
+	t.test("range config: the Yard outdoor profile is darker and more contrasty than the shed", function()
+		local yard = LightingZones.Profiles.Yard
+		t.ok(yard ~= nil and yard.ExposureOffset < 0 and yard.Saturation < 0)
+		t.ok(yard.Contrast > LightingZones.Profiles.Shed.Contrast)
+		for _, rack in L.Armory.Racks do
+			t.ok(rack.stocked == true or rack.id == "Heavy" or rack.id == "Energy" or rack.id == "Long")
+		end
+	end)
+
 	t.test("range config: part budget matches the spec", function()
 		t.ok(RangeConfig.PartBudget.Total <= 2500)
 	end)

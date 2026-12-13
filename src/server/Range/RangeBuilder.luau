@@ -308,6 +308,10 @@ local function buildArmory(yard: Model)
 	-- Racks, shelves, armor stands, hooks (FR-D fills them with loot).
 	local shelfTop = 3.3
 	for _, rack in a.Racks do
+		-- Racks for weapon classes that do not exist yet stay unbuilt (no empty racks).
+		if not rack.stocked then
+			continue
+		end
 		RangeKit.rack(
 			m,
 			CFrame.new(rack.x, 0, rack.z + 0.6) * WorldKit.FACE.S,
@@ -379,10 +383,10 @@ local function buildArmory(yard: Model)
 	-- Lamps: four warm over the racks and shelves, two cool floods at the firing line.
 	local sodium = RangeKit.Light.Sodium
 	for _, x in { -38, -18, 21, 42 } do
-		RangeKit.hangingLamp(m, Vector3.new(x, 11, -210), sodium, 48, 2.6, 4)
+		RangeKit.hangingLamp(m, Vector3.new(x, 11, -210), sodium, 48, 2.2, 4)
 	end
 	for _, x in { -30, 30 } do
-		RangeKit.hangingLamp(m, Vector3.new(x, 12, -236), RangeKit.Light.Flood, 60, 3, 3)
+		RangeKit.hangingLamp(m, Vector3.new(x, 12, -236), RangeKit.Light.Flood, 60, 2.4, 3)
 	end
 
 	-- Contact strips along the base of the wall are in wallSegment; scuff band at the firing line.
@@ -390,6 +394,27 @@ local function buildArmory(yard: Model)
 
 	-- Lighting zone (profile Shed) covering the covered part of the shed.
 	LightingZones.makeZone(yard, "ShedZone", CFrame.new(L.ShedZone.center), L.ShedZone.size, "Shed")
+	-- Outdoor zones around it (the first zone that contains the camera wins, so none overlap
+	-- the shed): lanes and long field, the road, and the two flanks of the shed.
+	local zy, zh = 60, 260
+	local function outdoor(name: string, minX: number, maxX: number, minZ: number, maxZ: number)
+		LightingZones.makeZone(
+			yard,
+			name,
+			CFrame.new((minX + maxX) / 2, zy, (minZ + maxZ) / 2),
+			Vector3.new(maxX - minX, zh, maxZ - minZ),
+			"Yard"
+		)
+	end
+	local b = L.Bounds
+	local shedMinZ = L.ShedZone.center.Z - L.ShedZone.size.Z / 2
+	local shedMaxZ = L.ShedZone.center.Z + L.ShedZone.size.Z / 2
+	local shedMinX = L.ShedZone.center.X - L.ShedZone.size.X / 2
+	local shedMaxX = L.ShedZone.center.X + L.ShedZone.size.X / 2
+	outdoor("YardLanesZone", b.minX, b.maxX, b.minZ, shedMinZ - 0.5)
+	outdoor("YardRoadZone", b.minX, b.maxX, shedMaxZ + 0.5, -40)
+	outdoor("YardFlankWestZone", b.minX, shedMinX - 0.5, shedMinZ - 0.5, shedMaxZ + 0.5)
+	outdoor("YardFlankEastZone", shedMaxX + 0.5, b.maxX, shedMinZ - 0.5, shedMaxZ + 0.5)
 end
 
 -- ─── Firing line and lanes ──────────────────────────────────────────────────

@@ -87,19 +87,9 @@ function RangeClient.start(gunplay: any, bench: any?)
 		remoteAction = RangeNet.waitForRemote(RangeNet.Remotes.RangeAction, 60)
 	end)
 
-	-- Infinite ammo is personal but the server owns the ledger: the console's choice goes up
-	-- as an action, and the server's attribute (also set on entering) is mirrored back.
+	-- Infinite ammo is personal but the server owns the ledger: the console's click sends the
+	-- action itself (RangeConsole), and the server's attribute (also set on entering) is mirrored back.
 	local infiniteKey = RangeSettings.personalAttribute("InfiniteAmmo")
-	player:GetAttributeChangedSignal(infiniteKey):Connect(function()
-		local wantOn = player:GetAttribute(infiniteKey) ~= "Off"
-		if
-			remoteAction
-			and isActive()
-			and wantOn ~= (player:GetAttribute(RangeNet.InfiniteAmmoAttribute) == true)
-		then
-			remoteAction:FireServer(if wantOn then "InfiniteOn" else "InfiniteOff")
-		end
-	end)
 	player:GetAttributeChangedSignal(RangeNet.InfiniteAmmoAttribute):Connect(function()
 		local server = player:GetAttribute(RangeNet.InfiniteAmmoAttribute)
 		if type(server) == "boolean" then
