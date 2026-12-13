@@ -12,10 +12,16 @@ names, icons or layouts.
   grime in seams, never dirt everywhere. TTK-level texture detail is the bar for close range.
 
 ## Color
-- Structure: neutral whites and greys, steel blue, dark navy.
-- Light: neutral sun outdoors; interiors cool blue-white. Color comes from local lights.
-- Accents (sparingly, so they pop): orange and red (bands, door trims, hazard), energy blue
-  (coils, strips, sights, muzzle flash). Glasshouse may use green/cyan.
+(Rules from `docs/specs/visual-art-pass.md` section 5; values in `SciFiKit.Colors`.)
+- Structure: at least 85 % of surfaces are near-neutral (chroma C* < 10): painted steel at L* 30-45,
+  floors L* 22-24, concrete L* ~49. No blue-tinted floors, no checkerboard.
+- Colour lives in light and in a few accents, not in surfaces. Accents together stay at 5-8 % of a
+  frame: muted orange/rust (door-wall band, door trims, hazard stripes at the reactor), energy blue
+  (reactor, coils, a few status lights). At most two loud accent colours visible in any shot.
+- The loud kick-plate band is used on one wall per room (the door wall); other walls use `Steel`.
+- Light colour: cool work light (~6500 K) for overhead pools, warm practicals (~3000 K) at doors,
+  desks and under the catwalk, energy blue only from the reactor and coils (`SciFiKit.LightColors`).
+- Signage panels (`OffWhite`) stay under 3 % of a frame. Glasshouse may still use green/cyan.
 
 ## Light
 - Every light has a visible source (fixture, strip, coil, screen). A real light sits next to

@@ -77,10 +77,16 @@ local function wallWithDoor(
 	length: number,
 	height: number,
 	doorWidth: number?,
-	doorOffset: number?
+	doorOffset: number?,
+	banded: boolean? -- true on a room's door wall: the one wall that gets the loud base band
 )
+	local wallOptions = WALL_OPTIONS
+	if banded then
+		wallOptions = table.clone(WALL_OPTIONS)
+		wallOptions.bandColor = C.Band
+	end
 	if not doorWidth then
-		SciFiKit.wall(parent, base, length, height, nil, WALL_OPTIONS)
+		SciFiKit.wall(parent, base, length, height, nil, wallOptions)
 		return
 	end
 	local offset = doorOffset or 0
@@ -93,7 +99,7 @@ local function wallWithDoor(
 		leftLength,
 		height,
 		nil,
-		WALL_OPTIONS
+		wallOptions
 	)
 	SciFiKit.wall(
 		parent,
@@ -101,7 +107,7 @@ local function wallWithDoor(
 		rightLength,
 		height,
 		nil,
-		WALL_OPTIONS
+		wallOptions
 	)
 	-- Above the door.
 	local above = height - doorHeight - 1.4
@@ -266,7 +272,15 @@ local function hall(folder: Instance, origin: CFrame)
 	})
 
 	-- Walls face into the room (-Z of each wall's base points inward).
-	wallWithDoor(folder, origin * CFrame.new(0, 0, -D / 2) * CFrame.Angles(0, math.pi, 0), W, H, doorW)
+	wallWithDoor(
+		folder,
+		origin * CFrame.new(0, 0, -D / 2) * CFrame.Angles(0, math.pi, 0),
+		W,
+		H,
+		doorW,
+		nil,
+		true
+	)
 	wallWithDoor(folder, origin * CFrame.new(0, 0, D / 2), W, H, doorW, -8)
 	windowWall(folder, origin * CFrame.new(-W / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), D, H, doorW)
 	SciFiKit.wall(
@@ -305,8 +319,8 @@ local function hall(folder: Instance, origin: CFrame)
 		2.8,
 		{ color = LC.Energy, range = 24, brightness = 1.6, shadows = false }
 	)
-	-- Keep-clear lines around the coils.
-	for _, c in { { 0, -16, 9 }, { -14, 14, 6 }, { 10, 22, 6 } } do
+	-- Keep-clear box around the reactor only (the coils lose theirs).
+	for _, c in { { 0, -16, 9 } } do
 		local center = (origin * CFrame.new(c[1], 0, c[2])).Position
 		local r = c[3]
 		local corners = {
@@ -324,8 +338,8 @@ local function hall(folder: Instance, origin: CFrame)
 		folder,
 		(origin * CFrame.new(-4, 0, -D / 2 + 2)).Position,
 		(origin * CFrame.new(-4, 0, D / 2 - 2)).Position,
-		0.35,
-		C.LampWhite
+		0.21, -- 60 % width
+		C.OffWhite
 	)
 
 	-- Catwalk along the right wall with a ramp at the back.
@@ -394,7 +408,8 @@ local function hall(folder: Instance, origin: CFrame)
 	SciFiKit.duct(
 		folder,
 		{ at(-24, H - 4, -D / 2 + 2), at(-24, H - 4, 20), at(6, H - 4, 20), at(6, H - 4, D / 2 - 2) },
-		2.6
+		2.6,
+		C.DuctAccent -- the one muted-teal duct run of the hall
 	)
 	SciFiKit.duct(folder, { at(18, H - 3.5, -D / 2 + 2), at(18, H - 3.5, -10), at(0, H - 3.5, -10) }, 2)
 	for k, y in { 15, 16.2, 17.4 } do
@@ -402,7 +417,7 @@ local function hall(folder: Instance, origin: CFrame)
 			at(-W / 2 + 1.6, y, -D / 2 + 1),
 			at(-W / 2 + 1.6, y, -8),
 			at(-W / 2 + 1.6 + k * 0.1, y, D / 2 - 1),
-		}, 0.9, if k == 2 then C.Band else C.Steel)
+		}, 0.9, if k == 2 then C.Rust else C.Steel)
 	end
 	SciFiKit.cables(folder, at(-W / 2 + 2, 19, -30), at(-W / 2 + 2, 19, -6), 2.5, 3)
 	SciFiKit.cables(folder, at(W / 2 - 2, 20, 0), at(W / 2 - 2, 20, 26), 3, 4)
@@ -475,7 +490,7 @@ local function controlRoom(folder: Instance, origin: CFrame)
 		WALL_OPTIONS
 	)
 	-- Back wall gets an outside door so the room is a second way in.
-	wallWithDoor(folder, center * CFrame.new(0, 0, D / 2), W, H, 6)
+	wallWithDoor(folder, center * CFrame.new(0, 0, D / 2), W, H, 6, nil, true)
 	for _, z in { -9, 0, 9 } do
 		SciFiKit.console(folder, center * CFrame.new(-W / 2 + 3, 0, z) * CFrame.Angles(0, -math.pi / 2, 0), 6)
 	end
@@ -505,7 +520,7 @@ function CoilStation.build(parent: Instance, origin: CFrame): (Folder, Vector3)
 		"Apron",
 		Vector3.new(CoilStation.WIDTH + 80, 2, CoilStation.DEPTH + 80 + CoilStation.CORRIDOR_LENGTH * 2),
 		origin * CFrame.new(-10, -2, 0),
-		Color3.fromRGB(70, 74, 82),
+		C.Concrete,
 		Enum.Material.Concrete
 	)
 	hall(folder, origin)
