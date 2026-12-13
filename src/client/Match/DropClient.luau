@@ -28,6 +28,7 @@ local CAMERA_DISTANCE = 140
 local CAMERA_HEIGHT = 25
 local ACTION_JUMP = "DriftlineShipJump"
 local ACTION_HANDOFF = "DriftlineShipHandOff"
+local ACTION_UNLINK = "DriftlineShipUnlink"
 
 local DropClient = {}
 DropClient.__index = DropClient
@@ -116,9 +117,17 @@ function DropClient:_bindActions()
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, 3000, Enum.KeyCode.H, Enum.KeyCode.ButtonY)
+	-- Stay aboard when the jumpmaster jumps: break formation now.
+	ContextActionService:BindActionAtPriority(ACTION_UNLINK, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			self._remote:FireServer(Requests.BreakOff)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3000, Enum.KeyCode.X, Enum.KeyCode.ButtonX)
 end
 
 function DropClient:_unbindActions()
+	ContextActionService:UnbindAction(ACTION_UNLINK)
 	ContextActionService:UnbindAction(ACTION_JUMP)
 	ContextActionService:UnbindAction(ACTION_HANDOFF)
 end

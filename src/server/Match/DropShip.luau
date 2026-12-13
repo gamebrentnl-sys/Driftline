@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local MovementHandoff = require(ReplicatedStorage.Shared.Match.MovementHandoff)
+local ShipRules = require(ReplicatedStorage.Shared.Match.ShipRules)
 
 local PlayerAttributes = MatchShared.PlayerAttributes
 local CharacterAttributes = MatchShared.CharacterAttributes
@@ -49,6 +50,7 @@ type Skydiver = {
 	character: Model,
 	root: BasePart,
 	startedAt: number,
+	overSince: number?, -- when this follower first strayed too far from its leader
 }
 
 function DropShip.new(folder: Folder, rng: Random, flightTime: number)
@@ -62,7 +64,10 @@ function DropShip.new(folder: Folder, rng: Random, flightTime: number)
 	self._connection = nil :: RBXScriptConnection?
 	self._lastLandedCheck = 0
 	self._finished = false
+	self._lastHandOff = {} :: { [number]: number } -- squadId -> time of the last hand-off
 	self.onLanded = nil :: ((Player) -> ())?
+	self.onJumpmasterChanged = nil :: ((number, Player) -> ())? -- (squadId, new jumpmaster)
+	self.onFormationLost = nil :: ((Player) -> ())? -- a follower was cut loose by the server
 	return self
 end
 
@@ -100,11 +105,20 @@ function DropShip:positionAt(now: number): CFrame
 	return CFrame.lookAt(position, position + (self.endPosition - self.startPosition))
 end
 
--- squads: list of { squadId, players } with the jumpmaster first.
+-- squads: list of { squadId, players }. The player flagged with the Jumpmaster
+-- attribute (the last legend picker) leads; without a flag the first player does.
+-- The jumpmaster is seated first.
 function DropShip:launch(squads: { { squadId: number, players: { Player } } })
 	self:_planPath()
 	local seat = 0
 	for _, squad in squads do
+		for index, player in squad.players do
+			if player:GetAttribute(PlayerAttributes.Jumpmaster) == true then
+				table.remove(squad.players, index)
+				table.insert(squad.players, 1, player)
+				break
+			end
+		end
 		for index, player in squad.players do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -237,6 +251,41 @@ function DropShip:_checkSkydivers(now: number)
 		local settled = hit ~= nil and math.abs(root.AssemblyLinearVelocity.Y) < 4
 		if settled or now - skydiver.startedAt > maxTime then
 			self:finishSkydive(player)
+		else
+			self:_checkFormation(skydiver, now)
+		end
+	end
+end
+
+-- A follower that stays too far from its leader is cut loose (stuck formation after lag).
+function DropShip:_checkFormation(skydiver: Skydiver, now: number)
+	local player = skydiver.player
+	local leaderId = player:GetAttribute(PlayerAttributes.FollowLeader)
+	if type(leaderId) ~= "number" or leaderId == 0 then
+		skydiver.overSince = nil
+		return
+	end
+	local leader = Players:GetPlayerByUserId(leaderId)
+	local leaderDiver = leader and self._skydivers[leader]
+	if not leaderDiver or not leaderDiver.root.Parent then
+		skydiver.overSince = nil -- leader has landed: the formation target is frozen, nothing to check
+		return
+	end
+	local skydive = MatchConfig.Skydive
+	local gap = (skydiver.root.Position - leaderDiver.root.Position).Magnitude * MatchConfig.MetersPerStud
+	local unlink, since = ShipRules.shouldUnlink(
+		gap,
+		skydiver.overSince,
+		now,
+		skydive.MaxFollowGapMeters,
+		skydive.FollowGapGrace
+	)
+	skydiver.overSince = since
+	if unlink then
+		player:SetAttribute(PlayerAttributes.FollowLeader, 0)
+		skydiver.overSince = nil
+		if self.onFormationLost then
+			self.onFormationLost(player)
 		end
 	end
 end
@@ -269,13 +318,29 @@ function DropShip:requestHandOff(player: Player)
 	if not passenger or self._jumpmasters[passenger.squadId] ~= player then
 		return
 	end
-	-- Pass to the next squadmate still aboard and linked.
+	local now = Workspace:GetServerTimeNow()
+	if now - (self._lastHandOff[passenger.squadId] or -math.huge) < MatchConfig.Ship.HandOffCooldown then
+		return
+	end
+	-- Pass to the next squadmate (by squad slot) still aboard and linked.
+	local linked = {}
 	for other, otherPassenger in self._passengers do
-		local linked = other:GetAttribute(PlayerAttributes.FollowLeader) == player.UserId
-		if other ~= player and otherPassenger.squadId == passenger.squadId and linked then
-			self:_setJumpmaster(passenger.squadId, other)
-			return
+		if
+			other ~= player
+			and otherPassenger.squadId == passenger.squadId
+			and other:GetAttribute(PlayerAttributes.FollowLeader) == player.UserId
+		then
+			table.insert(
+				linked,
+				{ userId = other.UserId, slot = other:GetAttribute(PlayerAttributes.SquadSlot) or 0 }
+			)
 		end
+	end
+	local target = ShipRules.nextJumpmaster(linked, player:GetAttribute(PlayerAttributes.SquadSlot) or 0)
+	local newLeader = target and Players:GetPlayerByUserId(target)
+	if newLeader then
+		self._lastHandOff[passenger.squadId] = now
+		self:_setJumpmaster(passenger.squadId, newLeader)
 	end
 end
 
@@ -295,6 +360,9 @@ function DropShip:_setJumpmaster(squadId: number, newLeader: Player)
 				other:SetAttribute(PlayerAttributes.Jumpmaster, false)
 			end
 		end
+	end
+	if self.onJumpmasterChanged then
+		self.onJumpmasterChanged(squadId, newLeader)
 	end
 end
 

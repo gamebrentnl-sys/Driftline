@@ -39,3 +39,22 @@ and `...:FireServer("AcceptInvite", <inviterUserId>)` on the other client.
 - Extra pure file `src/shared/Match/LobbyRoster.luau` (the invite rules), so they are testable.
   `src/server/Match/LobbySquads.luau` is the thin server wrapper.
 - `Roster:addPlayers` is kept (tests) but now goes through `SquadBuilder`; the match uses `addSquads`.
+
+## PR B (ship, skydive, squad HUD)
+- **Ship**: jumpmaster comes from the `Jumpmaster` attribute (last picker), seated first. `X` / gamepad X
+  while aboard breaks formation (you stay when the jumpmaster jumps, `Space` launches you alone).
+  Hand-off (`H`) has a 1 s squad cooldown and goes to the next linked slot (`ShipRules.nextJumpmaster`).
+  The new jumpmaster gets the "You are the jumpmaster" banner (`DropShip.onJumpmasterChanged`).
+- **Link sanity**: a follower more than 60 m from its leader for 2 s is unlinked by the server
+  (`ShipRules.shouldUnlink`, banner "Lost formation - flying solo").
+- **Drop panel** (`Match/DropPanel`): role, squadmate states, "Doors open in N" and "Auto-drop in N" (last 10 s).
+- **Dive trails** (`Match/DiveTrails`): own squad in slot colours, others warm white; Low tier or reduced
+  effects: own squad only, half lifetime.
+- **Squad cards** (`Hud/SquadCards`) bottom-left above the vitals: name, legend, shield + health, distance,
+  ult-ready pip, state (jumpmaster / in ship / skydiving / down / eliminated / left).
+- **Nameplates** (`Hud/Nameplates`): chevron + name over living squadmates through walls; Roblox's own overhead
+  names are switched off for every character (client side).
+
+Deviations in PR B: legend icons on the cards are replaced by the legend name (no Legend icons exist yet);
+default names are hidden on the client instead of the server; no "Nobody to hand off to" message yet; the
+per-mate ping mute lives in PR C with the Menu tab. Config `Trails`/`Nameplates` added to `MatchConfig`.

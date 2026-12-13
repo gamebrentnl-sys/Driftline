@@ -117,6 +117,21 @@ MatchConfig.Skydive = {
 	CameraDistance = 22, -- studs behind you while skydiving
 }
 
+-- Dive trails behind skydivers (client visuals).
+MatchConfig.Trails = {
+	OwnLifetime = 1.6,
+	EnemyLifetime = 1.0,
+	EnemyColor = Color3.fromRGB(255, 241, 220),
+	Width = 2.4,
+}
+
+-- Squadmate nameplates in the world.
+MatchConfig.Nameplates = {
+	MaxDistanceStuds = 1500,
+	NameHideMeters = 80, -- the name hides beyond this, the chevron stays
+	DistanceShowMeters = 25, -- distance text appears beyond this
+}
+
 -- ─── Ring ───────────────────────────────────────────────────────────────────
 -- Times in seconds. Damage is per tick, straight to health (Apex ring damage
 -- ignores shields). Diameter is a share of the map width: Apex maps are about

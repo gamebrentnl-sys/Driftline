@@ -11,6 +11,10 @@ local SkydiveClient = require(script.Parent.Match.SkydiveClient)
 local RingClient = require(script.Parent.Match.RingClient)
 local MatchHud = require(script.Parent.Match.MatchHud)
 local LegendSelectClient = require(script.Parent.Match.LegendSelectClient)
+local DropPanel = require(script.Parent.Match.DropPanel)
+local DiveTrails = require(script.Parent.Match.DiveTrails)
+local SquadCards = require(script.Parent.Hud.SquadCards)
+local Nameplates = require(script.Parent.Hud.Nameplates)
 
 local folder = MatchShared.waitForFolder()
 local remote = folder:WaitForChild(MatchShared.REMOTE_NAME) :: RemoteEvent
@@ -26,6 +30,10 @@ skydive:start()
 ring:start()
 hud:start()
 legendSelect:start()
+DropPanel.new(folder):start()
+DiveTrails.new():start()
+SquadCards.new(folder):start()
+Nameplates.new(folder):start()
 
 remote.OnClientEvent:Connect(function(event, text, kind)
 	if event == MatchShared.Events.Banner then
