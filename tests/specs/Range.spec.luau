@@ -654,4 +654,91 @@ return function(t, place)
 		t.ok(not farHead)
 		t.eq(far, Kestrel.Damage)
 	end)
+
+	-- ─── ArmoryPlan (FR-D) ──────────────────────────────────────────────────
+	local ArmoryPlan = shared("Range.ArmoryPlan")
+	local ItemCatalog = shared("Loot.ItemCatalog")
+	local RangeNet = shared("Range.RangeNet")
+
+	t.test("armory: every slot is a real item, a full stack, inside the shed", function()
+		local slots = ArmoryPlan.slots()
+		t.ok(#slots >= 17, "too few slots: " .. #slots)
+		local keys = {}
+		for _, slot in slots do
+			t.ok(keys[slot.key] == nil, "duplicate key " .. slot.key)
+			keys[slot.key] = true
+			local def = ItemCatalog.Items[slot.id]
+			t.ok(def ~= nil, "unknown item " .. slot.id)
+			t.eq(slot.count, def.StackSize)
+			local p = slot.position
+			t.ok(p.X > -56 and p.X < 56, "x outside the shed: " .. slot.key)
+			t.ok(p.Z <= L.Armory.BackZ and p.Z >= L.Armory.FrontZ, "z outside the shed: " .. slot.key)
+			t.ok(p.Y > 2 and p.Y < 7, "y not at chest height: " .. slot.key)
+		end
+	end)
+
+	t.test("armory: slots do not sit on top of each other", function()
+		local slots = ArmoryPlan.slots()
+		for i = 1, #slots do
+			for j = i + 1, #slots do
+				local d = (slots[i].position - slots[j].position).Magnitude
+				t.ok(d >= 1.5, string.format("%s and %s only %.2f apart", slots[i].key, slots[j].key, d))
+			end
+		end
+	end)
+
+	t.test("armory: stocks weapons, ammo, heals, shields, armor 1-5 and backpacks 1-3", function()
+		local have = {}
+		for _, slot in ArmoryPlan.slots() do
+			have[slot.id] = true
+		end
+		for _, id in
+			{ "Kestrel", "Wisp", "Breaker", "AmmoLight", "AmmoShell", "Patch", "FieldKit", "Cell", "Battery" }
+		do
+			t.ok(have[id], "missing " .. id)
+		end
+		for tier = 1, 5 do
+			t.ok(have["Armor" .. tier], "missing armor " .. tier)
+		end
+		for tier = 1, 3 do
+			t.ok(have["Backpack" .. tier], "missing backpack " .. tier)
+		end
+	end)
+
+	t.test("armory: stocked only with visitors and no live match", function()
+		t.ok(ArmoryPlan.stockWanted(1, false))
+		t.ok(not ArmoryPlan.stockWanted(0, false))
+		t.ok(not ArmoryPlan.stockWanted(3, true)) -- a match start leaves no range items
+	end)
+
+	t.test("armory: a taken slot refills after the restock delay", function()
+		t.ok(not ArmoryPlan.restockDue(nil, 10, 1.5))
+		t.ok(not ArmoryPlan.restockDue(9, 10, 1.5))
+		t.ok(ArmoryPlan.restockDue(8.5, 10, 1.5))
+	end)
+
+	t.test("armory: dropped weapons and armor despawn, loose items stay under the cap", function()
+		local loose = {
+			{ id = 1, itemId = "Kestrel", firstSeen = 0 }, -- 40 s old weapon: goes
+			{ id = 2, itemId = "Armor3", firstSeen = 35 }, -- 5 s old armor: stays
+			{ id = 3, itemId = "AmmoLight", firstSeen = 0 }, -- old ammo: stays (not a dropped kind)
+			{ id = 4, itemId = "Patch", firstSeen = 10 },
+			{ id = 5, itemId = "Cell", firstSeen = 20 },
+		}
+		local removed = ArmoryPlan.looseToRemove(loose, 40, 30, 10)
+		t.eq(#removed, 1)
+		t.eq(removed[1], 1)
+		-- Cap of 2: the oldest of the remaining four go.
+		local capped = ArmoryPlan.looseToRemove(loose, 40, 30, 2)
+		local set = {}
+		for _, id in capped do
+			set[id] = true
+		end
+		t.ok(set[1] and set[3] and set[4] and not set[2] and not set[5])
+	end)
+
+	t.test("armory: infinite ammo actions are known remote actions", function()
+		t.ok(RangeNet.Actions.InfiniteOn and RangeNet.Actions.InfiniteOff)
+		t.ok(#"InfiniteOff" <= 16)
+	end)
 end

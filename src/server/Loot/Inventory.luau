@@ -43,6 +43,7 @@ type State = {
 	dirty: boolean,
 	lastSend: number,
 	boxDropped: boolean,
+	infiniteAmmo: boolean?, -- range mode: reloads never run dry (see setInfiniteAmmo)
 }
 
 local Inventory = {}
@@ -117,7 +118,11 @@ local function push(player: Player, state: State)
 	local inv = state.inv
 	if state.active then
 		local ledger = GunplayServer.getLedger(player)
-		if ledger and LedgerSync.push(inv, ledger, now(), ping(player)) then
+		local changed = ledger ~= nil and LedgerSync.push(inv, ledger, now(), ping(player))
+		if ledger and state.infiniteAmmo then
+			ledger.infiniteReserve = true -- LedgerSync.push cleared it
+		end
+		if ledger and changed then
 			for i = 1, LootConfig.Inventory.WeaponSlots do
 				local weapon = inv.weapons[i]
 				if weapon then
@@ -221,6 +226,7 @@ function Inventory.activate(player: Player, kit: { InventoryMath.Item }?)
 	state.inv = InventoryMath.new()
 	state.active = true
 	state.boxDropped = false
+	state.infiniteAmmo = nil
 	for _, item in kit or {} do
 		InventoryMath.add(state.inv, item)
 	end
@@ -245,6 +251,7 @@ function Inventory.deactivate(player: Player)
 		return
 	end
 	state.active = false
+	state.infiniteAmmo = nil
 	state.inv = InventoryMath.new()
 	local ledger = GunplayServer.getLedger(player)
 	if ledger then
@@ -256,6 +263,17 @@ function Inventory.deactivate(player: Player)
 		player:SetAttribute("AmmoReserve" .. ammoType, nil)
 	end
 	sendSnapshot(player, state)
+end
+
+-- Range mode: reloads draw nothing from the reserve while on (the client mirrors it through
+-- the RangeInfiniteAmmo player attribute). Cleared by activate and deactivate.
+function Inventory.setInfiniteAmmo(player: Player, on: boolean)
+	local state = states[player]
+	if not state or not state.active then
+		return
+	end
+	state.infiniteAmmo = if on then true else nil
+	Inventory.mutate(player, function() end)
 end
 
 -- Adds an item. Floor weapons that carry no magazine yet come with a full one.

@@ -12,6 +12,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
@@ -19,6 +20,7 @@ local RangeLayout = require(ReplicatedStorage.Shared.Range.RangeLayout)
 local RangeNet = require(ReplicatedStorage.Shared.Range.RangeNet)
 local RangeSettings = require(ReplicatedStorage.Shared.Range.RangeSettings)
 local DummyBars = require(script.Parent.DummyBars)
+local Menu = require(script.Parent.Parent.Menu.Menu)
 local RangeTargets = require(script.Parent.RangeTargets)
 local RangeConsole = require(script.Parent.RangeConsole)
 local RangeDebug = require(script.Parent.RangeDebug)
@@ -44,7 +46,7 @@ local function isActive(): boolean
 end
 RangeClient.isActive = isActive
 
-function RangeClient.start(gunplay: any)
+function RangeClient.start(gunplay: any, bench: any?)
 	if started then
 		return
 	end
@@ -60,6 +62,18 @@ function RangeClient.start(gunplay: any)
 	end
 
 	DummyBars.start()
+	-- Legend and bench consoles in the armory shed.
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
+		if who ~= player or not isActive() then
+			return
+		end
+		if prompt.Name == RangeNet.LegendPromptName then
+			-- Swapping legend keeps the inventory (AbilityService.setLegend only resets abilities).
+			Menu.get():open("Legends")
+		elseif prompt.Name == RangeNet.BenchPromptName and bench then
+			bench:setOpen(true)
+		end
+	end)
 	RangeTargets.start(gunplay)
 	RangeDebug.start()
 
@@ -71,6 +85,26 @@ function RangeClient.start(gunplay: any)
 	task.spawn(function()
 		remoteSet = RangeNet.waitForRemote(RangeNet.Remotes.RangeSet, 60)
 		remoteAction = RangeNet.waitForRemote(RangeNet.Remotes.RangeAction, 60)
+	end)
+
+	-- Infinite ammo is personal but the server owns the ledger: the console's choice goes up
+	-- as an action, and the server's attribute (also set on entering) is mirrored back.
+	local infiniteKey = RangeSettings.personalAttribute("InfiniteAmmo")
+	player:GetAttributeChangedSignal(infiniteKey):Connect(function()
+		local wantOn = player:GetAttribute(infiniteKey) ~= "Off"
+		if
+			remoteAction
+			and isActive()
+			and wantOn ~= (player:GetAttribute(RangeNet.InfiniteAmmoAttribute) == true)
+		then
+			remoteAction:FireServer(if wantOn then "InfiniteOn" else "InfiniteOff")
+		end
+	end)
+	player:GetAttributeChangedSignal(RangeNet.InfiniteAmmoAttribute):Connect(function()
+		local server = player:GetAttribute(RangeNet.InfiniteAmmoAttribute)
+		if type(server) == "boolean" then
+			player:SetAttribute(infiniteKey, if server then "On" else "Off")
+		end
 	end)
 
 	local console = RangeConsole.new({

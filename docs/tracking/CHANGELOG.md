@@ -1,5 +1,8 @@
 # Changelog (main)
 
+## Firing range FR-D: armory loot, range inventory mode, infinite ammo, consoles
+- New pure `ArmoryPlan`, server `Armory` (17 slots as `LootRegistry` floor items, restock, drop despawn, cap, cleared when the range empties or a match starts). `RangeService` activates an empty loot inventory for players in the range and ends it on leaving, death or match start; legend and bench console prompts; infinite ammo through `RangeAction` plus the additive `Inventory.setInfiniteAmmo`.
+
 ## Visual art pass: undo the overshoot, add live tuning
 - PR 95 overshot (hall p50 50, bright 30 %). Hall spots set about 45 % of the way between PR 86 and PR 95, two soft fills instead of four, H6 shortened so it doesn't light the control room through the glass, catwalk lamps back to range 14, reactor zone +0.5, corridor stronger (zone +1.1, spots 4.4-4.8, fills 2.2). Control room values unchanged.
 - Studio-only live tuning: Workspace attributes `DL_Gain_<Room>` (server, `Interior/Tuning.luau`) and `DL_Zone_<Profile>_<Field>` (client, `ZoneLighting.luau`). See docs/GRAPHICS.md.
