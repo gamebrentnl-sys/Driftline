@@ -10,7 +10,7 @@
 
 local IconAtlas = {}
 
-IconAtlas.AtlasId = ""
+IconAtlas.AtlasId = "rbxassetid://124410876102256" -- uploaded 2026-12-13, set "" to fall back to line art
 IconAtlas.CellSize = 64
 IconAtlas.Columns = 16
 IconAtlas.Gutter = 1

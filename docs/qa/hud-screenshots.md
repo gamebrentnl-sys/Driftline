@@ -26,7 +26,7 @@ Status: **not run yet**. Needs Studio on the person's PC (Remote Control session
 
 ## Things to look at first (known risks)
 - Fonts Teko/Rajdhani/Barlow: weights unverified in Studio (`UiTheme.FallbackFonts` flag if one fails to load).
-- Icon atlas not uploaded: line-art fallbacks are in use until `IconAtlas.AtlasId` is set.
+- Icon atlas uploaded (rbxassetid://124410876102256, moderation "Reviewing" at upload): check that icons show and are not blank squares; set `IconAtlas.AtlasId = ""` to go back to line art.
 - F4 debug labels off by default; kill feed killer/weapon/headshot (PR 117) only seen in a debug match.
 
 ## Early findings (Studio session, 2026-12-13) and fixes
