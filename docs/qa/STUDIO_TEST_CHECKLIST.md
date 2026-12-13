@@ -188,3 +188,10 @@ Start a debug match (see `docs/match-loop.md`). Keys: `F` pick up, `Tab` invento
 | Q8 | Jumpmaster | Finish select | Last picker has the jumpmaster banner and goes first in the ship | UNTESTED |
 | Q9 | Disabled | `MatchConfig.LegendSelect.Enabled = false` | Straight to the ship as before | UNTESTED |
 | Q10 | Security probe | Run with SecurityProbe | Server logs refused bad legend id / invite flood, no errors | UNTESTED |
+| Q11 | Ship unlink | Aboard, press X as follower, jumpmaster presses Space | Jumpmaster leaves with the linked mates, you stay and can launch alone with Space | UNTESTED |
+| Q12 | Hand-off | Jumpmaster presses H twice quickly | Role passes once (1 s cooldown) to the next linked slot, banner for the new one | UNTESTED |
+| Q13 | Drop panel | Board the ship | Panel shows role + 3 rows, "Doors open in N", then "Auto-drop in N" in the last 10 s | UNTESTED |
+| Q14 | Trails | Skydive with a squad and look at other squads | Own squad slot colours, others warm white, gone after landing | UNTESTED |
+| Q15 | Squad cards | Land, get shot / shoot a mate (friendly fire off) | Cards show shield/health, distance, state; leaving mate shows LEFT | UNTESTED |
+| Q16 | Nameplates | Stand behind a wall from a mate | Chevron + name through the wall, none for enemies, no Roblox default names | UNTESTED |
+| Q17 | Formation gap | Teleport a follower 100 m away mid-dive | After 2 s follower is unlinked with a banner | UNTESTED |

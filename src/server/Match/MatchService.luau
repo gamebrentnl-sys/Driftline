@@ -403,6 +403,12 @@ function MatchService:_runMatch()
 
 	-- Drop ship
 	self.ship = DropShip.new(self.folder, rng, settings.shipFlightTime)
+	self.ship.onJumpmasterChanged = function(_, newLeader)
+		self:_banner(newLeader, "You are the jumpmaster", "jumpmaster")
+	end
+	self.ship.onFormationLost = function(follower)
+		self:_banner(follower, "Lost formation - flying solo", "info")
+	end
 	self.ship:launch(shipSquads)
 	self:_setState(States.Dropping, self.ship.launchTime + settings.shipFlightTime)
 	for _, entry in shipSquads do

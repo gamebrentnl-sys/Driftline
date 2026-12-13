@@ -433,7 +433,10 @@ function MatchHud:_hintText(): string
 		if self._player:GetAttribute(PlayerAttributes.Jumpmaster) == true then
 			return "[Space] Launch squad    [H] Hand off jumpmaster"
 		end
-		return "Following your jumpmaster    [Space] Launch alone"
+		if (self._player:GetAttribute(PlayerAttributes.FollowLeader) or 0) ~= 0 then
+			return "Following your jumpmaster    [Space] Launch alone    [X] Break formation"
+		end
+		return "[Space] Launch alone"
 	end
 	if self._skydive:isActive() then
 		if self._skydive.followingName then
