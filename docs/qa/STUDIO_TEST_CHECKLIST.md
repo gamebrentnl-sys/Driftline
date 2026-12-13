@@ -1,0 +1,135 @@
+# Studio test checklist
+
+The automated tests (`tests/`) cover maths and config. Everything here needs a
+real Roblox client, so it must be run by hand in Studio. **Every result is
+UNTESTED until someone fills it in**; write PASS / FAIL / BLOCKED plus the
+commit you tested (`git log -1 --oneline`).
+
+Setup for every run
+1. `git pull`, `rojo serve`, connect the Rojo plugin, press **Play** (F5).
+2. Open **View > Output** and keep it visible. Any red error line is a FAIL for the test that caused it.
+3. Press **F3** for the developer overlay (movement, FPS, frame time, ping). It is hidden by default.
+4. Short-match debug mode is on automatically in Studio.
+
+Where things are
+- Spawn / lobby: the movement course. Firing range is behind spawn, running toward −Z (dummies at 10/25/50/75/100 m, one strafing dummy).
+- Ability test range: x = −200, z ≈ −100.
+- Coil Station interior: around (−1500, 40, 200). Map slice: around (2600, 0, 300). Match arena: centre (0, 0, 9000).
+
+Keys: WASD, Shift sprint, Ctrl crouch/slide, Space jump, 1/2/3 weapons, R reload, B fire mode, right mouse ADS, Q tactical, Z ultimate, E pick up, L legend menu, P settings, ] lighting preset, [ quality tier, F3 debug HUD.
+
+## 1. Movement (compare with the feel the person approved on 2026-12-13)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| M1 | Walk / sprint speed | Walk then sprint on flat ground, read F3 | ~13.5 studs/s walking, ~20 sprinting | UNTESTED |
+| M2 | Slide from sprint | Sprint, press Ctrl | Boost to ~26-31 studs/s, slows, becomes crouch below 9 | UNTESTED |
+| M3 | Slide boost cooldown | Slide twice within 2 s | Second slide gets no boost | UNTESTED |
+| M4 | Downhill slide | Slide down the course hill | Speed builds, capped ~42 studs/s | UNTESTED |
+| M5 | 40° hill | Walk/sprint up the 40° slope | Climbable without stalling | UNTESTED |
+| M6 | Jump, coyote time | Run off a ledge, jump right after | Jump still works within 0.2 s | UNTESTED |
+| M7 | Landing | Jump from high, land | Momentum bleeds, no dead stop; fall stun only from big heights | UNTESTED |
+| M8 | Mantle / wall climb | Run at a chest-high wall and a tall wall, hold W + Space | Mantle onto the ledge; one climb per jump | UNTESTED |
+| M9 | Superglide, wall bounce, lurch | Per docs | Each works as before | UNTESTED |
+| M10 | Repeated transitions | 60 s of sprint/slide/jump/crouch spam | No stuck state, no camera drift, no Output errors | UNTESTED |
+| M11 | Doorways and interiors | Run and slide through Coil Station doors, along walls | No snagging on door frames, no camera clipping into walls | UNTESTED |
+| M12 | Detailed geometry | Run across the map slice POIs | No sudden stops on small trims or props | UNTESTED |
+| M13 | Respawn | Reset (Esc > Reset), move again | Movement works the same after respawn | UNTESTED |
+
+## 2. Weapons
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| W1 | Single fire | Kestrel, press B for Single, click | One shot per click, ammo −1 | UNTESTED |
+| W2 | Auto fire | Hold fire with Kestrel and Wisp | Fixed recoil pattern, empties the mag | UNTESTED |
+| W3 | Reload | Fire 5 shots, R | Tactical reload ~2.3 s, mag full | UNTESTED |
+| W4 | Empty reload | Empty the mag, R | Longer reload (~3.0 s) | UNTESTED |
+| W5 | Interrupted reload | R then press 2 before it ends | Reload cancels, ammo unchanged on Kestrel | UNTESTED |
+| W6 | Weapon switch | 1/2/3 rapidly for 20 s | Draw animation each time, no wrong model, no errors | UNTESTED |
+| W7 | ADS | Hold right mouse | Zoom, slower move speed, tighter spread | UNTESTED |
+| W8 | Sprint while equipped | Sprint, then fire | Short raise delay before the first shot | UNTESTED |
+| W9 | Damage numbers and shields | Shoot range dummies with each shield colour | Shield takes damage first, overflow to health, break sound | UNTESTED |
+| W10 | Headshot range | Headshot the 100 m dummy with Wisp | Counts as body (beyond Wisp's headshot range) | UNTESTED |
+| W11 | Death during fire | Stand in the ring while firing until you die | No Output errors, weapon state reset after respawn | UNTESTED |
+| W12 | Ammo sync | Fire fast, then watch for "AmmoCorrected" jumps in the ammo counter | Counter never jumps unexpectedly | UNTESTED |
+| W13 | Multiple players | Test > Clients and Servers > 2 players, shoot each other | Tracers visible on the other client, damage matches, kill registers | UNTESTED |
+| W14 | Rejected hits | Output with `LogRejectedHits = true` during W13 | Few or no rejected hits at normal ping | UNTESTED |
+
+## 3. Abilities
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| A1 | Kestrel Tailwind | Q twice, then Q again | Two dashes, third refused until a charge returns (9 s) | UNTESTED |
+| A2 | Kestrel ult | L menu > fill ult, Z | Crosswind Gate deploys | UNTESTED |
+| A3 | Lumen Sonar Dart / Tideline | At the ability range | Dummies revealed to you | UNTESTED |
+| A4 | Halden Anchor Post / Breakwall | Deploy, shoot it, pick up with E | Takes damage, can be destroyed, refund on pickup | UNTESTED |
+| A5 | Abilities + movement | Tailwind mid-slide and mid-air | Speed never drops below current, no stuck state | UNTESTED |
+| A6 | Respawn | Use abilities, reset | Cooldowns sensible after respawn, HUD correct | UNTESTED |
+
+## 4. Match flow (short-match debug mode)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| F1 | Lobby countdown | Press Play, wait | Countdown 8 s, ship launches | UNTESTED |
+| F2 | Drop and skydive | Jump from ship, dive and glide | Landing pose near ground, control returns | UNTESTED |
+| F3 | Ring | Watch rounds | Preview then closing, damage ticks outside, bypasses shield | UNTESTED |
+| F4 | Dummy eliminations | Wait | Ring eliminates dummy squads; feed shows placements | UNTESTED |
+| F5 | Champion screen | Survive to the end | Champion screen, back to lobby after 10 s | UNTESTED |
+| F6 | Repeated matches | Let 3 matches run back to back | No Output errors, no growing instance count (see P3) | UNTESTED |
+| F7 | Death in match | Die in the ring | Eliminated, respawn in lobby, can join next match | UNTESTED |
+
+## 5. Graphics presets
+
+Take every screenshot from the same spots with the same camera so runs compare:
+G-shot A = spawn looking at the course; B = lookdev area behind spawn; C = Coil Station interior from the door; D = map slice Saltworks; E = firing range from the start line in first person with Kestrel. Save as `docs/qa/screens/<commit>_<spot>_<preset>_<tier>.png`.
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| G1 | Lighting presets | ] through Frontier, Canyon, Glacier, Coast at spot A | Each applies, no leftover sky/atmosphere from the previous one | UNTESTED |
+| G2 | Quality tiers | [ through all tiers at spot E while firing | Low hides decor and clouds; combat effects stay readable | UNTESTED |
+| G3 | Interior zones | Walk into Coil Station | Lighting blends in, no black interior, back to normal outside | UNTESTED |
+| G4 | Exposure | Look at the sun and at shade | No blown-out whites, shadows not crushed | UNTESTED |
+| G5 | Materials | Spots C, D | No stretched textures, no missing materials | UNTESTED |
+| G6 | Viewmodel | Spot E, all 3 weapons, ADS | No clipping into the camera, sights line up | UNTESTED |
+| G7 | UI readability | All presets at spots A and C | HUD text readable on bright and dark backgrounds | UNTESTED |
+
+## 6. Performance (record real numbers only)
+
+Use **Ctrl+Shift+F1** (summary), **Ctrl+F6** (MicroProfiler), and the **Developer Console** (F9) Memory tab.
+
+| # | Scenario | Measure | Result |
+|---|---|---|---|
+| P1 | Idle at spawn, High tier | FPS, frame time, memory (MB), `workspace:GetDescendants()` count | UNTESTED |
+| P2 | 30 s full-auto at the firing range, High and Low | FPS min/avg, particle count, sound count | UNTESTED |
+| P3 | Before/after 3 debug matches | Memory and instance count (should not grow) | UNTESTED |
+| P4 | Coil Station interior | FPS and frame time | UNTESTED |
+| P5 | Loading | Time from Play to control | UNTESTED |
+
+Instance count snippet (paste in the Command Bar while playing):
+```lua
+print(#workspace:GetDescendants(), #game:GetService("Lighting"):GetDescendants())
+```
+
+## 7. Devices and UI
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| D1 | Resolutions | Device emulator: 1920×1080, 1366×768, 2560×1440, 21:9 | HUD inside safe area, nothing cut off | UNTESTED |
+| D2 | Phone | Device emulator: a phone preset | Medium tier picked, touch controls usable | UNTESTED |
+| D3 | Controller | Gamepad (if available): LB tactical, LB+RB ult, DPad up legend menu | All work | UNTESTED |
+
+## 8. HUD and menu (PRs 13, 16, 20)
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| H1 | Lobby HUD | Play, look around | Compass top centre turns with you, heading number matches; status panel top left; no debug text | UNTESTED |
+| H2 | Vitals | Get shot by the firing range or ring | Shield cells empty from the right in tier colour, red-pink chip trails then drains, health bar slanted; edge flash blue on shield, red on health | UNTESTED |
+| H3 | Low health | Stand in the ring until under 30% | Soft red pulsing screen edge; none / steady with Settings > Reduce flashes | UNTESTED |
+| H4 | Weapon panel | Fire, reload, switch 1/2/3, B | Big magazine number, amber under 25%, red + "[R] RELOAD" at 0, slot underline moves, fire mode chip changes | UNTESTED |
+| H5 | Abilities | Q, Z, wait | Icons in boxes, cooldown seconds when empty, pips for charges, READY pulse on ultimate | UNTESTED |
+| H6 | Minimap in match | Debug match, land | Map shows hills and buildings (light = tall), turns with you, area names, purple ring + white next ring | UNTESTED |
+| H7 | Location banner | Walk into Glasshouse | "ENTERING / GLASSHOUSE" under the compass for ~3 s; area name under the minimap | UNTESTED |
+| H8 | Signs | Walk to an area landmark | Four small signs at the foot of the tower; no giant floating names | UNTESTED |
+| H9 | Minimap zones | Pad to Coil Station, walk inside | Minimap shows the station floor plan zoomed in, no roof; hidden on the lobby course | UNTESTED |
+| H10 | Menu | L, P, gamepad Select / B | LEGENDS / ARSENAL / SETTINGS tabs, mouse free, Play switches legend, Close works | UNTESTED |
+| H11 | Settings | Change HUD size, FOV, minimap rotation, compass, reduce camera motion | Each takes effect immediately | UNTESTED |

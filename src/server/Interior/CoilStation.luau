@@ -21,6 +21,12 @@
 	   +-----------------------------------+
 	                 front door
 
+	An entry corridor (36 studs, ceiling 10) leads to the front door, so
+	the hall's 24-stud height opens up as you enter, with the reactor as
+	the first thing in view. The control room looks into the hall through
+	observation windows. Doors slide open as players approach; their leaves
+	never collide, so they cannot block movement or fights.
+
 	Fights: close range around the coils and crates, mid range down the hall,
 	height advantage from the catwalk (reachable by ramp or a mantle from the
 	crates). Three ways in: front, back and through the control room.
@@ -46,6 +52,9 @@ CoilStation.HEIGHT = 24
 CoilStation.DOOR_WIDTH = 10
 CoilStation.DOOR_HEIGHT = 11
 CoilStation.CATWALK_HEIGHT = 10
+CoilStation.CORRIDOR_LENGTH = 36
+CoilStation.CORRIDOR_WIDTH = 14
+CoilStation.CORRIDOR_HEIGHT = 10
 
 local function warmLight(parent: Instance, position: Vector3, range: number, brightness: number)
 	local anchor = SciFiKit.detail(parent, "WarmLight", Vector3.one * 0.2, CFrame.new(position), C.Orange)
@@ -81,14 +90,102 @@ local function wallWithDoor(
 		base * CFrame.new(offset, doorHeight + 1.4 + above / 2, 0.5),
 		C.Steel
 	)
+	if above > 1.5 then -- low rooms (control room) have no room for an inset panel
+		SciFiKit.detail(
+			parent,
+			"OverDoorPanel",
+			Vector3.new(doorWidth + 2, above - 1, 0.3),
+			base * CFrame.new(offset, doorHeight + 1.4 + above / 2, -0.15),
+			C.PanelInset
+		)
+	end
+	-- Animated sliding door (leaves never collide; see SciFiKit.slidingDoor).
+	SciFiKit.slidingDoor(parent, base * CFrame.new(offset, 0, -0.5), doorWidth, doorHeight)
+end
+
+--[[
+	The hall's left wall: the control room door in the middle with
+	observation windows on both sides of it (only where the control room is
+	behind, local x -15..15), solid panels further out.
+]]
+local function windowWall(parent: Instance, base: CFrame, length: number, height: number, doorWidth: number)
+	local doorHeight = CoilStation.DOOR_HEIGHT
+	local jamb = doorWidth / 2 + 1.4
+	local windowEnd = 15
+	local solid = length / 2 - windowEnd
+	SciFiKit.wall(parent, base * CFrame.new(-length / 2 + solid / 2, 0, 0), solid, height)
+	SciFiKit.wall(parent, base * CFrame.new(length / 2 - solid / 2, 0, 0), solid, height)
+	local windowWidth = windowEnd - jamb
+	for _, side in { -1, 1 } do
+		SciFiKit.windowPanel(
+			parent,
+			base * CFrame.new(side * (jamb + windowWidth / 2), 0, 0),
+			windowWidth,
+			height
+		)
+	end
+	local above = height - doorHeight - 1.4
+	part(
+		parent,
+		"OverDoor",
+		Vector3.new(doorWidth + 2.8, above, 1),
+		base * CFrame.new(0, doorHeight + 1.4 + above / 2, 0.5),
+		C.Steel
+	)
 	SciFiKit.detail(
 		parent,
 		"OverDoorPanel",
 		Vector3.new(doorWidth + 2, above - 1, 0.3),
-		base * CFrame.new(offset, doorHeight + 1.4 + above / 2, -0.15),
+		base * CFrame.new(0, doorHeight + 1.4 + above / 2, -0.15),
 		C.PanelInset
 	)
-	SciFiKit.doorFrame(parent, base * CFrame.new(offset, 0, -0.5), doorWidth, doorHeight)
+	SciFiKit.slidingDoor(parent, base * CFrame.new(0, 0, -0.5), doorWidth, doorHeight)
+end
+
+--[[
+	Entry corridor in front of the hall's front door: lower ceiling, a
+	recessed light channel, guide strips and pipe runs, and a smaller
+	sliding door to the outside at its far end. Height contrast with the
+	24-stud hall is the point: you walk in low and the hall opens up.
+]]
+local function corridor(folder: Instance, origin: CFrame)
+	local L, Wc, Hc = CoilStation.CORRIDOR_LENGTH, CoilStation.CORRIDOR_WIDTH, CoilStation.CORRIDOR_HEIGHT
+	local start = origin * CFrame.new(0, 0, -CoilStation.DEPTH / 2 - 1)
+	SciFiKit.corridor(folder, start, L, Wc, Hc)
+	-- End wall with the outer door (8 x 8), facing into the corridor.
+	local endBase = start * CFrame.new(0, 0, -L) * CFrame.Angles(0, math.pi, 0)
+	local doorW, doorH = 8, 8
+	local sideLength = (Wc - doorW) / 2 - 1.4
+	-- Too narrow for kit panels: plain steel fillers with a base band.
+	for _, side in { -1, 1 } do
+		local filler = endBase * CFrame.new(side * (Wc / 2 - sideLength / 2), 0, 0)
+		part(folder, "EndWall", Vector3.new(sideLength, Hc, 1), filler * CFrame.new(0, Hc / 2, 0.5), C.Steel)
+		SciFiKit.detail(
+			folder,
+			"EndBand",
+			Vector3.new(sideLength, 2.2, 0.3),
+			filler * CFrame.new(0, 1.1, -0.15),
+			C.Band
+		)
+	end
+	part(
+		folder,
+		"OverOuterDoor",
+		Vector3.new(doorW + 2.8, Hc - doorH - 1.4 + 1.5, 1),
+		endBase * CFrame.new(0, (doorH + 1.4 + Hc + 1.5) / 2, 0.5),
+		C.Steel
+	)
+	SciFiKit.slidingDoor(folder, endBase * CFrame.new(0, 0, -0.5), doorW, doorH)
+	-- Outside: a warm light and a sign over the door.
+	warmLight(folder, (start * CFrame.new(0, doorH + 2, -L - 3)).Position, 16, 1.4)
+	SciFiKit.warningSign(folder, start * CFrame.new(0, doorH + 2.6, -L - 1.1) * CFrame.Angles(0, math.pi, 0))
+	LightingZones.makeZone(
+		folder,
+		"CorridorZone",
+		start * CFrame.new(0, Hc / 2, -L / 2),
+		Vector3.new(Wc - 1, Hc, L - 1),
+		"Interior"
+	)
 end
 
 local function hall(folder: Instance, origin: CFrame)
@@ -101,26 +198,20 @@ local function hall(folder: Instance, origin: CFrame)
 	-- Walls face into the room (-Z of each wall's base points inward).
 	wallWithDoor(folder, origin * CFrame.new(0, 0, -D / 2) * CFrame.Angles(0, math.pi, 0), W, H, doorW)
 	wallWithDoor(folder, origin * CFrame.new(0, 0, D / 2), W, H, doorW, -8)
-	wallWithDoor(
-		folder,
-		origin * CFrame.new(-W / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
-		D,
-		H,
-		doorW,
-		0
-	)
+	windowWall(folder, origin * CFrame.new(-W / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), D, H, doorW)
 	SciFiKit.wall(folder, origin * CFrame.new(W / 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), D, H)
 
 	-- Warm light over the front and back doors.
 	warmLight(folder, (origin * CFrame.new(0, CoilStation.DOOR_HEIGHT + 3, -D / 2 + 3)).Position, 18, 1.6)
 	warmLight(folder, (origin * CFrame.new(-8, CoilStation.DOOR_HEIGHT + 3, D / 2 - 3)).Position, 18, 1.6)
 
-	-- Coils: one big one near the front, two behind it.
-	SciFiKit.coil(folder, origin * CFrame.new(0, 0, -16), 20, 3.4)
+	-- Hero reactor near the front (first thing you see from the corridor),
+	-- two coils behind it.
+	SciFiKit.reactor(folder, origin * CFrame.new(0, 0, -16), 20, 3)
 	SciFiKit.coil(folder, origin * CFrame.new(-14, 0, 14), 17, 2.8)
 	SciFiKit.coil(folder, origin * CFrame.new(10, 0, 22), 17, 2.8)
 	-- Keep-clear lines around the coils.
-	for _, c in { { 0, -16, 7 }, { -14, 14, 6 }, { 10, 22, 6 } } do
+	for _, c in { { 0, -16, 9 }, { -14, 14, 6 }, { 10, 22, 6 } } do
 		local center = (origin * CFrame.new(c[1], 0, c[2])).Position
 		local r = c[3]
 		local corners = {
@@ -259,7 +350,7 @@ local function controlRoom(folder: Instance, origin: CFrame)
 		center * CFrame.new(0, 8, -D / 2 + 0.7),
 		Color3.fromRGB(255, 140, 50)
 	)
-	SciFiKit.light(screen, "SurfaceLight", screen.Color, 14, 0.9, Enum.NormalId.Back)
+	SciFiKit.light(screen, "SurfaceLight", screen.Color, 14, 0.9, Enum.NormalId.Back).Shadows = false
 end
 
 --[[
@@ -274,13 +365,14 @@ function CoilStation.build(parent: Instance, origin: CFrame): (Folder, Vector3)
 	part(
 		folder,
 		"Apron",
-		Vector3.new(CoilStation.WIDTH + 80, 2, CoilStation.DEPTH + 80),
+		Vector3.new(CoilStation.WIDTH + 80, 2, CoilStation.DEPTH + 80 + CoilStation.CORRIDOR_LENGTH * 2),
 		origin * CFrame.new(-10, -2, 0),
 		Color3.fromRGB(70, 74, 82),
 		Enum.Material.Concrete
 	)
 	hall(folder, origin)
 	controlRoom(folder, origin)
+	corridor(folder, origin)
 
 	-- Interior light profile while the camera is inside.
 	local W, D, H = CoilStation.WIDTH, CoilStation.DEPTH, CoilStation.HEIGHT
@@ -300,7 +392,7 @@ function CoilStation.build(parent: Instance, origin: CFrame): (Folder, Vector3)
 	)
 
 	folder.Parent = parent
-	local arrival = (origin * CFrame.new(0, 4, -CoilStation.DEPTH / 2 - 14)).Position
+	local arrival = (origin * CFrame.new(0, 4, -CoilStation.DEPTH / 2 - CoilStation.CORRIDOR_LENGTH - 14)).Position
 	return folder, arrival
 end
 

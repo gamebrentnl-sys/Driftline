@@ -21,7 +21,7 @@ bright (neon, the sun, muzzle flashes). Sun rays stay subtle.
 | `src/shared/Graphics/LightingApplier.luau` | Writes a preset into `Lighting` (sun, ambient, Sky, Atmosphere, post effects). |
 | `src/shared/Graphics/GraphicsQuality.luau` | High / Medium / Low tiers for phones and low-end PCs. |
 | `src/server/Graphics.server.luau` | Applies the default preset on the server and builds the lookdev area. |
-| `src/server/Lookdev.luau` | The lookdev area behind the spawn. |
+| `src/server/Lookdev.luau` | The lookdev area behind the spawn, right of the firing range. |
 | `src/client/Graphics.client.luau` | Picks this device's quality tier, test keys, frame-rate watchdog. |
 
 ## Presets
@@ -66,7 +66,9 @@ matters more.
 
 ## Lookdev area
 
-Turn around after spawning: it is behind you (toward -Z).
+Turn around after spawning: it is behind you and to the right, next to the firing range
+(around x = 190, z = -110). It used to stand inside the firing range lane and was moved
+out of it on 2026-12-13.
 
 - **Reference spheres:** white, 18% grey, black, chrome, glass. The grey ball should show a
   warm lit side and a cooler, still-readable shadow side. Black should not disappear.
@@ -128,3 +130,24 @@ Step on the blue **TO COIL STATION** pad behind the spawn to go there.
   player's graphics slider picks the starting preset. `[` cycles presets in Play mode.
 - Combat information (muzzle flash, tracers, hit sparks on players, shields) is the same on
   every preset.
+
+## Benchmark interior and review renders (PR 25)
+
+Coil Station now has an entry corridor (ceiling 10 vs the hall's 24), sliding doors on every
+opening, a hero reactor at the front of the hall and observation windows from the control
+room. Door leaves are visual only (`CanCollide` and `CanQuery` off), so a door can never block
+movement, abilities or bullets; the server opens them when a player is within 14 studs
+(`SciFiKit.runDoors`, started from `InteriorPoi.server.luau`).
+
+Review renders without Studio:
+
+    tools/luau-smoke/runner/target/release/luaurun tools/luau-smoke/dump_interior.luau > /tmp/interior.tsv
+    python tools/blender/render_interior.py /tmp/interior.tsv docs/renders/coil_station --fast
+
+The renders use the library materials as they look after the material import (step B) and
+Cycles lighting, so they show layout and material read, not exact Roblox brightness or bloom.
+Latest set: `docs/renders/coil_station/`.
+
+Graphics presets can be picked in the settings menu (P): `GraphicsQuality.SupportsPlayerChoice`
+is on, the menu writes the player attribute `DL_GraphicsQuality` ("Auto" or a preset name) and
+`Graphics.client` applies it. "Auto" goes back to the device-based pick and the fps watchdog.

@@ -519,8 +519,26 @@ GunplayConfig.Range = {
 	StrafeDummyDistanceMeters = 30, -- a dummy that strafes left and right to practice leading
 	StrafeDummySpeed = 20, -- studs/s, Apex sprint speed
 	StrafeWidth = 30,
+	-- Extra moving targets: distance (m), speed (studs/s), lane width (studs), shield tier.
+	-- Walk speed is about 12 studs/s, sprint 20.
+	MovingDummies = {
+		{ Meters = 15, Speed = 12, Width = 18, Tier = 1 },
+		{ Meters = 60, Speed = 20, Width = 36, Tier = 2 },
+	},
 	DummyRegenDelay = 3,
 	DummyRespawnTime = 2,
+
+	-- Dummies inside the Coil Station interior (vertical slice), in the hall's
+	-- local space (origin = hall floor center, -Z = front door). Kept clear of
+	-- the coils, crates, walk lane and consoles; Tier 5 stands on the catwalk.
+	CoilStationDummies = {
+		{ Position = Vector3.new(10, 0, -32), Tier = 0 },
+		{ Position = Vector3.new(-20, 0, -8), Tier = 1 },
+		{ Position = Vector3.new(18, 0, -6), Tier = 2 },
+		{ Position = Vector3.new(-18, 0, 28), Tier = 3 },
+		{ Position = Vector3.new(28.5, 10, 0), Tier = 5 },
+	},
+	CoilStationStrafer = { Position = Vector3.new(0, 0, 31), Speed = 20, Width = 14, Tier = 3 },
 }
 
 return GunplayConfig
