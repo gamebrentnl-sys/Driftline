@@ -31,6 +31,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AbilityConfig = require(ReplicatedStorage.Shared.Abilities.AbilityConfig)
+local HeroBody = require(ReplicatedStorage.Shared.Characters.HeroBody)
 local HeroVisuals = require(ReplicatedStorage.Shared.Characters.HeroVisuals)
 local ReferenceRig = require(ReplicatedStorage.Shared.Characters.ReferenceRig)
 
@@ -187,12 +188,28 @@ function HeroArmor.remove(character: Model)
 	if folder then
 		folder:Destroy()
 	end
+	HeroBody.remove(character)
 	setBodyHidden(character, false)
 end
 
 -- Dresses `character` as `heroId`. Returns true if armor was applied.
 function HeroArmor.apply(character: Model, heroId: string): boolean
 	HeroArmor.remove(character)
+
+	-- Skinned body (spec 10 C2) first; the rigid <R15Part>_<Look> meshes below
+	-- are the fallback when only the v2 character is imported. The (empty)
+	-- folder keeps the "which hero is worn" contract of refresh() and TrainingFrame.
+	if HeroBody.apply(character, heroId) then
+		local marker = Instance.new("Model")
+		marker.Name = ARMOR_FOLDER
+		marker:SetAttribute("Hero", heroId)
+		marker:SetAttribute("Skinned", true)
+		stripAvatar(character)
+		setBodyHidden(character, true)
+		marker.Parent = character
+		return true
+	end
+
 	local templates = loadTemplates(heroId)
 	if not templates or #templates == 0 then
 		return false

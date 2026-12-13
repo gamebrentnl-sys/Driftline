@@ -150,6 +150,21 @@ function HeroPreview.makeSilhouette(): Model?
 	return model
 end
 
+-- Skinned hero bodies only deform inside a WorldModel, so a ViewportFrame parent
+-- gets one (reused when it already has it). Any other parent is used as is.
+function HeroPreview.container(parent: Instance): Instance
+	if parent:IsA("ViewportFrame") then
+		local existing = parent:FindFirstChildOfClass("WorldModel")
+		if existing then
+			return existing
+		end
+		local world = Instance.new("WorldModel")
+		world.Parent = parent
+		return world
+	end
+	return parent
+end
+
 function HeroPreview.new(parent: Instance, feet: CFrame, legendId: string?, player: Player?, source: Model?)
 	local self = setmetatable({}, HeroPreview)
 	self._parent = parent
@@ -247,7 +262,7 @@ function HeroPreview:_rebuild()
 	-- Face the camera (+Z in hangar space is toward the camera; models face -Z).
 	rig:PivotTo(self._feet * CFrame.new(0, hip + rootHalf, 0) * CFrame.Angles(0, math.pi, 0))
 	self._rootCFrame = rig:GetPivot()
-	rig.Parent = self._parent
+	rig.Parent = HeroPreview.container(self._parent)
 	self.rig = rig
 end
 
