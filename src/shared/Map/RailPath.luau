@@ -13,8 +13,16 @@
 local MapHeight = require(script.Parent.MapHeight)
 local MapLayout = require(script.Parent.MapLayout)
 
-export type Sample =
-	{ x: number, z: number, arc: number, ground: number, deck: number, dx: number, dz: number }
+export type Sample = {
+	x: number,
+	z: number,
+	arc: number,
+	ground: number,
+	deck: number,
+	dx: number,
+	dz: number,
+	halt: boolean?,
+}
 
 local RailPath = {}
 
@@ -25,6 +33,10 @@ RailPath.EndDeck = 0.6 -- the last sample sits this far above the ground (the li
 RailPath.MaxDeck = 56 -- over the Shelf saddle the deck stays below this
 RailPath.MaxGradeDegrees = 6 -- freight lines are gentle
 RailPath.StairSpacing = 300 -- target; at most 350 between stairs
+-- Stretches where the line runs at grade (a halt): { location name, radius }. The deck drops to
+-- RailPath.HaltDeck above the ground inside the radius and the grade limit ramps it back up.
+RailPath.Halts = { { name = "Gale Row", radius = 80 } }
+RailPath.HaltDeck = 0.6
 
 local cache: { Sample }? = nil
 
@@ -84,6 +96,24 @@ function RailPath.samples(): { Sample }
 		deck[i] = math.clamp(sum / n + RailPath.DeckAboveGround, RailPath.MinDeck, RailPath.MaxDeck)
 	end
 	deck[count] = out[count].ground + RailPath.EndDeck
+	-- Halts: pin the deck near the ground, then keep every other sample inside the grade cone around
+	-- the pinned ones (the line must descend early enough for the 6 degree limit).
+	local pinned: { number } = {}
+	for _, halt in RailPath.Halts do
+		local location = assert(MapLayout.location(halt.name), halt.name)
+		for i = 1, count do
+			if math.sqrt((out[i].x - location.x) ^ 2 + (out[i].z - location.z) ^ 2) <= halt.radius then
+				deck[i] = out[i].ground + RailPath.HaltDeck
+				out[i].halt = true
+				table.insert(pinned, i)
+			end
+		end
+	end
+	for _, j in pinned do
+		for i = 1, count do
+			deck[i] = math.min(deck[i], deck[j] + maxStep * math.abs(i - j))
+		end
+	end
 	for i = 2, count do
 		deck[i] = math.clamp(deck[i], deck[i - 1] - maxStep, deck[i - 1] + maxStep)
 	end
