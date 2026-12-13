@@ -1,5 +1,5 @@
 --[[
-	Frontend (server)
+	HangarMain (server)
 
 	Builds the main menu hangar (see Frontend/Hangar.luau). Everything else
 	about the menu runs on the client.
