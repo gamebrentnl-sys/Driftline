@@ -200,16 +200,11 @@ local function hall(folder: Instance, origin: CFrame)
 	)
 	SciFiKit.duct(folder, { at(18, H - 3.5, -D / 2 + 2), at(18, H - 3.5, -10), at(0, H - 3.5, -10) }, 2)
 	for k, y in { 15, 16.2, 17.4 } do
-		SciFiKit.pipe(
-			folder,
-			{
-				at(-W / 2 + 1.6, y, -D / 2 + 1),
-				at(-W / 2 + 1.6, y, -8),
-				at(-W / 2 + 1.6 + k * 0.1, y, D / 2 - 1),
-			},
-			0.9,
-			if k == 2 then C.Band else C.Steel
-		)
+		SciFiKit.pipe(folder, {
+			at(-W / 2 + 1.6, y, -D / 2 + 1),
+			at(-W / 2 + 1.6, y, -8),
+			at(-W / 2 + 1.6 + k * 0.1, y, D / 2 - 1),
+		}, 0.9, if k == 2 then C.Band else C.Steel)
 	end
 	SciFiKit.cables(folder, at(-W / 2 + 2, 19, -30), at(-W / 2 + 2, 19, -6), 2.5, 3)
 	SciFiKit.cables(folder, at(W / 2 - 2, 20, 0), at(W / 2 - 2, 20, 26), 3, 4)
