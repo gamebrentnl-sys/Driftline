@@ -44,6 +44,29 @@ GunplayConfig.TracerLength = 9 -- studs, visual only
 GunplayConfig.TracerWidth = 0.07
 GunplayConfig.TracerEveryNthShot = 1 -- 1 = every bullet draws a tracer
 
+-- Muzzle flash, impacts and casings (src/client/Gunplay/WeaponEffects.luau).
+-- Weapons can set FlashColor and FlashScale; otherwise these defaults are used.
+GunplayConfig.Effects = {
+	DefaultFlashColor = Color3.fromRGB(110, 190, 255), -- energy blue, also tracers
+	FlashScale = 1,
+	FlashTime = 0.05, -- seconds on screen
+	FlashPetals = 4,
+	FlashSparks = 6,
+	FlashSmoke = 2,
+	FlashLightRange = 14,
+	FlashLightBrightness = 4,
+	ImpactColor = Color3.fromRGB(255, 190, 110),
+	CharacterImpactColor = Color3.fromRGB(255, 90, 70),
+	ImpactSparks = 10,
+	ImpactDust = 3,
+	ScorchLifetime = 12,
+	MaxScorches = 60,
+	CasingColor = Color3.fromRGB(214, 162, 70),
+	ShellColor = Color3.fromRGB(200, 45, 40),
+	CasingLifetime = 1.6,
+	MaxCasings = 30,
+}
+
 -- ─── Aiming down sights ─────────────────────────────────────────────────────
 GunplayConfig.AdsToggle = false -- true = click right mouse to toggle ADS, false = hold
 -- 1.0 keeps the same "feel" between hipfire and ADS: sensitivity is scaled by
@@ -273,6 +296,7 @@ GunplayConfig.Weapons.Kestrel = {
 	ViewKick = { Back = 0.12, Pitch = 2.2, Roll = 1.2 },
 	Color = Color3.fromRGB(70, 78, 90),
 	AccentColor = Color3.fromRGB(255, 140, 40),
+	FlashColor = Color3.fromRGB(110, 190, 255),
 	FireSound = "",
 }
 
@@ -339,6 +363,8 @@ GunplayConfig.Weapons.Wisp = {
 	ViewKick = { Back = 0.08, Pitch = 1.4, Roll = 1.6 },
 	Color = Color3.fromRGB(55, 60, 66),
 	AccentColor = Color3.fromRGB(60, 200, 255),
+	FlashColor = Color3.fromRGB(150, 220, 255),
+	FlashScale = 0.8,
 	FireSound = "",
 }
 
@@ -397,6 +423,8 @@ GunplayConfig.Weapons.Breaker = {
 	ViewKick = { Back = 0.35, Pitch = 9, Roll = 3 },
 	Color = Color3.fromRGB(92, 70, 52),
 	AccentColor = Color3.fromRGB(255, 205, 60),
+	FlashColor = Color3.fromRGB(255, 180, 90),
+	FlashScale = 1.4,
 	FireSound = "",
 }
 

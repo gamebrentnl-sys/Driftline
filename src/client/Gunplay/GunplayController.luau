@@ -303,7 +303,8 @@ function GunplayController:_fire(camera: Camera)
 			end
 		)
 	end
-	self._projectiles:muzzleFlash(muzzle, weapon.AccentColor)
+	self._projectiles:muzzleFlash(muzzle, weapon)
+	self:_ejectCasing(weapon, camera)
 	self:_playFireSound(weapon)
 
 	-- Recoil: the next entry of the pattern, plus a little randomness.
@@ -321,6 +322,23 @@ function GunplayController:_fire(camera: Camera)
 	self._ammo[weaponId] -= 1
 	self._lastShotTime = now
 	self._sprintBlockUntil = now + SPRINT_BLOCK_AFTER_FIRE
+end
+
+-- Spent casing out of the ejection port. The shotgun throws its shell when the
+-- pump comes back, the others right away.
+function GunplayController:_ejectCasing(weapon, camera: Camera)
+	local isShell = weapon.PelletPattern ~= nil
+	local function eject()
+		local port = self._viewmodel:ejectCFrame()
+		if port then
+			self._projectiles:effects():ejectCasing(port, camera.CFrame, isShell)
+		end
+	end
+	if isShell then
+		task.delay(60 / weapon.RPM * 0.5, eject)
+	else
+		eject()
+	end
 end
 
 function GunplayController:_playFireSound(weapon)
