@@ -1,13 +1,12 @@
 # Changelog (main)
 
-<<<<<<< HEAD
 ## PR 39 — Blender props with baked PBR
 - Reactor, crate and console as Blender meshes (tools/blender/build_props.py) with one baked
   texture set each (color with ambient occlusion, roughness, metalness, normal) made from the
   material library (tools/blender/prop_baker.py). FBX files in assets/models/props/.
 - PropLibrary swaps the Part version for the mesh once imported (Studio step C); collision and
   lights stay from the Part version. Smoke test with a fake import (tools/luau-smoke/smoke_props.luau).
-=======
+
 ## PR 29 — Gunplay security follow-up
 - G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.
 - No weapon input while the in-game menu or the training bench is open.
@@ -28,7 +27,6 @@
 
 ## PR 14 — Hero palette data
 - HeroVisuals.luau and first-person glove/sleeve specs.
->>>>>>> origin/main
 
 ## PR 26 — Shield hit and break effects
 - Shooter sees the target glow in its shield tier's color with colored sparks on every shield
