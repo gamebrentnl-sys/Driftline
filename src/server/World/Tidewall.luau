@@ -738,16 +738,16 @@ local function buildPumpStation(ctx: Ctx)
 	WorldKit.wall(shell, at(PARTITION_X, 0, 0, "E"), zi * 2, 23, 1, {
 		op(-21, 6, 0, 8),
 		op(21, 6, 0, 8),
-		op(0, 40, 15.5, 22), -- viewing opening with a 3.5 parapet (vaultable)
-		op(-26, 5, 12, 20), -- onto the south catwalk
-		op(26, 5, 12, 20), -- onto the north catwalk
+		op(0, 34, 15.5, 22), -- viewing opening with a 3.5 parapet (vaultable)
+		op(-26.25, 4.5, 12, 20), -- onto the south catwalk
+		op(26.25, 4.5, 12, 20), -- onto the north catwalk
 	}, { name = "Partition", plain = true })
 
 	-- Control floor at 12 over the west block, with a hole over the ramp.
 	box(shell, "ControlFloor", 12.5, PARTITION_X - 1, 11, 12, -zi, zi, C.ConcreteDark)
-	box(shell, "ControlFloor", PS_X0 + FACADE, 12.5, 11, 12, -10, zi, C.ConcreteDark)
-	WorldKit.ramp(inside, pt(10, 0, -28), pt(10, 12, -10), 5, { railSides = { -1 } })
-	SciFiKit.railing(inside, pt(12.7, 12, -zi), pt(12.7, 12, -10))
+	box(shell, "ControlFloor", PS_X0 + FACADE, 12.5, 11, 12, -8, zi, C.ConcreteDark)
+	WorldKit.ramp(inside, pt(10, 0, -26), pt(10, 12, -8), 5, { railSides = { -1 } })
+	SciFiKit.railing(inside, pt(12.7, 12, -zi), pt(12.7, 12, -8))
 
 	-- Catwalks at 12 along the north and south walls of the hall, with a
 	-- cross bridge and a ramp up from the hall floor.
@@ -943,7 +943,7 @@ local function buildPumpStation(ctx: Ctx)
 	end
 	-- Ground-level cover in the aisles.
 	SciFiKit.crate(inside, at(30, 0, -5), Vector3.new(4, 3.6, 4), C.AuthorityTeal)
-	SciFiKit.crate(inside, at(66, 0, -4), Vector3.new(4, 3.6, 4), C.Safety)
+	SciFiKit.crate(inside, at(66, 0, 4), Vector3.new(4, 3.6, 4), C.Safety)
 	SciFiKit.crate(inside, at(66, 0, 22), Vector3.new(5, 4, 5), C.AuthorityTeal)
 	WorldKit.cabinets(inside, at(52, 0, 26.5, "S"), 3)
 
@@ -971,10 +971,10 @@ local function buildPumpStation(ctx: Ctx)
 		6
 	)
 	WorldKit.cabinets(inside, at(17, 0, 26, "S"), 3)
-	WorldKit.cabinets(inside, at(17.5, 0, -26, "N"), 3)
+	WorldKit.cabinets(inside, at(PS_X0 + FACADE + 1, 0, 12, "E"), 3)
 	WorldKit.cabinets(inside, at(PARTITION_X - 2.2, 0, 0, "W") * CFrame.new(0, 0, 0), 2)
 	SciFiKit.cables(inside, pt(PS_X0 + 2, 10.2, 26), pt(PARTITION_X - 2, 10.2, 26), 0.4, 4)
-	SciFiKit.cables(inside, pt(PS_X0 + 2, 10.2, -26), pt(PARTITION_X - 2, 10.2, -26), 0.4, 4)
+	SciFiKit.cables(inside, pt(PS_X0 + 2.5, 10.2, 6), pt(PS_X0 + 2.5, 10.2, 18), 0.4, 4)
 	WorldKit.sign(
 		inside,
 		at(PS_X0 + FACADE + 0.2, 8.6, 14, "E"),
@@ -1188,7 +1188,7 @@ local function buildInland(ctx: Ctx)
 				Vector3.new(0.7, 2.2, 0.7),
 				at(p[1] + x, 8.6, p[2]),
 				Color3.fromRGB(150, 90, 60),
-				Enum.Material.Ceramic
+				Enum.Material.SmoothPlastic
 			)
 		end
 		WorldKit.sign(tf, at(p[1], 5, p[2] - 2.6), "T" .. i .. " · 11 kV", Vector2.new(2.6, 0.8), "hazard")
@@ -1320,6 +1320,8 @@ function Tidewall.build(structure: Instance, detail: Instance, origin: CFrame): 
 	buildPumpStation(ctx)
 	buildInland(ctx)
 	buildObservation(ctx)
+	WorldKit.limitShadows(d, 36)
+	WorldKit.limitShadows(s, 36)
 	return 78 -- billboard height above ground (over the gate towers)
 end
 
@@ -1362,9 +1364,12 @@ Tidewall.probes = {
 			{ 18, 12, -26 },
 			{ 14.5, 12, -20 },
 			{ 14.5, 12, 0 },
-			{ 10, 12, -6 },
-			{ 10, 12, -10 },
-			{ 10, 0, -28 },
+			{ 10, 12, -4 },
+			{ 10, 12, -8 },
+			{ 10, 0, -26 },
+			{ 10, 0, -27 },
+			{ 15, 0, -27 },
+			{ 15, 0, -36 },
 		},
 	},
 	{ name = "Cross bridge", points = { { 60, 12, -25 }, { 60, 12, 25 } } },

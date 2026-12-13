@@ -334,7 +334,10 @@ function WorldKit.ramp(
 	if opts.railing ~= false then
 		for _, side in (opts.railSides or { -1, 1 }) do
 			local offset = frame.RightVector * side * (width / 2 + 0.2)
-			SciFiKit.railing(m, a + offset, b + offset, 3.5)
+			-- Start the rail where the drop beside the ramp is ~2 studs, so
+			-- you can step off the low end sideways.
+			local start = math.clamp(2 / math.max(b.Y - a.Y, 0.1), 0, 0.5)
+			SciFiKit.railing(m, a:Lerp(b, start) + offset, b + offset, 3.5)
 		end
 	end
 	return m
@@ -1019,6 +1022,35 @@ function WorldKit.water(parent: Instance, base: CFrame, size: Vector2): Part
 	water.Transparency = 0.25
 	water.Reflectance = 0.12
 	return water
+end
+
+--[[
+	Shadow budget: shadow-casting local lights are the most expensive thing
+	in a lit interior. Keep shadows on at most one light per `cell`-stud grid
+	cell (the first one built there) and turn them off on the rest. Lights
+	keep their brightness; only their shadows go.
+]]
+function WorldKit.limitShadows(root: Instance, cell: number)
+	local used: { [string]: boolean } = {}
+	for _, item in root:GetDescendants() do
+		if item:IsA("Light") and item.Shadows then
+			local holder = item.Parent
+			if holder and holder:IsA("BasePart") then
+				local p = holder.CFrame.Position
+				local key = string.format(
+					"%d,%d,%d",
+					math.floor(p.X / cell),
+					math.floor(p.Y / cell),
+					math.floor(p.Z / cell)
+				)
+				if used[key] then
+					item.Shadows = false
+				else
+					used[key] = true
+				end
+			end
+		end
+	end
 end
 
 return WorldKit
