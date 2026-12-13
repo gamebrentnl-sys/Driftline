@@ -37,7 +37,7 @@ export type Poi = { name: string, position: Vector3 }
 export type Mate = { position: Vector3, color: Color3 }
 export type Data = {
 	position: Vector3,
-	heading: number, -- degrees, 0 = north (-Z), 90 = east (+X)
+	heading: number, -- degrees, 0 = north (+Z), 90 = east (+X)
 	ring: Circle?,
 	nextRing: Circle?,
 	shipFrom: Vector2?,
@@ -162,6 +162,7 @@ function Minimap.new(gui: Instance)
 	self._ceiling = nil :: number?
 	self._heightForWhite = HEIGHT_FOR_WHITE
 	self._mapMin = Vector2.zero
+	self._mapMaxZ = 0
 	self._baseY = 0
 	self._rebuildQueued = false
 	self._connections = {} :: { RBXScriptConnection }
@@ -188,7 +189,8 @@ local function footprint(part: BasePart): (Vector2, Vector2, number, number, num
 	local center = Vector2.new(cf.Position.X, cf.Position.Z)
 	if math.abs(up.Y) > 0.95 then
 		-- Upright (only turned around the vertical): exact turned rectangle.
-		local rotation = math.deg(math.atan2(right.Z, right.X))
+		-- The map is drawn with +Z (north) up, so the turn is mirrored.
+		local rotation = -math.deg(math.atan2(right.Z, right.X))
 		return center, Vector2.new(size.X, size.Z), rotation, cf.Position.Y + halfY, cf.Position.Y - halfY
 	end
 	-- Tilted: use its axis-aligned box.
@@ -197,8 +199,9 @@ local function footprint(part: BasePart): (Vector2, Vector2, number, number, num
 	return center, Vector2.new(extentX, extentZ), 0, cf.Position.Y + halfY, cf.Position.Y - halfY
 end
 
+-- World (x, z) to canvas pixels. North (+Z) is up, so canvas Y counts down from the north edge.
 function Minimap:_toCanvas(world: Vector2): Vector2
-	return (world - self._mapMin) * self._scale
+	return Vector2.new(world.X - self._mapMin.X, self._mapMaxZ - world.Y) * self._scale
 end
 
 function Minimap:_build()
@@ -264,6 +267,7 @@ function Minimap:setSource(model: Instance?, center: Vector3, size: number, opti
 	if model == self._model and min == self._mapMin then
 		return
 	end
+	self._mapMaxZ = center.Z + size / 2
 	local opts = options or {}
 	local range = opts.range or CONFIG.RangeStuds
 	self._scale = SIZE / range
@@ -389,7 +393,9 @@ function Minimap:update(data: Data)
 
 	local half = SIZE / 2
 	local function toScreen(world: Vector2): Vector2
-		return rotate((world - here) * scale, turn) + Vector2.new(half, half)
+		-- North (+Z) is up on the screen, so world Z is mirrored.
+		local delta = world - here
+		return rotate(Vector2.new(delta.X, -delta.Y) * scale, turn) + Vector2.new(half, half)
 	end
 	local function clampToEdge(point: Vector2, inset: number): Vector2
 		local d = point - Vector2.new(half, half)

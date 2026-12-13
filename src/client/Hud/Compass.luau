@@ -3,8 +3,8 @@
 
 	A heading strip at the top centre of the screen: cardinal and intermediate
 	directions, a tick every 5°, a number every 15°, and your exact heading in
-	a small box under the centre mark. 0° is north (-Z), 90° east (+X), the
-	same convention as the minimap.
+	a small box under the centre mark. 0° is north (+Z), 90° east (+X), the
+	same convention as the minimap and the world code.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -129,9 +129,9 @@ function Compass:update(heading: number)
 	self._readout.Text = tostring(math.floor(heading + 0.5) % 360)
 end
 
--- Heading of a look direction, in degrees (0 = north / -Z, 90 = east / +X).
+-- Heading of a look direction, in degrees (0 = north / +Z, 90 = east / +X, 180 = south / -Z).
 function Compass.headingOf(look: Vector3): number
-	return math.deg(math.atan2(look.X, -look.Z)) % 360
+	return math.deg(math.atan2(look.X, look.Z)) % 360
 end
 
 return Compass

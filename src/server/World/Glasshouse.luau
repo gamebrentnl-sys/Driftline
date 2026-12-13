@@ -851,7 +851,7 @@ local function buildGrounds(ctx: Ctx)
 	end
 end
 
-function Glasshouse.build(structure: Instance, detail: Instance, origin: CFrame)
+function Glasshouse.build(structure: Instance, detail: Instance, origin: CFrame, _streamed: Instance?)
 	local s = WorldKit.model(structure, "Glasshouse")
 	local d = WorldKit.model(detail, "Glasshouse")
 	local ctx: Ctx = { origin = origin, structure = s, detail = d }

@@ -185,7 +185,10 @@ function MatchService:_runLobby()
 		self:_updateCounts()
 		local count = #Players:GetPlayers()
 		local now = Workspace:GetServerTimeNow()
-		if count >= settings.minPlayersToStart then
+		-- The countdown only runs once the map (terrain, locations) is built. With no attribute
+		-- (an old arena path) the lobby behaves as before.
+		local mapReady = Workspace:GetAttribute("DriftlineMapReady") ~= false
+		if count >= settings.minPlayersToStart and mapReady then
 			if not countdownEnds then
 				countdownEnds = now + settings.lobbyCountdown
 				self:_setState(States.Waiting, countdownEnds)

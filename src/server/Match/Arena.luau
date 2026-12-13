@@ -1,26 +1,39 @@
 --[[
 	Arena
 
-	A greybox battle royale test map, built by code when the server starts, far
-	away from the movement course (which doubles as the lobby). It is only meant
-	to test the match loop: a big ground plane, rolling hills, a handful of
-	named areas made of blocks to land on, and scattered rocks.
+	The battle royale map, built by code when the server starts, far away from
+	the movement course (which doubles as the lobby).
 
-	Everything goes into the model Workspace.DriftlineArena. Set MatchConfig.Map.BuildGreybox
-	to false once a real map exists.
+	With MatchConfig.Map.UseTerrain (the default) the ground is smooth Terrain
+	from the shared height function (Shared/Map/MapHeight), the 15 named
+	locations come from Shared/Map/MapLayout, and bridges and canal walls come
+	from Map/Network. Locations that have an authored module (World/) are built
+	for real; the others are greybox block clusters until their packages land.
+	With UseTerrain = false the old flat greybox path (ground tiles, random
+	hills and rocks) is used, a quick way back.
+
+	Everything goes into Workspace.DriftlineArena (persistent: silhouettes only)
+	and Workspace.DriftlineWorldStructure / DriftlineWorldDetail (streamed).
+	The attribute Workspace.DriftlineMapReady is false while building and true
+	when done; the lobby countdown waits for it.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
+local MapHeight = require(ReplicatedStorage.Shared.Map.MapHeight)
+local MapLayout = require(ReplicatedStorage.Shared.Map.MapLayout)
 local RunService = game:GetService("RunService")
 local World = require(script.Parent.Parent.World)
 local Validator = require(script.Parent.Parent.World.Validator)
+local MapTerrain = require(script.Parent.Parent.Map.MapTerrain)
+local Network = require(script.Parent.Parent.Map.Network)
 
 local Arena = {}
 
 local FOLDER_NAME = "DriftlineArena"
+local STRUCTURE_NAME = "DriftlineWorldStructure"
 local GROUND_TILES = 3 -- per side; a single part can be at most 2048 studs long
 local GROUND_THICKNESS = 8
 
@@ -151,16 +164,22 @@ end
 local function buildArea(
 	folder: Instance,
 	detailFolder: Instance,
+	structureFolder: Instance,
 	rng: Random,
 	origin: Vector3,
 	name: string,
-	color: Color3
+	color: Color3,
+	tier: string?,
+	groundAt: ((position: Vector3) -> number)?
 )
 	local areaFolder = Instance.new("Folder")
 	areaFolder.Name = name
-	-- Read by the client HUD (minimap labels, "entering" banner).
+	-- Read by the client HUD (minimap labels, "entering" banner) and the loot system.
 	areaFolder:SetAttribute("DriftlinePoi", name)
 	areaFolder:SetAttribute("DriftlinePoiPosition", origin)
+	if tier then
+		areaFolder:SetAttribute("DriftlineLootTier", tier)
+	end
 	areaFolder.Parent = folder
 	local location = World.get(name)
 	local count = rng:NextInteger(7, 11)
@@ -169,7 +188,10 @@ local function buildArea(
 		local size = Vector3.new(rng:NextNumber(30, 70), rng:NextNumber(18, 60), rng:NextNumber(30, 70))
 		local yaw = CFrame.Angles(0, math.rad(rng:NextInteger(0, 3) * 90), 0)
 		if not location then
-			local cframe = CFrame.new(origin + offset + Vector3.new(0, size.Y / 2, 0)) * yaw
+			local position = origin + offset
+			-- On terrain, blocks sit on the ground below them (sunk a little so slopes don't leave gaps).
+			local base = if groundAt then groundAt(position) - 1.5 else origin.Y
+			local cframe = CFrame.new(position.X, base + size.Y / 2, position.Z) * yaw
 			makePart(areaFolder, "Building", size, cframe, color)
 		end
 	end
@@ -178,7 +200,7 @@ local function buildArea(
 	if location then
 		local started = os.clock()
 		-- Authored locations carry their own signage and landmark lettering.
-		location.build(areaFolder, detailFolder, CFrame.new(origin))
+		location.build(areaFolder, detailFolder, CFrame.new(origin), structureFolder)
 		print(string.format("[World] %s built in %.2f s", name, os.clock() - started))
 		if RunService:IsStudio() and location.probes then
 			local detailModel = detailFolder:FindFirstChild(location.Name)
@@ -190,14 +212,16 @@ local function buildArea(
 		end
 		return
 	end
+	local baseY = if groundAt then groundAt(origin) - 1.5 else origin.Y
+	local landmarkBase = Vector3.new(origin.X, baseY, origin.Z)
 	makePart(
 		areaFolder,
 		"Landmark",
 		Vector3.new(16, towerHeight, 16),
-		CFrame.new(origin + Vector3.new(0, towerHeight / 2, 0)),
+		CFrame.new(landmarkBase + Vector3.new(0, towerHeight / 2, 0)),
 		color:Lerp(Color3.new(1, 1, 1), 0.3)
 	)
-	makeSigns(areaFolder, name, origin, 16)
+	makeSigns(areaFolder, name, landmarkBase + Vector3.new(0, 1.5, 0), 16)
 end
 
 -- True if a point is inside an authored location's clear radius.
@@ -215,31 +239,64 @@ local function nearAuthored(
 	return false
 end
 
-function Arena.build(): Model
-	local existing = Workspace:FindFirstChild(FOLDER_NAME)
-	if existing then
-		existing:Destroy()
-	end
-	-- A persistent model streams to every client in full, so the ground is visible
-	-- from the drop ship far above (normal streaming only loads what is near you).
-	local folder = Instance.new("Model")
-	folder.Name = FOLDER_NAME
-	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+-- The areas to build, in the order the old greybox drew its random numbers (so the greybox
+-- placeholders of the unbuilt locations stay where they were), then the new locations.
+local LEGACY_ORDER =
+	{ "Saltworks", "Relay Ridge", "Glasshouse", "Cinder Yard", "Tidewall", "Old Observatory", "Pumpline" }
 
-	local map = MatchConfig.Map
-	local center = map.Center
-	local size = MatchConfig.studs(map.SizeMeters)
+local function layoutAreas(): { MapLayout.Location }
+	local ordered = {}
+	local seen = {}
+	for _, name in LEGACY_ORDER do
+		local location = MapLayout.location(name)
+		if location then
+			table.insert(ordered, location)
+			seen[name] = true
+		end
+	end
+	for _, location in MapLayout.Locations do
+		if not seen[location.name] then
+			table.insert(ordered, location)
+		end
+	end
+	return ordered
+end
+
+local function buildTerrainMap(folder: Model, detailFolder: Model, structureFolder: Model, center: Vector3)
+	-- Terrain first, then the network (bridges, canal walls), then the locations.
+	MapTerrain.build(center)
+	Network.build(folder, center)
+
+	local rng = Random.new(1207)
+	local function groundAt(position: Vector3): number
+		return center.Y + MapHeight.heightAt(position.X - center.X, position.Z - center.Z)
+	end
+	for _, location in layoutAreas() do
+		local origin = MapLayout.toWorld(location.x, location.groundY, location.z) :: Vector3
+		local color = Color3.fromRGB(location.color[1], location.color[2], location.color[3])
+		buildArea(
+			folder,
+			detailFolder,
+			structureFolder,
+			rng,
+			origin,
+			location.name,
+			color,
+			location.tier,
+			groundAt
+		)
+	end
+end
+
+local function buildGreyboxMap(
+	folder: Model,
+	detailFolder: Model,
+	structureFolder: Model,
+	center: Vector3,
+	size: number
+)
 	local half = size / 2
 	local rng = Random.new(1207)
-
-	-- Detail of authored locations streams normally (only near you).
-	local existingDetail = Workspace:FindFirstChild(World.DetailModelName)
-	if existingDetail then
-		existingDetail:Destroy()
-	end
-	local detailFolder = Instance.new("Model")
-	detailFolder.Name = World.DetailModelName
-
 	buildGround(folder, center, size)
 
 	local authored = {}
@@ -253,7 +310,7 @@ function Arena.build(): Model
 
 	for _, area in AREAS do
 		local origin = center + Vector3.new(area.position.X * half, 0, area.position.Y * half)
-		buildArea(folder, detailFolder, rng, origin, area.name, area.color)
+		buildArea(folder, detailFolder, structureFolder, rng, origin, area.name, area.color, nil, nil)
 	end
 
 	for _ = 1, 28 do
@@ -283,10 +340,57 @@ function Arena.build(): Model
 			)
 		end
 	end
+end
+
+-- Builds the whole map. Yields while the terrain is written (the lobby keeps working; the
+-- countdown waits for Workspace.DriftlineMapReady).
+function Arena.build(): Model
+	local started = os.clock()
+	Workspace:SetAttribute("DriftlineMapReady", false)
+
+	local existing = Workspace:FindFirstChild(FOLDER_NAME)
+	if existing then
+		existing:Destroy()
+	end
+	-- A persistent model streams to every client in full, so the ground is visible
+	-- from the drop ship far above (normal streaming only loads what is near you).
+	local folder = Instance.new("Model")
+	folder.Name = FOLDER_NAME
+	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+
+	local map = MatchConfig.Map
+	local center = map.Center
+	local size = MatchConfig.studs(map.SizeMeters)
+
+	-- Detail of authored locations streams normally (only near you).
+	local existingDetail = Workspace:FindFirstChild(World.DetailModelName)
+	if existingDetail then
+		existingDetail:Destroy()
+	end
+	local detailFolder = Instance.new("Model")
+	detailFolder.Name = World.DetailModelName
+
+	-- Streamed structure for future locations (default streaming, no persistence).
+	local existingStructure = Workspace:FindFirstChild(STRUCTURE_NAME)
+	if existingStructure then
+		existingStructure:Destroy()
+	end
+	local structureFolder = Instance.new("Model")
+	structureFolder.Name = STRUCTURE_NAME
+
+	if map.UseTerrain then
+		buildTerrainMap(folder, detailFolder, structureFolder, center)
+	else
+		buildGreyboxMap(folder, detailFolder, structureFolder, center, size)
+	end
 
 	folder.Parent = Workspace
 	detailFolder.Parent = Workspace
+	structureFolder.Parent = Workspace
 	World.Backdrop.build(center, size)
+
+	Workspace:SetAttribute("DriftlineMapReady", true)
+	print(string.format("[Map] ready in %.1f s", os.clock() - started))
 	return folder
 end
 

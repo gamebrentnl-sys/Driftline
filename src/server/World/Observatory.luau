@@ -724,7 +724,7 @@ local function buildAdditions(ctx: Ctx)
 	vane.Name = "Anemometer"
 end
 
-function Observatory.build(structure: Instance, detail: Instance, origin: CFrame)
+function Observatory.build(structure: Instance, detail: Instance, origin: CFrame, _streamed: Instance?)
 	local s = WorldKit.model(structure, "Old Observatory")
 	local d = WorldKit.model(detail, "Old Observatory")
 	local ctx: Ctx = { origin = origin, structure = s, detail = d }

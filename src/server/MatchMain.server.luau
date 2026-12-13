@@ -10,8 +10,10 @@ local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local Arena = require(script.Parent.Match.Arena)
 local MatchService = require(script.Parent.Match.MatchService)
 
+-- The map builds in its own thread: writing the terrain takes a few seconds, the lobby (movement
+-- course) is usable meanwhile and the countdown waits for Workspace.DriftlineMapReady.
 if MatchConfig.Map.BuildGreybox then
-	Arena.build()
+	task.spawn(Arena.build)
 end
 
 local service = MatchService.new()

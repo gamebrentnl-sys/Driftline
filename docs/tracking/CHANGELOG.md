@@ -1,5 +1,12 @@
 # Changelog (main)
 
+## Full map P0-A: terrain and layout (spec docs/specs/map/p0a-foundation.md)
+- Shared `Map/MapConfig`, `MapLayout` (15 locations, 12 camps, river, canal, inlet, roads, rail, crossings, landforms) and
+  `MapHeight` (deterministic terrain function). Server `Map/MapTerrain` (chunked WriteVoxels) and `Map/Network` (canal walls,
+  bridges B2/B3/B5/B6, X1 cut walls). `Arena` builds terrain first (`MatchConfig.Map.UseTerrain`), sets `DriftlineMapReady`;
+  the lobby countdown waits for it. North fix: compass and minimap now use +Z = north. StreamingEnabled on.
+  `Map.server` renamed `MapSliceMain.server` (a folder `Map/` now exists next to it).
+
 ## Visual art pass T3: palette pass
 - `SciFiKit.Colors` moved to the spec palette (near-neutral painted steel, near-identical floor tones, muted
   accents) with new keys Concrete, OffWhite, DuctAccent, Rust, Grime. Kick-plate band is `Steel` unless a room's

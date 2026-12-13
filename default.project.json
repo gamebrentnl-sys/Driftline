@@ -25,6 +25,16 @@
         }
       }
     },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 1024,
+        "StreamOutBehavior": "Opportunistic",
+        "ModelStreamingBehavior": "Improved",
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea"
+      }
+    },
     "ReplicatedFirst": {
       "$path": "src/first"
     }
