@@ -223,6 +223,22 @@ local function buildGaps(folder: Folder)
 	makeLabel(folder, "GAPS: slide-jump", Vector3.new(x, 8, 8))
 end
 
+-- Lane F: two tall parallel walls to practise wall bounces between them.
+local function buildBounceAlley(folder: Folder)
+	local gap = 12
+	local x = -130
+	for _, side in { -1, 1 } do
+		makePart(
+			folder,
+			"BounceWall",
+			Vector3.new(2, 30, 60),
+			CFrame.new(x + side * (gap / 2 + 1), 15, 50),
+			COLORS.wall
+		)
+	end
+	makeLabel(folder, "BOUNCE ALLEY: jump as you touch a wall", Vector3.new(x, 8, 12))
+end
+
 -- Lane E: a stepped tower you mantle up, then a long 15° slope back down.
 local function buildTower(folder: Folder)
 	local x = 95
@@ -261,6 +277,7 @@ function Greybox.build()
 	buildWalls(folder)
 	buildGaps(folder)
 	buildTower(folder)
+	buildBounceAlley(folder)
 
 	folder.Parent = Workspace
 end
