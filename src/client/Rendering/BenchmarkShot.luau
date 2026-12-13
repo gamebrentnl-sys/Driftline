@@ -42,9 +42,21 @@ local function go(name: string)
 	local flat = Vector3.new(target.X, feet.Y, target.Z)
 	character:PivotTo(CFrame.lookAt(feet, flat))
 	root.AssemblyLinearVelocity = Vector3.zero
-	task.defer(function()
+	-- The default camera keeps its own yaw/pitch and would turn straight back
+	-- after a single CFrame write (round 1: the Reactor frame showed a wall).
+	-- Hold the look direction for half a second after the camera scripts run,
+	-- so the camera module adopts it.
+	local name_ = "DL_BenchmarkShot"
+	local untilTime = os.clock() + 0.5
+	RunService:UnbindFromRenderStep(name_)
+	RunService:BindToRenderStep(name_, Enum.RenderPriority.Camera.Value + 1, function()
 		local camera = Workspace.CurrentCamera
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target)
+		if camera then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target)
+		end
+		if os.clock() > untilTime then
+			RunService:UnbindFromRenderStep(name_)
+		end
 	end)
 	print(`[Benchmark] gameplay camera {name}`)
 end

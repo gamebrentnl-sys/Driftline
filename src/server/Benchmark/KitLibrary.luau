@@ -27,14 +27,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KitLibrary = {}
 
+-- Neon brightness follows its colour, so these are the emissive levels.
+-- Studio round 1 (full-brightness colours on 326 Neon parts) clipped every
+-- strip and flooded the bloom; these sit about 1.5 stops lower and less
+-- saturated, so emitters read as lamps without washing the room.
 KitLibrary.GlowColors = {
-	Cool = Color3.fromRGB(120, 200, 255),
-	White = Color3.fromRGB(255, 248, 238),
-	Warm = Color3.fromRGB(255, 170, 90),
-	Red = Color3.fromRGB(255, 40, 30),
-	Amber = Color3.fromRGB(255, 150, 40),
-	Screen = Color3.fromRGB(70, 190, 230),
+	Cool = Color3.fromRGB(46, 108, 140),
+	White = Color3.fromRGB(128, 126, 120),
+	Warm = Color3.fromRGB(140, 92, 50),
+	Red = Color3.fromRGB(140, 26, 20),
+	Amber = Color3.fromRGB(140, 84, 24),
+	Screen = Color3.fromRGB(28, 80, 100),
 } :: { [string]: Color3 }
+
+-- Tint on the baked SurfaceAppearances of benchmark modules: the v1 kit's
+-- white paint is baked at sRGB ~204 (linear 0.60), too bright to keep
+-- shading; x0.86 brings it to ~176 (linear 0.43) without a re-import.
+-- Not applied to the calibration board (its maps are already calibrated).
+KitLibrary.BakedTint = Color3.fromRGB(220, 220, 220)
+local UNTINTED = { CalibrationBoard = true }
 
 type Prepared = {
 	frame: CFrame,
@@ -103,7 +114,7 @@ function KitLibrary.anyImported(): boolean
 	return kit ~= nil and #kit:GetChildren() > 0
 end
 
-local function style(part: BasePart, name: string)
+local function style(part: BasePart, name: string, module: string)
 	local group, look = string.match(name, "^(%w+)_(%w+)$")
 	if look == "Glow" then
 		part.Material = Enum.Material.Neon
@@ -117,6 +128,12 @@ local function style(part: BasePart, name: string)
 		part.CastShadow = false
 	else
 		part.CastShadow = true
+		local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
+		if appearance and not UNTINTED[module] then
+			pcall(function()
+				(appearance :: any).Color = KitLibrary.BakedTint
+			end)
+		end
 	end
 end
 
@@ -153,7 +170,7 @@ function KitLibrary.place(name: string, parent: Instance, base: CFrame, scale: V
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Locked = true
-		style(part, source.Name)
+		style(part, source.Name, name)
 		part.Parent = model
 	end
 	model.Parent = parent

@@ -1400,7 +1400,7 @@ Layout.Lights = {
 -- Photo cameras for the screenshot review loop (same as tools/benchmark/assemble.py).
 Layout.Cameras = {
 	Hero = { pos = Vector3.new(-3.6, 5.2, 3), look = Vector3.new(12, 3.2, -40), fov = 70 },
-	Corridor = { pos = Vector3.new(0, 5.2, 6), look = Vector3.new(0, 4.6, -64), fov = 70 },
+	Corridor = { pos = Vector3.new(-2, 5.2, -2), look = Vector3.new(0, 4.6, -64), fov = 70 },
 	Reactor = { pos = Vector3.new(10, 5.2, -28), look = Vector3.new(40, 7, -28), fov = 70 },
 	HallWide = { pos = Vector3.new(66, 16, 4), look = Vector3.new(38, 0, -30), fov = 70 },
 	Door = { pos = Vector3.new(0, 5.2, -36), look = Vector3.new(0, 6, -64), fov = 70 },

@@ -178,6 +178,8 @@ function ZoneLighting.step(dt: number)
 		end
 		if name ~= activeName then
 			activeName = name
+			-- Readable from the Studio command bar / MCP to check a zone really applied.
+			Lighting:SetAttribute("DL_ActiveZone", name or "")
 			zoneChanged:Fire(name)
 			-- Moving straight from one interior zone to another (corridor -> hall): alpha
 			-- is already at its target, so the blend below would never run and the old

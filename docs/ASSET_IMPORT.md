@@ -17,6 +17,7 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | I | Kestrel body v3 (`assets/models/KestrelBody.fbx`, skinned), see [below](#step-i-kestrel-body-v3-skinned-third-person-body). Only visible in game once task C2 is merged; importing earlier is safe | ~5 min | to do |
 | J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | ready (H3 merged) |
 | K | **AAA visual benchmark kit**: 27 FBX files in `assets/models/benchmark/` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K](#step-k-aaa-visual-benchmark-kit) | ~10 min | to do |
+| K2 | **Calibration board**: import `assets/models/calibration/CalibrationBoard.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K2](#step-k2-calibration-board) | ~3 min | to do |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
@@ -419,3 +420,14 @@ Dev-only test, safe to skip. Import `assets/models/spikes/SkinTestArms.fbx` and 
 into `ReplicatedStorage.DriftlineAssets.Spikes` (names `SkinTestArms`, `SkinTestBody`), set Workspace
 attribute `DL_SkinSpike = true`, press Play. Full steps and the results table:
 `docs/specs/hands-and-characters.md` section 14.
+
+## Step K2: Calibration board
+
+1. **Home → Import 3D** → `assets\models\calibration\CalibrationBoard.fbx` → **Merge Meshes OFF** → **Import**
+   (7 meshes, 4,156 tris each, each with its own SurfaceAppearance; 28 texture maps upload).
+2. Move the model into `ReplicatedStorage → DriftlineAssets → Benchmark`, named `CalibrationBoard`; keep the
+   three `Marker_*` parts.
+3. Play, step on **TO CALIBRATION ROOM**. Shoot 1920 x 1080 at graphics 10 from the arrival spot, and one with
+   bloom/grade the same but `Workspace:SetAttribute("DL_Zone_Calibration_ExposureOffset", x)` for x = -1, -0.5, 0.5.
+   Details: docs/benchmark/CALIBRATION.md.
+
