@@ -54,3 +54,7 @@ played.
 | 06:00 | #41 | weapons | Kestrel v2, Wisp, Breaker with baked PBR; layered viewmodel (closed-form springs); HeroArms; 24-weapon concept sheet | smoke test at 30/60/144 FPS; unit |
 | 06:05 | #46 | graphics | Tidewall machinery meshes (pump, sluice gates, hoist drums, valves, elbows); stray UV channel fix | smoke test |
 | 06:20 | — | integration | Re-scan 3: no overlaps or input conflicts found (frontend Stage already sinks gameplay keys and anchors the character); B8 (viewmodel got no movement state) is fixed by PR 41 | code review |
+| 06:18 | #47 | integration | Full Dutch handoff; state docs for PRs 36–46 | — |
+| 06:18 | #48 | QA | B8 and B9 closed in the bug tracker | — |
+| 06:40 | #49 | QA | Presentation tests (Stage/PresentationGate) and a lighting leak check | unit |
+| 07:10 | — | integration | Re-scan 4: only QA test/doc PRs landed; no integration issues | — |

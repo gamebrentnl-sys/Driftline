@@ -10,7 +10,7 @@ The vertical slice is the gate for everything else: see [VERTICAL_SLICE.md](VERT
 Nothing in P2/P3 should take time away from a P0/P1 item that is not done.
 
 Owned by the integration thread. Each owner thread updates its own rows; the integration thread
-re-checks them against `main`. Last full re-scan: **2026-12-13 06:20 (Amsterdam)**, `main` at `6835e30` (PR 46). CI on `main`: green (unit, security, static analysis, interior smoke test).
+re-checks them against `main`. Last full re-scan: **2026-12-13 07:10 (Amsterdam)**, `main` at `446df39` (PR 49). CI on `main`: green (unit, security, static analysis, interior smoke test).
 
 ## Status labels
 

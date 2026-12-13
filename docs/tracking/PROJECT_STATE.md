@@ -1,7 +1,7 @@
 # Project state
 
 Snapshot of what actually exists on `main`. Updated by the integration thread on each re-scan.
-**Last re-scan: 2026-12-13 06:20 (Amsterdam), `main` at `6835e30` (PR 46 merged).** CI green:
+**Last re-scan: 2026-12-13 07:10 (Amsterdam), `main` at `446df39` (PR 49 merged).** CI green:
 format, lint, build, Lune unit tests, security tests, static analysis, interior and viewmodel smoke
 tests. About 42,700 lines of Luau in 184 files.
 

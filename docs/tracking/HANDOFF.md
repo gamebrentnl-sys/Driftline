@@ -1,6 +1,6 @@
 # Overdracht: ochtendrapport
 
-> Stand van **2026-12-13, 06:20** (`main` op `6835e30`). Als er daarna nog PR's zijn gemerged,
+> Stand van **2026-12-13, 07:10** (`main` op `446df39`). Als er daarna nog PR's zijn gemerged,
 > staat dat onderaan in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
 ## In het kort
