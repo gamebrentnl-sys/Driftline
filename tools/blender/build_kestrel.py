@@ -86,7 +86,7 @@ def gun():
     # Engraved manufacturer marks (left side, toward the viewer).
     marks = [
         weapon_kit.engrave("mark", "KESTREL KR-7", (-half, 0.0, -0.78), 0.05, "-x"),
-        weapon_kit.engrave("mark", "VANTA ARMS  DL-0427", (-half, -0.075, -0.745), 0.03, "-x"),
+        weapon_kit.engrave("mark", "VANTA ARMS DL-0427", (-half, -0.075, -0.75), 0.026, "-x"),
         weapon_kit.engrave("mark", "5.7 FLUX", (half, -0.03, -0.8), 0.04, "+x"),
     ]
     # Recessed fasteners.
