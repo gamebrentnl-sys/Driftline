@@ -42,7 +42,7 @@ LightingZones.Profiles = {
 	-- contribution, bloom only on true emitters.
 	Interior = {
 		ExposureOffset = 0.5,
-		Ambient = Color3.fromRGB(44, 46, 52),
+		Ambient = Color3.fromRGB(44, 45, 47),
 		EnvironmentDiffuseScale = 0.32,
 		EnvironmentSpecularScale = 0.55,
 		Bloom = { Intensity = 0.45, Size = 22, Threshold = 1.65 },
@@ -57,7 +57,7 @@ LightingZones.Profiles = {
 	-- only real emitters (neon, lamp tubes, reactor glass) glow, never paint.
 	Corridor = {
 		ExposureOffset = 0.5,
-		Ambient = Color3.fromRGB(44, 46, 52),
+		Ambient = Color3.fromRGB(44, 45, 47),
 		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.55,
 		Bloom = { Intensity = 0.45, Size = 20, Threshold = 1.7 },
@@ -68,27 +68,27 @@ LightingZones.Profiles = {
 	},
 	ReactorHall = {
 		ExposureOffset = 0.4,
-		Ambient = Color3.fromRGB(40, 42, 50),
+		Ambient = Color3.fromRGB(44, 44, 46),
 		EnvironmentDiffuseScale = 0.3,
 		EnvironmentSpecularScale = 0.6,
 		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.55 },
 		Contrast = 0.24,
 		Saturation = -0.08,
-		TintColor = Color3.fromRGB(248, 250, 255),
+		TintColor = Color3.fromRGB(252, 252, 252),
 		PrioritizeLightingQuality = true,
 		-- Subtle hall haze. Experimental: set to nil if doorways or outdoors look wrong.
 		Atmosphere = {
 			Density = 0.32,
 			Offset = 0.05,
-			Color = Color3.fromRGB(58, 60, 64),
-			Decay = Color3.fromRGB(40, 42, 48),
+			Color = Color3.fromRGB(60, 60, 60),
+			Decay = Color3.fromRGB(44, 44, 44),
 			Glare = 0,
 			Haze = 0,
 		},
 	},
 	ControlRoom = {
-		ExposureOffset = 0.6,
-		Ambient = Color3.fromRGB(54, 48, 46),
+		ExposureOffset = 0.8,
+		Ambient = Color3.fromRGB(62, 58, 56),
 		EnvironmentDiffuseScale = 0.32,
 		EnvironmentSpecularScale = 0.5,
 		Bloom = { Intensity = 0.4, Size = 22, Threshold = 1.65 },
