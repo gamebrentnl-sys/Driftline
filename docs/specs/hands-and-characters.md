@@ -682,6 +682,30 @@ Lumen and Halden arms/bodies from the same scripts; finger bones in third person
 
 ## 14. H0 results (filled in by the H0 builder)
 
+**Test assets and script (on main):** `assets/models/spikes/SkinTestArms.fbx`, `SkinTestBody.fbx`
+(built by `tools/blender/spikes/skin_spike.py`), `src/client/Dev/SkinSpike.client.luau`.
+No Roblox upload is needed (local Studio import only).
+
+**The 10-minute check (done by the Studio import thread via MCP):**
+
+1. `git pull` main, `rojo build -o Driftline.rbxl` / sync, open the place in Studio.
+2. Asset Manager > Bulk Import (or Home > Import 3D) both FBX files one at a time.
+   First try rig type **R15** for SkinTestBody and **Custom** for SkinTestArms (else default).
+   Put each resulting Model in `ReplicatedStorage.DriftlineAssets.Spikes` (create the folders)
+   named exactly `SkinTestArms` and `SkinTestBody`.
+   Note in the table what the importer produced (class tree, Bone count): the script prints
+   `[SkinSpike] structure_*` lines.
+3. Set attribute `DL_SkinSpike = true` on Workspace (Properties > Attributes, or MCP), press Play.
+4. Wait 10 s without touching anything, then walk around and jump for 8 s. Read the Output window
+   (`[SkinSpike]` lines) or the Workspace attributes `DL_SkinSpike_arms`, `_scale`, `_body`, `_viewport`.
+5. Take screenshots: (a) arms in front of the camera while they wave (the tube must bend, not slide
+   as a rigid block), (b) the character in third person (zoom out) mid-stride and mid-jump: the box
+   body must follow the legs/arms (the default body is made invisible), (c) the bottom-left
+   ViewportFrame (legs swing, left arm raises, the skinned body follows).
+6. Fill the table below with PASS/FAIL, importer class tree, rig type, and link the screenshots.
+   If the body does not follow in (b), retry the import with rig type **Custom**, then report to the
+   coordinator: C1 then needs bones driven by script (fallback in section 7.1).
+
 | Check | Result | Notes |
 |---|---|---|
 | Skinned arms under the camera deform with `Bone.Transform` | – | |
