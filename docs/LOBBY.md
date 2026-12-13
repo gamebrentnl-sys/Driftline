@@ -1,7 +1,7 @@
 # Main lobby (spec: docs/specs/main-lobby.md)
 
-Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built. LB-C UI shell: built.**
-LB-D side panel/chat, LB-E flow/sound: not built yet (see the spec).
+Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built. LB-C UI shell: built. LB-D squad panel, chat, last match: built.**
+LB-E flow/sound: not built yet (see the spec).
 
 ## LB-A: queue and ready (server)
 
@@ -96,6 +96,23 @@ mode select / leaves a tab.
 - **A8:** a name plate hangs over each head: ready badge (hollow, green with a tick when ready, cyan when queued), the name, the lead marks for the squad leader, the legend under it, and "Change legend" (you) or "View profile" (others). Empty slots show "+ INVITE".
 - **A11:** everything works with the mouse, with a gamepad (Studio's emulation) and by touch (device emulator). The mode select appears when more than one mode exists (Proving Yard only appears once the range sets `DriftlineRangeReady`).
 
+## LB-D: squad panel, invites, chat, last match
+
+| File | What it does |
+|---|---|
+| `src/client/Lobby/SquadPanel.luau` | right panel (400 px, collapses to an arrow tab; J or D-pad right toggles): status line, YOUR SQUAD rows (headshot, name, legend, ready badge, leader star, Kick), Leave squad, INVITE FRIENDS (`SocialService:CanSendGameInviteAsync` / `PromptGameInvite`), PLAYERS HERE with Invite buttons, LAST MATCH card |
+| `src/client/Lobby/ChatLine.luau` | "Say something..." line plus a feed of the last 5 messages that fade after 12 s, via `TextChatService`; Roblox's chat window and input bar are switched off while the lobby is open and restored on close |
+| `src/client/Lobby/Lobby.luau` | panel state, chat key, remembers the last match result (placement, kills, damage, survived) |
+| `src/client/Match/LobbySquadPanel.luau` | old panel UI retired; it only keeps the invite toast (Accept / Decline) |
+
+Opening or collapsing the panel slides the lineup (`Stage.setLobbyPanelOpen`, screen position 0.47 / 0.5).
+
+### Studio checklist (A9, A10)
+
+- **A9:** press J (or click the arrow tab): the panel collapses to a small arrow and the squad moves to the middle of the screen; again to open.
+- **A10:** press Enter (or /), type a line, press Enter: it shows in the feed for you and the other clients. Roblox's own chat window is gone while the lobby is up and back after you close the menu (M).
+- Invites: with 2 clients, press INVITE next to the other player; the other client gets the toast with Accept / Decline; after accepting both show up in YOUR SQUAD.
+
 ## Deviations
 
 - Squad requests (Invite, Accept, Decline, Kick, LeaveSquad) are allowed while a match runs when both
@@ -125,3 +142,7 @@ mode select / leaves a tab.
 - LB-C: the hero bio plate of the old Home page was dropped (LEGENDS has the bio).
 - LB-C: new UI sounds (`Tab`, `Select`, `Confirm`, `Back`, `Hover`) go through `UiKit.sound`, which is
   silent for names the audio thread does not have.
+- LB-D: Enter focuses the chat (and `/`), so the big button's keyboard shortcut is Space only (the
+  spec listed Space and Enter for both).
+- LB-D: the invite toast is still the old one (`LobbySquadPanel`), not repositioned above the play panel.
+- LB-D: the LAST MATCH card is remembered on the client (this session only).

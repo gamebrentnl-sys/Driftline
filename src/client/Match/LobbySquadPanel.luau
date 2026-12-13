@@ -10,7 +10,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
@@ -29,7 +28,6 @@ LobbySquadPanel.__index = LobbySquadPanel
 
 function LobbySquadPanel.new(folder: Folder, remote: RemoteEvent)
 	local self = setmetatable({}, LobbySquadPanel)
-	LobbySquadPanel.current = self -- the lobby's SQUAD button toggles it until LB-D replaces the panel
 	self._folder = folder
 	self._remote = remote
 	self._player = Players.LocalPlayer
@@ -249,7 +247,10 @@ function LobbySquadPanel:_rebuild()
 end
 
 function LobbySquadPanel:_update()
+	-- LB-D: the panel UI moved to client/Lobby/SquadPanel; this keeps the invite toast, which also
+	-- shows while a match runs for players who stay in the lobby.
 	local waiting = self._folder:GetAttribute("State") == MatchShared.States.Waiting
+		or (self._player:GetAttribute(A.SquadId) or 0) == 0
 	local now = Workspace:GetServerTimeNow()
 	for i = #self._invites, 1, -1 do
 		if self._invites[i].expiresAt <= now then
@@ -257,7 +258,7 @@ function LobbySquadPanel:_update()
 		end
 	end
 	local panel = self._panel :: Frame
-	panel.Visible = self._open and waiting
+	panel.Visible = false
 	local invite = self._invites[1]
 	local toast = self._toast :: Frame
 	toast.Visible = waiting and invite ~= nil
@@ -270,23 +271,8 @@ function LobbySquadPanel:_update()
 	end
 end
 
-function LobbySquadPanel:toggle()
-	self._open = not self._open
-	self._signature = ""
-end
-
 function LobbySquadPanel:start()
 	self:_build()
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
-			return
-		end
-		local keys = MatchConfig.Squads
-		if input.KeyCode == keys.LobbyPanelKey or input.KeyCode == keys.LobbyPanelGamepad then
-			self._open = not self._open
-			self._signature = ""
-		end
-	end)
 	task.spawn(function()
 		while true do
 			self:_update()

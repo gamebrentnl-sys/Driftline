@@ -1,59 +1,57 @@
 --[[
 	LobbyStyle
 
-	The lobby's design tokens, named exactly like the shared UI design system's UiTheme
-	(docs/specs/hud-interface.md section 3.1) and mapped onto Brand until UiTheme is on main.
-	When it is, this file becomes a one-line re-export and nothing else changes.
+	The lobby's design tokens: the shared UI design system's UiTheme (docs/specs/hud-interface.md)
+	under the names the lobby components use. Swapping the look is a change in this one file.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Brand = require(ReplicatedStorage.Shared.Brand.Brand)
+local UiTheme = require(ReplicatedStorage.Shared.Ui.UiTheme)
 
-local C = Brand.Colors
+local T = UiTheme.Color
 
 local LobbyStyle = {}
 
 LobbyStyle.Color = {
-	Ink = C.Ink,
-	Plate = C.Panel,
-	PlateRaised = C.PanelRaised,
-	Stroke = C.Line,
-	TextPrimary = C.Text,
-	TextSecondary = C.Muted,
-	TextDisabled = C.Muted:Lerp(C.Ink, 0.45),
-	Accent = C.Cyan,
-	Warn = C.Amber,
-	Danger = C.Red,
-	Success = C.Green,
-	White = C.White,
-	Squad = { C.Cyan, C.Amber, Color3.fromRGB(190, 140, 255) },
+	Ink = T.Ink,
+	Plate = T.Plate,
+	PlateRaised = T.PlateRaised,
+	-- UiTheme's Stroke is white (used at high transparency); the lobby draws thin lines at low
+	-- transparency, so tint it down.
+	Stroke = T.Stroke:Lerp(T.Ink, 0.82),
+	TextPrimary = T.TextPrimary,
+	TextSecondary = T.TextSecondary,
+	TextDisabled = T.TextDisabled,
+	Accent = T.Accent,
+	Warn = T.Warn,
+	Danger = T.Danger,
+	Success = T.Success,
+	White = Color3.new(1, 1, 1),
+	Squad = T.Squad,
 }
 
 LobbyStyle.Font = {
-	Numeral = Brand.Fonts.Title,
-	Label = Brand.Fonts.Title,
-	Heading = Brand.Fonts.Heading,
-	Body = Brand.Fonts.Body,
+	Numeral = UiTheme.font("Numeral"),
+	Label = UiTheme.font("Label"),
+	Heading = UiTheme.font("Label"),
+	Body = UiTheme.font("Body"),
 }
 
 LobbyStyle.Type = {
-	Display = 64,
-	Title = 28,
-	Heading = 22,
-	Label = 18,
-	Body = 18,
-	BodySmall = 16,
-	Caption = 15,
+	Display = UiTheme.Type.Display.size,
+	Title = UiTheme.Type.Title.size,
+	Heading = UiTheme.Type.Heading.size,
+	Label = UiTheme.Type.Label.size,
+	Body = UiTheme.Type.Body.size,
+	BodySmall = UiTheme.Type.BodySmall.size,
+	Caption = UiTheme.Type.Caption.size,
 }
 
-LobbyStyle.Space = { S1 = 4, S2 = 8, S3 = 12, S4 = 16, S6 = 24, S8 = 32, Edge = 32 }
+LobbyStyle.Space = UiTheme.Space
 
-LobbyStyle.Motion = {
-	Fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Normal = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-	Slow = TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-}
+LobbyStyle.Motion = UiTheme.Motion
 
 -- A solid plate: dark fill, thin stroke.
 function LobbyStyle.plate(parent: Instance, name: string, transparency: number?): Frame

@@ -19,7 +19,6 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SocialService = game:GetService("SocialService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -31,10 +30,11 @@ local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local FrontendSettings = require(script.Parent.Parent.Frontend.FrontendSettings)
 local Stage = require(script.Parent.Parent.Frontend.Stage)
 local UiKit = require(script.Parent.Parent.Frontend.UiKit)
-local LobbySquadPanel = require(script.Parent.Parent.Match.LobbySquadPanel)
+local ChatLine = require(script.Parent.ChatLine)
 local ModeSelect = require(script.Parent.ModeSelect)
 local NamePlates = require(script.Parent.NamePlates)
 local PlayPanel = require(script.Parent.PlayPanel)
+local SquadPanel = require(script.Parent.SquadPanel)
 local TabBar = require(script.Parent.TabBar)
 
 local A = MatchShared.PlayerAttributes
@@ -54,7 +54,8 @@ function Lobby.new(gui: ScreenGui, handlers: { onTab: (string) -> (), onChangeLe
 	self._gui = gui
 	self._tab = "PLAY"
 	self._open = false
-	self._panelOpen = false
+	self._panelOpen = true
+	self._last = nil :: SquadPanel.LastMatch?
 	self._lastSize = Vector2.zero
 	self._stateTimer = 0
 
@@ -72,10 +73,7 @@ function Lobby.new(gui: ScreenGui, handlers: { onTab: (string) -> (), onChangeLe
 		end,
 		onSquad = function()
 			UiKit.sound("Select")
-			local panel = LobbySquadPanel.current
-			if panel then
-				panel:toggle()
-			end
+			self:setPanelOpen(not self._panelOpen)
 		end,
 		onSettings = function()
 			UiKit.sound("Select")
@@ -103,25 +101,58 @@ function Lobby.new(gui: ScreenGui, handlers: { onTab: (string) -> (), onChangeLe
 			self:_chooseTab("LEGENDS")
 		end,
 		onInvite = function()
-			-- Until the squad side panel (LB-D): open the existing panel, else Roblox's invite prompt.
-			local panel = LobbySquadPanel.current
-			if panel then
-				panel:toggle()
-			else
-				pcall(function()
-					SocialService:PromptGameInvite(player)
-				end)
-			end
+			-- The empty slot's "+ INVITE": show the squad panel with its invite list.
+			self:setPanelOpen(true)
 		end,
 		onKick = function(userId)
 			self:_send(Requests.Kick, userId)
 		end,
 	})
+	self._squadPanel = SquadPanel.new(root, {
+		onToggle = function()
+			self:setPanelOpen(not self._panelOpen)
+		end,
+		onInvite = function(userId)
+			self:_send(Requests.Invite, userId)
+		end,
+		onKick = function(userId)
+			self:_send(Requests.Kick, userId)
+		end,
+		onLeave = function()
+			self:_send(Requests.LeaveSquad, nil)
+		end,
+	})
+	self._chat = ChatLine.new(root)
 	self._modes = ModeSelect.new(root, {
 		onPick = function(modeId)
 			self:_send(Requests.SetMode, modeId)
 		end,
 	})
+	-- Remember how the last match went (kept for the LAST MATCH card).
+	local folder = ReplicatedStorage:WaitForChild(MatchShared.FOLDER_NAME)
+	folder:GetAttributeChangedSignal("State"):Connect(function()
+		if
+			folder:GetAttribute("State") == MatchShared.States.Ending
+			and (player:GetAttribute(A.SquadId) or 0) ~= 0
+		then
+			task.delay(1, function()
+				local function stat(name: string): number
+					local value = player:GetAttribute(name)
+					return if type(value) == "number" then value else 0
+				end
+				local placement = stat(A.Placement)
+				if placement > 0 then
+					self._last = {
+						placement = placement,
+						squads = folder:GetAttribute("SquadsAtStart") or 0,
+						kills = stat("StatKills"),
+						damage = stat("StatDamage"),
+						survived = stat("StatSurvived"),
+					}
+				end
+			end)
+		end
+	end)
 	return self
 end
 
@@ -197,6 +228,19 @@ function Lobby:setTab(name: string)
 	local onPlay = name == "PLAY"
 	self._playPanel.frame.Visible = onPlay
 	self._plates:setVisible(onPlay)
+	self._squadPanel.frame.Visible = onPlay
+	self._chat:setVisible(onPlay)
+	self._lastSize = Vector2.zero -- the tab bar width depends on the panel, which only shows on PLAY
+end
+
+-- Opens or collapses the squad side panel; the lineup slides over with it.
+function Lobby:setPanelOpen(open: boolean)
+	self._panelOpen = open
+end
+
+-- The panel only takes space on the PLAY tab.
+function Lobby:_effectivePanelOpen(): boolean
+	return self._panelOpen and self._tab == "PLAY"
 end
 
 function Lobby:tab(): string
@@ -229,7 +273,11 @@ function Lobby:_onKey(_, state: Enum.UserInputState, input: InputObject): Enum.C
 	elseif key == Enum.KeyCode.Three then
 		self:_chooseTab("ARSENAL")
 	elseif self._tab == "PLAY" then
-		if key == KEYS.Mode or key == pad.Mode then
+		if table.find(KEYS.Chat, key) then
+			self._chat:focus()
+		elseif key == KEYS.Panel or key == pad.Panel then
+			self:setPanelOpen(not self._panelOpen)
+		elseif key == KEYS.Mode or key == pad.Mode then
 			self:_openModes()
 		elseif key == pad.Play or table.find(KEYS.Play, key) then
 			if self._modes:isOpen() then
@@ -318,11 +366,12 @@ function Lobby:_layout()
 	local scale = self._scale.Scale
 	local width, height = math.floor(size.X / scale), math.floor(size.Y / scale)
 	local key = Vector2.new(width, height)
-	if key == self._lastSize and self._laidOutPanel == self._panelOpen then
+	local panelOpen = self:_effectivePanelOpen()
+	if key == self._lastSize and self._laidOutPanel == panelOpen then
 		return
 	end
 	self._lastSize = key
-	self._laidOutPanel = self._panelOpen
+	self._laidOutPanel = panelOpen
 	self._root.Size = UDim2.fromOffset(width, height)
 	self._root.Position = UDim2.fromOffset(0, 0)
 	-- The ScreenGui already starts below Roblox's top bar (CoreUISafeInsets); if it does not,
@@ -331,10 +380,12 @@ function Lobby:_layout()
 	local rootTop = self._gui.AbsolutePosition.Y
 	local inset = math.max(topbar.Max.Y - rootTop, 0) / scale
 	self._layout_ =
-		LobbyLayout.solve(width, height, { top = 0, left = 0, right = 0, bottom = 0 }, inset, self._panelOpen)
+		LobbyLayout.solve(width, height, { top = 0, left = 0, right = 0, bottom = 0 }, inset, panelOpen)
 	self._tabBar:layout(self._layout_)
 	self._playPanel:layout(self._layout_)
-	Stage.setLobbyPanelOpen(self._panelOpen)
+	self._squadPanel:layout(self._layout_.sidePanel, panelOpen)
+	self._chat:layout(self._layout_.chat)
+	Stage.setLobbyPanelOpen(panelOpen)
 end
 
 function Lobby:_step(dt: number)
@@ -348,6 +399,9 @@ function Lobby:_step(dt: number)
 		local view, fill = self:_view()
 		self._lastKind = view.buttonKind
 		self._playPanel:set(view, fill)
+		if self._tab == "PLAY" then
+			self._squadPanel:refresh(view.cardSub, self._last)
+		end
 	end
 	self._playPanel:step(dt)
 	if self._tab == "PLAY" then
@@ -361,6 +415,7 @@ function Lobby:setOpen(on: boolean)
 	end
 	self._open = on
 	self._root.Visible = on
+	self._chat:setOpen(on)
 	if on then
 		self._lastSize = Vector2.zero
 		self._stateTimer = 0
@@ -375,7 +430,10 @@ function Lobby:setOpen(on: boolean)
 			KEYS.TabNext,
 			KEYS.Mode,
 			KEYS.Play[1],
-			KEYS.Play[2],
+			KEYS.Panel,
+			KEYS.Chat[1],
+			KEYS.Chat[2],
+			KEYS.Gamepad.Panel,
 			Enum.KeyCode.One,
 			Enum.KeyCode.Two,
 			Enum.KeyCode.Three,
