@@ -4,7 +4,8 @@
 	Sets up collision groups and gives every character invisible hitbox parts:
 	one per limb, a little larger than the limb, tagged with a zone (Head, Body,
 	Legs). Bullets only hit hitboxes and the world, never the visible body parts,
-	so hit zones are exact and the same for every avatar.
+	so hit zones are exact and the same for every avatar: box sizes come from the
+	standard body (Shared.Characters.StandardBody), never from a player's own scaled limbs.
 
 	Hitboxes are welded to the limbs, so they follow animations.
 ]]
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local StandardBody = require(ReplicatedStorage.Shared.Characters.StandardBody)
 
 local GROUPS = GunplayNet.CollisionGroups
 local FOLDER_NAME = "Hitboxes"
@@ -81,13 +83,12 @@ function Hitboxes.attach(character: Model)
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
 
-	local padding = 1 + GunplayConfig.HitboxPadding
 	for limbName, zone in GunplayConfig.ZoneByLimb do
 		local limb = character:FindFirstChild(limbName)
 		if limb and limb:IsA("BasePart") then
 			local box = Instance.new("Part")
 			box.Name = "Hitbox_" .. limbName
-			box.Size = limb.Size * padding
+			box.Size = StandardBody.hitboxSize(limbName, limb.Size, GunplayConfig.HitboxPadding)
 			box.CFrame = limb.CFrame
 			box.Massless = true
 			box.CanCollide = false
