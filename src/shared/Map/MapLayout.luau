@@ -116,7 +116,7 @@ MapLayout.Locations = {
 		true
 	),
 	loc("Cinder Yard", -1290, 750, 8, 220, "Major", "High", "Flat", "Asphalt", { 150, 110, 95 }, true),
-	loc("Pumpline", 430, 430, 0, 170, "Medium", "Mid", "Flat", "Concrete", { 180, 160, 110 }, false),
+	loc("Pumpline", 430, 430, 0, 170, "Medium", "Mid", "Flat", "Concrete", { 180, 160, 110 }, true, true),
 	loc(
 		"Ferrous Quay",
 		1750,
@@ -279,7 +279,9 @@ MapLayout.Roads = {
 		1260
 	),
 	line("R4", 20, -1100, -1200, -650, -1300, -150, -1250, 450, -1550, 850, -1400, 1000, -1330),
-	line("R5", 20, 150, 0, 330, 280, 430, 430, 450, 650, 500, 1000, 600, 1250),
+	-- R5 gets one extra vertex (410, 368) so its last leg before Pumpline's bridge B4 runs nearly
+	-- straight at the crossing instead of bending 30 degrees on the deck.
+	line("R5", 20, 150, 0, 330, 280, 410, 368, 430, 430, 450, 650, 500, 1000, 600, 1250),
 	-- R6 starts at (-1020, 1700), not the spec's (-1060, 1700), which lies inside the river channel.
 	line("R6", 20, -1020, 1700, -900, 1550, -650, 1650, -350, 1450, -250, 1400),
 }
