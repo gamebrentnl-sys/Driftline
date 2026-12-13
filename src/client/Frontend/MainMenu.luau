@@ -215,7 +215,7 @@ function MainMenu:_buildArsenalPage(root: Frame)
 		end
 	end
 
-	local detail = UiKit.panel(page, "Detail", UDim2.new(0, 400, 1, -230), UDim2.new(1, -460, 0, 150))
+	local detail = UiKit.panel(page, "Detail", UDim2.new(0, 360, 1, -230), UDim2.new(1, -400, 0, 150))
 	Brand.padding(detail, 22, 20)
 	local content =
 		Brand.frame(detail, "Content", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
@@ -430,7 +430,7 @@ function MainMenu:_inspectWeapon(id: string)
 	if makerId then
 		Brand.makerMark(header, makerId, 40)
 	end
-	Brand.text(header, "Name", string.upper(weapon.DisplayName or id), Brand.Fonts.Display, 24, C.White, {
+	Brand.text(header, "Name", string.upper(weapon.DisplayName or id), Brand.Fonts.Title, 26, C.White, {
 		Position = UDim2.fromOffset(52, 0),
 		Size = UDim2.new(1, -52, 0, 28),
 	})

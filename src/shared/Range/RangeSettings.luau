@@ -103,7 +103,7 @@ RangeSettings.List = {
 		key = "InfiniteAmmo",
 		values = { "On", "Off" },
 		default = "On",
-		shared = true,
+		shared = false, -- your own ammo: sent as RangeAction InfiniteOn / InfiniteOff
 		label = "Infinite ammo",
 		section = "You",
 	},

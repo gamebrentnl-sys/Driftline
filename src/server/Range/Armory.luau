@@ -43,6 +43,12 @@ local function spawnSlot(slot: ArmoryPlan.Slot)
 	if id then
 		floorIds[slot.key] = id
 		missingSince[slot.key] = nil
+		-- The loot blocks are neon (white at common rarity); on the racks they read as harsh
+		-- glare, so range slot items are lit plastic of the same colour.
+		local floor = LootRegistry.get(id)
+		if floor and floor.part then
+			floor.part.Material = Enum.Material.SmoothPlastic
+		end
 	end
 end
 

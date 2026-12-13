@@ -201,8 +201,8 @@ local function weaponShot(): Shot
 	return {
 		focus = focus,
 		height = length * 0.95 * zoom,
-		width = length * 1.7 * zoom,
-		screenX = 0.45, -- between the weapon list and the detail panel
+		width = length * 1.9 * zoom,
+		screenX = 0.41, -- between the weapon list and the detail panel
 		yaw = 0,
 		pitch = 10,
 		fov = 30,
