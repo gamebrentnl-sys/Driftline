@@ -289,6 +289,76 @@ def shell(body, name, keep, planes=(), offset=0.0, thickness=0.0, bevel=0.0, joi
     return obj
 
 
+def chest_plate(body, name, centre, half, y_range_fit, thickness, bevel, offset, taper=0.0, power=3.2, n=9, joint="UpperTorso"):
+    """A moulded front plate that is its own simplified shape instead of a cut
+    from the skin: the skin's front surface is sampled on a grid and fitted with
+    a low-order polynomial (so pectoral and rib bumps vanish), the plate is a
+    rounded super-ellipse patch on that smooth surface pushed `offset` forward,
+    then solidified and bevelled. `taper` narrows the bottom into a V (0..1)."""
+    import numpy as np
+
+    cx, cy = centre
+    ax, ay = half
+    # Sample the skin over a region a little bigger than the plate and fit
+    # z = c0 + c1 x + c2 y + c3 x^2 + c4 x y + c5 y^2 (anatomy is higher order).
+    xs = np.linspace(cx - ax * 1.4, cx + ax * 1.4, 9)
+    ys = np.linspace(y_range_fit[0], y_range_fit[1], 9)
+    rows, zs = [], []
+    for y in ys:
+        for x in xs:
+            try:
+                pt, _ = body.probe((x, y, -6.0), (0.0, 0.0, 1.0))
+            except RuntimeError:
+                continue
+            rows.append([1.0, x, y, x * x, x * y, y * y])
+            zs.append(pt[2])
+    coef, *_ = np.linalg.lstsq(np.array(rows), np.array(zs), rcond=None)
+
+    def surf_z(x, y):
+        return float(coef @ np.array([1.0, x, y, x * x, x * y, y * y]))
+
+    bm = bmesh.new()
+    grid = {}
+    for j in range(n + 1):
+        v = -1.0 + 2.0 * j / n
+        for i in range(n + 1):
+            u = -1.0 + 2.0 * i / n
+            norm = (abs(u) ** power + abs(v) ** power) ** (1.0 / power)
+            k = max(abs(u), abs(v)) / norm if norm > 1e-9 else 1.0
+            uu, vv = u * k, v * k  # square boundary -> rounded boundary
+            width = 1.0 - taper * (1.0 - (vv + 1.0) / 2.0)  # bottom narrower
+            x = cx + ax * uu * width
+            y = cy + ay * vv
+            z = surf_z(x, y) - offset  # forward = -Z
+            grid[(i, j)] = bm.verts.new(B((x, y, z)))
+    for j in range(n):
+        for i in range(n):
+            bm.faces.new([grid[(i, j)], grid[(i + 1, j)], grid[(i + 1, j + 1)], grid[(i, j + 1)]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.normal_update()
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = _link(bpy.data.objects.new(name, mesh))
+    for i in range(len(body.names)):
+        obj.vertex_groups.new(name=body.names[i])
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    sol = obj.modifiers.new("Solidify", "SOLIDIFY")
+    sol.thickness = thickness
+    sol.offset = 1.0
+    sol.use_quality_normals = True
+    sol.use_rim = True
+    bev = obj.modifiers.new("Bevel", "BEVEL")
+    bev.width = bevel
+    bev.segments = 1
+    bev.limit_method = "ANGLE"
+    bev.angle_limit = math.radians(35)
+    _apply_modifiers(obj)
+    _set_rigid(obj, joint)
+    return obj
+
+
 def hard(obj, joint, transform=None):
     """A hard-surface piece built in design space (v2 helpers / driftline_kit):
     apply its modifiers and object location, optionally transform it (design
@@ -460,40 +530,18 @@ def build_armor(body, k):
     """Armour shells conforming to the body, rigid per joint."""
     # Chest: two pec plates and an abdominal plate with a V bottom (gold chevron on top).
     front = HS((0, 0, -0.1), (0, 0, -1))
+    # Chest and abdomen plates are their own simplified moulded shapes on a
+    # smoothed fit of the skin (C2 follow-up): no skin lumps, clean bevels.
     for side in (1, -1):
         k.add(
             "Body_Armor",
             "Armor",
-            shell(
-                body,
-                f"Pec{side}",
-                joints_in("UpperTorso"),
-                [front, HS((0.03 * side, 0, 0), (side, 0, 0)), HS((0.43 * side, 0, 0), (-side, 0, 0)),
-                 HS((0, 1.34, 0), (0, -1, -0.25)), HS((0, 0.9, 0), (-0.2 * side, 1, 0))],
-                offset=0.03,
-                thickness=0.05,
-                bevel=0.012,
-                joint="UpperTorso",
-                smooth=4,
-                relax=12,  # C2 follow-up: 4 relax passes left the plates lumpy
-            ),
+            chest_plate(body, f"Pec{side}", (0.235 * side, 1.12), (0.2, 0.22), (0.7, 1.5), 0.05, 0.014, 0.03, power=3.0),
         )
     k.add(
         "Body_Armor",
         "Armor",
-        shell(
-            body,
-            "Abdomen",
-            joints_in("UpperTorso", "LowerTorso"),
-            [front, HS((0.36, 0, 0), (-1, 0, 0)), HS((-0.36, 0, 0), (1, 0, 0)), HS((0, 0.86, 0), (0, -1, 0)),
-             HS((0, 0.42, 0), (0.45, 1, 0)), HS((0, 0.42, 0), (-0.45, 1, 0))],
-            offset=0.022,
-            thickness=0.04,
-            bevel=0.01,
-            joint="UpperTorso",
-            smooth=3,
-            relax=10,
-        ),
+        chest_plate(body, "Abdomen", (0.0, 0.64), (0.36, 0.22), (0.3, 1.0), 0.04, 0.012, 0.022, taper=0.55, power=3.4),
     )
     for side in (1, -1):
         # Gold chevron on the abdominal plate: one convex half per side.
