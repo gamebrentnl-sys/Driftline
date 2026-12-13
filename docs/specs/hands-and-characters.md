@@ -1,9 +1,9 @@
 # Spec: First-person hands and third-person characters ("from toy to grounded")
 
-Spec 09 · Status: ready for builders · Author: spec thread (Opus) · Date: 2026-12-13 · Base: `main` at `5f04769`
+Spec 10 · Status: ready for builders · Author: spec thread (Opus) · Date: 2026-12-13 · Base: `main` at `dd3bc37`
 Builders follow this spec and **report deviations back instead of guessing**.
 
-Sibling specs: weapon meshes/materials belong to the weapon-models spec (written in parallel);
+Sibling specs: weapon meshes/materials belong to [weapon-models.md](weapon-models.md) (spec 09);
 the interior look belongs to [visual-art-pass.md](visual-art-pass.md). This spec owns: viewmodel
 FOV and framing, arm meshes and their rig, glove/sleeve looks, hand poses, first-person animation
 layering, third-person hero bodies, the third-person held weapon pose, and training the skinned body option for training dummies (the dummies themselves belong to
