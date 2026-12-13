@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Full map P0-E: greybox, camps, rail, markers
+- `Map/Greybox` (deterministic block-outs for the 12 unbuilt locations and 12 camps), `Map/Rail` + shared `RailPath`
+  (freight line with piers, parapets, stairs, wagons), `Map/Markers` + shared `MarkerPlan` (loot spots, beacon / console /
+  survey sites, care packages, `DriftlineShowMarkers` debug view), `World/Markers/<Built>` for Tidewall, Glasshouse, Old Observatory.
+
 ## Full map P0-A: terrain and layout (spec docs/specs/map/p0a-foundation.md)
 - Shared `Map/MapConfig`, `MapLayout` (15 locations, 12 camps, river, canal, inlet, roads, rail, crossings, landforms) and
   `MapHeight` (deterministic terrain function). Server `Map/MapTerrain` (chunked WriteVoxels) and `Map/Network` (canal walls,

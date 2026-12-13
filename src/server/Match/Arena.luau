@@ -29,6 +29,14 @@ local World = require(script.Parent.Parent.World)
 local Validator = require(script.Parent.Parent.World.Validator)
 local MapTerrain = require(script.Parent.Parent.Map.MapTerrain)
 local Network = require(script.Parent.Parent.Map.Network)
+local Greybox = require(script.Parent.Parent.Map.Greybox)
+local Markers = require(script.Parent.Parent.Map.Markers)
+local Rail = require(script.Parent.Parent.Map.Rail)
+local BuiltMarkers = {
+	Tidewall = require(script.Parent.Parent.World.Markers.Tidewall),
+	Glasshouse = require(script.Parent.Parent.World.Markers.Glasshouse),
+	["Old Observatory"] = require(script.Parent.Parent.World.Markers.Observatory),
+}
 
 local Arena = {}
 
@@ -262,10 +270,59 @@ local function layoutAreas(): { MapLayout.Location }
 	return ordered
 end
 
+-- A location without an authored module: greybox blocks, landmark, signs and markers.
+local function buildGreyboxArea(
+	folder: Instance,
+	detailFolder: Instance,
+	centre: Vector3,
+	location: MapLayout.Location
+)
+	local origin = MapLayout.toWorld(location.x, location.groundY, location.z) :: Vector3
+	local areaFolder = Instance.new("Folder")
+	areaFolder.Name = location.name
+	areaFolder:SetAttribute("DriftlinePoi", location.name)
+	areaFolder:SetAttribute("DriftlinePoiPosition", origin)
+	areaFolder:SetAttribute("DriftlineLootTier", location.tier)
+	areaFolder.Parent = folder
+	local result = Greybox.build(location, areaFolder, centre)
+	if result.landmark then
+		local base = Vector3.new(
+			centre.X + result.landmark.x,
+			result.landmark.baseY + 1.5,
+			centre.Z + result.landmark.z
+		)
+		makeSigns(areaFolder, location.name, base, 16)
+	end
+	local markerFolder = Instance.new("Folder")
+	markerFolder.Name = location.name .. "Markers"
+	markerFolder.Parent = detailFolder
+	Markers.scatterGreybox(
+		markerFolder,
+		centre,
+		location.name,
+		location.class,
+		location.tier,
+		result.blocks,
+		function(x, z)
+			return MapHeight.heightAt(x, z)
+		end
+	)
+end
+
 local function buildTerrainMap(folder: Model, detailFolder: Model, structureFolder: Model, center: Vector3)
 	-- Terrain first, then the network (bridges, canal walls), then the locations.
 	MapTerrain.build(center)
 	Network.build(folder, center)
+	local railCounts = Rail.build(folder, structureFolder, center)
+	print(
+		string.format(
+			"[Map] rail: %d deck pieces, %d piers, %d stairs, %d wagons",
+			railCounts.decks,
+			railCounts.piers,
+			railCounts.stairs,
+			railCounts.wagons
+		)
+	)
 
 	local rng = Random.new(1207)
 	local function groundAt(position: Vector3): number
@@ -274,18 +331,64 @@ local function buildTerrainMap(folder: Model, detailFolder: Model, structureFold
 	for _, location in layoutAreas() do
 		local origin = MapLayout.toWorld(location.x, location.groundY, location.z) :: Vector3
 		local color = Color3.fromRGB(location.color[1], location.color[2], location.color[3])
-		buildArea(
-			folder,
-			detailFolder,
-			structureFolder,
-			rng,
-			origin,
-			location.name,
-			color,
-			location.tier,
-			groundAt
-		)
+		if World.get(location.name) then
+			buildArea(
+				folder,
+				detailFolder,
+				structureFolder,
+				rng,
+				origin,
+				location.name,
+				color,
+				location.tier,
+				groundAt
+			)
+			-- Markers for the built locations come from World/Markers/<Name>.luau.
+			local params = BuiltMarkers[location.name]
+			if params then
+				local markerFolder = Instance.new("Folder")
+				markerFolder.Name = location.name .. "Markers"
+				markerFolder.Parent = detailFolder
+				Markers.scatterBuilt(markerFolder, center, location, params)
+			end
+		else
+			buildGreyboxArea(folder, detailFolder, center, location)
+		end
 	end
+
+	-- Spill-off camps (no minimap label, no DriftlinePoi): only a DriftlineCamp attribute.
+	for _, camp in MapLayout.Camps do
+		local campFolder = Instance.new("Folder")
+		campFolder.Name = "Camp" .. camp.id
+		campFolder:SetAttribute("DriftlineCamp", camp.id)
+		campFolder.Parent = folder
+		local result = Greybox.buildCamp(camp, campFolder, center)
+		local markerFolder = Instance.new("Folder")
+		markerFolder.Name = "Camp" .. camp.id .. "Markers"
+		markerFolder.Parent = detailFolder
+		Markers.scatterGreybox(markerFolder, center, camp.id, "Camp", "Low", result.blocks, function(x, z)
+			return MapHeight.heightAt(x, z)
+		end)
+	end
+
+	-- Care package sites in open, flat, dry ground away from locations and roads.
+	local careFolder = Instance.new("Folder")
+	careFolder.Name = "CarePackageSites"
+	careFolder.Parent = detailFolder
+	local made = Markers.carePackages(careFolder, center, 12, function(x, z)
+		for _, location in MapLayout.Locations do
+			if (x - location.x) ^ 2 + (z - location.z) ^ 2 < (location.radius + 150) ^ 2 then
+				return nil
+			end
+		end
+		local h, _, water = MapHeight.sample(x, z)
+		if water or MapHeight.slopeAt(x, z, 6) > 5 or MapHeight.roadAt(x, z) < 30 then
+			return nil
+		end
+		return h
+	end)
+	print(string.format("[Map] markers: %d care package sites", made))
+	Markers.watchDebug()
 end
 
 local function buildGreyboxMap(
