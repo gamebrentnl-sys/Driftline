@@ -38,6 +38,7 @@ local ACTION_BREAK_OFF = "DriftlineBreakOff"
 local MAX_TILT = math.rad(65) -- body pitch in a full dive
 local GROUND_PROBE = 2000
 local TOUCHDOWN_MARGIN = 1.5
+local FLOOR_TRUST_HEIGHT = 8 -- studs: above this, a non-Air FloorMaterial is ignored
 
 local SkydiveClient = {}
 SkydiveClient.__index = SkydiveClient
@@ -338,7 +339,13 @@ function SkydiveClient:_step(dt: number)
 	self.altitude = math.max(height - feet, 0) * MatchConfig.MetersPerStud
 	self.landing = height - feet <= studs(config.LandingPoseHeightMeters)
 
-	if height - feet <= TOUCHDOWN_MARGIN or humanoid.FloorMaterial ~= Enum.Material.Air then
+	-- FloorMaterial alone can be stale for a moment when a skydive starts mid-air (balloon
+	-- launch from a zipline ride): only trust it close to the ground.
+	local nearGround = height - feet <= FLOOR_TRUST_HEIGHT
+	if height - feet <= TOUCHDOWN_MARGIN or (nearGround and humanoid.FloorMaterial ~= Enum.Material.Air) then
+		if RunService:IsStudio() and height - feet > TOUCHDOWN_MARGIN then
+			print(string.format("[Skydive] touchdown on floor at %.1f studs", height - feet))
+		end
 		self:_touchDown(character, root)
 		return
 	end

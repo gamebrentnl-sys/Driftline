@@ -170,6 +170,32 @@ function MovementInput:setCrouchToggled(value: boolean)
 	self._crouchToggled = value
 end
 
+--[[
+	After a zipline ride: crouch presses were taken by the zipline's own exit keys
+	(ContextActionService), so re-read whether a crouch key is held now. A crouch-off
+	exit with toggle crouch turns crouch on, so you land into a slide like in Apex.
+]]
+function MovementInput:syncAfterRide(crouchExit: boolean)
+	local held = false
+	for key in CROUCH_KEYS do
+		local ok, down = pcall(function()
+			if string.sub(key.Name, 1, 6) == "Button" then
+				return UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, key)
+			end
+			return UserInputService:IsKeyDown(key)
+		end)
+		if ok and down then
+			held = true
+		end
+	end
+	self._crouchHeld = held
+	if crouchExit then
+		self._crouchToggled = true
+	end
+	self._crouchPressed = false
+	self._jumpPressed = false
+end
+
 -- True once per crouch key press.
 function MovementInput:consumeCrouchPressed(): boolean
 	local pressed = self._crouchPressed

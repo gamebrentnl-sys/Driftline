@@ -849,6 +849,8 @@ function MovementController:_leaveRiding(
 	root: BasePart
 )
 	local velocity: Vector3 = exit.velocity
+	-- Crouch held through the ride (or a crouch-off with toggle crouch) slides on landing.
+	self._input:syncAfterRide(exit.reason == "Crouch")
 	self.state = "Air"
 	self.sprinting = false
 	self.crouching = false

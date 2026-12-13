@@ -29,9 +29,11 @@ Hooks into other systems:
 | E (gamepad X) | Grab a cable in reach (prompt "Zipline" / "Storm balloon"); while riding: let go |
 | Space (A) | Jump off: 31 studs/s along the cable + a normal jump (opens the lurch window) |
 | C / Ctrl (B) | Drop off: keep forward speed (max 34), no jump |
-| end of cable | Pop off at full speed; vertical cables push you onto the roof |
+| end of cable | Pop off at full speed; at the top of a vertical cable a short climb-over (0.35 s, 3.5 up, 5.5 toward the roof) puts you on the roof |
 
-You can shoot and aim while riding. Three grabs per airtime; landing, a mantle or 3 s off a line resets it.
+Grabbing is by proximity (6 studs from head height); aiming along a cable only breaks ties
+between nearby cables. Holding crouch through a ride (or crouching off with toggle crouch)
+slides when you land. You can shoot and aim while riding. Three grabs per airtime; landing, a mantle or 3 s off a line resets it.
 
 ## For location builders: adding a zipline
 
@@ -62,16 +64,16 @@ Anchors are found after the arena is built; a pair missing one anchor logs a war
 3. Long lines: command bar `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(1040, 140, 7740))`
    (Relay Ridge, Z1 start). Z1 takes about 18 s.
 4. Balloon U6 (near Glasshouse): `...:PivotTo(CFrame.new(250, 20, 9300))`, E at the yellow ring.
-5. Without a keyboard (Studio MCP, server command bar):
+5. Without a keyboard (Studio MCP or command bar). The command bar has its own module cache,
+   so use the Workspace attribute (add `#2`, `#3`... to repeat a command):
    ```lua
-   local T = require(game.ServerScriptService.Server.Traversal.TestRig)
-   T.list()               -- every cable id
-   T.command("tower")     -- teleport to the test tower foot and grab (ride up, pushed onto the roof)
-   T.command("line")      -- roof line start, grab
-   T.command("Z1")        -- any cable id: teleport to its high end and grab
-   T.command("balloon U6")-- balloon ring, grab: rise, then skydive
-   T.command("grab")      -- grab the nearest cable where you stand
-   T.command("jump")      -- or "crouch" / "detach" while riding
+   workspace:SetAttribute("DriftlineTraversalTest", "list")        -- every cable id
+   workspace:SetAttribute("DriftlineTraversalTest", "tower")       -- test tower foot: ride up, onto the roof
+   workspace:SetAttribute("DriftlineTraversalTest", "line")        -- roof line start
+   workspace:SetAttribute("DriftlineTraversalTest", "Z1")          -- any cable id: its high end
+   workspace:SetAttribute("DriftlineTraversalTest", "balloon U6")  -- balloon ring: rise, then skydive
+   workspace:SetAttribute("DriftlineTraversalTest", "grab")        -- nearest cable where you stand
+   workspace:SetAttribute("DriftlineTraversalTest", "jump")        -- or crouch / detach while riding
    ```
    The client prints `[Traversal] ...` lines (grab refused and why, server refusals, E with nothing in reach and the nearest cable's distance).
 6. Output should list `[Traversal] N ziplines, 6 balloons (...)`; warnings are explained in the PR.

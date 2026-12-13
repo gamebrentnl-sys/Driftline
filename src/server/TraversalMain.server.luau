@@ -8,6 +8,7 @@
 	that exist outside the arena.
 ]]
 
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local TraversalService = require(script.Parent.Traversal.TraversalService)
@@ -24,3 +25,24 @@ task.spawn(function()
 	TraversalService.scanAnchors()
 	TraversalService.report()
 end)
+
+-- Studio test commands without a keyboard. The command bar has its own module cache, so a
+-- require() of TestRig there sees no cables; set this Workspace attribute instead:
+--   workspace:SetAttribute("DriftlineTraversalTest", "tower")
+-- Commands: see TestRig.command (tower, line, <cable id>, balloon U6, grab, jump, crouch,
+-- detach, list). Add "#2", "#3"... to send the same command again.
+if RunService:IsStudio() then
+	Workspace:GetAttributeChangedSignal("DriftlineTraversalTest"):Connect(function()
+		local value = Workspace:GetAttribute("DriftlineTraversalTest")
+		if type(value) ~= "string" or value == "" then
+			return
+		end
+		local command = string.split(value, "#")[1]
+		print("[Traversal] test command:", command)
+		if command == "list" then
+			TestRig.list()
+		else
+			TestRig.command(command)
+		end
+	end)
+end

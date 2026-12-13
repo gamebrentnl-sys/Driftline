@@ -171,18 +171,18 @@ function TestRig.build(): Folder?
 end
 
 --[[
-	Studio test commands without a keyboard (server command bar):
+	Studio test commands without a keyboard. From the command bar, use the Workspace
+	attribute (the command bar has its own module cache, so require() there sees no cables):
 
-	  local T = require(game.ServerScriptService.Server.Traversal.TestRig)
-	  T.command("tower")        -- teleport to the test tower foot and grab its vertical line
-	  T.command("line")         -- teleport to the roof line start and grab
-	  T.command("Z1")           -- any cable id: teleport to its start and grab (Z1-Z6, Z1AV, ...)
-	  T.command("balloon U6")   -- teleport to a balloon ring and grab (rise + skydive)
-	  T.command("grab")         -- grab the nearest cable where you stand, whatever you aim at
-	  T.command("jump" | "crouch" | "detach")   -- leave the cable like Space / C / E
-	  T.list()                  -- print every cable id
-
-	player defaults to the first player. The client prints what happened ([Traversal] lines).
+	  workspace:SetAttribute("DriftlineTraversalTest", "tower")       -- test tower foot, grab, ride up
+	  workspace:SetAttribute("DriftlineTraversalTest", "line")        -- roof line start, grab
+	  workspace:SetAttribute("DriftlineTraversalTest", "Z1")          -- any cable id: high end, grab
+	  workspace:SetAttribute("DriftlineTraversalTest", "balloon U6")  -- balloon ring, grab
+	  workspace:SetAttribute("DriftlineTraversalTest", "grab")        -- nearest cable where you stand
+	  workspace:SetAttribute("DriftlineTraversalTest", "jump")        -- or crouch / detach while riding
+	  workspace:SetAttribute("DriftlineTraversalTest", "list")        -- print every cable id
+	Add "#2", "#3"... to send the same command twice. Server scripts can call
+	TestRig.command(what, player?) directly. The client prints [Traversal] lines.
 ]]
 local counter = 0
 
