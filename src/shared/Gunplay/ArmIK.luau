@@ -42,7 +42,8 @@ function ArmIK.aim(from: Vector3, to: Vector3): CFrame
 	local axis = a:Cross(b)
 	if axis.Magnitude < 1e-7 then
 		-- Opposite directions: turn half a circle about any perpendicular axis.
-		local perp = if math.abs(a.X) < 0.9 then Vector3.xAxis:Cross(a) else Vector3.yAxis:Cross(a)
+		local base = if math.abs(a.X) < 0.9 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
+		local perp = base:Cross(a)
 		return CFrame.fromAxisAngle(perp.Unit, math.pi)
 	end
 	return CFrame.fromAxisAngle(axis.Unit, math.acos(dot))
@@ -77,16 +78,17 @@ function ArmIK.solve(
 		dist = minReach
 		clamped = true
 	end
-	local forward = if toTarget.Magnitude > EPSILON then toTarget.Unit else Vector3.zAxis
+	local forward = if toTarget.Magnitude > EPSILON then toTarget.Unit else Vector3.new(0, 0, 1)
 	local wrist = shoulder + forward * dist
 	local along = (upperLen * upperLen - lowerLen * lowerLen + dist * dist) / (2 * dist)
 	local height = math.sqrt(math.max(upperLen * upperLen - along * along, 0))
 	-- Bend direction made perpendicular to the shoulder->wrist line.
 	local side = bendDir - forward * bendDir:Dot(forward)
 	if side.Magnitude < 1e-5 then
-		side = Vector3.yAxis - forward * Vector3.yAxis:Dot(forward)
+		local up = Vector3.new(0, 1, 0)
+		side = up - forward * up:Dot(forward)
 		if side.Magnitude < 1e-5 then
-			side = Vector3.xAxis
+			side = Vector3.new(1, 0, 0)
 		end
 	end
 	local elbow = shoulder + forward * along + side.Unit * height

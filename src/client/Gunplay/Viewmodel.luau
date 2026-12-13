@@ -608,10 +608,10 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	self._triggerPull = approach(self._triggerPull, if info.firing then 1 else 0, 30, dt)
 	local triggerOffset = CFrame.identity
 	if built.triggerPivot then
-		local pivot = built.triggerPivot
-		triggerOffset = CFrame.new(pivot)
+		local triggerAt = built.triggerPivot
+		triggerOffset = CFrame.new(triggerAt)
 			* CFrame.Angles(math.rad(ANIM.TriggerAngle * self._triggerPull), 0, 0)
-			* CFrame.new(-pivot)
+			* CFrame.new(-triggerAt)
 	end
 
 	-- Dynamic offsets (design units) scaled like everything else, so the support hand and

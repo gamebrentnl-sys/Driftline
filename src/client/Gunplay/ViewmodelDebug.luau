@@ -22,7 +22,7 @@ local INTERVAL = 2
 local lastPrint = 0
 
 local function screenPoint(camera: Camera, world: Vector3, viewport: Vector2): { number }?
-	local point, onScreen = camera:WorldToViewportPoint(world)
+	local point = camera:WorldToViewportPoint(world)
 	if point.Z <= 0 then
 		return nil
 	end
