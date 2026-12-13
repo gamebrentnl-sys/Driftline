@@ -124,6 +124,9 @@ local function glow(parent: Instance, name: string, size: Vector3, cframe: CFram
 end
 SciFiKit.glow = glow
 
+-- Lights cast shadows by default. Small fills (wall strips, door status,
+-- screens) switch them off: shadowed local lights are the main lighting
+-- cost, so only fixtures and hero lights keep them.
 local function light(
 	parent: Instance,
 	kind: string,
@@ -209,6 +212,9 @@ function SciFiKit.wallPanel(
 		opts.bandColor or C.Band
 	)
 	detail(m, "BandTrim", Vector3.new(width, 0.25, 0.4), base * CFrame.new(0, bandHeight, -0.2), C.Dark)
+	-- Contact strip: a thin dark skirting where wall meets floor, so the wall
+	-- doesn't look like it floats (cheap stand-in for ambient occlusion).
+	detail(m, "Skirting", Vector3.new(width, 0.3, 0.45), base * CFrame.new(0, 0.15, -0.22), C.Dark)
 	-- Main panel with an inset.
 	local panelTop = math.min(height - 4, 11)
 	local panelHeight = panelTop - bandHeight - 0.4
@@ -261,7 +267,7 @@ function SciFiKit.wallPanel(
 		local strip =
 			glow(m, "Strip", Vector3.new(width - 0.6, 0.25, 0.1), base * CFrame.new(0, stripY, -0.52))
 		if opts.stripLight then
-			light(strip, "SurfaceLight", C.Glow, 12, 1.2, Enum.NormalId.Front)
+			light(strip, "SurfaceLight", C.Glow, 12, 1.2, Enum.NormalId.Front).Shadows = false
 		end
 	end
 	-- Upper panel.
@@ -625,7 +631,7 @@ function SciFiKit.doorFrame(parent: Instance, base: CFrame, width: number, heigh
 	detail(m, "HeaderTrim", Vector3.new(width, 0.3, 2.1), base * CFrame.new(0, height + 0.15, 0), C.Orange)
 	local status =
 		glow(m, "Status", Vector3.new(2.4, 0.3, 0.15), base * CFrame.new(0, height + 0.8, -1.05), C.Glow)
-	light(status, "PointLight", C.Glow, 8, 1)
+	light(status, "PointLight", C.Glow, 8, 1).Shadows = false
 	return m
 end
 
@@ -690,7 +696,7 @@ function SciFiKit.console(parent: Instance, base: CFrame, width: number?)
 		base * CFrame.new(0, 4.3, 0.6) * CFrame.Angles(math.rad(-12), 0, 0),
 		Color3.fromRGB(60, 220, 170)
 	)
-	light(screen, "SurfaceLight", screen.Color, 8, 0.8, Enum.NormalId.Front)
+	light(screen, "SurfaceLight", screen.Color, 8, 0.8, Enum.NormalId.Front).Shadows = false
 	detail(
 		m,
 		"ScreenFrame",
@@ -817,6 +823,413 @@ function SciFiKit.vent(parent: Instance, base: CFrame, diameter: number)
 		nil,
 		Enum.PartType.Cylinder
 	)
+	return m
+end
+
+--[[
+	Observation window panel: same width/height rules as wallPanel, but the
+	middle is a framed window of reinforced glass (sill at 4, top at 9.5).
+	The glass blocks movement and bullets; it only opens sight lines.
+]]
+function SciFiKit.windowPanel(parent: Instance, base: CFrame, width: number, height: number)
+	local m = model(parent, "WindowPanel")
+	local sill, top = 4, 9.5
+	-- Wall below and above the window.
+	part(m, "Lower", Vector3.new(width, sill, 1), base * CFrame.new(0, sill / 2, 0.5), C.Steel)
+	part(
+		m,
+		"Upper",
+		Vector3.new(width, height - top, 1),
+		base * CFrame.new(0, (top + height) / 2, 0.5),
+		C.Steel
+	)
+	detail(m, "Band", Vector3.new(width, 2.2, 0.3), base * CFrame.new(0, 1.1, -0.15), C.Band)
+	detail(m, "Skirting", Vector3.new(width, 0.3, 0.45), base * CFrame.new(0, 0.15, -0.22), C.Dark)
+	detail(
+		m,
+		"UpperPanel",
+		Vector3.new(width - 0.8, height - top - 1.2, 0.25),
+		base * CFrame.new(-0.2, (top + 0.6 + height - 0.6) / 2, -0.12),
+		C.PanelInset
+	)
+	-- Frame and mullion.
+	local glassHeight = top - sill
+	part(m, "Sill", Vector3.new(width, 0.5, 1.6), base * CFrame.new(0, sill + 0.25, -0.1), C.Navy)
+	part(m, "Head", Vector3.new(width, 0.6, 1.4), base * CFrame.new(0, top - 0.3, 0), C.Navy)
+	part(m, "Mullion", Vector3.new(0.4, glassHeight, 1.2), base * CFrame.new(0, (sill + top) / 2, 0), C.Navy)
+	local glass = part(
+		m,
+		"Glass",
+		Vector3.new(width - 0.4, glassHeight - 0.8, 0.25),
+		base * CFrame.new(0, (sill + top) / 2, 0.3),
+		C.Glass,
+		Enum.Material.Glass
+	)
+	glass.Transparency = 0.6
+	glass.Reflectance = 0.08
+	glass.CastShadow = false
+	-- Small status light on the frame.
+	glow(
+		m,
+		"FrameLight",
+		Vector3.new(0.15, 0.15, 0.1),
+		base * CFrame.new(width / 2 - 0.6, top - 0.3, -0.72),
+		C.Orange
+	)
+	part(
+		m,
+		"Pilaster",
+		Vector3.new(0.9, height, 0.9),
+		base * CFrame.new(width / 2 - 0.2, height / 2, -0.3),
+		C.Navy
+	)
+	return m
+end
+
+--[[
+	Sliding door: two leaf panels in a doorFrame opening that slide into the
+	wall when someone comes close. The leaves never collide (CanCollide off),
+	so a door can never block movement, ability use or a fight; they only
+	look the part. Server code animates them (see SciFiKit.runDoors).
+	base = floor center of the opening, facing -Z.
+]]
+SciFiKit.Doors =
+	{} :: { { leaves: { BasePart }, closed: { CFrame }, open: { CFrame }, center: Vector3, state: boolean } }
+
+function SciFiKit.slidingDoor(parent: Instance, base: CFrame, width: number, height: number)
+	local m = SciFiKit.doorFrame(parent, base, width, height)
+	m.Name = "SlidingDoor"
+	local leaves, closed, open = {}, {}, {}
+	for _, side in { -1, 1 } do
+		local leafWidth = width / 2
+		local cf = base * CFrame.new(side * leafWidth / 2, height / 2, 0)
+		local leaf = part(m, "Leaf", Vector3.new(leafWidth, height, 0.6), cf, C.Panel)
+		leaf.CanCollide = false
+		leaf.CanQuery = false
+		-- Leaf details: a window slit, a hazard edge and a stripe.
+		local function onLeaf(
+			name: string,
+			size: Vector3,
+			offset: CFrame,
+			color: Color3,
+			material: Enum.Material?
+		)
+			local d = detail(m, name, size, cf * offset, color, material)
+			return d
+		end
+		onLeaf(
+			"LeafStripe",
+			Vector3.new(leafWidth - 0.4, 0.6, 0.7),
+			CFrame.new(0, -height / 2 + 2.6, 0),
+			C.Orange
+		)
+		onLeaf("LeafInset", Vector3.new(leafWidth - 1, height - 4, 0.66), CFrame.new(0, 0.6, 0), C.PanelInset)
+		local slit = onLeaf(
+			"LeafSlit",
+			Vector3.new(0.5, 2.4, 0.7),
+			CFrame.new(-side * (leafWidth / 2 - 1), 2.2, 0),
+			C.Glow,
+			Enum.Material.Neon
+		)
+		slit.Transparency = 0.2
+		onLeaf(
+			"LeafEdge",
+			Vector3.new(0.3, height, 0.7),
+			CFrame.new(-side * (leafWidth / 2 - 0.15), 0, 0),
+			C.Hazard
+		)
+		local group = { leaf }
+		for _, child in m:GetChildren() do
+			if
+				child:IsA("BasePart")
+				and child.Name:sub(1, 4) == "Leaf"
+				and child ~= leaf
+				and not child:GetAttribute("DoorLeaf")
+			then
+				child:SetAttribute("DoorLeaf", side)
+				table.insert(group, child)
+			end
+		end
+		leaf:SetAttribute("DoorLeaf", side)
+		for _, p in group do
+			table.insert(leaves, p)
+			table.insert(closed, p.CFrame)
+			table.insert(open, p.CFrame * CFrame.new(side * (leafWidth - 0.6), 0, 0))
+		end
+	end
+	table.insert(SciFiKit.Doors, {
+		leaves = leaves,
+		closed = closed,
+		open = open,
+		center = (base * CFrame.new(0, height / 2, 0)).Position,
+		state = false,
+	})
+	return m
+end
+
+-- Opens doors when any player is within `radius` studs and closes them
+-- again when nobody is. Call once on the server after building.
+function SciFiKit.runDoors(radius: number?)
+	local Players = game:GetService("Players")
+	local TweenService = game:GetService("TweenService")
+	local r = radius or 14
+	local info = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local positions = {}
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					table.insert(positions, root.Position)
+				end
+			end
+			for _, door in SciFiKit.Doors do
+				local near = false
+				for _, position in positions do
+					if (position - door.center).Magnitude < r then
+						near = true
+						break
+					end
+				end
+				if near ~= door.state then
+					door.state = near
+					for i, leaf in door.leaves do
+						if leaf.Parent then
+							TweenService
+								:Create(
+									leaf,
+									info,
+									{ CFrame = if near then door.open[i] else door.closed[i] }
+								)
+								:Play()
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+--[[
+	Corridor: floor, lower ceiling with a continuous recessed light channel,
+	panelled walls on both sides, glowing floor guide strips, pipe runs in the
+	upper corners and a cable tray. base = floor center at the corridor's
+	start, running toward -Z for `length` studs.
+]]
+function SciFiKit.corridor(parent: Instance, base: CFrame, length: number, width: number, height: number)
+	local m = model(parent, "Corridor")
+	local mid = base * CFrame.new(0, 0, -length / 2)
+	SciFiKit.floor(m, mid, width, length, 4)
+	-- Ceiling: solid slab, a recessed light channel down the middle.
+	part(
+		m,
+		"CeilingSlab",
+		Vector3.new(width + 2, 1.5, length),
+		mid * CFrame.new(0, height + 0.75, 0),
+		C.Steel
+	)
+	for _, side in { -1, 1 } do
+		detail(
+			m,
+			"CeilingPanel",
+			Vector3.new(width / 2 - 1.4, 0.3, length),
+			mid * CFrame.new(side * (width / 4 + 0.7), height - 0.15, 0),
+			C.PanelInset
+		)
+		detail(
+			m,
+			"ChannelEdge",
+			Vector3.new(0.3, 0.6, length),
+			mid * CFrame.new(side * 1.25, height - 0.3, 0),
+			C.Navy
+		)
+	end
+	glow(
+		m,
+		"LightChannel",
+		Vector3.new(1.6, 0.15, length - 1),
+		mid * CFrame.new(0, height - 0.05, 0),
+		C.LampWhite
+	)
+	-- Real lights along the channel, every 12 studs (fill, no shadows except the middle one).
+	local count = math.max(1, math.floor(length / 12))
+	for i = 1, count do
+		local z = -length / 2 + (i - 0.5) * length / count
+		local anchor =
+			detail(m, "ChannelLight", Vector3.one * 0.2, mid * CFrame.new(0, height - 0.4, z), C.LampWhite)
+		anchor.Transparency = 1
+		local l = light(anchor, "PointLight", Color3.fromRGB(205, 225, 255), 16, 0.9)
+		l.Shadows = i == math.ceil(count / 2)
+	end
+	-- Walls (both sides face inward).
+	SciFiKit.wall(
+		m,
+		mid * CFrame.new(-width / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+		length,
+		height,
+		6,
+		{ lightEvery = 4 }
+	)
+	SciFiKit.wall(
+		m,
+		mid * CFrame.new(width / 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		length,
+		height,
+		6,
+		{ lightEvery = 4 }
+	)
+	-- Floor guide strips along both walls.
+	for _, side in { -1, 1 } do
+		glow(
+			m,
+			"GuideStrip",
+			Vector3.new(0.25, 0.06, length - 2),
+			mid * CFrame.new(side * (width / 2 - 1.2), 0.03, 0),
+			C.Glow
+		)
+	end
+	-- Pipe runs in the upper corners and a cable tray.
+	for _, side in { -1, 1 } do
+		local x = side * (width / 2 - 1.2)
+		local a = (mid * CFrame.new(x, height - 1.2, length / 2 - 0.5)).Position
+		local b = (mid * CFrame.new(x, height - 1.2, -length / 2 + 0.5)).Position
+		SciFiKit.pipe(m, { a, b }, 0.7, if side < 0 then C.Steel else C.Band)
+	end
+	local trayA = (mid * CFrame.new(-width / 2 + 2.6, height - 0.8, length / 2 - 0.5)).Position
+	local trayB = (mid * CFrame.new(-width / 2 + 2.6, height - 0.8, -length / 2 + 0.5)).Position
+	detail(
+		m,
+		"CableTray",
+		Vector3.new(1.4, 0.2, (trayB - trayA).Magnitude),
+		CFrame.lookAt((trayA + trayB) / 2, trayB),
+		C.Dark,
+		Enum.Material.Metal
+	)
+	for k = 1, 3 do
+		local offset = Vector3.new((k - 2) * 0.35, 0.2, 0)
+		cylinderBetween(
+			m,
+			"TrayCable",
+			trayA + offset,
+			trayB + offset,
+			0.2,
+			({ C.Dark, C.Band, C.Duct })[k],
+			Enum.Material.Rubber,
+			"decor"
+		)
+	end
+	return m
+end
+
+--[[
+	Hero energy reactor: a stepped plinth, a glowing core inside a glass
+	containment cylinder held by six struts, stacked collars, a crown with
+	coolant pipes running out to the floor, and floor conduits that glow.
+	base = floor point under the center.
+]]
+function SciFiKit.reactor(parent: Instance, base: CFrame, height: number, radius: number)
+	local m = model(parent, "Reactor")
+	local r = radius
+	local function ring(
+		name: string,
+		y: number,
+		diameter: number,
+		thickness: number,
+		color: Color3,
+		material: Enum.Material?,
+		isGlow: boolean?
+	)
+		local cf = base * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		local p = if isGlow
+			then glow(m, name, Vector3.new(thickness, diameter, diameter), cf, color)
+			else part(m, name, Vector3.new(thickness, diameter, diameter), cf, color, material)
+		p.Shape = Enum.PartType.Cylinder
+		return p
+	end
+	-- Stepped plinth (collidable: it's cover).
+	ring("Step1", 0.6, r * 3.4, 1.2, C.Navy)
+	ring("Step2", 1.7, r * 2.9, 1.0, C.Steel)
+	ring("PlinthGlow", 2.25, r * 2.6, 0.12, C.Glow, nil, true)
+	ring("Step3", 2.8, r * 2.5, 1.0, C.Panel)
+	-- Core and containment.
+	local coreBottom, coreTop = 3.3, height - 4.5
+	local coreHeight = coreTop - coreBottom
+	local coreCf = base * CFrame.new(0, (coreBottom + coreTop) / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local core =
+		glow(m, "Core", Vector3.new(coreHeight, r * 0.9, r * 0.9), coreCf, Color3.fromRGB(150, 215, 255))
+	core.Shape = Enum.PartType.Cylinder
+	local glass = part(
+		m,
+		"Containment",
+		Vector3.new(coreHeight, r * 1.7, r * 1.7),
+		coreCf,
+		C.Glass,
+		Enum.Material.Glass
+	)
+	glass.Shape = Enum.PartType.Cylinder
+	glass.Transparency = 0.7
+	glass.Reflectance = 0.1
+	glass.CastShadow = false
+	-- Collars up the containment, with a glowing band in each.
+	local collars = math.max(2, math.floor(coreHeight / 4))
+	for i = 0, collars do
+		local y = coreBottom + i * coreHeight / collars
+		ring("Collar", y, r * 1.95, 0.7, C.Navy, Enum.Material.Metal)
+		ring("CollarGlow", y, r * 2.0, 0.15, C.Glow, nil, true)
+	end
+	-- Six struts with orange caps.
+	for k = 0, 5 do
+		local a = k * math.pi / 3
+		local offset = Vector3.new(math.cos(a), 0, math.sin(a)) * r * 1.05
+		local bottom = (base * CFrame.new(offset + Vector3.new(0, coreBottom, 0))).Position
+		local top = (base * CFrame.new(offset + Vector3.new(0, coreTop, 0))).Position
+		part(
+			m,
+			"Strut",
+			Vector3.new(0.7, coreHeight, 0.7),
+			base * CFrame.new(offset + Vector3.new(0, (coreBottom + coreTop) / 2, 0)),
+			C.Steel
+		)
+		detail(m, "StrutCap", Vector3.new(0.9, 0.6, 0.9), CFrame.new(top), C.Orange)
+		detail(m, "StrutFoot", Vector3.new(1.1, 0.8, 1.1), CFrame.new(bottom), C.Dark, Enum.Material.Metal)
+	end
+	-- Crown.
+	ring("Crown", coreTop + 0.8, r * 2.4, 1.6, C.Panel)
+	ring("CrownTrim", coreTop + 1.7, r * 2.1, 0.3, C.Band)
+	ring("CrownTop", coreTop + 2.3, r * 1.6, 1.0, C.Steel)
+	ring("CrownGlow", coreTop + 2.9, r * 1.1, 0.2, C.Glow, nil, true)
+	-- Coolant pipes from the crown out and down to the floor (4 directions).
+	for k = 0, 3 do
+		local a = k * math.pi / 2 + math.pi / 4
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local p1 = (base * CFrame.new(dir * r * 1.1 + Vector3.new(0, coreTop + 1.2, 0))).Position
+		local p2 = (base * CFrame.new(dir * r * 2.6 + Vector3.new(0, coreTop + 1.2, 0))).Position
+		local p3 = (base * CFrame.new(dir * r * 2.6 + Vector3.new(0, 0.5, 0))).Position
+		SciFiKit.pipe(m, { p1, p2, p3 }, 0.9, if k % 2 == 0 then C.Steel else C.Band)
+		-- Floor conduit glowing outward from the plinth.
+		local c1 = (base * CFrame.new(dir * r * 1.7 + Vector3.new(0, 0.03, 0))).Position
+		local c2 = (base * CFrame.new(dir * r * 4.2 + Vector3.new(0, 0.03, 0))).Position
+		local conduit = glow(
+			m,
+			"Conduit",
+			Vector3.new(0.5, 0.06, (c2 - c1).Magnitude),
+			CFrame.lookAt((c1 + c2) / 2, c2),
+			C.Glow
+		)
+		conduit.Transparency = 0.1
+	end
+	-- Light: a strong blue core light plus upward spots on the walls.
+	local lamp =
+		detail(m, "CoreLight", Vector3.one * 0.2, base * CFrame.new(0, (coreBottom + coreTop) / 2, 0), C.Glow)
+	lamp.Transparency = 1
+	light(lamp, "PointLight", Color3.fromRGB(130, 200, 255), 40, 2.6)
+	local crownLamp =
+		detail(m, "CrownLight", Vector3.one * 0.2, base * CFrame.new(0, coreTop + 3.2, 0), C.Glow)
+	crownLamp.Transparency = 1
+	local up = light(crownLamp, "SpotLight", Color3.fromRGB(120, 190, 255), 22, 1.6, Enum.NormalId.Top)
+	up.Angle = 120
 	return m
 end
 

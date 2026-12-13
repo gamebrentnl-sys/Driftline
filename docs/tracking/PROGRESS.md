@@ -18,3 +18,5 @@ Times are Europe/Amsterdam.
   icons, damage arcs, F3 developer overlay). Merged.
 - 05:2x  PR 20: in-game menu (LEGENDS / ARSENAL / SETTINGS with accessibility and FOV), minimap
   zones for Coil Station and the map slice (H-07). Merged.
+- 05:2x  PR 25: benchmark interior (corridor, sliding doors, reactor, observation windows),
+  Luau smoke test + Blender review renders, graphics preset picker in settings.
