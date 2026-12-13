@@ -1,7 +1,6 @@
 # Main lobby (spec: docs/specs/main-lobby.md)
 
-Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built. LB-C UI shell: built. LB-D squad panel, chat, last match: built.**
-LB-E flow/sound: not built yet (see the spec).
+Status per task: **LB-A server queue: built. LB-B lobby scene and squad lineup: built. LB-C UI shell: built. LB-D squad panel, chat, last match: built. LB-E flow, transitions, sound: built.**
 
 ## LB-A: queue and ready (server)
 
@@ -113,16 +112,37 @@ Opening or collapsing the panel slides the lineup (`Stage.setLobbyPanelOpen`, sc
 - **A10:** press Enter (or /), type a line, press Enter: it shows in the feed for you and the other clients. Roblox's own chat window is gone while the lobby is up and back after you close the menu (M).
 - Invites: with 2 clients, press INVITE next to the other player; the other client gets the toast with Accept / Decline; after accepting both show up in YOUR SQUAD.
 
+## LB-E: flow, transitions, sound
+
+- **Entry:** after loading the flythrough ends in the lobby (`FrontendMain` opens the menu, whose PLAY page is the lobby). Music `MainMenu` plays for the first flythrough, `Lobby` after that.
+- **Starting:** the squad squares up (lock-in pose); a MatchStart cue when the countdown begins and a Countdown tick for each of the last five seconds.
+- **Deploying:** when the legend select starts, `DeployFade` covers the screen ("DEPLOYING · SALLOW COAST", 0.35 s in, 1.4 s hold, 0.5 s out).
+- **End screen:** `MatchEnd` has QUEUE AGAIN (Space / A: sends `Requeue`, you are queued for the next match as soon as the lobby opens) and LOBBY (Backspace / B); Continue is gone.
+- **Proving Yard:** the mode appears in the mode select once the range is built (`DriftlineRangeReady`); ENTER fades, the server moves you with `RangeSpawn.sendToRange`, the menu closes. M brings the lobby back.
+- **Sounds:** only existing UiSounds names are used (Hover, Select, Tab, Confirm, Back, Notify, MatchStart, Countdown). The new names wanted from the audio thread (`QueueStart`, `QueueCancel`, `ReadyOn`, `ReadyOff`, `Deploy`) are mapped onto Confirm, Back and MatchStart.
+- **PhotoCams:** set "Lobby" (`lineup`, `wide`) from the hangar's `LobbyOrigin` attribute.
+
+### Full Studio checklist (A1 to A16)
+
+Window 1920x1080, High graphics, Test > Clients and Servers for the multi-player steps.
+
+1. **A1-A5 scene:** see the LB-B list above (solo: you in the middle; with 3 players each client shows itself in the middle and the others left/right; characters brighter than the background; slow idle motion that is never in sync; ready gesture when a member presses READY).
+2. **A6-A8, A11 UI:** see the LB-C list above.
+3. **A9, A10 panel and chat:** see the LB-D list above.
+4. **A12 solo:** F5, click PLAY. MATCH STARTING 0:02, the screen fades to "DEPLOYING", you are in the ship. F6 and F7 still work.
+5. **A13 three clients, debug off:** set Workspace attribute `DriftlineDebugMatch` to false. Clients 1 and 2 press PLAY (1 alone shows MATCHMAKING, 1 in queue, need 2). Client 3 never presses PLAY: it stays in the lobby, can walk around and respawns after dying.
+6. **A14 party:** client 1 invites client 2 and they join one squad. Client 1's PLAY shows "Waiting for squad 0/1 ready" and the server answers "Squad not ready". Client 2 presses READY (badge turns green, gesture plays on every client); now PLAY queues both. Client 2 pressing CANCEL dequeues both.
+7. **A15 after a match:** the end screen shows QUEUE AGAIN and LOBBY. QUEUE AGAIN: the lobby opens and the button already says CANCEL with MATCHMAKING.
+8. **A16 Proving Yard:** G (or click the mode card): pick PROVING YARD; the big button says ENTER; pressing it fades and puts you at the range entry. M returns to the lobby.
+
 ## Deviations
 
 - Squad requests (Invite, Accept, Decline, Kick, LeaveSquad) are allowed while a match runs when both
   players are outside the match (spec 6.5: the lobby stays usable).
 - A member's `SetReady(true)` while the group is queued is a no-op; `SetReady(false)` while queued
   cancels the group (rule 3).
-- Proving Yard: the range build (FR-A) is not on main. `ProvingYard` stays unusable until Workspace
-  attribute `DriftlineRangeReady` is true. Moving the squad uses a Workspace CFrame attribute
-  `DriftlineRangeSpawn` (assumed name, FR-A should set it or change `RANGE_SPAWN_ATTRIBUTE` in
-  `LobbyService.luau`).
+- Proving Yard (LB-A): `ProvingYard` stays unusable until Workspace attribute `DriftlineRangeReady`
+  is true (the range build sets it). LB-E moves players with `RangeSpawn.sendToRange`.
 - Party "ready" for Roblox parties (`Player.PartyId`) is not used: only in-game lobby squads form a
   queue group; party members queue as solo players and are joined by `SquadBuilder` at match start.
 - LB-B: the spec says the lower `SquadSlot`/join order decides left and right. Lobby squads have no
@@ -146,3 +166,5 @@ Opening or collapsing the panel slides the lineup (`Stage.setLobbyPanelOpen`, sc
   spec listed Space and Enter for both).
 - LB-D: the invite toast is still the old one (`LobbySquadPanel`), not repositioned above the play panel.
 - LB-D: the LAST MATCH card is remembered on the client (this session only).
+- LB-E: the music duck (-6 dB) while the countdown runs is not done (the music API has no duck call yet).
+- LB-E: the end screen shows QUEUE AGAIN only for players who were in the match; others only get LOBBY.

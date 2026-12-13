@@ -130,7 +130,7 @@ return function(t, place)
 		function()
 			local PhotoCams = place.require(place.find("ReplicatedStorage.Shared.Graphics.PhotoCams"))
 			local list = PhotoCams.flatten()
-			t.eq(#list, 9, "five Coil Station + four Proving Yard shots")
+			t.eq(#list, 11, "five Coil Station + two lobby + four Proving Yard shots")
 			local seen = {}
 			for _, entry in list do
 				t.ok(not seen[entry.cam.name], `{entry.cam.name} is unique`)
@@ -139,9 +139,11 @@ return function(t, place)
 			end
 			t.eq(list[1].cam.name, "corridor")
 			t.eq(list[5].cam.name, "control_room")
-			t.eq(list[6].cam.name, "yard_firing_line")
-			t.eq(list[9].cam.name, "yard_overview")
-			t.eq(list[6].set.originFolder, "DriftlineProvingYard")
+			t.eq(list[6].cam.name, "lineup")
+			t.eq(list[6].set.id, "Lobby")
+			t.eq(list[8].cam.name, "yard_firing_line")
+			t.eq(list[11].cam.name, "yard_overview")
+			t.eq(list[8].set.originFolder, "DriftlineProvingYard")
 			range(PhotoCams.FieldOfView, 30, 120, "FieldOfView")
 		end
 	)

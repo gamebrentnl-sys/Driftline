@@ -27,6 +27,7 @@ local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
 local LobbyLayout = require(ReplicatedStorage.Shared.Lobby.LobbyLayout)
 local LobbyView = require(ReplicatedStorage.Shared.Lobby.LobbyView)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local DeployFade = require(script.Parent.Parent.Frontend.DeployFade)
 local FrontendSettings = require(script.Parent.Parent.Frontend.FrontendSettings)
 local Stage = require(script.Parent.Parent.Frontend.Stage)
 local UiKit = require(script.Parent.Parent.Frontend.UiKit)
@@ -48,7 +49,10 @@ local KEYS = LobbyConfig.Keys
 local Lobby = {}
 Lobby.__index = Lobby
 
-function Lobby.new(gui: ScreenGui, handlers: { onTab: (string) -> (), onChangeLegend: () -> () })
+function Lobby.new(
+	gui: ScreenGui,
+	handlers: { onTab: (string) -> (), onChangeLegend: () -> (), onEnterRange: () -> () }
+)
 	local self = setmetatable({}, Lobby)
 	self._handlers = handlers
 	self._gui = gui
@@ -167,7 +171,13 @@ function Lobby:_send(request: string, arg: any)
 end
 
 function Lobby:_press(kind: string)
-	if kind == "play" or kind == "enter" then
+	if kind == "enter" then
+		-- Proving Yard: the server moves the squad; fade, then the lobby closes behind it.
+		UiKit.sound("MatchStart")
+		self:_send(Requests.Queue, true)
+		DeployFade.play("PROVING YARD", 0.8)
+		task.delay(0.45, self._handlers.onEnterRange)
+	elseif kind == "play" then
 		UiKit.sound("Confirm")
 		self:_send(Requests.Queue, true)
 	elseif kind == "cancel" then
@@ -361,6 +371,35 @@ function Lobby:_view(): (any, boolean)
 	return view, fill
 end
 
+-- Cues: match start when the countdown begins, a tick for each of the last five seconds.
+function Lobby:_sounds(view: any)
+	local folder = ReplicatedStorage:FindFirstChild(MatchShared.FOLDER_NAME)
+	local state = folder and folder:GetAttribute(Q.State)
+	local starting = player:GetAttribute(A.Queued) == true and state == "Starting"
+	if starting then
+		if not self._wasStarting then
+			UiKit.sound("MatchStart")
+		end
+		local startsAt = folder and folder:GetAttribute(Q.StartsAt) or 0
+		local left = math.ceil(startsAt - Workspace:GetServerTimeNow())
+		if left >= 1 and left <= 5 and left ~= self._lastTick then
+			self._lastTick = left
+			UiKit.sound("Countdown")
+		end
+	else
+		self._lastTick = nil
+	end
+	self._wasStarting = starting
+	local members = player:GetAttribute(A.LobbySquadId)
+	if members ~= self._lastSquadId then
+		if self._lastSquadId ~= nil then
+			UiKit.sound("Notify")
+		end
+		self._lastSquadId = members
+	end
+	self._lastKind = view.buttonKind
+end
+
 function Lobby:_layout()
 	local size = self._gui.AbsoluteSize
 	local scale = self._scale.Scale
@@ -399,6 +438,7 @@ function Lobby:_step(dt: number)
 		local view, fill = self:_view()
 		self._lastKind = view.buttonKind
 		self._playPanel:set(view, fill)
+		self:_sounds(view)
 		if self._tab == "PLAY" then
 			self._squadPanel:refresh(view.cardSub, self._last)
 		end

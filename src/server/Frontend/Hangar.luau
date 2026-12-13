@@ -1005,6 +1005,7 @@ function Hangar.build(): Model
 	local folder = Instance.new("Model")
 	folder.Name = HangarLayout.FolderName
 	folder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	folder:SetAttribute("LobbyOrigin", HangarLayout.Origin) -- PhotoCams "Lobby" set
 	local o = HangarLayout.Origin
 
 	buildShell(folder, o)
