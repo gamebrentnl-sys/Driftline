@@ -1,16 +1,23 @@
 --[[
 	GunplayHud
 
-	Everything gunplay draws on screen:
+	Everything gunplay draws on screen, in the Driftline HUD style (Hud/HudStyle):
 	- hipfire crosshair whose ticks spread with your real bullet spread
 	  (hidden while aiming; a small dot shows the aim point instead)
 	- hitmarkers: white for body, yellow for heads, shield-colored when you break
 	  a shield, red on an elimination
 	- damage numbers at the hit point, colored by the shield tier you hit
-	  (red once you reach health), stacking per target like Apex
-	- ammo, weapon name and fire mode, reload bar
-	- your own shield (in 25-point cells) and health
-	- a red marker pointing to whoever just hit you
+	  (red once you reach health), stacking per target
+	- bottom right: weapon slots, magazine (large) and reserve, weapon name,
+	  fire mode, reload progress, low-ammo warning
+	- bottom left: your shield in 25-point slanted cells and your health bar,
+	  with a trailing "chip" that shows the damage you just took
+	- direction arcs around the crosshair pointing at whoever hit you
+	- subtle screen-edge feedback: hit flash, shield break, low health
+	  (calmer with reduced effects on, see HudConfig)
+
+	The crosshair layer is drawn in real screen pixels (the spread radius is
+	in pixels); the panels scale with the screen height.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,67 +25,62 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
+local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local Vitals = require(script.Parent.Parent.Hud.Vitals)
+local WeaponPanel = require(script.Parent.Parent.Hud.WeaponPanel)
 
 local FEEDBACK = GunplayConfig.Feedback
-local SHIELD_CELL = 25
+local DAMAGE = HudConfig.Damage
+local COLORS = HudStyle.Colors
 
 local GunplayHud = {}
 GunplayHud.__index = GunplayHud
 
-local function frame(parent: Instance, props): Frame
-	local f = Instance.new("Frame")
-	f.BorderSizePixel = 0
-	for key, value in props do
-		(f :: any)[key] = value
-	end
-	f.Parent = parent
-	return f
-end
-
-local function text(parent: Instance, props): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.5
-	for key, value in props do
-		(label :: any)[key] = value
-	end
-	label.Parent = parent
-	return label
-end
+local frame = HudStyle.frame
+local text = HudStyle.text
 
 function GunplayHud.new(player: Player, effectsFolder: Folder)
 	local self = setmetatable({}, GunplayHud)
 	self._player = player
 	self._effects = effectsFolder
 
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "GunplayHud"
-	gui.IgnoreGuiInset = true
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 5
-	gui.Parent = player:WaitForChild("PlayerGui")
-	self._gui = gui
+	-- Real-pixel layer: crosshair, hitmarker, damage arcs, edge feedback.
+	local overlay = HudStyle.screenGui(player, "GunplayHud", 5, false)
+	self._gui = overlay
 
-	-- Crosshair: four ticks around the center.
-	local center = frame(gui, {
+	local center = frame(overlay, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
 	})
 	self._center = center
+
+	-- Crosshair: four ticks with a thin dark outline for contrast on bright skies.
 	self._ticks = {}
 	for i = 1, 4 do
 		local vertical = i <= 2
-		self._ticks[i] = frame(center, {
+		local outline = frame(center, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = if vertical then UDim2.fromOffset(2, 9) else UDim2.fromOffset(9, 2),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.1,
+			Size = if vertical then UDim2.fromOffset(4, 12) else UDim2.fromOffset(12, 4),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0.6,
 		})
+		frame(outline, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -2, 1, -2),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+		})
+		self._ticks[i] = outline
 	end
+	self._centerDot = frame(center, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(2, 2),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.25,
+	})
 	self._adsDot = frame(center, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(4, 4),
@@ -99,92 +101,92 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 			Rotation = angle,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			Visible = false,
+			ZIndex = 3,
 		})
+		local outline = Instance.new("UIStroke")
+		outline.Color = Color3.new(0, 0, 0)
+		outline.Transparency = 0.55
+		outline.Parent = stroke
 		self._hitmarker[i] = { frame = stroke, angle = math.rad(angle) }
 	end
 	self._hitmarkerUntil = 0
 	self._killText = text(center, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(0, 40),
-		Size = UDim2.fromOffset(240, 22),
-		TextSize = 18,
+		Position = UDim2.fromOffset(0, 44),
+		Size = UDim2.fromOffset(260, 24),
+		TextSize = 20,
 		TextColor3 = FEEDBACK.KillColor,
+		TextStrokeTransparency = 0.5,
 		Text = "",
 	})
+	self._killTextUntil = 0
 
-	-- Ammo (bottom right).
-	local ammoPanel = frame(gui, {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -36, 1, -32),
-		Size = UDim2.fromOffset(240, 86),
-		BackgroundTransparency = 1,
-	})
-	self._ammoText = text(ammoPanel, {
-		Size = UDim2.new(1, 0, 0, 44),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextSize = 40,
-		Text = "",
-	})
-	self._weaponText = text(ammoPanel, {
-		Position = UDim2.fromOffset(0, 46),
-		Size = UDim2.new(1, 0, 0, 18),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextSize = 15,
-		Text = "",
-	})
-	self._modeText = text(ammoPanel, {
-		Position = UDim2.fromOffset(0, 64),
-		Size = UDim2.new(1, 0, 0, 16),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextSize = 13,
-		TextTransparency = 0.25,
-		Text = "",
-	})
-	local reloadBack = frame(gui, {
+	-- Reload bar and prompts under the crosshair.
+	local reloadBack = frame(center, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 46),
-		Size = UDim2.fromOffset(120, 4),
-		BackgroundColor3 = Color3.fromRGB(20, 20, 24),
-		BackgroundTransparency = 0.4,
+		Position = UDim2.fromOffset(0, 56),
+		Size = UDim2.fromOffset(110, 3),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.45,
 		Visible = false,
 	})
 	self._reloadBack = reloadBack
 	self._reloadFill = frame(reloadBack, {
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = COLORS.Accent,
 	})
-
-	-- Own shield and health (bottom left).
-	local vitals = frame(gui, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 36, 1, -36),
-		Size = UDim2.fromOffset(260, 30),
-		BackgroundTransparency = 1,
+	self._reloadLabel = text(reloadBack, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, -3),
+		Size = UDim2.fromOffset(140, 16),
+		TextSize = 13,
+		FontFace = HudStyle.font(Enum.FontWeight.SemiBold),
+		Text = "RELOADING",
 	})
-	self._vitals = vitals
-	self._shieldCells = {}
-	self._healthBack = frame(vitals, {
-		Position = UDim2.fromOffset(0, 18),
-		Size = UDim2.new(1, 0, 0, 10),
-		BackgroundColor3 = Color3.fromRGB(20, 20, 24),
-		BackgroundTransparency = 0.35,
-	})
-	self._healthFill = frame(self._healthBack, {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(240, 240, 240),
-	})
-
-	-- Damage direction indicator.
-	self._damageIndicator = frame(center, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(70, 6),
-		BackgroundColor3 = Color3.fromRGB(255, 50, 50),
+	self._emptyPrompt = text(center, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(0, 70),
+		Size = UDim2.fromOffset(200, 18),
+		TextSize = 15,
+		Text = "[R] RELOAD",
+		TextColor3 = COLORS.Red,
+		TextStrokeTransparency = 0.5,
 		Visible = false,
 	})
-	self._damageFrom = nil :: Vector3?
-	self._damageUntil = 0
+
+	-- Damage direction arcs.
+	self._arcs = {}
+	for i = 1, DAMAGE.MaxIndicators do
+		local pivot = frame(center, {
+			Name = "DamageArc",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(0, 0),
+			Visible = false,
+		})
+		for k = -3, 3 do
+			local a = math.rad(k * 5)
+			frame(pivot, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(
+					math.sin(a) * DAMAGE.IndicatorRadius,
+					-math.cos(a) * DAMAGE.IndicatorRadius
+				),
+				Size = UDim2.fromOffset(11, if k == 0 then 6 else 4),
+				Rotation = k * 5,
+				BackgroundColor3 = COLORS.Red,
+			})
+		end
+		self._arcs[i] = { pivot = pivot, from = Vector3.zero, untilTime = 0 }
+	end
+
+	-- Scaled layer: weapon panel and vitals.
+	local panels = HudStyle.screenGui(player, "GunplayPanels", 4, true)
+	self._panels = panels
+	self._weaponPanel = WeaponPanel.new(panels)
+	self._vitals = Vitals.new(player, panels, overlay)
 
 	self._stacks = {} :: { [Instance]: { anchor: BasePart, label: TextLabel, total: number, last: number } }
+	self._lastAmmo = nil :: number?
 	return self
 end
 
@@ -225,11 +227,14 @@ function GunplayHud:update(info)
 		Vector2.new(-radius - 4, 0),
 		Vector2.new(radius + 4, 0),
 	}
+	local showCrosshair = crosshairAlpha > 0.02 and not info.lowered
 	for i, crosshairTick in self._ticks do
 		crosshairTick.Position = UDim2.fromOffset(positions[i].X, positions[i].Y)
-		crosshairTick.BackgroundTransparency = 1 - crosshairAlpha * 0.9
-		crosshairTick.Visible = crosshairAlpha > 0.02 and not info.lowered
+		crosshairTick.BackgroundTransparency = 1 - crosshairAlpha * 0.4
+		crosshairTick:FindFirstChildOfClass("Frame").BackgroundTransparency = 1 - crosshairAlpha * 0.95
+		crosshairTick.Visible = showCrosshair
 	end
+	self._centerDot.Visible = showCrosshair
 	self._adsDot.Visible = info.ads > 0.85
 
 	-- Hitmarker fade.
@@ -242,79 +247,42 @@ function GunplayHud:update(info)
 				UDim2.fromOffset(math.cos(stroke.angle) * spread, math.sin(stroke.angle) * spread)
 		end
 	end
-	if t > (self._killTextUntil or 0) then
-		self._killText.Text = ""
-	end
+	self._killText.Visible = t < self._killTextUntil
 
-	-- Ammo.
-	self._ammoText.Text = string.format("%d / ∞", info.ammo)
-	self._ammoText.TextColor3 = if info.ammo == 0
-		then Color3.fromRGB(255, 80, 80)
-		elseif info.ammo <= math.ceil(info.magSize * 0.25) then Color3.fromRGB(255, 200, 80)
-		else Color3.new(1, 1, 1)
-	self._weaponText.Text = info.weaponName
-	self._modeText.Text = info.fireMode .. (if info.canToggleMode then "  [B]" else "")
-	self._reloadBack.Visible = info.reloadProgress ~= nil
-	if info.reloadProgress then
+	self._weaponPanel:update(info)
+
+	local reloading = info.reloadProgress ~= nil
+	self._reloadBack.Visible = reloading
+	if reloading then
 		self._reloadFill.Size = UDim2.fromScale(info.reloadProgress, 1)
 	end
+	self._emptyPrompt.Visible = info.ammo == 0 and not reloading and not info.lowered
 
-	-- Damage indicator.
-	local camera = Workspace.CurrentCamera
-	if self._damageFrom and t < self._damageUntil and camera then
-		local toSource = self._damageFrom - camera.CFrame.Position
-		local localDir = camera.CFrame:VectorToObjectSpace(toSource)
-		local angle = math.atan2(localDir.X, -localDir.Z)
-		self._damageIndicator.Visible = true
-		self._damageIndicator.Position = UDim2.fromOffset(math.sin(angle) * 110, -math.cos(angle) * 110)
-		self._damageIndicator.Rotation = math.deg(angle)
-		self._damageIndicator.BackgroundTransparency = 1
-			- math.clamp((self._damageUntil - t) / 0.4, 0, 1) * 0.8
-	else
-		self._damageIndicator.Visible = false
-	end
-
-	self:_updateVitals()
+	self:_updateDamageArcs(t)
+	self._vitals:update(t)
 	self:_updateStacks(t)
 end
 
-function GunplayHud:_updateVitals()
-	local character = self._player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid then
-		return
-	end
-	local shield = character:GetAttribute("Shield") or 0
-	local maxShield = character:GetAttribute("MaxShield") or 0
-	local tier = character:GetAttribute("ShieldTier") or 0
-	local cells = math.ceil(maxShield / SHIELD_CELL)
-	-- Rebuild cells when the tier changes.
-	if #self._shieldCells ~= cells then
-		for _, cell in self._shieldCells do
-			cell.back:Destroy()
-		end
-		self._shieldCells = {}
-		local gap = 4
-		local width = (260 - gap * (cells - 1)) / math.max(cells, 1)
-		for i = 1, cells do
-			local back = frame(self._vitals, {
-				Position = UDim2.fromOffset((i - 1) * (width + gap), 0),
-				Size = UDim2.fromOffset(width, 12),
-				BackgroundColor3 = Color3.fromRGB(20, 20, 24),
-				BackgroundTransparency = 0.35,
-			})
-			local fill = frame(back, { Size = UDim2.fromScale(1, 1) })
-			self._shieldCells[i] = { back = back, fill = fill }
+function GunplayHud:_updateDamageArcs(t: number)
+	local camera = Workspace.CurrentCamera
+	for _, arc in self._arcs do
+		local left = arc.untilTime - t
+		if left > 0 and camera then
+			local toSource = arc.from - camera.CFrame.Position
+			local localDir = camera.CFrame:VectorToObjectSpace(toSource)
+			local angle = math.atan2(localDir.X, -localDir.Z)
+			arc.pivot.Visible = true
+			arc.pivot.Rotation = math.deg(angle)
+			local alpha = math.clamp(left / 0.45, 0, 1)
+			for _, piece in arc.pivot:GetChildren() do
+				if piece:IsA("Frame") then
+					piece.BackgroundTransparency = 1 - alpha * 0.85
+				end
+			end
+		else
+			arc.pivot.Visible = false
 		end
 	end
-	local color = GunplayConfig.ShieldTiers[tier] and GunplayConfig.ShieldTiers[tier].Color
-		or Color3.new(1, 1, 1)
-	for i, cell in self._shieldCells do
-		local amount = math.clamp(shield - (i - 1) * SHIELD_CELL, 0, SHIELD_CELL)
-		cell.fill.Size = UDim2.fromScale(amount / SHIELD_CELL, 1)
-		cell.fill.BackgroundColor3 = color
-	end
-	self._healthFill.Size = UDim2.fromScale(math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1), 1)
 end
 
 function GunplayHud:_showHitmarker(color: Color3, thickness: number)
@@ -401,6 +369,7 @@ function GunplayHud:onHitsConfirmed(confirms)
 	local thickness = 2
 	local anyHead, anyBreak, anyKill = false, false, false
 	local killedDeployable = false
+	local breakColor = nil
 	for _, confirm in confirms do
 		local color
 		if confirm.shieldDamage > 0 and confirm.healthDamage == 0 then
@@ -417,6 +386,7 @@ function GunplayHud:onHitsConfirmed(confirms)
 		if confirm.shieldBroken then
 			local tier = GunplayConfig.ShieldTiers[confirm.tierBefore]
 			bestColor = if tier then tier.Color else bestColor
+			breakColor = bestColor
 		end
 	end
 	if anyKill then
@@ -426,9 +396,15 @@ function GunplayHud:onHitsConfirmed(confirms)
 		self._killTextUntil = os.clock() + 1.2
 	elseif anyBreak then
 		thickness = 4
+		self._killText.Text = "SHIELD BROKEN"
+		self._killText.TextColor3 = breakColor or Color3.new(1, 1, 1)
+		self._killTextUntil = os.clock() + 0.8
 	elseif anyHead then
 		bestColor = FEEDBACK.HeadshotColor
 		thickness = 3
+	end
+	if anyKill then
+		self._killText.TextColor3 = FEEDBACK.KillColor
 	end
 	self:_showHitmarker(bestColor, thickness)
 
@@ -439,12 +415,31 @@ function GunplayHud:onHitsConfirmed(confirms)
 end
 
 function GunplayHud:onDamageTaken(_amount: number, from: Vector3)
-	self._damageFrom = from
-	self._damageUntil = os.clock() + 1.0
+	local t = os.clock()
+	-- Reuse the arc already pointing that way, else the oldest one.
+	local chosen = nil
+	for _, arc in self._arcs do
+		if arc.untilTime > t and (arc.from - from).Magnitude < 6 then
+			chosen = arc
+			break
+		end
+	end
+	if not chosen then
+		chosen = self._arcs[1]
+		for _, arc in self._arcs do
+			if arc.untilTime < chosen.untilTime then
+				chosen = arc
+			end
+		end
+	end
+	chosen.from = from
+	chosen.untilTime = t + DAMAGE.IndicatorTime
+	self._vitals:flash(if self._vitals:shieldUp() then COLORS.Electric else COLORS.Red, 0.22, 0.3)
 end
 
 function GunplayHud:destroy()
 	self._gui:Destroy()
+	self._panels:Destroy()
 end
 
 return GunplayHud

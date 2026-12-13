@@ -21,7 +21,7 @@ bright (neon, the sun, muzzle flashes). Sun rays stay subtle.
 | `src/shared/Graphics/LightingApplier.luau` | Writes a preset into `Lighting` (sun, ambient, Sky, Atmosphere, post effects). |
 | `src/shared/Graphics/GraphicsQuality.luau` | High / Medium / Low tiers for phones and low-end PCs. |
 | `src/server/Graphics.server.luau` | Applies the default preset on the server and builds the lookdev area. |
-| `src/server/Lookdev.luau` | The lookdev area behind the spawn. |
+| `src/server/Lookdev.luau` | The lookdev area behind the spawn, right of the firing range. |
 | `src/client/Graphics.client.luau` | Picks this device's quality tier, test keys, frame-rate watchdog. |
 
 ## Presets
@@ -66,7 +66,9 @@ matters more.
 
 ## Lookdev area
 
-Turn around after spawning: it is behind you (toward -Z).
+Turn around after spawning: it is behind you and to the right, next to the firing range
+(around x = 190, z = -110). It used to stand inside the firing range lane and was moved
+out of it on 2026-12-13.
 
 - **Reference spheres:** white, 18% grey, black, chrome, glass. The grey ball should show a
   warm lit side and a cooler, still-readable shadow side. Black should not disappear.

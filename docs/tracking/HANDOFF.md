@@ -1,0 +1,56 @@
+# Overdracht: ochtendrapport
+
+> **Tussenversie** (2026-12-13, 05:15). Dit bestand wordt in de loop van de nacht bijgewerkt naarmate
+> de andere threads hun werk mergen. De laatste versie staat altijd op `main`.
+
+## In het kort
+
+Er is nog **geen vertical slice die af is**. Wel staat er een werkend prototype op `main`
+(movement, schieten, drie legends, de battle royale-loop, lichtpresets, de Kestrel AR in Blender,
+wapeneffecten en het Coil Station-interieur). De AAA-overhaul loopt in parallelle threads. Niets van
+wat vannacht is gebouwd is in Roblox Studio getest, want Claude heeft geen Studio: alleen de
+automatische controles (opmaak, lint en build) zijn gedraaid.
+
+## Wat er echt op `main` staat
+
+Zie [PROJECT_STATE.md](PROJECT_STATE.md) voor de tabel per onderdeel en
+[IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) voor elke PR met wat er wel en niet getest is.
+
+## Opgeloste problemen vannacht
+
+- Het lookdev-gebied (de testballen, container en het huisje) stond midden in de schietbaan, tussen
+  jou en de dummies. Het staat nu rechts achter de spawn, naast de schietbaan.
+
+## Wat jij moet doen (volgorde)
+
+1. Haal de nieuwste versie binnen in PowerShell:
+   ```
+   cd Driftline
+   git checkout main
+   git pull
+   ```
+2. Start `rojo serve` en verbind in Studio met de Rojo-plugin.
+3. Sla eerst een reservekopie van je place op: **Bestand → Opslaan als bestand…**
+4. Doe alle importstappen in [docs/ASSET_IMPORT.md](../ASSET_IMPORT.md), van boven naar beneden.
+5. Speel de vertical slice volgens de testroute in [VERTICAL_SLICE.md](VERTICAL_SLICE.md) en vink
+   af wat goed is.
+6. Stuur een screenshot van de reactorruimte en je FPS (Beeld → Performance Stats) in de projectchat.
+
+## Geblokkeerd (heeft jou nodig)
+
+Zie [BLOCKERS.md](BLOCKERS.md). Kort: alles wat geüpload moet worden (afbeeldingen, geluiden,
+animaties, meshes) kan alleen via jouw Studio, en alles wat "getest" moet heten kan alleen jij spelen.
+
+## Terugdraaien
+
+- Elke wijziging is een eigen PR. Op GitHub open je de PR en klik je op **Revert**; dat maakt een
+  nieuwe PR die je merget. Of vraag het aan Claude.
+- De stand vóór de nachtelijke overhaul is commit `817143b`. Bekijken zonder iets kapot te maken:
+  `git checkout 817143b`, en terug met `git checkout main`.
+- Geïmporteerde modellen zitten in je place-bestand, niet in git. Daarom stap 3 hierboven.
+
+## Waar staat wat
+
+- Alle taken met status: [MASTER_BACKLOG.md](MASTER_BACKLOG.md)
+- De kwaliteitsdrempel: [VERTICAL_SLICE.md](VERTICAL_SLICE.md)
+- Hoe de code in elkaar zit: [ARCHITECTURE.md](ARCHITECTURE.md)
