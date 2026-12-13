@@ -253,6 +253,10 @@ function RangeConsole:_choose(entry: RangeSettings.Entry, value: string)
 		end
 	else
 		self._player:SetAttribute(RangeSettings.personalAttribute(entry.key), value)
+		-- The server owns the ammo ledger: tell it straight from the click.
+		if entry.key == "InfiniteAmmo" then
+			self._actions.requestAction(if value == "Off" then "InfiniteOff" else "InfiniteOn")
+		end
 	end
 end
 
