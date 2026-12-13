@@ -103,6 +103,7 @@ MatchConfig.Ship = {
 MatchConfig.Skydive = {
 	MaxDiveSpeedMeters = 25.1, -- Apex top dive speed (150 on its speed meter)
 	DiveFullAngle = 70, -- degrees below the horizon for a full-speed dive
+	GlideLevelAngle = 15, -- looking down up to this far still glides level (the orbit camera rests at -15°)
 	DiveHorizontalMeters = 4, -- forward speed left over in a vertical dive
 	GlideHorizontalMeters = 15, -- forward speed when looking level
 	GlideSinkMeters = 5, -- sink speed when looking level and holding forward

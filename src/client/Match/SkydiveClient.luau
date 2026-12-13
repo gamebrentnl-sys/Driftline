@@ -262,7 +262,8 @@ function SkydiveClient:_wishVelocity(move: Vector3): (Vector3, number)
 	local right = Vector3.new(-flatLook.Z, 0, flatLook.X)
 
 	local lookDown = math.max(-OrbitCamera.pitch, 0)
-	local dive = math.clamp(lookDown / math.rad(config.DiveFullAngle), 0, 1)
+	local level = math.rad(config.GlideLevelAngle)
+	local dive = math.clamp((lookDown - level) / (math.rad(config.DiveFullAngle) - level), 0, 1)
 	local forward = -move.Z
 	local strafe = move.X
 
