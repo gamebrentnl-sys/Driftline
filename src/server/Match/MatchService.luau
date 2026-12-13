@@ -5,8 +5,10 @@
 
 	  Waiting  → players gather in the lobby (the movement course). Once enough are
 	             in, a countdown runs; it resets if players leave.
-	  Dropping → squads are formed, the ring schedule starts and the drop ship
-	             flies. Players jump with their jumpmaster and skydive down.
+	  LegendSelect → squads are formed (parties, lobby squads, fill), then each squad
+	             picks legends in turn; the last picker is the jumpmaster. Skipped
+	             when MatchConfig.LegendSelect.Enabled is false.
+	  Dropping → the ring schedule starts and the drop ship flies. Players jump with their jumpmaster and skydive down.
 	  Playing  → everyone has landed. The ring keeps shrinking and hurting anyone
 	             outside it.
 	  Ending   → one squad is left (the champions), or no players are left alive.
@@ -36,6 +38,11 @@ local Dummies = require(script.Parent.Dummies)
 local MatchStats = require(script.Parent.MatchStats)
 local RemoteGuard = require(script.Parent.Parent.Security.RemoteGuard)
 local DownedService = require(script.Parent.Parent.Downed.DownedService)
+local AbilityService = require(script.Parent.Parent.Abilities.AbilityService)
+local LobbySquads = require(script.Parent.LobbySquads)
+local Legends = require(ReplicatedStorage.Shared.Abilities.Legends)
+local LegendPick = require(ReplicatedStorage.Shared.Match.LegendPick)
+local SquadBuilder = require(ReplicatedStorage.Shared.Match.SquadBuilder)
 
 local States = MatchShared.States
 local PlayerAttributes = MatchShared.PlayerAttributes
@@ -47,6 +54,8 @@ local UPDATE_INTERVAL = 0.1
 local RING_KILL_WINDOW = 3 -- a death within this many seconds of a ring hit counts as a ring death
 local REQUEST_COOLDOWN = 0.2
 local LANDED_MAX_HEIGHT = 30 -- studs: a "Landed" report must have ground this close below
+local SELECT_STEP = 0.1
+local MAX_USER_ID = 2 ^ 53
 
 local MatchService = {}
 MatchService.__index = MatchService
@@ -74,6 +83,10 @@ function MatchService.new()
 	self._watch = {} :: { [any]: { RBXScriptConnection } }
 	self._watching = {} :: { [Player]: boolean }
 	self.downed = DownedService.new(self)
+	self.lobbySquads = LobbySquads.new(remote)
+	self._inviteLimiter = RemoteGuard.newLimiter(2, 5)
+	self._picks = {} :: { [number]: any } -- squadId -> LegendPick (only during LegendSelect)
+	self._pickedBy = {} :: { [number]: Player }
 
 	local map = MatchConfig.Map
 	folder:SetAttribute("MapCenter", map.Center)
@@ -84,8 +97,8 @@ end
 
 function MatchService:start()
 	self.downed:start()
-	self.remote.OnServerEvent:Connect(function(player, request)
-		self:_onRequest(player, request)
+	self.remote.OnServerEvent:Connect(function(player, request, arg)
+		self:_onRequest(player, request, arg)
 	end)
 	Players.PlayerAdded:Connect(function(player)
 		self:_resetPlayer(player)
@@ -95,6 +108,9 @@ function MatchService:start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		self._lastRequest[player] = nil
+		self._inviteLimiter:forget(player)
+		self.lobbySquads:removePlayer(player)
+		self:_removeFromPick(player)
 		if self.ship then
 			self.ship:removePlayer(player)
 		end
@@ -137,6 +153,10 @@ function MatchService:_resetPlayer(player: Player)
 	player:SetAttribute(PlayerAttributes.Jumpmaster, false)
 	player:SetAttribute(PlayerAttributes.FollowLeader, 0)
 	player:SetAttribute(PlayerAttributes.Placement, 0)
+	player:SetAttribute(PlayerAttributes.PickOrder, 0)
+	player:SetAttribute(PlayerAttributes.PickTurnEndsAt, 0)
+	player:SetAttribute(PlayerAttributes.PickLocked, false)
+	self.lobbySquads:resetPlayer(player)
 end
 
 function MatchService:_updateCounts()
@@ -292,9 +312,21 @@ function MatchService:_runMatch()
 	-- Dead players stay dead until a beacon respawns them (or the match ends).
 	Players.CharacterAutoLoads = false
 
-	-- Squads
+	-- Squads: lobby squads and parties stay together, fill-willing groups top up.
+	local byId = {}
+	for _, player in players do
+		byId[player.UserId] = player
+	end
+	local squadLists = {}
+	for _, ids in SquadBuilder.build(self.lobbySquads:groups(players), settings.squadSize, rng) do
+		local list = {}
+		for _, userId in ids do
+			table.insert(list, byId[userId])
+		end
+		table.insert(squadLists, list)
+	end
 	local roster = Roster.new()
-	roster:addPlayers(players, settings.squadSize, rng)
+	roster:addSquads(squadLists)
 	if settings.dummySquads > 0 then
 		for _, models in Dummies.spawn(settings.dummySquads, settings.squadSize, rng) do
 			roster:addDummySquad(models)
@@ -326,6 +358,31 @@ function MatchService:_runMatch()
 	self.folder:SetAttribute("SquadsAtStart", roster.squadsAtStart)
 	self:_updateCounts()
 	MatchStats.begin(players)
+
+	if MatchConfig.LegendSelect.Enabled then
+		self:_runLegendSelect(shipSquads, settings, rng)
+		if self._ending then
+			return
+		end
+		-- The last picker leads the squad (they go first in the ship). Players who
+		-- left during select are dropped.
+		for _, entry in shipSquads do
+			for i = #entry.players, 1, -1 do
+				if entry.players[i].Parent ~= Players then
+					table.remove(entry.players, i)
+				end
+			end
+			table.sort(entry.players, function(a, b)
+				local aLeads = a:GetAttribute(PlayerAttributes.Jumpmaster) == true
+				local bLeads = b:GetAttribute(PlayerAttributes.Jumpmaster) == true
+				if aLeads ~= bLeads then
+					return aLeads
+				end
+				return (a:GetAttribute(PlayerAttributes.SquadSlot) or 0)
+					< (b:GetAttribute(PlayerAttributes.SquadSlot) or 0)
+			end)
+		end
+	end
 
 	-- Ring
 	local map = MatchConfig.Map
@@ -371,6 +428,154 @@ function MatchService:_runMatch()
 		self:_checkForEnd()
 		task.wait(UPDATE_INTERVAL)
 	end
+end
+
+-- ─── Legend select ──────────────────────────────────────────────────────────
+
+local function shuffled(list: { any }, rng: Random): { any }
+	local copy = table.clone(list)
+	for i = #copy, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		copy[i], copy[j] = copy[j], copy[i]
+	end
+	return copy
+end
+
+-- Each squad picks legends in a random turn order, one of each per squad. The
+-- last picker becomes jumpmaster. Runs every human squad in parallel.
+function MatchService:_runLegendSelect(shipSquads: { any }, settings: any, rng: Random)
+	local config = MatchConfig.LegendSelect
+	local startTime = Workspace:GetServerTimeNow()
+	self._picks = {}
+	local pickedBy = {} :: { [number]: Player } -- userId -> player, this select only
+	self._pickedBy = pickedBy
+
+	for _, entry in shipSquads do
+		local order = shuffled(entry.players, rng)
+		local ids, preferred = {}, {}
+		for index, player in order do
+			table.insert(ids, player.UserId)
+			pickedBy[player.UserId] = player
+			player:SetAttribute(PlayerAttributes.PickOrder, index)
+			player:SetAttribute(PlayerAttributes.SquadSlot, index)
+			player:SetAttribute(PlayerAttributes.PickLocked, false)
+			player:SetAttribute(PlayerAttributes.Jumpmaster, false)
+			local legend = player:GetAttribute("Legend")
+			if type(legend) == "string" then
+				preferred[player.UserId] = legend
+			end
+			local combatant = self.roster:get(player)
+			if combatant then
+				combatant.slot = index
+			end
+			-- Stand still in the lobby until the ship takes you.
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if character and root and root:IsA("BasePart") then
+				MovementHandoff.set(character, "Select")
+				root.Anchored = true
+			end
+		end
+		local pick = LegendPick.new(ids, Legends.order, settings.legendTurnTime, startTime, preferred)
+		self._picks[entry.squadId] = pick
+		local first = pickedBy[pick:current() :: number]
+		first:SetAttribute(PlayerAttributes.PickTurnEndsAt, pick:turnEndsAt())
+	end
+
+	-- Fewest-turns-first is not needed: all squads share one clock and finish together
+	-- or earlier. Squads of one human are done after a single turn.
+	self:_setState(States.LegendSelect, startTime + settings.legendTurnTime * settings.squadSize)
+	local function allDone(): boolean
+		for _, pick in self._picks do
+			if not pick:isDone() then
+				return false
+			end
+		end
+		return true
+	end
+	while not allDone() and not self._ending do
+		local now = Workspace:GetServerTimeNow()
+		for _, pick in self._picks do
+			for _, made in pick:tick(now) do
+				self:_applyPick(pick, made.userId, made.legend, pickedBy)
+			end
+		end
+		task.wait(SELECT_STEP)
+	end
+
+	-- Lineup reveal, then the ship.
+	if not self._ending and config.RevealTime > 0 then
+		self.folder:SetAttribute("LegendReveal", true)
+		self:_setState(States.LegendSelect, Workspace:GetServerTimeNow() + config.RevealTime)
+		task.wait(config.RevealTime)
+		self.folder:SetAttribute("LegendReveal", false)
+	end
+	for _, player in pickedBy do
+		player:SetAttribute(PlayerAttributes.PickTurnEndsAt, 0)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if character and root and root:IsA("BasePart") and root.Parent then
+			root.Anchored = false
+			MovementHandoff.set(character, nil)
+		end
+	end
+	self._picks = {}
+end
+
+-- Records a locked pick: sets the legend, hands the turn on, names the jumpmaster.
+function MatchService:_applyPick(pick: any, userId: number, legend: string, pickedBy: { [number]: Player })
+	local player = pickedBy[userId]
+	if player and player.Parent == Players then
+		AbilityService.setLegend(player, legend)
+		player:SetAttribute(PlayerAttributes.PickLocked, true)
+		player:SetAttribute(PlayerAttributes.PickTurnEndsAt, 0)
+	end
+	local nextId = pick:current()
+	if nextId then
+		local nextPlayer = pickedBy[nextId]
+		if nextPlayer then
+			nextPlayer:SetAttribute(PlayerAttributes.PickTurnEndsAt, pick:turnEndsAt())
+		end
+	end
+	self:_markJumpmaster(pick, pickedBy)
+end
+
+function MatchService:_markJumpmaster(pick: any, pickedBy: { [number]: Player })
+	if not MatchConfig.LegendSelect.LastPickerIsJumpmaster then
+		return
+	end
+	local leader = pick:jumpmaster()
+	if not pick:isDone() then
+		leader = nil
+	end
+	for _, pickEntry in pick:picks() do
+		local player = pickedBy[pickEntry.userId]
+		if player then
+			player:SetAttribute(PlayerAttributes.Jumpmaster, pickEntry.userId == leader)
+		end
+	end
+end
+
+-- A player left during legend select.
+function MatchService:_removeFromPick(player: Player)
+	if self.state ~= States.LegendSelect then
+		return
+	end
+	local squadId = player:GetAttribute(PlayerAttributes.SquadId)
+	local pick = self._picks[squadId]
+	if not pick then
+		return
+	end
+	pick:remove(player.UserId, Workspace:GetServerTimeNow())
+	-- The next player's turn clock restarts; publish it.
+	local nextId = pick:current()
+	if nextId then
+		local nextPlayer = Players:GetPlayerByUserId(nextId)
+		if nextPlayer then
+			nextPlayer:SetAttribute(PlayerAttributes.PickTurnEndsAt, pick:turnEndsAt())
+		end
+	end
+	self:_markJumpmaster(pick, self._pickedBy)
 end
 
 function MatchService:_announcePhase(phase: RingMath.Phase)
@@ -547,7 +752,27 @@ local function nearGround(player: Player): boolean
 	return Workspace:Raycast(root.Position, Vector3.new(0, -LANDED_MAX_HEIGHT, 0), params) ~= nil
 end
 
-function MatchService:_onRequest(player: Player, request: unknown)
+-- Ship and skydive requests carry no argument.
+local SHIP_REQUESTS = {
+	[Requests.Jump] = true,
+	[Requests.HandOff] = true,
+	[Requests.BreakOff] = true,
+	[Requests.Landed] = true,
+}
+
+-- The player a user-id argument names, if they are in this server (and not the sender).
+local function playerArg(player: Player, arg: unknown): Player?
+	if not RemoteGuard.isInteger(arg, 1, MAX_USER_ID) then
+		return nil
+	end
+	local target = Players:GetPlayerByUserId(arg :: number)
+	if target == player then
+		return nil
+	end
+	return target
+end
+
+function MatchService:_onRequest(player: Player, request: unknown, arg: unknown)
 	if not RemoteGuard.isOneOf(request, Requests) then
 		RemoteGuard.reject(player, "MatchRemote", "unknown request")
 		return
@@ -559,6 +784,34 @@ function MatchService:_onRequest(player: Player, request: unknown)
 	end
 	self._lastRequest[player] = now
 
+	if request == Requests.PickLegend then
+		self:_onPickRequest(player, arg)
+		return
+	end
+	if request == Requests.SetFill then
+		if type(arg) ~= "boolean" then
+			RemoteGuard.reject(player, "MatchRemote", "SetFill needs a boolean")
+			return
+		end
+		self.lobbySquads:setFill(player, arg)
+		return
+	end
+	if
+		request == Requests.Invite
+		or request == Requests.AcceptInvite
+		or request == Requests.DeclineInvite
+		or request == Requests.Kick
+		or request == Requests.LeaveSquad
+	then
+		self:_onSquadRequest(player, request, arg)
+		return
+	end
+
+	-- Everything below is a ship request: no argument allowed.
+	if arg ~= nil or not SHIP_REQUESTS[request] then
+		RemoteGuard.reject(player, "MatchRemote", "unexpected argument")
+		return
+	end
 	local ship = self.ship
 	if not ship then
 		return
@@ -576,6 +829,62 @@ function MatchService:_onRequest(player: Player, request: unknown)
 		end
 		ship:finishSkydive(player)
 	end
+end
+
+-- Lobby squad requests: only while the lobby is open.
+function MatchService:_onSquadRequest(player: Player, request: string, arg: unknown)
+	if request == Requests.LeaveSquad then
+		if arg ~= nil then
+			RemoteGuard.reject(player, "MatchRemote", "unexpected argument")
+		elseif self.state == States.Waiting then
+			self.lobbySquads:leave(player)
+		end
+		return
+	end
+	if request == Requests.Invite and not self._inviteLimiter:allow(player) then
+		RemoteGuard.reject(player, "MatchRemote", "invite flood")
+		return
+	end
+	local target = playerArg(player, arg)
+	if not target then
+		RemoteGuard.reject(player, "MatchRemote", "bad player argument")
+		return
+	end
+	if self.state ~= States.Waiting then
+		return
+	end
+	if request == Requests.Invite then
+		self.lobbySquads:invite(player, target)
+	elseif request == Requests.AcceptInvite then
+		self.lobbySquads:accept(player, target)
+	elseif request == Requests.DeclineInvite then
+		self.lobbySquads:decline(player, target)
+	elseif request == Requests.Kick then
+		self.lobbySquads:kick(player, target)
+	end
+end
+
+-- PickLegend(legendId): only in legend select, only on your turn, never a taken legend.
+function MatchService:_onPickRequest(player: Player, arg: unknown)
+	if not RemoteGuard.isShortString(arg, 32) or not Legends.get(arg :: string) then
+		RemoteGuard.reject(player, "MatchRemote", "bad legend id")
+		return
+	end
+	if self.state ~= States.LegendSelect then
+		RemoteGuard.reject(player, "MatchRemote", "pick outside legend select")
+		return
+	end
+	local squadId = player:GetAttribute(PlayerAttributes.SquadId)
+	local pick = self._picks[squadId]
+	if not pick then
+		return
+	end
+	local ok, reason = pick:pick(player.UserId, arg :: string, Workspace:GetServerTimeNow())
+	if not ok then
+		RemoteGuard.reject(player, "MatchRemote", "pick refused: " .. tostring(reason))
+		return
+	end
+	self:_applyPick(pick, player.UserId, arg :: string, self._pickedBy)
 end
 
 return MatchService

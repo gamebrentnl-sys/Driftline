@@ -47,6 +47,24 @@ MatchConfig.MinPlayersToStart = 2
 MatchConfig.LobbyCountdown = 30 -- seconds once enough players are in
 MatchConfig.EndScreenTime = 15 -- seconds the champion / placement screen stays up
 
+-- Squad forming in the lobby: invites, Roblox parties and the fill choice.
+MatchConfig.Squads = {
+	FillDefault = true,
+	InviteExpiry = 30, -- seconds
+	MaxPendingInvites = 5,
+	LobbyPanelKey = Enum.KeyCode.J,
+	LobbyPanelGamepad = Enum.KeyCode.DPadRight,
+	UseRobloxParties = true,
+}
+
+-- Legend select: each squad picks in turn, one of each legend per squad.
+MatchConfig.LegendSelect = {
+	Enabled = true, -- false skips straight to the ship
+	TurnTime = 8, -- seconds per pick (Driftline choice; Apex gave 30 s at launch)
+	RevealTime = 3, -- seconds the squad lineup shows after the last pick
+	LastPickerIsJumpmaster = true, -- Apex default
+}
+
 -- ─── Map ────────────────────────────────────────────────────────────────────
 -- The test arena is built by code far away from the movement course, which is
 -- the lobby. Size is the width of the square playable area.
@@ -64,6 +82,8 @@ MatchConfig.Ship = {
 	AltitudeMeters = 420, -- above Map.Center
 	FlightTime = 75, -- seconds from one map edge to the other
 	DoorOpenDelay = 4, -- seconds after launch before anyone can jump
+	HandOffCooldown = 1, -- seconds between jumpmaster hand-offs per squad
+	AutoDropWarning = 10, -- seconds before the end of the line to warn
 	MaxCenterOffset = 0.35, -- how far the path may pass from the map centre (share of half the map)
 	Overhang = 0.12, -- extra path length past each map edge (share of map size)
 }
@@ -90,6 +110,8 @@ MatchConfig.Skydive = {
 	FollowGain = 1.6, -- squadmates following the jumpmaster close gaps this fast
 	FollowSideSpacingMeters = 5,
 	FollowBackSpacingMeters = 4,
+	MaxFollowGapMeters = 60, -- a follower further away than this for FollowGapGrace is unlinked
+	FollowGapGrace = 2, -- seconds
 	MaxSkydiveTime = 240, -- safety net: the server ends a skydive after this long
 	CameraDistance = 22, -- studs behind you while skydiving
 }
@@ -121,6 +143,7 @@ MatchConfig.Debug = {
 	ShipFlightTime = 35,
 	RingTimeScale = 0.15, -- ring waits and closes run ~7x faster (~3 min of ring)
 	DummySquads = 5, -- standing dummy trios for the ring to eliminate
+	LegendTurnTime = 2, -- seconds per legend pick
 }
 
 function MatchConfig.isDebug(): boolean
@@ -143,6 +166,7 @@ export type Settings = {
 	shipFlightTime: number,
 	ringTimeScale: number,
 	dummySquads: number,
+	legendTurnTime: number,
 }
 
 -- The numbers for one match, with debug overrides applied.
@@ -158,6 +182,7 @@ function MatchConfig.resolve(): Settings
 		shipFlightTime = if debug then overrides.ShipFlightTime else MatchConfig.Ship.FlightTime,
 		ringTimeScale = if debug then overrides.RingTimeScale else 1,
 		dummySquads = if debug then overrides.DummySquads else 0,
+		legendTurnTime = if debug then overrides.LegendTurnTime else MatchConfig.LegendSelect.TurnTime,
 	}
 end
 

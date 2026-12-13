@@ -19,6 +19,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DownedMath = require(ReplicatedStorage.Shared.Downed.DownedMath)
+local SquadBuilder = require(ReplicatedStorage.Shared.Match.SquadBuilder)
 
 local Roster = {}
 Roster.__index = Roster
@@ -82,30 +83,44 @@ function Roster:_add(squad: Squad, id: string, name: string, player: Player?, mo
 	return combatant
 end
 
+-- Adds ready-made squads (lists of players, see SquadBuilder). Slots follow list order.
+function Roster:addSquads(squads: { { Player } })
+	for _, players in squads do
+		local squad = self:_newSquad()
+		for _, player in players do
+			self:_add(squad, "player:" .. player.UserId, player.DisplayName, player, player.Character)
+		end
+	end
+end
+
 --[[
-	Fills squads of squadSize in a random order. Players who share the number
-	attribute "PartyId" are kept together first (a hook for parties and
-	matchmaking later), then the rest fill the gaps.
+	Fills squads of squadSize in a random order, without lobby squads or fill
+	choices: every player counts as a solo (the numeric attribute "PartyId" is
+	kept as a test hook for parties). MatchService builds squads with LobbySquads
+	and SquadBuilder and calls addSquads; this stays for tests and quick setups.
 ]]
 function Roster:addPlayers(players: { Player }, squadSize: number, rng: Random)
-	local shuffled = table.clone(players)
-	for i = #shuffled, 2, -1 do
-		local j = rng:NextInteger(1, i)
-		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	local entries = {}
+	for _, player in players do
+		local party = player:GetAttribute("PartyId")
+		table.insert(entries, {
+			userId = player.UserId,
+			partyKey = if type(party) == "number" and party > 0 then "attr:" .. party else "",
+		})
 	end
-	table.sort(shuffled, function(a, b)
-		local partyA = a:GetAttribute("PartyId") or 0
-		local partyB = b:GetAttribute("PartyId") or 0
-		return partyA > partyB
-	end)
-
-	local squad: Squad? = nil
-	for _, player in shuffled do
-		if squad == nil or #squad.members >= squadSize then
-			squad = self:_newSquad()
+	local byId = {}
+	for _, player in players do
+		byId[player.UserId] = player
+	end
+	local squads = {}
+	for _, ids in SquadBuilder.build(SquadBuilder.groupsFrom(entries), squadSize, rng) do
+		local list = {}
+		for _, userId in ids do
+			table.insert(list, byId[userId])
 		end
-		self:_add(squad :: Squad, "player:" .. player.UserId, player.DisplayName, player, player.Character)
+		table.insert(squads, list)
 	end
+	self:addSquads(squads)
 end
 
 -- Adds a squad of dummies (debug mode). Returns the new squad.

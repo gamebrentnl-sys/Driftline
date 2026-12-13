@@ -405,6 +405,8 @@ function MatchHud:_statusText(now: number): (string, string)
 		end
 		return string.format("WAITING FOR PLAYERS  %d/%d", inServer, needed),
 			"Practise in the lobby" .. debugTag
+	elseif state == States.LegendSelect then
+		return "LEGEND SELECT", counts .. debugTag
 	elseif state == States.Dropping or state == States.Playing then
 		local alive = self._player:GetAttribute(PlayerAttributes.MatchAlive) == true
 		local ringText, ringSub = self:_ringText(now)

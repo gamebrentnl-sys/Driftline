@@ -98,7 +98,15 @@ match:GetAttributeChangedSignal("State"):Connect(function()
 	local previous = lastState
 	lastState = s
 
-	if s == States.Dropping then
+	if s == States.LegendSelect then
+		-- The match started: leave the menu for the legend select overlay.
+		task.defer(function()
+			if (player:GetAttribute(A.SquadId) or 0) ~= 0 then
+				MatchEnd.close()
+				menu:close()
+			end
+		end)
+	elseif s == States.Dropping then
 		-- Squad attributes are set just before the state flips; give them a frame.
 		task.defer(function()
 			if (player:GetAttribute(A.SquadId) or 0) ~= 0 then

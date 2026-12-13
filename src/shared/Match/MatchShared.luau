@@ -18,6 +18,7 @@ MatchShared.REMOTE_NAME = "MatchRemote"
 
 MatchShared.States = {
 	Waiting = "Waiting", -- lobby: waiting for players, then a countdown
+	LegendSelect = "LegendSelect", -- squads are formed; each squad picks legends in turn
 	Dropping = "Dropping", -- ship flying, players jumping and skydiving
 	Playing = "Playing", -- everyone has landed
 	Ending = "Ending", -- champion / placement screen
@@ -38,6 +39,12 @@ MatchShared.PlayerAttributes = {
 	Jumpmaster = "Jumpmaster", -- boolean
 	FollowLeader = "FollowLeader", -- UserId of the jumpmaster you follow, 0 = flying solo
 	Placement = "Placement", -- number once your squad is out (1 = champion)
+	PickOrder = "PickOrder", -- 1..3: your turn in legend select (SquadSlot follows it)
+	PickTurnEndsAt = "PickTurnEndsAt", -- server time your pick turn ends, 0 = not your turn
+	PickLocked = "PickLocked", -- boolean, you have locked in a legend
+	LobbySquadId = "LobbySquadId", -- number, 0 = not in a lobby squad
+	LobbySquadLeader = "LobbySquadLeader", -- boolean
+	FillSquad = "DL_FillSquad", -- boolean (default true): accept strangers to fill the squad
 }
 
 -- Attributes on a character Model.
@@ -52,12 +59,20 @@ MatchShared.Requests = {
 	HandOff = "HandOff", -- jumpmaster passes the role to a squadmate
 	BreakOff = "BreakOff", -- stop following the jumpmaster
 	Landed = "Landed", -- skydive finished
+	Invite = "Invite", -- (userId) invite a lobby player to your squad
+	AcceptInvite = "AcceptInvite", -- (userId of the inviter)
+	DeclineInvite = "DeclineInvite", -- (userId of the inviter)
+	LeaveSquad = "LeaveSquad", -- leave your lobby squad
+	Kick = "Kick", -- (userId) lobby squad leader removes a member
+	SetFill = "SetFill", -- (boolean) fill the squad with strangers
+	PickLegend = "PickLegend", -- (legendId) lock in a legend on your turn
 }
 
 -- Server -> client events.
 MatchShared.Events = {
 	Banner = "Banner", -- (text, kind) big centred message
 	Feed = "Feed", -- (text) small line in the feed
+	SquadInvite = "SquadInvite", -- (fromUserId) someone invited you to a squad
 }
 
 -- Waits for the folder the server creates (client side).
