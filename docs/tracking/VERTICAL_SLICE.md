@@ -36,7 +36,7 @@ verify by playing. A row passes when both are ticked. Backlog IDs in brackets.
 | 8 | Kestrel third-person model on the character (others see it; hitboxes unchanged). If animation upload is still blocked, a static-pose model on the R15 rig counts for the slice | C-04 | ☐ | ☐ |
 | 9 | Shooting a dummy shows muzzle flash, tracer, impact, shield-hit, shield-break and elimination feedback, only after the server confirms | G-05, V-01..V-03 | ☑ partly (flash/impacts on main) | ☐ |
 | 10 | Tailwind and Crosswind Gate have readable, restrained VFX and sound | V-04, S-06 | ☐ | ☐ |
-| 11 | HUD in the new design; debug readout hidden unless toggled | H-01, H-03 | ☐ | ☐ |
+| 11 | HUD in the new design; debug readout hidden unless toggled | H-01, H-03 | ☑ partly (new HUD + F3 overlay on main; minimap doesn't know the interior, H-07) | ☐ |
 | 12 | Audio: Kestrel AR set, hit/shield-break cues, metal footsteps, reactor ambience that never masks footsteps | S-01, S-02, S-03, S-04, S-05 | ☐ | ☐ |
 | 13 | Performance: ≥ 60 FPS on the person's PC on High in the reactor room during fire; Low preset noticeably cheaper | Q-01 | — | ☐ |
 | 14 | Two-player Studio test: both see each other's shots, abilities and damage; no errors in Output | Q-05 | — | ☐ |
@@ -54,6 +54,6 @@ verify by playing. A row passes when both are ticked. Backlog IDs in brackets.
 
 ## Current state
 
-See the Code column above; it is updated on each re-scan. At the first scan (2026-12-13 05:15) the
+See the Code column above; it is updated on each re-scan. At the first scan (2026-12-13 05:20) the
 slice was **not passable**: the benchmark interior, material import, weapon look fix, hero model,
 new HUD and all audio were still in progress or planned.

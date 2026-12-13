@@ -1,10 +1,10 @@
 # Architecture
 
-How Driftline's code is put together, read from the actual source on `main` (commit `6374411`,
-2026-12-13). About 17,700 lines of Luau in 98 files. Subsystem details live in the docs next to
+How Driftline's code is put together, read from the actual source on `main` (commit `226eced`,
+2026-12-13). About 19,800 lines of Luau in 102 files. Subsystem details live in the docs next to
 this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 [legends-and-abilities.md](../legends-and-abilities.md), [match-loop.md](../match-loop.md),
-[ASSET_IMPORT.md](../ASSET_IMPORT.md), and the README (movement and gunplay).
+[ASSET_IMPORT.md](../ASSET_IMPORT.md), [HUD.md](../HUD.md), and the README (movement and gunplay).
 
 ## Workflow
 
@@ -47,6 +47,7 @@ modules (below) or `WaitForChild`, never through globals.
 | Match loop | `Match/MatchService`, `Ring`, `DropShip`, `Roster`, `Arena`, `Dummies`, `DamageInterface` | `Match/DropClient`, `SkydiveClient`, `RingClient`, `OrbitCamera`, `MatchHud` | `Match/MatchConfig`, `MatchShared`, `RingMath`, `MovementHandoff` | match (done) |
 | Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
+| HUD | — | `Hud/HudStyle`, `Minimap`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
 
 ## Cross-system interfaces (keep these stable)
 
@@ -93,8 +94,13 @@ validation and rate limits (backlog N-01, N-02).
 - **Camera FOV**: `CameraEffects` (movement) and `GunplayController` (ADS) both write
   `Camera.FieldOfView`; ADS blends from the movement FOV. A new camera system (menus,
   cinematics) must restore `CameraType` and hand FOV back on exit.
-- **ScreenGuis**: each system makes its own (`GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud`,
-  legend select, graphics toast). The HUD thread is unifying them; keep `ResetOnSpawn = false`.
+- **ScreenGuis**: each system still makes its own (`GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud`,
+  legend select, graphics toast), but they share one look through `client/Hud/HudStyle` and
+  `shared/Hud/HudConfig` (PR 16). Player settings are `DL_*` attributes on the LocalPlayer.
+  Keep `ResetOnSpawn = false`.
+- **Minimap**: draws the footprint of every part under `Workspace.DriftlineArena`. Parts that
+  shouldn't appear need `DriftlineMinimapIgnore = true` or the `DriftlineDecor` tag. Areas come
+  from folders with `DriftlinePoi` / `DriftlinePoiPosition` attributes.
 - **Collision groups**: `DriftlineCharacters`, `DriftlineHitboxes`, `DriftlineBullets`,
   `DriftlineWorldOnly`, `DriftlineEffects` (set up in `Hitboxes`). Decorative meshes should be
   `CanCollide=false, CanQuery=false` unless they are real cover.

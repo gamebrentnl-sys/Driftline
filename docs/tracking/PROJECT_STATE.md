@@ -1,7 +1,7 @@
 # Project state
 
 Snapshot of what actually exists on `main`. Updated by the integration thread on each re-scan.
-**Last re-scan: 2026-12-13 05:15 (Amsterdam), `main` at `6374411` (PR 11 merged).**
+**Last re-scan: 2026-12-13 05:20 (Amsterdam), `main` at `226eced` (PR 16 merged).**
 
 ## One-line summary
 
@@ -15,7 +15,7 @@ and the [vertical slice](VERTICAL_SLICE.md) has not passed yet.
 
 | System | On `main` | Tested in Studio by the person? | Notes |
 |---|---|---|---|
-| Movement (sprint, slide, slopes, mantle, wall bounce, lurch, superglide, …) | Yes (PR 1) | Yes, twice; two rounds of fixes after feedback. Latest techniques not yet confirmed | Debug readout still on by default |
+| Movement (sprint, slide, slopes, mantle, wall bounce, lurch, superglide, …) | Yes (PR 1) | Yes, twice; two rounds of fixes after feedback. Latest techniques not yet confirmed | Debug readout now behind F3 |
 | Gunplay (Kestrel AR, Wisp SMG, Breaker SG; recoil, ADS, shields, lag compensation, range) | Yes (PR 4, 5, 7) | Played; no formal sign-off | |
 | Legends and abilities (Kestrel, Lumen, Halden) | Yes (PR 6, 7) | Not confirmed | Legend picker is a debug menu (L) |
 | Match loop (lobby, drop ship, skydive, ring, champion) | Yes (PR 3) | Not confirmed | Debug short match starts 8 s after Play in Studio |
@@ -24,7 +24,9 @@ and the [vertical slice](VERTICAL_SLICE.md) has not passed yet.
 | Kestrel AR viewmodel + arms (Blender) | Yes (PR 8) | Imported and seen in game; colours too light/blue, gloves too white (bug B1) | Needs a Studio import |
 | Weapon VFX | Yes (PR 9) | Not confirmed | |
 | Sci-fi kit + Coil Station interior | Yes (PR 10) | Not confirmed | Basis of the vertical-slice environment |
-| HUD redesign, minimap, settings | No | — | HUD thread working |
+| HUD redesign: minimap, compass, vitals, weapon panel, abilities, F3 developer overlay | Yes (PR 16) | No | Minimap only draws the match arena. Settings menu not yet |
+| Wayfinding signs and POI tags | Yes (PR 13) | No | |
+| Tracking docs (`docs/tracking/`) | Yes (PR 12 + this PR) | — | |
 | Audio | No (no sounds at all yet) | — | Audio thread working |
 | Hero 3D models | No | — | Characters thread working (palettes/specs in PR 14) |
 | Main menu, loading, branding | No | — | Frontend thread working |
@@ -35,9 +37,8 @@ and the [vertical slice](VERTICAL_SLICE.md) has not passed yet.
 
 | PR | Thread | What |
 |---|---|---|
-| [#12](https://github.com/gamebrentnl-sys/Driftline/pull/12) | graphics | Shared tracking docs (`docs/tracking/`) |
-| [#13](https://github.com/gamebrentnl-sys/Driftline/pull/13) | world | Signs instead of floating area labels, POI tags |
 | [#14](https://github.com/gamebrentnl-sys/Driftline/pull/14) | characters | Hero palette data and first-person glove specs |
+| [#15](https://github.com/gamebrentnl-sys/Driftline/pull/15) | graphics | PBR material library, swatch import pipeline, asset registry |
 
 ## Where the documents are
 

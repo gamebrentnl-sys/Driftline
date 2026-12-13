@@ -10,7 +10,7 @@ The vertical slice is the gate for everything else: see [VERTICAL_SLICE.md](VERT
 Nothing in P2/P3 should take time away from a P0/P1 item that is not done.
 
 Owned by the integration thread. Each owner thread updates its own rows; the integration thread
-re-checks them against `main`. Last full re-scan: **2026-12-13 05:15 (Amsterdam)**, `main` at `6374411`.
+re-checks them against `main`. Last full re-scan: **2026-12-13 05:20 (Amsterdam)**, `main` at `226eced` (PR 16).
 
 ## Status labels
 
@@ -84,8 +84,8 @@ Tools: Blender bpy, Python. Assets: procedural textures, FBX. Sources: graphics 
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
 | M-01 | Shared Blender helper library (bevels, panels, pipes, fasteners, weighted normals, markers) | gfx | P0 | — | M/M | Integrated | — | `tools/blender/driftline_kit.py`; used by Kestrel build |
-| M-02 | Asset registry: ID, version, category, source, export, import status, dependencies for every asset | gfx | P0 | M-01 | S/L | In progress | — | One table covers every file in `assets/` |
-| M-03 | PBR material library: 12 tileable sets (painted steel, brushed aluminium, tactical polymer, raw steel, concrete, rubber, tech fabric, carbon, glass, emissive, weathered metal, floor) | gfx | P0 | M-01 | L/M | In progress | none | Base color without baked light; normal/roughness/metal maps; MaterialVariants named consistently |
+| M-02 | Asset registry: ID, version, category, source, export, import status, dependencies for every asset | gfx | P0 | M-01 | S/L | Implemented | — | One table covers every file in `assets/` |
+| M-03 | PBR material library: 12 tileable sets (painted steel, brushed aluminium, tactical polymer, raw steel, concrete, rubber, tech fabric, carbon, glass, emissive, weathered metal, floor) | gfx | P0 | M-01 | L/M | Implemented (PR 15 open) | none | Base color without baked light; normal/roughness/metal maps; MaterialVariants named consistently |
 | M-04 | Trim sheet (panel borders, seams, fasteners, vents, stripes, grooves) | gfx | P1 | M-03 | M/M | Planned | none | Kit meshes UV'd to the trim; seams visible in game |
 | M-05 | Export validation script (scale, orientation, tri counts per mesh ≤ 20k, normals, materials) | gfx | P1 | M-01 | M/L | Planned | — | Script fails on a bad export; report saved per asset |
 | M-06 | Review renders per asset (front/side/rear/¾, neutral + cool light, close-up) | gfx/weap/char | P1 | M-01 | S/L | In progress | — | Renders committed next to each asset |
@@ -108,7 +108,7 @@ Tools: Luau, Blender. Sources: graphics brief §13–22, world briefs ×2, asset
 | W-08 | Old Observatory: dome, telescope, labs, mixed construction eras | world | P2 | W-03, W-06 | XL/H | In progress | none | As W-07 |
 | W-09 | Glasshouse: glass research complex, restrained cyan/green | world | P2 | W-03, W-06 | XL/H | In progress | none | As W-07; limited transparent layers |
 | W-10 | Distant scenery (mountains, towers, energy installations) with simplified geometry | world | P2 | — | M/M | Planned | none | Adds depth; negligible cost on Low |
-| W-11 | Signs instead of floating labels; POI tags | world | P2 | — | S/L | Implemented | CI | PR 13 open |
+| W-11 | Signs instead of floating labels; POI tags | world | P2 | — | S/L | Integrated | CI | PR 13 |
 | W-12 | Ten further location concepts (energy plant, ops centre, underground station, …) | world | P3 | W-06 | M/L | Planned | — | Concepts only; marked as not built |
 | W-13 | Interactive cosmetics: automatic doors, fans, warning lights, elevators, terminals | world/gfx | P2 | W-03 | L/M | Planned | none | Purely cosmetic; no gameplay hazards |
 | W-14 | **Map consolidation**: three separate test spaces exist (map slice at (2600,0,300), match arena at (0,0,9000) with Tidewall/Observatory/Glasshouse as block placeholders, Coil Station at (-1500,40,200)). Decide where real locations live | world + integ | P1 | — | M/M | Planned | — | One decision recorded in ARCHITECTURE.md |
@@ -175,12 +175,13 @@ Sources: graphics brief §41–46, interface brief.
 
 | ID | Task | Owner | Pri | Deps | Cx/Risk | Status | Test | Acceptance |
 |---|---|---|---|---|---|---|---|---|
-| H-01 | HUD redesign: health/shield, ammo, abilities, damage feedback, kill feed (one design system) | hud | P0 | — | L/M | In progress | none | Angular dark panels, cyan/yellow accents, responsive, safe areas |
-| H-02 | Minimap + compass + world labels | hud | P0 | W-14 | L/M | In progress | none | Shows real map data, not an empty frame |
-| H-03 | Debug overlay off by default; developer toggle (movement, FPS, ping, preset, particles) | hud | P0 | — | S/L | In progress | none | Normal play shows no debug text (currently `MovementConfig.ShowDebugHud = true`) |
+| H-01 | HUD redesign: health/shield, ammo, abilities, damage feedback, kill feed (one design system) | hud | P0 | — | L/M | Integrated | CI | Angular dark panels, cyan/yellow accents, responsive, safe areas |
+| H-02 | Minimap + compass + world labels | hud | P0 | W-14 | L/M | Integrated | CI | Shows real map data, not an empty frame. PR 16 draws only `Workspace.DriftlineArena`; in the map slice and Coil Station (the vertical slice) it shows the wrong place (see H-07) |
+| H-03 | Debug overlay off by default; developer toggle (movement, FPS, ping, preset, particles) | hud | P0 | — | S/L | Integrated | CI | Hidden until F3 (PR 16) |
 | H-04 | Settings: graphics preset, audio buses, sensitivity, accessibility (reduced motion/flash) | hud | P1 | R-04 | M/M | In progress | none | Every setting actually changes the game |
 | H-05 | Character select + loadout UI (replaces debug legend picker on L) | hud + front | P1 | C-02 | L/M | Planned | none | No fake buttons |
 | H-06 | Spectator, match results, inventory, training UI | hud | P2 | — | L/M | Planned | none | — |
+| H-07 | Minimap/compass for spaces outside the match arena (map slice, Coil Station interior) | hud | P1 | H-02 | M/L | Planned | none | Vertical slice shows a sensible minimap (or hides it) inside Coil Station |
 
 ## E9 · Frontend and cinematics (front)
 

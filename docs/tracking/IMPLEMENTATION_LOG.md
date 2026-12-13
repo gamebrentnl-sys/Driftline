@@ -17,4 +17,7 @@ played.
 | 04:47 | #9 | graphics | Weapon VFX: muzzle flash, sparks, dust, scorch marks, casings | CI |
 | 04:48 | #10 | graphics | Sci-fi interior kit; Coil Station interior POI | CI |
 | 05:02 | #11 | graphics | Frontier preset, interior lighting zones, Low–Cinematic presets | CI |
+| 05:07 | #12 | graphics | Shared tracking docs (backlog, progress, bugs, assets, changelog, art direction, performance, next steps) | — |
+| 05:09 | #13 | world | Floating area labels replaced by wayfinding signs; areas tagged as POIs | CI |
+| 05:11 | #16 | HUD | HUD redesign: minimap from the arena geometry, compass, vitals, weapon panel, ability icons; debug readout moved behind F3 | CI |
 | (this PR) | — | integration | Master backlog, vertical slice gate, project state, architecture, blockers, handoff; **fix: lookdev area moved out of the firing range lane** | CI; position change checked against every other area's bounds in code (not played) |
