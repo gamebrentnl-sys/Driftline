@@ -26,6 +26,8 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import driftline_kit as kit  # noqa: E402
+import viewmodel_arms  # noqa: E402
+import weapon_kit  # noqa: E402
 
 # Points the game also needs (kept as markers in the file).
 AIM = (0, 0.355, 0.0)  # centre of the rear aperture, lined up with the front post
@@ -33,24 +35,29 @@ MUZZLE = (0, 0.04, -2.24)
 EJECT = (0.14, 0.12, -0.32)  # ejection port, right side
 MAG_GRAB = (-0.02, -0.62, -0.62)  # where the left hand grabs the mag
 LEFT_HAND = (-0.02, -0.24, -1.34)  # left hand rest point on the handguard
+COUNTER = (-0.148, 0.0, 0.09)  # ammo display screen, faces -X (left)
+CHARGE = (-0.18, 0.15, -0.64)  # charging handle
+TRIGGER = (0, -0.26, -0.09)  # trigger pivot
 
 
 def gun():
     W = 0.26  # receiver width
     half = W / 2
+    fixings = []  # receiver counterbores, cut at the end
 
-    # ---- Upper receiver (Body) -------------------------------------------
+    # ---- Upper receiver (Body: deep blue painted steel) -------------------
     upper = kit.prism(
         "upper",
         [
             (0.36, -0.12),
             (0.36, 0.1),
-            (0.26, 0.2),
+            (0.3, 0.17),
+            (0.24, 0.2),
             (-0.18, 0.2),
-            (-0.26, 0.23),
+            (-0.24, 0.23),
             (-0.86, 0.23),
-            (-1.0, 0.13),
-            (-1.04, -0.02),
+            (-0.98, 0.15),
+            (-1.04, 0.02),
             (-1.04, -0.12),
         ],
         "x",
@@ -58,121 +65,164 @@ def gun():
         half,
     )
     cutters = []
-    # Panel lines (thin grooves) on both sides.
     for side in (-1, 1):
         x = side * half
-        cutters.append(kit.box("g1", Vector((x, 0.05, -0.62)), (0.02, 0.012, 0.74)))
-        cutters.append(kit.box("g2", Vector((x, -0.02, -0.25)), (0.02, 0.15, 0.012)))
-        cutters.append(kit.box("g3", Vector((x, -0.02, -0.99)), (0.02, 0.15, 0.012), (0, 0, 0)))
-        cutters.append(kit.box("g4", Vector((x, 0.13, 0.15)), (0.02, 0.012, 0.3)))
-    # Ejection port (right side) and charging slot (left side).
-    cutters.append(kit.box("eject", Vector((half, 0.12, -0.32)), (0.06, 0.07, 0.26)))
-    cutters.append(kit.box("slot", Vector((-half, 0.14, -0.55)), (0.04, 0.03, 0.42)))
-    # Lightening cut along the top flanks.
+        # Layered panel seams.
+        cutters.append(kit.box("seam", Vector((x, 0.06, -0.63)), (0.016, 0.01, 0.7)))
+        cutters.append(kit.box("seam", Vector((x, -0.02, -0.26)), (0.016, 0.15, 0.01)))
+        cutters.append(kit.box("seam", Vector((x, -0.02, -0.99)), (0.016, 0.15, 0.01)))
+        cutters.append(kit.box("seam", Vector((x, 0.13, 0.17)), (0.016, 0.01, 0.3)))
+        # Chamfered top flanks.
+        cutters.append(kit.box("flank", Vector((x + side * 0.012, 0.215, -0.55)), (0.06, 0.06, 0.62), (0, 0, side * 45)))
+        cutters.append(kit.box("flank", Vector((x + side * 0.012, 0.19, 0.04)), (0.05, 0.05, 0.42), (0, 0, side * 45)))
+        # Mechanical ventilation above the plates.
+        cutters += weapon_kit.slots("vent", (x, 0.155, -0.66), (0, 0, -0.06), 4, (0.04, 0.028, 0.03))
+    # Ejection port (right) and charging slot (left).
+    cutters.append(kit.box("eject", Vector((half, 0.12, -0.32)), (0.07, 0.075, 0.27)))
+    cutters.append(kit.box("slot", Vector((-half, 0.14, -0.56)), (0.05, 0.032, 0.46)))
+    # Rear-quarter scallop (tapered back of the receiver).
     for side in (-1, 1):
-        cutters.append(
-            kit.box("flank", Vector((side * (half + 0.01), 0.21, -0.56)), (0.05, 0.05, 0.5), (0, 0, side * 45))
-        )
+        cutters.append(kit.box("scallop", Vector((side * (half + 0.04), -0.06, 0.3)), (0.1, 0.12, 0.2), (0, side * 20, 0)))
+    # Engraved manufacturer marks (left side, toward the viewer).
+    marks = [
+        weapon_kit.engrave("mark", "KESTREL KR-7", (-half, 0.0, -0.78), 0.05, "-x"),
+        weapon_kit.engrave("mark", "VANTA ARMS  DL-0427", (-half, -0.075, -0.8), 0.03, "-x"),
+        weapon_kit.engrave("mark", "5.7 FLUX", (half, -0.03, -0.8), 0.04, "+x"),
+    ]
+    # Recessed fasteners.
+    for side in (-1, 1):
+        for z, y in ((0.22, -0.06), (-0.92, 0.12), (-0.92, -0.07), (-0.1, 0.15)):
+            weapon_kit.fastener(fixings, "Gun_Dark", (side * half, y, z), (side, 0, 0))
     kit.cut(upper, *cutters)
-    kit.bevel(upper, 0.014)
+    kit.bevel(upper, 0.014, 2, 35)
+    # Engravings and counterbores after the bevel: crisp edges, fewer triangles.
+    kit.cut(upper, *marks, *fixings)
     kit.add("Gun_Body", upper)
 
-    # Side armour plates (Accent): raised, chamfered, with a notch.
+    # Side armour plates (Accent: yellow), two layers with a chevron notch.
     for side in (-1, 1):
-        plate = kit.prism(
+        x0 = side * half
+        base = kit.prism(
             "plate",
-            [(-0.12, -0.1), (-0.12, 0.06), (-0.2, 0.1), (-0.5, 0.1), (-0.56, 0.04), (-0.56, -0.1)],
+            [(-0.12, -0.1), (-0.12, 0.06), (-0.19, 0.1), (-0.52, 0.1), (-0.58, 0.04), (-0.58, -0.1), (-0.42, -0.1), (-0.38, -0.06), (-0.22, -0.06), (-0.18, -0.1)],
             "x",
-            side * half - (0.0 if side > 0 else 0.02),
-            side * half + (0.02 if side > 0 else 0.0),
+            x0 if side > 0 else x0 - 0.022,
+            x0 + 0.022 if side > 0 else x0,
         )
-        kit.bevel(plate, 0.008)
-        kit.add("Gun_Accent", plate)
+        plate_cuts = []
+        weapon_kit.fastener(plate_cuts, "Gun_Dark", (x0 + side * 0.022, 0.05, -0.16), (side, 0, 0), 0.014)
+        weapon_kit.fastener(plate_cuts, "Gun_Dark", (x0 + side * 0.022, 0.05, -0.54), (side, 0, 0), 0.014)
+        plate_cuts.append(kit.box("chev", Vector((x0 + side * 0.022, -0.02, -0.35)), (0.02, 0.012, 0.16), (45, 0, 0)))
+        kit.cut(base, *plate_cuts)
+        kit.bevel(base, 0.008, 2, 35)
+        kit.add("Gun_Accent", base)
+        top = kit.prism("plate2", [(-0.24, 0.02), (-0.24, 0.07), (-0.27, 0.085), (-0.46, 0.085), (-0.48, 0.07), (-0.48, 0.02)], "x",
+                        x0 + (0.02 if side > 0 else -0.034), x0 + (0.034 if side > 0 else -0.02))
+        kit.bevel(top, 0.005, 1)
+        kit.add("Gun_Accent", top)
 
-    # ---- Lower receiver / magwell (Dark) -----------------------------------
+    # ---- Lower receiver / magwell (Polymer) --------------------------------
     lower = kit.prism(
         "lower",
-        [
-            (0.28, -0.12),
-            (0.24, -0.26),
-            (0.02, -0.26),
-            (-0.22, -0.3),
-            (-0.7, -0.3),
-            (-0.76, -0.12),
-        ],
+        [(0.28, -0.12), (0.24, -0.26), (0.02, -0.26), (-0.2, -0.3), (-0.72, -0.3), (-0.78, -0.2), (-0.78, -0.12)],
         "x",
         -half + 0.02,
         half - 0.02,
     )
-    kit.cut(lower, kit.box("magwell", Vector((0, -0.3, -0.47)), (0.16, 0.1, 0.3)))
-    kit.bevel(lower, 0.012)
-    kit.add("Gun_Dark", lower)
+    kit.cut(
+        lower,
+        kit.box("magwell", Vector((0, -0.3, -0.47)), (0.165, 0.12, 0.31)),
+        *[kit.box("lrib", Vector((s * (half - 0.02), -0.22, -0.3 - i * 0.07)), (0.02, 0.05, 0.025)) for s in (-1, 1) for i in range(5)],
+    )
+    kit.bevel(lower, 0.012, 2)
+    kit.add("Gun_Polymer", lower)
+    # Flared magwell mouth.
+    flare = kit.prism("flare", [(-0.3, -0.27), (-0.66, -0.27), (-0.7, -0.33), (-0.26, -0.33)], "x", -half + 0.005, half - 0.005)
+    kit.cut(flare, kit.prism("flarein", [(-0.31, -0.2), (-0.64, -0.2), (-0.68, -0.4), (-0.28, -0.4)], "x", -0.087, 0.087))
+    kit.bevel(flare, 0.01, 2)
+    kit.add("Gun_Dark", flare)
+    # Bolt release paddle and ambidextrous selector.
+    kit.add("Gun_Dark", kit.bevel(kit.box("paddle", Vector((0, -0.29, -0.24)), (0.1, 0.02, 0.05)), 0.006))
+    for side in (-1, 1):
+        sel = kit.prism("selector", [(0.12, -0.15), (0.16, -0.12), (0.2, -0.13), (0.2, -0.17), (0.12, -0.19)], "x",
+                        side * (half - 0.02) + (0 if side > 0 else -0.016), side * (half - 0.02) + (0.016 if side > 0 else 0))
+        kit.bevel(sel, 0.004)
+        kit.add("Gun_Accent", sel)
+        kit.add("Gun_Dark", kit.cylinder("selpivot", (side * (half - 0.025), -0.16, 0.12), (side * (half - 0.0), -0.16, 0.12), 0.022, segments=12))
 
-    # Trigger guard and trigger.
+    # Trigger guard (Dark), trigger is its own group so it can move.
     guard = kit.prism(
         "guard",
-        [(0.0, -0.26), (0.0, -0.42), (-0.22, -0.42), (-0.26, -0.3), (-0.21, -0.3), (-0.18, -0.38), (-0.03, -0.38), (-0.03, -0.26)],
+        [(0.0, -0.26), (0.0, -0.42), (-0.22, -0.42), (-0.27, -0.3), (-0.21, -0.3), (-0.18, -0.385), (-0.03, -0.385), (-0.03, -0.26)],
         "x",
-        -0.03,
-        0.03,
+        -0.032,
+        0.032,
     )
-    kit.bevel(guard, 0.006)
+    kit.bevel(guard, 0.008, 2)
     kit.add("Gun_Dark", guard)
     trigger = kit.prism(
         "trigger",
-        [(-0.07, -0.26), (-0.08, -0.33), (-0.12, -0.37), (-0.11, -0.3), (-0.11, -0.26)],
+        [(-0.07, -0.26), (-0.075, -0.3), (-0.09, -0.34), (-0.12, -0.37), (-0.115, -0.33), (-0.105, -0.29), (-0.105, -0.26)],
         "x",
-        -0.018,
-        0.018,
+        -0.017,
+        0.017,
     )
-    kit.add("Gun_Accent", trigger)
+    kit.bevel(trigger, 0.005)
+    kit.add("Trigger_Accent", trigger)
 
-    # ---- Pistol grip (Rubber) ----------------------------------------------
+    # ---- Pistol grip (Rubber, knurled) with a polymer backstrap -----------
     grip = kit.prism(
         "grip",
-        [(0.0, -0.24), (0.22, -0.24), (0.33, -0.62), (0.3, -0.66), (0.14, -0.66), (0.1, -0.6), (0.06, -0.42)],
+        [(0.0, -0.24), (0.21, -0.24), (0.32, -0.6), (0.3, -0.665), (0.14, -0.665), (0.1, -0.6), (0.085, -0.53), (0.095, -0.47), (0.07, -0.42), (0.06, -0.35)],
         "x",
         -0.085,
         0.085,
     )
-    texture = [kit.box("rib", Vector((s * 0.085, -0.34 - i * 0.07, 0.16 + i * 0.02)), (0.02, 0.018, 0.2), (-17, 0, 0)) for s in (-1, 1) for i in range(4)]
-    kit.cut(grip, *texture)
-    kit.bevel(grip, 0.02, 2, 30)
+    grooves = [kit.box("groove", Vector((s * 0.085, -0.33 - i * 0.075, 0.15 + i * 0.022)), (0.02, 0.012, 0.22), (-17, 0, 0)) for s in (-1, 1) for i in range(4)]
+    kit.cut(grip, *grooves)
+    kit.bevel(grip, 0.022, 3, 30)
     kit.add("Gun_Rubber", grip)
+    back = kit.prism("backstrap", [(0.2, -0.25), (0.235, -0.25), (0.345, -0.6), (0.325, -0.672), (0.3, -0.672), (0.32, -0.6)], "x", -0.07, 0.07)
+    kit.bevel(back, 0.01, 2)
+    kit.add("Gun_Polymer", back)
+    kit.add("Gun_Dark", kit.bevel(kit.box("gripcap", Vector((0, -0.675, 0.22)), (0.16, 0.025, 0.2), (-17, 0, 0)), 0.008))
 
-    # ---- Top rail with sights (Dark) ---------------------------------------
-    rail = kit.box("rail", Vector((0, 0.25, -0.42)), (0.12, 0.05, 0.9))
-    teeth = [kit.box("tooth", Vector((0, 0.27, 0.0 - i * 0.075)), (0.14, 0.02, 0.03)) for i in range(12)]
+    # ---- Top rail with an original segmented profile ----------------------
+    rail = kit.prism("rail", [(-0.06, 0.225), (0.06, 0.225), (0.06, 0.25), (0.045, 0.27), (-0.045, 0.27), (-0.06, 0.25)], "z", -0.88, 0.06)
+    teeth = [kit.box("tooth", Vector((0, 0.27, 0.02 - i * 0.075)), (0.16, 0.03, 0.03), (30, 0, 0)) for i in range(12)]
     kit.cut(rail, *teeth)
-    kit.bevel(rail, 0.006)
+    kit.bevel(rail, 0.005)
     kit.add("Gun_Dark", rail)
 
-    # Rear aperture sight: a block with two ears and a peep hole at AIM.
-    rear = kit.box("rear", Vector((0, 0.34, 0.0)), (0.16, 0.18, 0.06))
-    kit.cut(rear, kit.cylinder("peep", (0, AIM[1], 0.1), (0, AIM[1], -0.1), 0.032, segments=16))
-    kit.cut(rear, kit.box("peeptop", Vector((0, 0.44, 0)), (0.06, 0.1, 0.1)))
-    kit.bevel(rear, 0.01)
-    kit.add("Gun_Dark", rear)
+    # Rear sight: base with protective wings and a flip aperture disc.
+    rbase = kit.prism("rbase", [(0.07, 0.25), (0.07, 0.29), (0.04, 0.3), (-0.06, 0.3), (-0.08, 0.27), (-0.08, 0.25)], "x", -0.085, 0.085)
+    kit.bevel(rbase, 0.008, 2)
+    kit.add("Gun_Dark", rbase)
+    for side in (-1, 1):
+        wing = kit.prism("wing", [(0.04, 0.29), (0.03, 0.44), (0.0, 0.46), (-0.04, 0.42), (-0.05, 0.29)], "x",
+                         side * 0.075 - 0.012, side * 0.075 + 0.012)
+        kit.bevel(wing, 0.006, 2)
+        kit.add("Gun_Dark", wing)
+    disc = kit.cylinder("aperture", (0, AIM[1], 0.012), (0, AIM[1], -0.012), 0.062, segments=24)
+    kit.cut(disc, kit.cylinder("peep", (0, AIM[1], 0.05), (0, AIM[1], -0.05), 0.03, segments=20))
+    kit.bevel(disc, 0.004)
+    kit.add("Gun_Dark", disc)
+    kit.add("Gun_Dark", kit.box("apstem", Vector((0, 0.305, 0)), (0.03, 0.03, 0.022)))
+    # Thin glowing ring around the peep for quick acquisition (subtle).
+    kit.add("Gun_Glow", kit.ring("peepring", Vector((0, AIM[1], -0.014)), (0, 0, 1), 0.045, 0.004, 24, 4))
 
-    # Front sight tower with protective ears; the post tip glows.
-    tower = kit.prism(
-        "tower",
-        [(-0.84, 0.23), (-0.88, 0.4), (-0.97, 0.4), (-1.0, 0.23)],
-        "x",
-        -0.07,
-        0.07,
-    )
-    kit.cut(tower, kit.box("towerwin", Vector((0, 0.36, -0.92)), (0.09, 0.1, 0.3)))
-    kit.bevel(tower, 0.008)
+    # Front sight: hooded tower with a cyan-tipped post.
+    tower = kit.prism("tower", [(-0.82, 0.23), (-0.86, 0.36), (-0.88, 0.42), (-0.97, 0.42), (-0.99, 0.36), (-1.0, 0.23)], "x", -0.075, 0.075)
+    kit.cut(tower, kit.box("towerwin", Vector((0, 0.37, -0.91)), (0.1, 0.1, 0.3)))
+    kit.bevel(tower, 0.008, 2)
     kit.add("Gun_Dark", tower)
-    post = kit.box("post", Vector((0, 0.32, -0.92)), (0.018, 0.08, 0.02))
-    kit.add("Gun_Dark", post)
-    kit.add("Gun_Glow", kit.box("postdot", Vector((0, AIM[1] - 0.005, -0.92)), (0.02, 0.02, 0.022)))
+    kit.add("Gun_Dark", kit.box("post", Vector((0, 0.315, -0.915)), (0.018, 0.09, 0.02)))
+    kit.add("Gun_Glow", kit.box("postdot", Vector((0, AIM[1] - 0.004, -0.915)), (0.02, 0.02, 0.022)))
 
-    # ---- Handguard (Body) with open sides showing the energy coil ----------
+    # ---- Handguard (Body) with coil windows, hex slots and vents -----------
     hg = kit.prism(
         "handguard",
-        [(-0.15, -0.16), (0.15, -0.16), (0.17, -0.1), (0.17, 0.1), (0.12, 0.17), (-0.12, 0.17), (-0.17, 0.1), (-0.17, -0.1)],
+        [(-0.15, -0.17), (0.15, -0.17), (0.175, -0.12), (0.175, 0.1), (0.125, 0.175), (-0.125, 0.175), (-0.175, 0.1), (-0.175, -0.12)],
         "z",
         -1.82,
         -1.0,
@@ -180,46 +230,73 @@ def gun():
     windows = []
     for side in (-1, 1):
         for i in range(3):
-            z = -1.16 - i * 0.2
-            windows.append(kit.box("win", Vector((side * 0.17, 0.02, z)), (0.12, 0.16, 0.14)))
-    for i in range(5):
-        windows.append(kit.box("vent", Vector((0, -0.16, -1.14 - i * 0.13)), (0.2, 0.06, 0.04)))
-    windows.append(kit.box("core", Vector((0, 0.02, -1.41)), (0.24, 0.22, 0.86)))
-    kit.cut(hg, *windows)
-    kit.bevel(hg, 0.012)
-    kit.add("Gun_Body", hg)
+            windows.append(kit.box("win", Vector((side * 0.175, 0.03, -1.17 - i * 0.2)), (0.12, 0.15, 0.14)))
+        windows += [kit.box("hslot", Vector((side * 0.165, -0.12, -1.12 - i * 0.16)), (0.06, 0.035, 0.1), (0, 0, side * 35)) for i in range(4)]
+    windows += weapon_kit.slots("uvent", (0, -0.17, -1.12), (0, 0, -0.1), 7, (0.18, 0.06, 0.035))
+    windows.append(kit.box("core", Vector((0, 0.02, -1.41)), (0.25, 0.23, 0.86)))
+    hg_fix = []
+    for side in (-1, 1):
+        for z in (-1.06, -1.76):
+            weapon_kit.fastener(hg_fix, "Gun_Dark", (side * 0.175, 0.03, z), (side, 0, 0), 0.016)
+    kit.cut(hg, *windows, *hg_fix)
+    kit.bevel(hg, 0.012, 2)
+    kit.add("Guard_Body", hg)
+    # Top cover (Accent stripe) with heat vents.
+    cover = kit.prism("cover", [(-0.12, 0.175), (0.12, 0.175), (0.095, 0.215), (-0.095, 0.215)], "z", -1.78, -1.04)
+    kit.cut(cover, *weapon_kit.slots("cvent", (0, 0.215, -1.14), (0, 0, -0.09), 7, (0.15, 0.03, 0.035)))
+    kit.bevel(cover, 0.006, 2)
+    kit.add("Guard_Accent", cover)
+    # Front collar.
+    collar = kit.prism(
+        "collar",
+        [(-0.13, -0.15), (0.13, -0.15), (0.155, -0.1), (0.155, 0.09), (0.11, 0.15), (-0.11, 0.15), (-0.155, 0.09), (-0.155, -0.1)],
+        "z",
+        -1.88,
+        -1.82,
+    )
+    kit.cut(collar, kit.cylinder("cbore", (0, 0.04, -1.95), (0, 0.04, -1.75), 0.06, segments=16))
+    kit.bevel(collar, 0.01, 2)
+    kit.add("Gun_Dark", collar)
 
-    # Handguard top cover (Accent stripe) and front cap.
-    cover = kit.prism("cover", [(-0.12, 0.17), (0.12, 0.17), (0.09, 0.21), (-0.09, 0.21)], "z", -1.78, -1.04)
-    kit.cut(cover, *[kit.box("cvent", Vector((0, 0.2, -1.15 - i * 0.1)), (0.2, 0.03, 0.03)) for i in range(6)])
-    kit.bevel(cover, 0.006)
-    kit.add("Gun_Accent", cover)
-
-    # Energy coil inside the handguard (Glow) on a dark core.
-    kit.add("Gun_Dark", kit.cylinder("coilcore", (0, 0.02, -1.02), (0, 0.02, -1.8), 0.065, segments=16))
+    # Energy coil: dark core, cyan rings separated by brushed heat-sink fins.
+    kit.add("Gun_Dark", kit.cylinder("coilcore", (0, 0.02, -1.02), (0, 0.02, -1.8), 0.06, segments=20))
     for i in range(7):
         z = -1.1 - i * 0.1
-        kit.add("Gun_Glow", kit.ring("coil", Vector((0, 0.02, z)), (0, 0, 1), 0.078, 0.016, 20, 6))
+        kit.add("Gun_Glow", kit.ring("coil", Vector((0, 0.02, z)), (0, 0, 1), 0.074, 0.013, 20, 5))
+        if i < 6:
+            fin = kit.cylinder("fin", (0, 0.02, z - 0.045), (0, 0.02, z - 0.055), 0.098, segments=20)
+            kit.add("Gun_Metal", fin)
+    # Feed conduits from the receiver into the coil housing.
+    for side in (-1, 1):
+        kit.add("Gun_Dark", kit.tube("conduit", [(side * 0.09, -0.1, -0.96), (side * 0.1, -0.11, -1.05), (side * 0.07, -0.08, -1.12)], 0.016, 8))
 
-    # ---- Barrel and muzzle brake (Dark) ------------------------------------
-    kit.add("Gun_Dark", kit.cylinder("barrel", (0, 0.04, -1.8), (0, 0.04, -2.08), 0.05, segments=16))
+    # ---- Fluted barrel and muzzle brake -----------------------------------
+    barrel = kit.cylinder("barrel", (0, 0.04, -1.84), (0, 0.04, -2.06), 0.052, segments=24)
+    flutes = []
+    for k in range(6):
+        a = math.radians(k * 60)
+        flutes.append(kit.box("flute", Vector((math.cos(a) * 0.056, 0.04 + math.sin(a) * 0.056, -1.95)), (0.025, 0.025, 0.16), (0, 0, k * 60 + 45)))
+    kit.cut(barrel, *flutes)
+    kit.add("Gun_Metal", barrel)
     brake = kit.prism(
         "brake",
-        [(-0.06, -0.06), (0.06, -0.06), (0.085, -0.02), (0.085, 0.1), (0.06, 0.13), (-0.06, 0.13), (-0.085, 0.1), (-0.085, -0.02)],
+        [(-0.06, -0.06), (0.06, -0.06), (0.085, -0.025), (0.085, 0.105), (0.06, 0.135), (-0.06, 0.135), (-0.085, 0.105), (-0.085, -0.025)],
         "z",
         -2.24,
         -2.04,
     )
     kit.cut(
         brake,
-        kit.cylinder("bore", (0, 0.04, -2.3), (0, 0.04, -2.0), 0.03, segments=12),
-        *[kit.box("port", Vector((0, 0.06, -2.09 - i * 0.05)), (0.3, 0.06, 0.022)) for i in range(3)],
+        kit.cylinder("bore", (0, 0.04, -2.3), (0, 0.04, -2.0), 0.03, segments=16),
+        *[kit.box("port", Vector((0, 0.06, -2.085 - i * 0.05)), (0.3, 0.07, 0.022)) for i in range(3)],
+        kit.box("topport", Vector((0, 0.14, -2.12)), (0.05, 0.06, 0.1)),
     )
-    kit.bevel(brake, 0.008)
+    kit.bevel(brake, 0.008, 2)
     kit.add("Gun_Dark", brake)
+    crown = kit.ring("crown", Vector((0, 0.04, -2.242)), (0, 0, 1), 0.04, 0.008, 20, 6)
+    kit.add("Gun_Metal", crown)
 
-    # ---- Stock (Dark frame, Body cap, Rubber pad) -------------------------
-    # Drops low and stays short so it tucks into the shoulder below the camera.
+    # ---- Skeleton stock (Polymer frame, Body riser, Rubber pad) -----------
     stock = kit.prism(
         "stock",
         [(0.34, 0.08), (0.34, -0.12), (0.78, -0.36), (0.98, -0.38), (0.98, -0.02), (0.88, 0.0), (0.5, 0.06)],
@@ -229,169 +306,61 @@ def gun():
     )
     kit.cut(
         stock,
-        kit.prism("hole", [(0.5, 0.0), (0.5, -0.1), (0.8, -0.26), (0.86, -0.26), (0.86, -0.04)], "x", -0.2, 0.2),
+        kit.prism("hole", [(0.5, 0.0), (0.5, -0.1), (0.78, -0.26), (0.86, -0.26), (0.86, -0.04)], "x", -0.2, 0.2),
+        *weapon_kit.slots("sslot", (0.0, -0.32, 0.86), (0, 0, 0.05), 2, (0.3, 0.05, 0.02)),
     )
-    kit.bevel(stock, 0.012)
-    kit.add("Gun_Dark", stock)
-    cap = kit.prism("cap", [(0.88, 0.0), (0.98, -0.02), (1.0, 0.03), (0.9, 0.05), (0.6, 0.08), (0.5, 0.06)], "x", -0.09, 0.09)
-    kit.bevel(cap, 0.01)
-    kit.add("Gun_Body", cap)
+    kit.bevel(stock, 0.012, 2)
+    kit.add("Gun_Polymer", stock)
+    riser = kit.prism("riser", [(0.88, 0.0), (0.98, -0.02), (1.0, 0.03), (0.9, 0.055), (0.6, 0.085), (0.5, 0.065)], "x", -0.09, 0.09)
+    kit.cut(riser, weapon_kit.engrave("mark", "VANTA", (0.0, 0.07, 0.75), 0.04, "+y", rotation=90))
+    kit.bevel(riser, 0.01, 2)
+    kit.add("Gun_Body", riser)
     pad = kit.box("pad", Vector((0, -0.18, 1.01)), (0.17, 0.42, 0.06))
+    kit.cut(pad, *[kit.box("padrib", Vector((0, -0.34 + i * 0.05, 1.045)), (0.2, 0.015, 0.02)) for i in range(7)])
     kit.bevel(pad, 0.02, 2, 30)
     kit.add("Gun_Rubber", pad)
+    # Sling loop.
+    kit.add("Gun_Metal", kit.ring("sling", Vector((0, -0.42, 0.93)), (1, 0, 0), 0.035, 0.008, 16, 6))
 
-    # ---- Small hardware ------------------------------------------------------
-    # Charging handle (left side), bolt carrier visible in the ejection port.
-    kit.add("Gun_Accent", kit.box("handle", Vector((-half - 0.05, 0.14, -0.62)), (0.09, 0.05, 0.06)))
-    kit.add("Gun_Dark", kit.box("handlestem", Vector((-half - 0.01, 0.14, -0.62)), (0.04, 0.025, 0.04)))
-    kit.add("Gun_Dark", kit.box("bolt", Vector((half - 0.04, 0.12, -0.32)), (0.03, 0.05, 0.22)))
-    # Screws.
-    for side in (-1, 1):
-        for z, y in ((0.2, -0.06), (-0.7, 0.16), (-0.7, -0.07), (-0.08, 0.16)):
-            x = side * (half + 0.004)
-            kit.add("Gun_Dark", kit.cylinder("screw", (x - side * 0.01, y, z), (x + side * 0.01, y, z), 0.018, segments=8))
-    # Ammo counter window on the left side (Glow) in a dark bezel.
-    kit.add("Gun_Dark", kit.box("bezel", Vector((-half - 0.012, 0.0, 0.08)), (0.02, 0.1, 0.2)))
-    kit.add("Gun_Glow", kit.box("counter", Vector((-half - 0.02, 0.0, 0.08)), (0.01, 0.06, 0.15)))
-    # Selector lever.
-    kit.add("Gun_Accent", kit.box("selector", Vector((-half - 0.012, -0.16, 0.12)), (0.02, 0.035, 0.1), (25, 0, 0)))
+    # ---- Moving parts -------------------------------------------------------
+    # Bolt carrier, visible through the ejection port; cycles on every shot.
+    bolt = kit.box("bolt", Vector((half - 0.045, 0.12, -0.32)), (0.035, 0.06, 0.24))
+    kit.cut(bolt, *[kit.box("bnotch", Vector((half - 0.025, 0.12, -0.26 - i * 0.06)), (0.02, 0.07, 0.02)) for i in range(3)])
+    kit.bevel(bolt, 0.006)
+    kit.add("Bolt_Metal", bolt)
+    # Charging handle (left side): pulled back on empty reloads.
+    handle = kit.prism("handle", [(-0.58, 0.115), (-0.58, 0.165), (-0.62, 0.18), (-0.69, 0.17), (-0.69, 0.115)], "x", -half - 0.09, -half - 0.01)
+    kit.bevel(handle, 0.008, 2)
+    kit.add("Charge_Accent", handle)
+    kit.add("Charge_Dark", kit.box("handlestem", Vector((-half + 0.005, 0.14, -0.62)), (0.04, 0.026, 0.045)))
 
-    # ---- Magazine (Mag group, moved by the reload animation) ---------------
+    # Ammo display bezel on the left rear of the receiver (the game draws the
+    # live count on a screen at Marker_Counter).
+    bezel = kit.box("bezel", Vector((-half - 0.012, 0.0, 0.09)), (0.024, 0.115, 0.22))
+    kit.cut(bezel, kit.box("screen", Vector((-half - 0.026, 0.0, 0.09)), (0.02, 0.08, 0.17)))
+    kit.bevel(bezel, 0.006, 2)
+    kit.add("Gun_Dark", bezel)
+
+    # ---- Magazine (Mag group): polymer body, yellow base, cyan round window --
     mag = kit.prism(
         "mag",
-        [(-0.33, -0.22), (-0.61, -0.22), (-0.76, -0.82), (-0.47, -0.86)],
+        [(-0.33, -0.22), (-0.61, -0.22), (-0.66, -0.45), (-0.72, -0.66), (-0.77, -0.82), (-0.47, -0.86), (-0.43, -0.62), (-0.38, -0.4)],
         "x",
         -0.08,
         0.08,
     )
-    kit.cut(mag, *[kit.box("magrib", Vector((s * 0.08, -0.4 - i * 0.1, -0.5 - i * 0.03)), (0.02, 0.025, 0.22), (14, 0, 0)) for s in (-1, 1) for i in range(4)])
-    kit.bevel(mag, 0.012)
-    kit.add("Mag_Body", mag)
-    base = kit.prism("magbase", [(-0.44, -0.84), (-0.78, -0.8), (-0.8, -0.9), (-0.45, -0.95)], "x", -0.095, 0.095)
-    kit.bevel(base, 0.012)
+    mag_cuts = [kit.box("magrib", Vector((s * 0.08, -0.36 - i * 0.1, -0.47 - i * 0.04)), (0.02, 0.022, 0.2), (16, 0, 0)) for s in (-1, 1) for i in range(4)]
+    mag_cuts.append(kit.box("magwin", Vector((-0.08, -0.52, -0.535)), (0.02, 0.24, 0.05), (16, 0, 0)))
+    kit.cut(mag, *mag_cuts)
+    kit.bevel(mag, 0.012, 2)
+    kit.add("Mag_Polymer", mag)
+    base = kit.prism("magbase", [(-0.44, -0.84), (-0.79, -0.8), (-0.81, -0.9), (-0.45, -0.955)], "x", -0.095, 0.095)
+    kit.cut(base, *[kit.box("bgrip", Vector((0, -0.93, -0.5 - i * 0.06)), (0.22, 0.02, 0.02), (8, 0, 0)) for i in range(5)])
+    kit.bevel(base, 0.012, 2)
     kit.add("Mag_Accent", base)
-    kit.add("Mag_Glow", kit.box("magwindow", Vector((-0.083, -0.5, -0.53)), (0.01, 0.2, 0.04), (14, 0, 0)))
-
-
-# ----------------------------------------------------------------------------
-# Gloved arms
-# ----------------------------------------------------------------------------
-
-
-def _hand_frame(position, rx=0.0, ry=0.0, rz=0.0):
-    return (
-        Matrix.Translation(Vector(position))
-        @ Matrix.Rotation(math.radians(ry), 4, "Y")
-        @ Matrix.Rotation(math.radians(rx), 4, "X")
-        @ Matrix.Rotation(math.radians(rz), 4, "Z")
-    )
-
-
-def _transform(frame, points):
-    return [tuple(frame @ Vector(p)) for p in points]
-
-
-def _place(obj, frame):
-    obj.data.transform(frame)
-    return obj
-
-
-def _finger(frame, height, start_deg, end_deg, ax, az, radius, steps=7, center=(0, 0)):
-    pts = []
-    for i in range(steps):
-        a = math.radians(start_deg + (end_deg - start_deg) * i / (steps - 1))
-        pts.append((center[0] + (ax + radius) * math.cos(a), height, center[1] - (az + radius) * math.sin(a)))
-    return _transform(frame, pts)
-
-
-def arm(points, radii, group):
-    """Forearm + upper arm: sleeve segments, an elbow pad and a vambrace."""
-    wrist, elbow, shoulder = (Vector(p) for p in points)
-    kit.add(group + "_Sleeve", kit.smooth(kit.cylinder("forearm", wrist, elbow, radii[0], radii[1], segments=14)))
-    kit.add(group + "_Sleeve", kit.smooth(kit.cylinder("upperarm", elbow, shoulder, radii[1] * 1.05, radii[1] * 1.25, segments=14)))
-    pad = kit.cylinder("elbowpad", elbow - (elbow - wrist).normalized() * 0.06, elbow + (shoulder - elbow).normalized() * 0.12, radii[1] * 1.22, radii[1] * 1.22, segments=10)
-    kit.bevel(pad, 0.02)
-    kit.add(group + "_Armor", pad)
-    # Vambrace: a chamfered plate on top of the forearm.
-    direction = (elbow - wrist).normalized()
-    start = wrist + direction * 0.18
-    end = wrist + direction * 0.7
-    brace = kit.cylinder("brace", start, end, radii[0] * 1.18, radii[1] * 1.12, segments=6)
-    kit.bevel(brace, 0.015)
-    kit.add(group + "_Armor", brace)
-    # Glove cuff.
-    kit.add(group + "_Glove", kit.smooth(kit.cylinder("cuff", wrist - direction * 0.02, wrist + direction * 0.14, radii[0] * 1.12, radii[0] * 1.1, segments=14)))
-    # Straps across the sleeve.
-    for t in (0.82, 0.92):
-        p = wrist + (elbow - wrist) * t
-        strap = kit.ring("strap", p, elbow - wrist, radii[0] + (radii[1] - radii[0]) * t + 0.004, 0.012, 16, 4)
-        kit.add(group + "_Armor", strap)
-
-
-def right_hand():
-    # Grip-local frame: origin at the top of the grip, axis down the grip.
-    frame = _hand_frame((0, -0.25, 0.11), rx=-19)
-    ax, az = 0.085, 0.1  # grip half-thickness (x) and half-depth (z)
-    # Fingers wrap around the front from the right side to the left side.
-    for i, h in enumerate((-0.1, -0.17, -0.24, -0.3)):
-        r = 0.034 - i * 0.002
-        pts = _finger(frame, h, -25, 165 - i * 5, ax, az, r)
-        kit.add("RightArm_Glove", kit.tube("finger", pts, r, 8))
-    # Index finger rests on the trigger.
-    trig = _transform(frame, [(0.1, 0.0, 0.0), (0.095, 0.01, -0.12), (0.06, -0.02, -0.21), (0.0, -0.06, -0.24)])
-    kit.add("RightArm_Glove", kit.tube("index", trig, 0.032, 8))
-    # Palm wraps the back of the grip.
-    palm = kit.prism(
-        "palm",
-        [(0.13, 0.04), (0.16, -0.36), (0.08, -0.38), (-0.02, -0.36), (-0.04, 0.02)],
-        "x",
-        -0.02,
-        0.14,
-    )
-    _place(palm, _hand_frame((0, -0.25, 0.11), rx=-19))
-    kit.bevel(palm, 0.03, 2, 30)
-    kit.add("RightArm_Glove", palm)
-    # Knuckle armour plate.
-    plate = kit.box("knuckle", Vector((0.125, -0.2, -0.04)), (0.04, 0.26, 0.13))
-    _place(plate, frame)
-    kit.bevel(plate, 0.012)
-    kit.add("RightArm_Armor", plate)
-    # Thumb up the left side toward the receiver.
-    thumb = _transform(frame, [(-0.02, -0.18, 0.13), (-0.1, -0.08, 0.08), (-0.13, 0.03, 0.0), (-0.13, 0.08, -0.08)])
-    kit.add("RightArm_Glove", kit.tube("thumb", thumb, 0.036, 8, taper=0.85))
-    wrist = frame @ Vector((0.05, -0.28, 0.22))
-    return wrist
-
-
-def left_hand():
-    # Hand under the handguard, fingers wrapping up the far (right) side.
-    center = Vector(LEFT_HAND)
-    frame = _hand_frame(center, rz=0)
-    palm = kit.box("lpalm", Vector((-0.04, -0.03, 0.0)), (0.2, 0.09, 0.24), (0, 0, 12))
-    _place(palm, frame)
-    kit.bevel(palm, 0.03, 2, 30)
-    kit.add("LeftArm_Glove", palm)
-    for i, dz in enumerate((-0.09, -0.03, 0.03, 0.09)):
-        pts = []
-        for k in range(7):
-            a = math.radians(-100 + 110 * k / 6)
-            pts.append((0.02 + 0.19 * math.cos(a), 0.22 + 0.21 * math.sin(a), dz - i * 0.005))
-        r = 0.033 - abs(i - 1.5) * 0.002
-        kit.add("LeftArm_Glove", kit.tube("lfinger", _transform(frame, pts), r, 8))
-    thumb = _transform(frame, [(-0.1, -0.02, 0.08), (-0.17, 0.06, 0.0), (-0.19, 0.12, -0.12)])
-    kit.add("LeftArm_Glove", kit.tube("lthumb", thumb, 0.036, 8, taper=0.85))
-    plate = kit.box("lknuckle", Vector((-0.02, -0.085, -0.02)), (0.16, 0.03, 0.2), (0, 0, 12))
-    _place(plate, frame)
-    kit.bevel(plate, 0.01)
-    kit.add("LeftArm_Armor", plate)
-    return frame @ Vector((-0.14, -0.06, 0.14))
-
-
-def arms():
-    rw = right_hand()
-    arm([rw, (0.5, -0.95, 1.25), (0.85, -1.7, 2.3)], (0.095, 0.125), "RightArm")
-    lw = left_hand()
-    arm([lw, (-0.55, -0.95, -0.4), (-1.0, -1.7, 0.7)], (0.09, 0.12), "LeftArm")
+    kit.add("Mag_Glow", kit.box("magwindow", Vector((-0.074, -0.52, -0.535)), (0.008, 0.22, 0.034), (16, 0, 0)))
+    # Top round, visible in the mag lips.
+    kit.add("Mag_Brass", kit.cylinder("round", (0, -0.2, -0.36), (0, -0.21, -0.58), 0.028, segments=10))
 
 
 def main():
@@ -399,49 +368,58 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="assets/models")
     parser.add_argument("--render", action="store_true")
+    parser.add_argument("--no-bake", action="store_true", help="skip texture baking (fast geometry check)")
+    parser.add_argument("--samples", type=int, default=24)
+    parser.add_argument("--shots", nargs="*", help="review renders to make (default: all)")
     args = parser.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
 
     kit.reset_scene()
-    materials = {
-        "Body": kit.material("Body", (0.075, 0.09, 0.12), 0.35, 0.42),
-        "Dark": kit.material("Dark", (0.02, 0.022, 0.026), 0.6, 0.38),
-        "Accent": kit.material("Accent", (1.0, 0.27, 0.03), 0.1, 0.4),
-        "Glow": kit.material("Glow", (0.3, 0.8, 1.0), 0, 0.3, ((0.25, 0.75, 1.0), 12)),
-        "Rubber": kit.material("Rubber", (0.03, 0.03, 0.035), 0, 0.85),
-        "Glove": kit.material("Glove", (0.62, 0.64, 0.68), 0, 0.7),
-        "Sleeve": kit.material("Sleeve", (0.08, 0.1, 0.16), 0, 0.8),
-        "Armor": kit.material("Armor", (0.14, 0.16, 0.2), 0.3, 0.45),
+    # Kestrel identity: deep blue painted steel, signal-yellow plates, cyan energy.
+    weapon_kit.define_standard_looks(body=(0.018, 0.045, 0.13), accent=(0.85, 0.52, 0.02), wear=0.45)
+    weapon_kit.define_arm_looks()
+    # Flat fallback materials (used for preview renders before baking and by
+    # Studio if the textures are missing).
+    fallback = {
+        "Body": kit.material("Body", (0.018, 0.045, 0.13), 0.15, 0.42),
+        "Accent": kit.material("Accent", (0.85, 0.52, 0.02), 0.1, 0.38),
+        "Dark": kit.material("Dark", (0.018, 0.02, 0.024), 0.75, 0.36),
+        "Polymer": kit.material("Polymer", (0.022, 0.024, 0.028), 0.0, 0.62),
+        "Metal": kit.material("Metal", (0.32, 0.33, 0.35), 1.0, 0.3),
+        "Glow": kit.material("Glow", (0.3, 0.9, 1.0), 0, 0.3, ((0.2, 0.85, 1.0), 10)),
+        "Rubber": kit.material("Rubber", (0.016, 0.016, 0.018), 0, 0.85),
+        "Brass": kit.material("Brass", (0.6, 0.38, 0.1), 1.0, 0.3),
+        "Glove": kit.material("Glove", (0.05, 0.055, 0.065), 0, 0.78),
+        "Sleeve": kit.material("Sleeve", (0.03, 0.045, 0.09), 0, 0.85),
+        "Armor": kit.material("Armor", (0.06, 0.07, 0.09), 0.1, 0.45),
     }
 
     gun()
-    arms()
-    finals = kit.bake_groups(materials)
-    markers = [
-        kit.marker("Root", (0, 0, 0)),
-        kit.marker("Front", (0, 0, -1)),
-        kit.marker("Top", (0, 1, 0)),
-        kit.marker("Aim", AIM),
-        kit.marker("Muzzle", MUZZLE),
-        kit.marker("Eject", EJECT),
-        kit.marker("MagGrab", MAG_GRAB),
-        kit.marker("LeftHand", LEFT_HAND),
-    ]
-    objects = finals + markers
-    kit.to_blender_space(objects)
-    kit.smart_uv(finals)
-
-    print("Kestrel viewmodel:")
-    print(kit.triangle_report(finals))
-    fbx = os.path.join(args.out, "Kestrel.fbx")
-    kit.export_fbx(fbx, objects)
+    viewmodel_arms.arms(LEFT_HAND)
+    markers = {
+        "Root": (0, 0, 0),
+        "Front": (0, 0, -1),
+        "Top": (0, 1, 0),
+        "Aim": AIM,
+        "Muzzle": MUZZLE,
+        "Eject": EJECT,
+        "MagGrab": MAG_GRAB,
+        "LeftHand": LEFT_HAND,
+        "Counter": COUNTER,
+        "Charge": CHARGE,
+        "Trigger": TRIGGER,
+    }
+    finals, marker_objs, fbx = weapon_kit.export_weapon(
+        "Kestrel", fallback, markers, args.out, samples=args.samples, bake=not args.no_bake
+    )
+    weapon_kit.report("Kestrel", finals, os.path.join(args.out, "Kestrel_report.md"))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(args.out, "Kestrel.blend")))
     print("Wrote", fbx)
 
     if args.render:
-        import preview
+        import weapon_preview
 
-        preview.render(os.path.join(args.out, "Kestrel_preview.png"), markers)
+        weapon_preview.render(os.path.join(args.out, "Kestrel"), marker_objs, AIM, shots=args.shots)
 
 
 if __name__ == "__main__":

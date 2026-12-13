@@ -165,33 +165,104 @@ GunplayConfig.Feedback = {
 
 -- ─── Viewmodel ──────────────────────────────────────────────────────────────
 GunplayConfig.Viewmodel = {
-	HipOffset = Vector3.new(0.6, -0.6, -1.6), -- gun position relative to the camera (studs)
-	HipRotation = Vector3.new(2, 8, -3), -- pitch, yaw, roll (degrees): muzzle turned a bit toward the center
+	HipOffset = Vector3.new(0.68, -0.66, -1.5), -- gun position relative to the camera (studs)
+	HipRotation = Vector3.new(1, 3, -3), -- pitch, yaw, roll (degrees): muzzle turned a bit toward the center
 	AdsDistance = 1.35, -- how far in front of the eye the sight sits when aiming
 	SprintOffset = Vector3.new(0.35, -0.35, 0.15),
 	SprintRotation = Vector3.new(-12, 35, 18), -- pitch, yaw, roll while sprinting
-	SwayAmount = 0.035, -- lag behind mouse movement
-	SwayMax = 0.18,
-	SwayAdsScale = 0.2,
-	BobAmount = 0.06,
-	BobAdsScale = 0.12,
+	BobAdsScale = 0.12, -- step bob left while aiming (the rest of the motion is in Animation)
 	KickSpring = { Frequency = 16, Damping = 0.65 }, -- visual kick spring
 	LowerOffset = Vector3.new(0, -1.4, 0.4), -- while drawing or mantling
 
 	-- Colors and materials for imported (Blender) viewmodels, by the <Look> part
 	-- of each mesh name. Color "Body"/"Accent"/"Glow" use the weapon's colors.
+	-- Parts that came with baked textures (a SurfaceAppearance) ignore these.
+	-- Glove/Sleeve/Armor are the fallback when the hero has no colors of its own.
 	Looks = {
 		Body = { Color = "Body", Material = "SmoothPlastic", Reflectance = 0.05 },
 		Dark = { Color = Color3.fromRGB(24, 26, 31), Material = "Metal" },
 		Accent = { Color = "Accent", Material = "SmoothPlastic" },
 		Glow = { Color = "Glow", Material = "Neon" },
 		Rubber = { Color = Color3.fromRGB(20, 21, 24), Material = "Rubber" },
-		Glove = { Color = Color3.fromRGB(176, 182, 192), Material = "Fabric" },
-		Sleeve = { Color = Color3.fromRGB(34, 42, 62), Material = "Fabric" },
+		Polymer = { Color = Color3.fromRGB(30, 32, 36), Material = "SmoothPlastic" },
+		Metal = { Color = Color3.fromRGB(120, 124, 130), Material = "Metal" },
+		Glove = { Color = Color3.fromRGB(44, 47, 54), Material = "Fabric" },
+		Sleeve = { Color = Color3.fromRGB(28, 38, 62), Material = "Fabric" },
 		Armor = { Color = Color3.fromRGB(52, 58, 70), Material = "SmoothPlastic" },
 		Brass = { Color = Color3.fromRGB(214, 162, 70), Material = "Metal" },
+		Glass = { Color = Color3.fromRGB(150, 210, 235), Material = "Glass", Transparency = 0.75 },
 	},
 	DefaultGlowColor = Color3.fromRGB(90, 200, 255), -- energy coils and sights
+
+	-- Per-weapon hip pose tweaks (optional): { HipOffset = Vector3, HipRotation = Vector3 }.
+	PerWeapon = {},
+
+	-- Procedural animation layers (src/client/Gunplay/Viewmodel.luau). All of it is
+	-- visual only. Springs are exact (same motion at any frame rate).
+	Animation = {
+		AdsMotionScale = 0.15, -- how much of the sway/bob/inertia is left while aiming
+		PoseRate = 9, -- how fast stance poses blend in/out (1/s)
+		-- Camera-turn inertia: the gun lags behind fast turns and springs back.
+		Sway = { Frequency = 4.2, Damping = 0.72, Gain = 2.5, Max = 0.09, Position = 0.35, Roll = 0.9 },
+		-- Body acceleration inertia: start/stop, strafe, jump and landing jolts.
+		Inertia = {
+			Frequency = 3.6,
+			Damping = 0.62,
+			Gain = 0.03, -- push (studs/s) per stud/s of velocity change
+			LandGain = 0.03, -- the same for the frame you land
+			MaxImpulse = 1.6,
+			PitchFromVertical = 60, -- pitch impulse (degrees/s) per stud/s of vertical push
+			RollFromLateral = 45,
+		},
+		StrafeRoll = 3.5, -- degrees at full strafe speed
+		StrafeRate = 7,
+		Bob = {
+			Amount = 0.022,
+			Stride = 7, -- studs walked per bob cycle (two steps)
+			SprintStride = 9,
+			SprintScale = 1.7,
+			Pitch = 0.35,
+			Yaw = 0.5,
+			Roll = 0.8,
+		},
+		Breath = { Period = 4.2, Amount = 0.006, Pitch = 0.25, Roll = 0.15 },
+		SlidePose = { Offset = Vector3.new(-0.12, -0.06, 0.08), Rotation = Vector3.new(3, 6, -16) },
+		CrouchPose = { Offset = Vector3.new(-0.04, -0.03, 0.02), Rotation = Vector3.new(0, 2, -4) },
+		AirPose = { Offset = Vector3.new(0, 0.03, 0.03), Rotation = Vector3.new(3, 0, 0) },
+		ActionSpring = { Frequency = 5, Damping = 0.5 },
+		EquipOvershoot = 1.4,
+		EquipSettle = -28, -- degrees/s pitch impulse when a weapon comes up
+		MagSeatKnock = 0.9, -- studs/s upward knock when the new mag seats
+		Flinch = 1.6, -- damage flinch strength
+		Reload = { Roll = 26, EmptyRoll = 32, ChargeTravel = 0.12 },
+		BoltTravel = 0.11,
+		TriggerAngle = 14,
+		Ability = {
+			Duration = 0.45,
+			Offset = Vector3.new(0.05, -0.25, 0.1),
+			Rotation = Vector3.new(-12, -6, 14),
+		},
+		-- Inspect: { time 0..1, offset, rotation (degrees) }
+		InspectTrack = {
+			{ 0, Vector3.zero, Vector3.zero },
+			{ 0.16, Vector3.new(-0.35, 0.12, 0.15), Vector3.new(8, -48, 32) },
+			{ 0.4, Vector3.new(-0.38, 0.14, 0.12), Vector3.new(10, -52, 36) },
+			{ 0.55, Vector3.new(-0.2, 0.1, 0.05), Vector3.new(6, 30, -28) },
+			{ 0.68, Vector3.new(-0.2, 0.08, 0.05), Vector3.new(4, 34, -30) },
+			{ 0.8, Vector3.new(-0.1, 0.0, 0.0), Vector3.new(-14, 8, -8) },
+			{ 1, Vector3.zero, Vector3.zero },
+		},
+		Energy = {
+			HeatPerShot = 0.045, -- scaled by fire rate; full heat after a long burst
+			CoolRate = 1.6,
+			HotColor = Color3.fromRGB(215, 245, 255),
+			ReloadDim = 0.45,
+			LowAmmoFraction = 0.25,
+			LowColor = Color3.fromRGB(255, 176, 40),
+			CounterColor = Color3.fromRGB(110, 225, 255),
+			CounterSize = Vector2.new(0.16, 0.07),
+		},
+	},
 }
 
 -- ─── Weapons ────────────────────────────────────────────────────────────────
@@ -294,8 +365,8 @@ GunplayConfig.Weapons.Kestrel = {
 	RecoilRecovery = 0,
 	RecoilRecoveryDelay = 0.2,
 	ViewKick = { Back = 0.12, Pitch = 2.2, Roll = 1.2 },
-	Color = Color3.fromRGB(70, 78, 90),
-	AccentColor = Color3.fromRGB(255, 140, 40),
+	Color = Color3.fromRGB(34, 62, 120), -- deep blue (flat fallback; baked textures win)
+	AccentColor = Color3.fromRGB(240, 190, 40), -- signal yellow
 	FlashColor = Color3.fromRGB(110, 190, 255),
 	FireSound = "",
 }
