@@ -1,5 +1,10 @@
 # Changelog (main)
 
+## Firing range FR-A: Proving Yard environment
+- New `Shared/Range/RangeLayout` (all coordinates, zones, forbidden areas) and `RangeConfig`; `Server/Range/RangeKit` (gantry, mantlet, sandbags, racks, scaffold towers, fences...), `RangeBuilder` (approach road + gate, armory shed, firing line + lanes, yard pens, height towers + pit, long field, perimeter berms) and `RangeSpawn` ("PROVING YARD" pad behind the spawn, Studio attribute `DriftlineRangeSpawn`).
+- `GunplayConfig.Range.UseProvingYard = true`: `FiringRange.build` builds the Proving Yard; the old floor, distance lines, labels and backstops are gone from that path (kept only when the flag is false). Dummies stand on the lane pads and in the yard pens until FR-B.
+- New lighting profile `Shed`. Lobby runway labels now hide beyond 120 studs. CI runs a Proving Yard smoke test.
+
 ## Visual art pass: brighten interiors, move photo key
 - First Studio measurement: median L* 0-5 (target 24-38). Interior zone profiles raised (exposure offset +0.4..+0.6, ambient ~(40-54), env diffuse 0.3) and every Coil Station light x2.2 (`GAIN` in CoilStation.luau). Palette unchanged. Needs a re-measure in Studio.
 - Photo mode key is now `=` (Roblox takes backslash for UI navigation).

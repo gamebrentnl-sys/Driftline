@@ -716,6 +716,8 @@ methods.GetTagged = function()
 	return {}
 end
 local MaterialService = service("MaterialService")
+methods.FillBlock = function() end -- Workspace.Terrain
+warn = warn or print
 game = setmetatable({}, {
 	__index = function(_, k)
 		if k == "GetService" then

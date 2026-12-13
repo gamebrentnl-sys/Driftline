@@ -144,7 +144,7 @@ Everything is built in one place file, in separate areas so they never overlap:
 | Area | Where | Size |
 |---|---|---|
 | Greybox movement course + spawn (lobby) | centred (0, 0, 150), spawn at origin facing +Z | 700 × 700 |
-| Firing range | from (0, 0, -40) toward -Z | 120 wide, ~400 long |
+| Proving Yard (firing range) | behind the spawn: road (0, 0, -32..-200), armory shed z -200..-240, firing line z = -240, lanes to z -846, long field to -1160, backstop to -1200, x -170..170 (`Shared/Range/RangeLayout`). Pad "PROVING YARD" at (0, 0.2, -24); entry (0, 3, -206) | 340 wide, 1000 long |
 | Lookdev area | around (190, 0, -110) (moved 2026-12-13, it used to sit inside the firing range) | ~110 × 60 |
 | Ability test range | (-200, 0, -100) | 260 × 200 |
 | Pads behind spawn | TO MAP SLICE (18, 0.2, -24), TO COIL STATION (-18, 0.2, -24) | — |

@@ -1,0 +1,40 @@
+# Proving Yard (firing range)
+
+Spec: `docs/specs/firing-range.md`. Built in six tasks (FR-A..FR-F). This file says what exists now.
+
+## FR-A: environment (merged)
+
+A Directorate weapons-proving ground behind the lobby spawn. Downrange is -Z, the firing line is at z = -240, and 1 m is the gunplay metre (3.028 studs).
+
+| Area | Where | What |
+|---|---|---|
+| Approach road | x -14..14, z -32..-200 | Concrete road, kerbs, floodmasts, gate arch "PROVING YARD", checkpoint booth |
+| Armory shed | x -56..56, z -200..-240 | Roofed, open towards the lanes. Racks, shelves, armor stands, hook bar, three consoles, stats board, workbench, warm and cool lamps (empty until FR-D) |
+| Firing line | z = -240, 6 bays | Painted line, bay numbers, low posts (nothing to block a slide) |
+| Lanes | x -60..60, z -240..-846 | Wear lines every 10 m, numbers every 25 m, gantries at 25/50/100/150/200 m, five lane dummies (10/25/50/75/100 m) on pads with steel mantlets, sandbags at 75 and 100 m |
+| Plate stands + rails | bays 1 and 6; rails at 20/40/80 m | Empty frames inside `Workspace.DriftlineRangeTargets` (Persistent). FR-E adds the targets |
+| Tracking yard | x 66..126, z -244..-440 | Three fenced pens (15/30/60 m) with strafing dummies |
+| Height towers | x -126..-66 | Three scaffold towers (25/50/100 m, 12/24/36 high), a player tower with a ramp at the firing line, a low pit |
+| Long field | z -846..-1160 | Terrain ground, two berm platforms (250 m, 300 m), a rock backstop |
+| Perimeter | x +-130..170 | Rock berms (52 degrees, not climbable), containers, sandbags, barriers, floodmasts, signs |
+
+Everything is code-built on Play into `Workspace.DriftlineProvingYard` (Default streaming, attribute `RangeOrigin`) and `Workspace.DriftlineRangeTargets` (Persistent). Dummies live in `Workspace.DriftlineRangeDummies`. `GunplayConfig.Range.UseProvingYard = false` brings back the old flat range for one release.
+
+No floating text: the old labels are gone. The dummies' bars and time-to-kill labels stay until FR-B.
+
+### Getting there
+
+- Step on the "PROVING YARD" pad at (0, 0.2, -24) between the two lobby pads (teleports to the shed entry), or sprint down the road (about 9 s).
+- Studio only: set the Workspace attribute `DriftlineRangeSpawn = true` to spawn at the entry (`DriftlineDisableCheats` is honoured).
+
+### Part counts (Lune smoke test, `tools/luau-smoke/smoke_range.luau`)
+
+Yard 1246 parts, targets model 97 parts (budget 2500 / 200). Lights: 32, of which 21 cast shadows over the whole 1000 stud range; `WorldKit.limitShadows` keeps one per 48 stud cell.
+
+### Files
+
+`src/shared/Range/RangeLayout.luau`, `RangeConfig.luau`; `src/server/Range/RangeKit.luau`, `RangeBuilder.luau`, `RangeSpawn.luau`; `src/server/Gunplay/FiringRange.luau` (entry points unchanged); lighting profile `Shed` in `LightingZones`.
+
+### Not tested in Studio yet
+
+Looks, scale and lighting need a Play session (see the spec's Studio checklist, section 11.3). Lune covers the layout maths and the smoke test covers the builder.

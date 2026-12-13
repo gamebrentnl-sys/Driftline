@@ -21,6 +21,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local RangeLayout = require(ReplicatedStorage.Shared.Range.RangeLayout)
 local Combat = require(script.Parent.Combat)
 
 local FOLDER_NAME = "DriftlineFiringRange"
@@ -137,6 +138,7 @@ local function makeDummy(parent: Instance, name: string, position: Vector3, faci
 	local dummy = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	dummy.Name = name
 	dummy:SetAttribute("DriftlineDummy", true)
+	dummy.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 
 	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
@@ -266,8 +268,69 @@ local function startBehaviour()
 	end)
 end
 
+--[[
+	Proving Yard path (docs/specs/firing-range.md): the environment comes from
+	Range/RangeBuilder, the dummies stand on the lane pads and in the yard
+	pens from RangeLayout. FR-B replaces the dummy code with Range/RangeDummies.
+]]
+local function buildProvingYard(registerCharacter: (Model, number) -> ())
+	local RangeBuilder = require(script.Parent.Parent.Range.RangeBuilder)
+	local RangeSpawn = require(script.Parent.Parent.Range.RangeSpawn)
+	local yard = RangeBuilder.build()
+	RangeSpawn.start(yard)
+
+	local old = Workspace:FindFirstChild("DriftlineRangeDummies")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "DriftlineRangeDummies"
+	folder.Parent = Workspace
+	local forward = Vector3.new(0, 0, 1)
+
+	for i, lane in RangeLayout.LaneDummies do
+		local tier = RANGE.DummyShieldTiers[i] or lane.tier
+		addDummy(
+			folder,
+			registerCharacter,
+			string.format("Dummy%dm", lane.meters),
+			RangeLayout.laneDummyPosition(lane),
+			forward,
+			tier
+		)
+	end
+
+	-- Moving dummies strafe inside the yard pens (same distances as the old range).
+	local moving = {
+		{ Meters = RANGE.StrafeDummyDistanceMeters, Speed = RANGE.StrafeDummySpeed, Tier = 3 },
+	}
+	for _, spec in RANGE.MovingDummies or {} do
+		table.insert(moving, spec)
+	end
+	for _, spec in moving do
+		for _, pen in RangeLayout.YardPens do
+			if pen.meters == spec.Meters then
+				addDummy(
+					folder,
+					registerCharacter,
+					string.format("StrafeDummy%dm", spec.Meters),
+					RangeLayout.yardPenPosition(pen),
+					forward,
+					spec.Tier or pen.tier,
+					{ axis = Vector3.xAxis, width = pen.width, speed = spec.Speed }
+				)
+			end
+		end
+	end
+	startBehaviour()
+end
+
 function FiringRange.build(registerCharacter: (Model, number) -> ())
 	if not RANGE.Enabled then
+		return
+	end
+	if RANGE.UseProvingYard then
+		buildProvingYard(registerCharacter)
 		return
 	end
 	local old = Workspace:FindFirstChild(FOLDER_NAME)

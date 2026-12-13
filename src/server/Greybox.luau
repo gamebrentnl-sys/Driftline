@@ -60,7 +60,7 @@ local function makeLabel(parent: Instance, text: string, position: Vector3)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(220, 40)
-	billboard.MaxDistance = 160
+	billboard.MaxDistance = 120 -- short, so the lobby labels never show from the firing range
 	billboard.LightInfluence = 0
 	billboard.Parent = anchor
 
