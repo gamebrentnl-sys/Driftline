@@ -28,6 +28,15 @@ return function(t, place)
 		end
 	end)
 
+	t.test("compass: 0 is north (+Z), 90 east (+X), 180 south (-Z)", function()
+		local roblox = require("@lune/roblox")
+		local Compass = place.require(place.find("StarterPlayer.StarterPlayerScripts.Client.Hud.Compass"))
+		t.near(Compass.headingOf(roblox.Vector3.new(0, 0, 1)), 0, 0.001)
+		t.near(Compass.headingOf(roblox.Vector3.new(1, 0, 0)), 90, 0.001)
+		t.near(Compass.headingOf(roblox.Vector3.new(0, 0, -1)), 180, 0.001)
+		t.near(Compass.headingOf(roblox.Vector3.new(-1, 0, 0)), 270, 0.001)
+	end)
+
 	t.test("debug overlay is off for normal players by default", function()
 		t.eq(Hud.Debug.AllowEveryone, false)
 		t.eq(Hud.Debug.StartVisible, false)

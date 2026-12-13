@@ -1344,7 +1344,8 @@ end
 	Builds Tidewall. `structure` should be a persistent model (big shapes
 	the drop ship must see), `detail` a streamed one.
 ]]
-function Tidewall.build(structure: Instance, detail: Instance, origin: CFrame): number
+-- `_streamed` (Workspace.DriftlineWorldStructure) is for future locations; this one ignores it.
+function Tidewall.build(structure: Instance, detail: Instance, origin: CFrame, _streamed: Instance?): number
 	local s = WorldKit.model(structure, "Tidewall")
 	local d = WorldKit.model(detail, "Tidewall")
 	-- The area folder (Arena) carries DriftlinePoi for the HUD and ambience.

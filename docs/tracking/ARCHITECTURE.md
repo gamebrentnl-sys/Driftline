@@ -29,7 +29,7 @@ this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 | Script | Side | Starts |
 |---|---|---|
 | `Main.server` | server | Gravity from MovementConfig, greybox movement course (the lobby/spawn), `GunplayServer`, firing range |
-| `Map.server` | server | Map slice (terrain + 3 POIs) at (2600, 0, 300) and the TO MAP SLICE pad |
+| `MapSliceMain.server` | server | Map slice (terrain + 3 POIs) at (2600, 0, 300) and the TO MAP SLICE pad |
 | `MatchMain.server` | server | Greybox arena at (0, 0, 9000) and the battle royale loop (`MatchService`) |
 | `AbilitiesMain.server` | server | `AbilityService` and the ability test range |
 | `Graphics.server` | server | Applies the default lighting preset; builds the lookdev area |
