@@ -26,15 +26,15 @@ verify by playing. A row passes when both are ticked. Backlog IDs in brackets.
 
 | # | Requirement | Backlog | Code | Studio |
 |---|---|---|---|---|
-| 1 | Interior has layered geometry: panel seams, beveled trims, pipes, machinery, detailed floor and ceiling. No flat empty walls in the main sightlines | W-03, W-04, W-05 | ☑ partly (benchmark interior on main, PR 25; still part-built, Blender kit meshes in progress) | ☐ |
+| 1 | Interior has layered geometry: panel seams, beveled trims, pipes, machinery, detailed floor and ceiling. No flat empty walls in the main sightlines | W-03, W-04, W-05 | ☑ partly (benchmark interior PR 25; Reactor, Crate, Console, DoorFrame, LightFixture, Vent meshes PR 39/43, import step F; walls/floors still part-built) | ☐ |
 | 2 | PBR materials from the library on walls, floor, metal, glass and emissive parts (imported via `ASSET_IMPORT.md`) | M-03, M-08 | ☑ code (library + fallback, PR 15); import is the person's step | ☐ |
 | 3 | Lighting: motivated cool blue/violet key light, warm orange accents, dark contact areas, no pop at the door (interior zone) | R-02, R-03, R-05 | ☑ partly (zones on main) | ☐ |
 | 4 | Movement works everywhere in the slice: sprint, slide, slide-jump, mantle onto catwalks, no snagging on decor | M-07 | ☐ | ☐ |
-| 5 | Kestrel AR reads as a premium asset: dark body, blue/yellow/cyan identity, detailed receiver, review renders committed | A-02, A-03 | ☐ | ☐ |
-| 6 | Iron sights line up with where bullets go; ADS, reload, equip, sprint, slide poses with no jitter or snapping | A-04, A-05 | ☐ | ☐ |
-| 7 | Kestrel gloves and sleeves on the viewmodel match the Kestrel hero palette | C-03, C-05 | ☐ partly (arms FBX exists, PR 37; viewmodel code doesn't load it yet) | ☐ |
+| 5 | Kestrel AR reads as a premium asset: dark body, blue/yellow/cyan identity, detailed receiver, review renders committed | A-02, A-03 | ☑ (Kestrel v2, PR 41; import step G) | ☐ |
+| 6 | Iron sights line up with where bullets go; ADS, reload, equip, sprint, slide poses with no jitter or snapping | A-04, A-05 | ☑ partly (layered viewmodel, PR 41; sight alignment not verified outside Studio) | ☐ |
+| 7 | Kestrel gloves and sleeves on the viewmodel match the Kestrel hero palette | C-03, C-05 | ☑ (`HeroArms`, PR 41; import step E) | ☐ |
 | 8 | Kestrel third-person model on the character (others see it; hitboxes unchanged). If animation upload is still blocked, a static-pose model on the R15 rig counts for the slice | C-04 | ☑ (PR 24; import step C; procedural animation stands in for authored clips) | ☐ |
-| 9 | Shooting a dummy shows muzzle flash, tracer, impact, shield-hit, shield-break and elimination feedback, only after the server confirms | G-05, V-01..V-03 | ☑ flash, impacts, shield hit/break (PR 9, 26); dummies inside the interior pending (G-07) | ☐ |
+| 9 | Shooting a dummy shows muzzle flash, tracer, impact, shield-hit, shield-break and elimination feedback, only after the server confirms | G-05, V-01..V-03 | ☑ flash, impacts, shield hit/break (PR 9, 26); dummies inside the interior (G-07) | ☐ |
 | 10 | Tailwind and Crosswind Gate have readable, restrained VFX and sound | V-04, S-06 | ☑ (ability tells PR 26, ability sounds PR 34; sounds need import step D) | ☐ |
 | 11 | HUD in the new design; debug readout hidden unless toggled | H-01, H-03 | ☑ (new HUD, F3 overlay, minimap zone for Coil Station: PRs 16, 20) | ☐ |
 | 12 | Audio: Kestrel AR set, hit/shield-break cues, metal footsteps, reactor ambience that never masks footsteps | S-01, S-02, S-03, S-04, S-05 | ☑ (PR 34, synthesized; silent until import step D) | ☐ |

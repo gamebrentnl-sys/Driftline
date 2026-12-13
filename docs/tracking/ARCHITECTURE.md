@@ -1,7 +1,9 @@
 # Architecture
 
-How Driftline's code is put together, read from the actual source on `main` (commit `1c25285`,
-2026-12-13). About 25,400 lines of Luau in 123 files, plus headless tests in `tests/`. Subsystem details live in the docs next to
+How Driftline's code is put together, read from the actual source on `main` (commit `6835e30`,
+2026-12-13). About 42,700 lines of Luau in 184 files, plus headless tests in `tests/`. Newer
+subsystem docs: [AUDIO.md](../AUDIO.md), [WORLD.md](../WORLD.md), [NETWORK_SECURITY.md](../NETWORK_SECURITY.md),
+`docs/FRONTEND.md`, `docs/characters/`, `docs/weapons/`. Subsystem details live in the docs next to
 this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 [legends-and-abilities.md](../legends-and-abilities.md), [match-loop.md](../match-loop.md),
 [ASSET_IMPORT.md](../ASSET_IMPORT.md), [HUD.md](../HUD.md), and the README (movement and gunplay).
@@ -37,6 +39,10 @@ this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 | `AbilitiesMain.client` | client | `AbilityController` (input, prediction, HUD, legend select) |
 | `Graphics.client` | client | Quality tier, preset re-apply, decor hiding, zone lighting, FPS watchdog, `[`/`]` test keys |
 | `MenuMain.client` | client | In-game menu (P / Select): Legends, Arsenal, Settings; styled interaction prompts |
+| `AudioMain.client` / `Audio.server` | both | Audio engine, buses, footsteps, weapon/combat/ability/UI sounds, ambience zones, music |
+| `FrontendMain.client` / `Frontend.server` | both | Loading screen (ReplicatedFirst), hangar main menu, Stage camera director, match intro, end screen; server builds the hangar and match stats |
+| `CharactersMain.server` + `Characters/CharacterPresentation` | both | Dresses players in hero armor when imported; procedural third-person poses (`PoseRelay`) |
+| `World/WorldAnimation.client` | client | Cosmetic machinery animation in authored locations |
 | `SecurityMain.server` | server | Movement monitor, per-player security state cleanup, security self-test (Studio + attribute only) |
 | `SecurityProbe.client` | client | Sends bad requests to our own remotes; runs **only** in Studio with `Workspace.DriftlineSecurityTests = true` |
 
@@ -106,9 +112,12 @@ types, ranges, rate limits); the full inventory is in [NETWORK_SECURITY.md](../N
 - **ScreenGuis**: each system still makes its own (`GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud`,
   legend select, graphics toast), but they share one look through `client/Hud/HudStyle` and
   `shared/Hud/HudConfig` (PR 16). Player settings are `DL_*` attributes on the LocalPlayer.
+- **Frontend Stage**: while a presentation owns the camera, `Shared.Frontend.PresentationGate.active`
+  is true. Gunplay hides the viewmodel and won't fire, the HUD hides, and Stage sinks gameplay keys
+  and anchors the character locally. Stage saves and restores the gameplay camera.
 - **In-game menu**: frees the mouse with `Modal`. It sets `DL_MenuOpen` (and `DL_MenuClosedAt` on
   close) on the LocalPlayer; gameplay input handlers must ignore input while it is open
-  (abilities and movement do; gunplay is being fixed).
+  (abilities, movement and gunplay all do).
   Keep `ResetOnSpawn = false`.
 - **Minimap**: draws the footprint of every part under `Workspace.DriftlineArena`. Parts that
   shouldn't appear need `DriftlineMinimapIgnore = true` or the `DriftlineDecor` tag. Areas come
@@ -129,8 +138,9 @@ Everything is built in one place file, in separate areas so they never overlap:
 | Ability test range | (-200, 0, -100) | 260 × 200 |
 | Pads behind spawn | TO MAP SLICE (18, 0.2, -24), TO COIL STATION (-18, 0.2, -24) | — |
 | Coil Station interior | (-1500, 40, 200) | — |
+| Frontend hangar (main menu) | (-6000, 400, -6000) | ~1400 parts |
 | Map slice (Saltworks, Hollow Rest, Relay Post) | centred (2600, 0, 300) | 1600 × 1600 |
-| Match arena (greybox, block placeholders named Tidewall, Old Observatory, Glasshouse, …) | centred (0, 0, 9000) | ~4300 × 4300 |
+| Match arena with authored Tidewall, Old Observatory, Glasshouse (World/) and greybox block areas for the rest | centred (0, 0, 9000) | ~4300 × 4300 |
 
 **Decision (backlog W-14, 2026-12-13):** the real locations (Tidewall, Old Observatory, Glasshouse)
 are built in the match arena at (0, 0, 9000), where matches are played and the minimap reads from.

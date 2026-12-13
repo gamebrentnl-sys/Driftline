@@ -1,52 +1,48 @@
 # Project state
 
 Snapshot of what actually exists on `main`. Updated by the integration thread on each re-scan.
-**Last re-scan: 2026-12-13 05:45 (Amsterdam), `main` at `1098482` (PR 34 merged). CI green: 126 unit tests, 16 security tests, interior smoke test.**
+**Last re-scan: 2026-12-13 06:20 (Amsterdam), `main` at `6835e30` (PR 46 merged).** CI green:
+format, lint, build, Lune unit tests, security tests, static analysis, interior and viewmodel smoke
+tests. About 42,700 lines of Luau in 184 files.
 
 ## One-line summary
 
-A playable prototype: Apex-style movement, projectile gunplay with shields, three legends with
-abilities, a battle royale loop on a greybox arena, a map slice, lighting presets, one Blender-built
-weapon (Kestrel AR) with arms, weapon VFX and one sci-fi interior. Visually it is still mostly
-part-built geometry with Roblox's built-in materials; the AAA overhaul is in progress overnight
-and the [vertical slice](VERTICAL_SLICE.md) has not passed yet.
+A prototype of every system, plus a first AAA art pass. Apex-style movement. Projectile gunplay
+with a weapon state machine and attachments. Three legends. The battle royale loop on an arena
+that now holds the authored Tidewall, Old Observatory and Glasshouse. The Coil Station benchmark
+interior. Blender-built weapons, hero and props with baked PBR. A new HUD and menus, a 3D hangar
+main menu, original synthesized audio and hardened networking. **None of the overnight work has
+been played in Roblox Studio.** Most new art only shows up after the person's Studio import (see
+[ASSET_IMPORT.md](../ASSET_IMPORT.md), steps B–H). Until then the game falls back to placeholders
+and silence. The [vertical slice](VERTICAL_SLICE.md) is nearly complete on the code side: walls
+and floors are still part-built and sight alignment is unverified. Every Studio check is still open.
 
 ## Per system
 
-| System | On `main` | Tested in Studio by the person? | Notes |
+| System | On `main` | Played in Studio? | Notes |
 |---|---|---|---|
-| Movement (sprint, slide, slopes, mantle, wall bounce, lurch, superglide, …) | Yes (PR 1) | Yes, twice; two rounds of fixes after feedback. Latest techniques not yet confirmed | Debug readout now behind F3 |
-| Gunplay (Kestrel AR, Wisp SMG, Breaker SG; recoil, ADS, shields, lag compensation, range) | Yes (PR 4, 5, 7) | Played; no formal sign-off | |
-| Weapon state machine, attachments, training bench (N), hit-validation security fixes | Yes (PR 21) | No | Unit tests cover the state machine and ammo ledger |
-| Legends and abilities (Kestrel, Lumen, Halden) | Yes (PR 6, 7) | Not confirmed | Legend picker is a debug menu (L) |
-| Match loop (lobby, drop ship, skydive, ring, champion) | Yes (PR 3) | Not confirmed | Debug short match starts 8 s after Play in Studio |
-| Lighting presets + quality tiers | Yes (PR 2, 11) | PR 2 look approved; PR 11 (Frontier preset, zones, 5 presets) untested | |
-| Map slice (Saltworks, Hollow Rest, Relay Post) | Yes (PR 2) | Not confirmed | Separate from the match arena |
-| Kestrel AR viewmodel + arms (Blender) | Yes (PR 8) | Imported and seen in game; colours too light/blue, gloves too white (bug B1) | Needs a Studio import |
-| Weapon VFX | Yes (PR 9) | Not confirmed | |
-| Sci-fi kit + Coil Station interior | Yes (PR 10) | Not confirmed | Basis of the vertical-slice environment |
-| Benchmark interior (corridor, sliding doors, reactor, observation windows) + review renders | Yes (PR 25) | No; headless smoke test builds it | Renders in `docs/renders/coil_station/` |
-| PBR material library (12 sets), swatch FBX, asset registry | Yes (PR 15) | No; needs the Studio import | Falls back to built-in materials until imported |
-| Shield hit/break VFX, ability tell VFX | Yes (PR 26) | No | |
-| HUD redesign: minimap, compass, vitals, weapon panel, abilities, F3 developer overlay | Yes (PR 16, 22) | No | |
-| In-game menu (P): Legends, Arsenal, Settings incl. graphics preset; minimap zones for Coil Station and map slice | Yes (PR 20, 25, 28) | No | |
-| Wayfinding signs and POI tags | Yes (PR 13) | No | |
-| Tracking docs (`docs/tracking/`) | Yes (PR 12 + this PR) | — | |
-| Audio: engine, buses, weapon/footstep/combat/ability/UI sounds, ambience zones, music director | Yes (PR 34) | No | 109 original synthesized sounds in 25 files; silent until imported (step D) |
-| Hero palettes + glove/sleeve specs | Yes (PR 14) | — | |
-| Kestrel third-person model + procedural third-person animation | Yes (PR 24) | No | Needs import step C; without it players keep their own avatar |
-| Kestrel first-person arms (hero gloves/sleeves) | FBX only (PR 37) | No | Viewmodel code doesn't load it yet |
-| Tidewall location (WorldKit, art bible) in the match arena | Yes (PR 33) | No; route validator runs in Studio | Old Observatory planned; Glasshouse in PR 38 |
-| Main menu, loading, branding | No (PR 36 open) | — | HUD hides itself while a frontend stage owns the camera (PR 31) |
-| Networking hardening: RemoteGuard (validation + rate limits), movement monitor, ability/match remote checks | Yes (PR 19, 27) | Security tests in CI; not played | Fixed a P1 cooldown-reset exploit. Movement monitor needs a Studio check for false corrections |
-| Automated tests (Lune, headless) + static analysis | Yes (PR 17, 23, 30) | Run in CI on every PR | 119 unit + 16 security tests |
+| Movement (sprint, slide, slopes, mantle, wall bounce, lurch, superglide, …) | PR 1 | Yes, before the night (two rounds of fixes) | Unchanged overnight apart from ignoring input while the menu is open (PR 35) |
+| Gunplay core (recoil, ADS, shields, lag compensation, range) | PR 4, 5, 7 | Played before the night | |
+| Weapon state machine, ammo ledger, attachments, training bench (N), Coil Station dummies, security fixes | PR 21, 29 | No | Unit-tested |
+| Weapons: Kestrel AR v2, Wisp SMG, Breaker SG (Blender, baked PBR), layered viewmodel animation, hero arms | PR 8, 37, 41 | Old Kestrel imported once; v2 not | Import steps E, G, H. Smoke test checks every state at 30/60/144 FPS |
+| Legends and abilities (Kestrel, Lumen, Halden) | PR 6, 7, 19 | Not confirmed | |
+| Ability and shield VFX, deployable looks | PR 26, 39 | No | |
+| Kestrel third-person character + procedural animation | PR 24 | No | Import step C; without it, players keep their own avatar |
+| Match loop (lobby, drop ship, skydive, ring, champion) + match stats | PR 3, 36 | Not confirmed | |
+| World: Tidewall, Old Observatory, Glasshouse in the match arena; distant scenery; Tidewall machinery meshes | PR 33, 38, 42, 45, 46 | No | Route validator probes run in Studio |
+| Coil Station benchmark interior + mesh props (reactor, crate, console, door frame, light fixture, vent) | PR 10, 25, 39, 43 | No | Renders in `docs/renders/coil_station/`. Props need import step F |
+| Lighting presets, interior zones, 5 graphics presets, shadow budget, per-area bloom | PR 2, 11, 39, 43 | PR 2 look approved; the rest not | |
+| PBR material library (12 sets) | PR 15 | No | Import step B |
+| HUD (minimap, compass, vitals, weapon panel, abilities, prompts), F3 developer overlay | PR 16, 20, 22, 31 | No | |
+| In-game menu (P): Legends, Arsenal, Settings | PR 20, 25, 28, 35 | No | |
+| Frontend: loading screen, 3D hangar main menu, legend/weapon staging, match intro, results, branding | PR 36 | No | Hangar at (-6000, 400, -6000) |
+| Audio: engine, buses, 109 original sounds in 25 files, ambience zones, music | PR 34 | No | Silent until import step D |
+| Networking: RemoteGuard, movement monitor, remote checks | PR 19, 27, 29 | No | Movement monitor runs in observe mode |
+| Automated tests + CI | PR 17, 23, 30, 32, 44 | — | CI installs tools via the GitHub API since PR 44 (fixes the 403 flake) |
 
 ## Open pull requests at last scan
 
-| PR | Thread | What |
-|---|---|---|
-| [#36](https://github.com/gamebrentnl-sys/Driftline/pull/36) | frontend | Loading screen, 3D hangar main menu, legend/weapon staging, match intro and results |
-| [#38](https://github.com/gamebrentnl-sys/Driftline/pull/38) | world | Glasshouse location |
+None.
 
 ## Where the documents are
 
@@ -57,14 +53,12 @@ The person's integration directive asks for twelve documents. Each one has exact
 | MASTER_BACKLOG.md | [MASTER_BACKLOG.md](MASTER_BACKLOG.md) | integration |
 | PROJECT_STATE.md | this file | integration |
 | ARCHITECTURE.md | [ARCHITECTURE.md](ARCHITECTURE.md) | integration |
-| ART_BIBLE.md | [ART_DIRECTION.md](ART_DIRECTION.md) (visual rules) + the world bible and character art bible from the world and characters threads | graphics, world, characters |
-| ASSET_REGISTRY.md | [`assets/registry.json`](../../assets/registry.json) (machine-readable, written by `tools/blender/asset_registry.py`) + [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md) | graphics |
-| IMPLEMENTATION_LOG.md | [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) (per-PR log, all threads); [PROGRESS.md](PROGRESS.md) is the graphics thread's own log | integration |
+| ART_BIBLE.md | [ART_DIRECTION.md](ART_DIRECTION.md) (visual rules), [docs/WORLD.md](../WORLD.md) (world bible), [docs/characters/ART_BIBLE.md](../characters/ART_BIBLE.md) (characters) | graphics, world, characters |
+| ASSET_REGISTRY.md | [`assets/registry.json`](../../assets/registry.json) + [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md) | graphics |
+| IMPLEMENTATION_LOG.md | [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) (every PR); [PROGRESS.md](PROGRESS.md) is the graphics thread's own log | integration |
 | BUG_TRACKER.md | [BUG_TRACKER.md](BUG_TRACKER.md) | QA |
-| TEST_RESULTS.md | CI runs (GitHub Actions) for automated results; [docs/qa/BASELINE.md](../qa/BASELINE.md) and [docs/qa/STUDIO_TEST_CHECKLIST.md](../qa/STUDIO_TEST_CHECKLIST.md) for Studio results; [docs/COMBAT_TEST_MATRIX.md](../COMBAT_TEST_MATRIX.md) | QA, gunplay |
-| PERFORMANCE_REPORT.md | [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) | graphics |
+| TEST_RESULTS.md | CI runs (GitHub Actions); [docs/qa/BASELINE.md](../qa/BASELINE.md), [docs/qa/STUDIO_TEST_CHECKLIST.md](../qa/STUDIO_TEST_CHECKLIST.md), [docs/COMBAT_TEST_MATRIX.md](../COMBAT_TEST_MATRIX.md) | QA, gunplay |
+| PERFORMANCE_REPORT.md | [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) (budgets only; no in-engine numbers) | graphics |
 | CHANGELOG.md | [CHANGELOG.md](CHANGELOG.md) | graphics |
 | BLOCKERS.md | [BLOCKERS.md](BLOCKERS.md) | integration |
 | HANDOFF.md | [HANDOFF.md](HANDOFF.md) (Dutch morning report) | integration |
-
-Links to files owned by other threads work once their PRs are merged.

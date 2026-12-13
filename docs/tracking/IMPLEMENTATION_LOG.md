@@ -43,4 +43,14 @@ played.
 | 05:34 | #37 | characters | Kestrel first-person arms re-posed to the weapon-space convention | CI |
 | 05:37 | #33 | world | Tidewall benchmark location in the match arena, WorldKit, route validator, world art bible | unit (validator), not played |
 | 05:40 | #34 | audio | Audio engine and 109 original synthesized sounds (weapons, footsteps, combat, abilities, UI, ambience, music) | CI; silent until imported |
-| (next PR) | — | integration | Morning import checklist in `ASSET_IMPORT.md` completed with steps C (character), D (sounds), E (arms); docs re-scan | — |
+| 05:42 | #40 | integration | Morning import checklist completed with the character, sounds and arms; docs re-scan | — |
+| 05:42 | #38 | world | Glasshouse location | unit (validator) |
+| 05:45 | #36 | frontend | Loading screen, 3D hangar main menu, Stage camera director + PresentationGate, legend/weapon staging, match intro, end screen with real MatchStats, branding | unit (134 locally) |
+| 05:45 | #39 | graphics | Blender props with baked PBR (Reactor, Crate, Console), deployable looks, ShadowBudget per preset | smoke test |
+| 05:45 | #42 | world | Old Observatory location | unit (validator) |
+| 05:49 | #43 | graphics | DoorFrame, LightFixture, Vent mesh props; per-area bloom | smoke test |
+| 05:52 | #44 | QA | CI installs tools via the GitHub API (fixes the raw.githubusercontent 403) | CI |
+| 05:56 | #45 | world | Distant scenery, Tidewall exterior polish, zone profiles | CI |
+| 06:00 | #41 | weapons | Kestrel v2, Wisp, Breaker with baked PBR; layered viewmodel (closed-form springs); HeroArms; 24-weapon concept sheet | smoke test at 30/60/144 FPS; unit |
+| 06:05 | #46 | graphics | Tidewall machinery meshes (pump, sluice gates, hoist drums, valves, elbows); stray UV channel fix | smoke test |
+| 06:20 | — | integration | Re-scan 3: no overlaps or input conflicts found (frontend Stage already sinks gameplay keys and anchors the character); B8 (viewmodel got no movement state) is fixed by PR 41 | code review |
