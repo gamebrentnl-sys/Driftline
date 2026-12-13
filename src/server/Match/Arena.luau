@@ -81,7 +81,7 @@ local function makeSigns(parent: Instance, text: string, base: Vector3, towerWid
 
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
-		label.Position = UDim2.new(0, 34, 0, 0)
+		label.Position = UDim2.fromOffset(34, 0)
 		label.Size = UDim2.new(1, -44, 1, 0)
 		label.Text = string.upper(text)
 		label.TextColor3 = Color3.fromRGB(216, 233, 255)
