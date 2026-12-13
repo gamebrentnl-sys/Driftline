@@ -1274,12 +1274,11 @@ def _roblox_axes(rig, meshes):
     1. Facing. The design faces Blender +Y; Roblox's importer shows an FBX made
        from that facing backwards (Studio test of PR 157/160: visor behind the
        spine axis), so the whole body is turned 180 degrees about the vertical axis.
-    2. Bone frames. Every bone points along -Z with roll 0, so its rest frame is
-       Rx(-90 degrees) of the armature's axes instead of following the limb direction.
-       The importer takes bone frames as they are in Blender axes (Z up) without the Y-up
-       conversion the meshes get (Studio: a +Y bone came out as look (0,1,0)/up (0,0,1) in
-       RootPart space, a +90 degree turn about X), so -90 about X in Blender comes out as the
-       identity in Roblox. R15 animations rotate about the part's own
+    2. Bone frames. Every bone points along +Z with roll 0, so its rest frame is
+       Rx(+90 degrees) of the armature's axes instead of following the limb direction.
+       Measured in Studio (bone frame in Blender -> frame in RootPart space): identity ->
+       Rx(+90), Rx(-90) -> Rx(180). That fits result = Rx(+90) * frame^-1, so the identity
+       in Roblox needs Rx(+90) in Blender. R15 animations rotate about the part's own
        axes; with limb-aligned bone frames the bend directions did not match
        (knees backward, elbows forward in Studio).
     Bone head positions (the R15 joints) stay where they are, apart from the turn.
@@ -1300,17 +1299,17 @@ def _roblox_axes(rig, meshes):
     for eb in rig.data.edit_bones:
         head = turn @ saved_bones[eb.name][0]
         eb.head = head
-        eb.tail = head + Vector((0.0, 0.0, -0.05))
+        eb.tail = head + Vector((0.0, 0.0, 0.05))
         eb.roll = 0.0
     bpy.ops.object.mode_set(mode="OBJECT")
-    # Self-check: every bone frame is Rx(-90), the visor is on the -Y
+    # Self-check: every bone frame is Rx(+90), the visor is on the -Y
     # (Blender front) side of the spine, and the head joint sits above the root.
     for bone in rig.data.bones:
         rot = bone.matrix_local.to_3x3()
-        want = Matrix.Rotation(-math.pi / 2, 3, "X")
+        want = Matrix.Rotation(math.pi / 2, 3, "X")
         assert all(
             abs(rot[i][j] - want[i][j]) < 1e-4 for i in range(3) for j in range(3)
-        ), f"bone {bone.name} frame is not Rx(-90)"
+        ), f"bone {bone.name} frame is not Rx(+90)"
     visor = next((o for o in meshes if o.name == "Body_Visor"), None)
     if visor is not None:
         ys = [v.co.y for v in visor.data.vertices]

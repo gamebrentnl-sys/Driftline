@@ -277,3 +277,12 @@ in Blender's Z-up axes and only the meshes get the Y-up conversion. v3c exports 
 `_roblox_axes`). The RootPart's own 45 degree yaw is the importer's and is cancelled by `HeroBody`
 (`hrp * RootPart^-1 * mesh`). Re-import and run the step I check; local X was already right, so only twists
 about Y and Z of hips and shoulders change.
+
+## v3d: bone frames Rx(+90)
+
+Measured in Studio, bone frame in Blender -> frame in RootPart space: identity (v3b) -> Rx(+90);
+Rx(-90) (v3c) -> Rx(180) (look (0,0,1), up (0,-1,0)). That fits result = Rx(+90) * frame^-1, so v3d
+exports the bones pointing along +Z with roll 0 (Rx(+90) in Blender), expected to read look (0,0,-1),
+up (0,1,0). Knees and elbows already bent correctly in v3b and v3c (rotation about X is the same for
+every variant); only the Y/Z twists change. If the check still is not identity, send the new numbers:
+two more data points pin the relation down exactly.
