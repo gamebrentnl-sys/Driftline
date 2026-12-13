@@ -12,11 +12,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Cached so most runs make no GitHub API calls: with many PRs in flight
+      # the API returns 403 (rate limit) to tool downloads.
+      - name: Cache Rokit and project tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.rokit
+          key: rokit-${{ runner.os }}-${{ hashFiles('rokit.toml') }}
+
       - name: Install Rokit
+        # Downloads the release through the authenticated GitHub API instead of
+        # raw.githubusercontent.com, which rate-limits Actions runners (403).
         run: |
-          curl -sSf --retry 5 --retry-all-errors --retry-delay 10 -o rokit-install.sh https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh
-          bash rokit-install.sh
+          if [ -x "$HOME/.rokit/bin/rokit" ]; then
+            echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+            exit 0
+          fi
+          gh release download --repo rojo-rbx/rokit --pattern 'rokit-*-linux-x86_64.zip' --dir "$RUNNER_TEMP/rokit"
+          unzip -q "$RUNNER_TEMP"/rokit/rokit-*.zip -d "$RUNNER_TEMP/rokit"
+          chmod +x "$RUNNER_TEMP/rokit/rokit"
+          "$RUNNER_TEMP/rokit/rokit" self-install
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install project tools
         run: rokit install --no-trust-check
@@ -38,11 +56,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Cached so most runs make no GitHub API calls: with many PRs in flight
+      # the API returns 403 (rate limit) to tool downloads.
+      - name: Cache Rokit and project tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.rokit
+          key: rokit-${{ runner.os }}-${{ hashFiles('rokit.toml') }}
+
       - name: Install Rokit
+        # Downloads the release through the authenticated GitHub API instead of
+        # raw.githubusercontent.com, which rate-limits Actions runners (403).
         run: |
-          curl -sSf --retry 5 --retry-all-errors --retry-delay 10 -o rokit-install.sh https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh
-          bash rokit-install.sh
+          if [ -x "$HOME/.rokit/bin/rokit" ]; then
+            echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+            exit 0
+          fi
+          gh release download --repo rojo-rbx/rokit --pattern 'rokit-*-linux-x86_64.zip' --dir "$RUNNER_TEMP/rokit"
+          unzip -q "$RUNNER_TEMP"/rokit/rokit-*.zip -d "$RUNNER_TEMP/rokit"
+          chmod +x "$RUNNER_TEMP/rokit/rokit"
+          "$RUNNER_TEMP/rokit/rokit" self-install
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install project tools
         run: rokit install --no-trust-check
@@ -60,8 +96,10 @@ jobs:
 
       - name: Static analysis (luau-lsp)
         run: |
-          curl -sSfL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.62.0/scripts/globalTypes.d.luau
+          gh api -H "Accept: application/vnd.github.raw" "repos/JohnnyMorganz/luau-lsp/contents/scripts/globalTypes.d.luau?ref=1.62.0" > globalTypes.d.luau
           bash tests/static/analyze.sh globalTypes.d.luau
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   luau-smoke:
     name: Interior build smoke test (Roblox mock)
