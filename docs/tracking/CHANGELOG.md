@@ -1,6 +1,5 @@
 # Changelog (main)
 
-=======
 ## PR 29 — Gunplay security follow-up
 - G4: muzzle check uses the server-observed speed. G6: tracers are unreliable and only sent within 600 m.
 - No weapon input while the in-game menu or the training bench is open.
@@ -13,7 +12,6 @@
 - Training: moving dummies at 15/30/60 m, TTK readout, bench on N (attachments, accuracy, debug),
   shielded dummies inside the Coil Station. Test matrix: docs/COMBAT_TEST_MATRIX.md.
 
-<<<<<<< HEAD
 ## Frontend and presentation (thread "Build Driftline main menu and presentation")
 - Loading screen with real steps and an escape hatch; main menu in a 3D operations hangar; legend staging with procedural poses and intros; weapon inspect on a plinth using the in-game models; match intro band; end-of-match lineup with real stats (new server MatchStats); brand system. See docs/FRONTEND.md.
 ## PR 24 — Kestrel hero character, third-person animation layers, roster
@@ -47,7 +45,6 @@
 - 12 procedural tileable PBR sets, swatch FBX, Studio command-bar script for MaterialVariants, MaterialLibrary module (falls back to built-in materials until imported), SciFiKit uses it, asset registry.
 
 ## PR 12 — Tracking documents
->>>>>>> origin/main
 
 ## PR 11 — Rendering foundation
 - Frontier default lighting preset, clouds, interior lighting zones, Low/Medium/High/Ultra/Cinematic presets.
