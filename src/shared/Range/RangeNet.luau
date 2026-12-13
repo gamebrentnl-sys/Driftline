@@ -34,6 +34,7 @@ RangeNet.ConsolePromptName = "RangeConsolePrompt"
 RangeNet.Tags = {
 	Dummy = "DriftlineRangeDummy", -- every range dummy (all groups)
 	Target = "DriftlineTarget", -- abilities treat tagged models as enemies
+	RangeTarget = "DriftlineRangeTarget", -- steel plates, silhouettes, carriage boards (client-only feedback)
 }
 
 RangeNet.Attributes = {

@@ -9,8 +9,9 @@
 	Result (rebuilt on every Play):
 	  Workspace.DriftlineProvingYard  Model, Default streaming, attribute
 	                                  RangeOrigin (CFrame at the firing line centre)
-	  Workspace.DriftlineRangeTargets Model, Persistent streaming: empty plate
-	                                  stands and rails. FR-E adds the targets.
+	  Workspace.DriftlineRangeTargets Model, Persistent streaming: plate stands
+	                                  with plates, rails with carriages, long-field
+	                                  silhouettes (tag DriftlineRangeTarget).
 
 	Everything is code-built: no uploads. Positions come from RangeLayout.
 ]]
@@ -485,11 +486,18 @@ local function buildLanes(yard: Model, targets: Model)
 				RangeKit.plateStand(targets, CFrame.new(x, L.SlabTop, L.zAt(meters)) * WorldKit.FACE.N)
 			stand:SetAttribute("TargetDistance", meters)
 			stand:SetAttribute("StandBay", if x < 0 then 1 else 6)
+			RangeKit.plates(targets, CFrame.new(x, L.SlabTop, L.zAt(meters)) * WorldKit.FACE.N, meters)
 		end
 	end
 	for _, meters in L.RailMeters do
 		local rail = RangeKit.rail(targets, CFrame.new(0, L.SlabTop, L.zAt(meters)), L.RailHalfWidth)
 		rail:SetAttribute("TargetDistance", meters)
+		RangeKit.carriage(
+			targets,
+			CFrame.new(0, L.SlabTop, L.zAt(meters) + 1.6) * WorldKit.FACE.N,
+			meters,
+			meters * 31 + 7
+		)
 	end
 
 	-- Floodmasts along both lane edges.
@@ -649,7 +657,7 @@ local function fillTerrain(cframe: CFrame, size: Vector3, material: Enum.Materia
 	end
 end
 
-local function buildLongField(yard: Model)
+local function buildLongField(yard: Model, targets: Model)
 	local lf = L.Zones.LongField
 	-- Ground and the backstop cliff are Terrain; Terrain:Clear is never called.
 	fillTerrain(
@@ -693,6 +701,17 @@ local function buildLongField(yard: Model)
 			Enum.Material.Concrete
 		)
 		p.Name = "BermPlatform" .. berm.meters
+		-- Three 3 x 8 silhouettes per platform (client-only feedback, FR-E).
+		for _, fraction in { -0.5, 0, 0.5 } do
+			RangeKit.silhouette(
+				targets,
+				CFrame.new(berm.halfWidth * fraction, berm.top + 1, berm.z) * WorldKit.FACE.N,
+				berm.meters,
+				3,
+				8,
+				0.6
+			)
+		end
 		RangeKit.sandbagWall(yard, CFrame.new(0, berm.top, berm.z + depth / 2 - 1.5), berm.halfWidth * 1.4, 3)
 		for _, side in { -1, 1 } do
 			RangeKit.signPlate(
@@ -849,7 +868,7 @@ function RangeBuilder.build(): (Model, Model)
 	buildLanes(yard, targets)
 	buildYard(yard)
 	buildTowers(yard)
-	buildLongField(yard)
+	buildLongField(yard, targets)
 	buildPerimeter(yard)
 	WorldKit.limitShadows(yard, RangeConfig.ShadowCell)
 

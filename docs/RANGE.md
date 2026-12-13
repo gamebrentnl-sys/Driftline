@@ -12,7 +12,7 @@ A Directorate weapons-proving ground behind the lobby spawn. Downrange is -Z, th
 | Armory shed | x -56..56, z -200..-240 | Roofed, open towards the lanes. Racks, shelves, armor stands, hook bar, three consoles, stats board, workbench, warm and cool lamps (empty until FR-D) |
 | Firing line | z = -240, 6 bays | Painted line, bay numbers, low posts (nothing to block a slide) |
 | Lanes | x -60..60, z -240..-846 | Wear lines every 10 m, numbers every 25 m, gantries at 25/50/100/150/200 m, five lane dummies (10/25/50/75/100 m) on pads with steel mantlets, sandbags at 75 and 100 m |
-| Plate stands + rails | bays 1 and 6; rails at 20/40/80 m | Empty frames inside `Workspace.DriftlineRangeTargets` (Persistent). FR-E adds the targets |
+| Plate stands + rails | bays 1 and 6; rails at 20/40/80 m | Inside `Workspace.DriftlineRangeTargets` (Persistent): steel plates on the stands, one carriage per rail, silhouettes on the 250 and 300 m berms (FR-E) |
 | Tracking yard | x 66..126, z -244..-440 | Three fenced pens (15/30/60 m) with strafing dummies |
 | Height towers | x -126..-66 | Three scaffold towers (25/50/100 m, 12/24/36 high), a player tower with a ramp at the firing line, a low pit |
 | Long field | z -846..-1160 | Terrain ground, two berm platforms (250 m, 300 m), a rock backstop |
@@ -61,3 +61,13 @@ Tests: `Range.spec` covers DummyBrain (still, edges, speeds, pauses, seeds) and 
 - The range sets Workspace attribute `DriftlineRangeReady = true` after building, and `RangeSpawn.sendToRange(player, character)` is exported, for the main lobby's ProvingYard mode.
 
 Tests: `Range.spec` covers the settings schema (everything outside the enum names refused, personal keys refused by the shared setter), the leader hand-over rules and the stats maths and strip text.
+
+## FR-E: steel plates, carriages, long-field silhouettes (merged)
+
+- **Plates**: both plate stands (bays 1 and 6) at 25/50/100/150/200 m carry a 2.2 x 3.2 torso plate and a diameter 1.2 head disc. **Carriages**: one 2 x 5.5 silhouette on a sled per rail (20/40/80 m). **Long field**: three 3 x 8 silhouettes on each of the 250 m and 300 m berm platforms. All are anchored, collidable, queryable parts tagged `DriftlineRangeTarget`, attributes `TargetZone` (Head/Body) and `TargetDistance`. Total in the targets model: 138 parts (limit 200).
+- **Client only**: a bullet of yours that hits a tagged part makes `Projectiles` fire `WeaponEvents "RangeTargetHit"` (part, position, weapon, distance in studs, zone). `RangeTargets` flashes the part (head gold, body red, 0.25 s), shows a floating number via the HUD's own damage number and plays a ping. The server never hears about plate hits, so the stats strip counts them as shots but not hits.
+- **Carriage motion** is a pure function of server time (`Shared/Range/TargetMath.carriageX`), so everybody sees the same without replication. Each carriage repeats a cycle of about 60 s that starts and ends at the rail middle; segments last 0.45-1.3 s, speed Slow 12 / Fast 20 studs/s, Random picks one of both per segment, Off parks at x = 0 (range console, "Target speed"). Carriages only move while you are within 400 studs.
+- The personal range setting "Hit markers = Off" turns off the flash, number and ping.
+- Known gaps: there is no dedicated steel-impact sound in `SoundLibrary`, so `Hit.Shield` is used until one exists. Other players' bullets do not flash plates (no hit event for remote shots).
+
+Tests: `Range.spec` covers TargetMath (Off, determinism, rail limit, speed limit, closing cycle, segment lengths, seeds, plate damage in studs).
