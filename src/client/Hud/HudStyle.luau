@@ -20,25 +20,29 @@ local HudConfig = require(game:GetService("ReplicatedStorage").Shared.Hud.HudCon
 
 local HudStyle = {}
 
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
+local T = UiTheme.Color
+
+-- Names are kept for existing callers; values come from UiTheme.
 HudStyle.Colors = {
-	Panel = Color3.fromRGB(21, 27, 36),
-	PanelLight = Color3.fromRGB(37, 45, 57),
-	Empty = Color3.fromRGB(14, 18, 25),
+	Panel = T.Plate,
+	PanelLight = T.PlateRaised,
+	Empty = T.Track,
 	Line = Color3.fromRGB(216, 233, 255),
-	Text = Color3.fromRGB(238, 243, 250),
-	TextDim = Color3.fromRGB(150, 162, 180),
-	Accent = Color3.fromRGB(72, 221, 244),
+	Text = T.TextPrimary,
+	TextDim = T.TextSecondary,
+	Accent = T.Accent,
 	Electric = Color3.fromRGB(71, 124, 255),
-	Amber = Color3.fromRGB(255, 192, 74),
+	Amber = T.Warn,
 	Orange = Color3.fromRGB(217, 136, 54),
-	Red = Color3.fromRGB(237, 69, 69),
-	Health = Color3.fromRGB(236, 240, 245),
-	Ghost = Color3.fromRGB(255, 120, 110),
-	Squad = { Color3.fromRGB(72, 221, 244), Color3.fromRGB(255, 192, 74), Color3.fromRGB(150, 230, 120) },
+	Red = T.Danger,
+	Health = T.TextPrimary,
+	Ghost = T.HealthChip,
+	Squad = T.Squad,
 }
 
-HudStyle.PanelTransparency = 0.38
-HudStyle.Margin = 36
+HudStyle.PanelTransparency = UiTheme.Plate.Hud.transparency
+HudStyle.Margin = UiTheme.Space.Edge
 
 -- Shared layout (design pixels at 1080p) so separate HUD modules line up.
 HudStyle.Layout = {
@@ -50,10 +54,9 @@ HudStyle.Layout = {
 	AbilityBottom = 36,
 }
 
-local FAMILY = Font.fromEnum(Enum.Font.TitilliumWeb).Family
-
+-- Label face (Rajdhani, Titillium Web when UiTheme.FallbackFonts is on).
 function HudStyle.font(weight: Enum.FontWeight?): Font
-	return Font.new(FAMILY, weight or Enum.FontWeight.Bold)
+	return UiTheme.font("Label", weight or Enum.FontWeight.Bold)
 end
 
 HudStyle.MonoFont = Font.fromEnum(Enum.Font.RobotoMono)
@@ -191,37 +194,25 @@ function HudStyle.screenGui(player: Player, name: string, displayOrder: number, 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.IgnoreGuiInset = true
+	pcall(function()
+		(gui :: any).ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	end)
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = displayOrder
 	if scaled then
+		local UiScale = require(script.Parent.Parent.Ui.UiScale)
 		local scale = Instance.new("UIScale")
+		scale.Scale = UiScale.get()
 		scale.Parent = gui
-		local function refresh()
-			local camera = Workspace.CurrentCamera
-			if camera then
-				local userScale = player:GetAttribute("DL_UiScale")
-				local factor = if type(userScale) == "number" then math.clamp(userScale, 0.7, 1.3) else 1
-				scale.Scale = HudStyle.scaleFor(camera.ViewportSize) * factor
-			end
-		end
-		refresh()
-		local connection: RBXScriptConnection? = nil
-		local function watch()
-			if connection then
-				connection:Disconnect()
-			end
-			local camera = Workspace.CurrentCamera
-			if camera then
-				connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
-			end
-			refresh()
-		end
-		watch()
-		Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
-		player:GetAttributeChangedSignal("DL_UiScale"):Connect(refresh)
+		UiScale.Changed:Connect(function(value: number)
+			scale.Scale = value
+		end)
 	end
 	gui.Parent = player:WaitForChild("PlayerGui")
+	if UiTheme.HudLayers[displayOrder] then
+		require(script.Parent.Parent.Ui.HudVisibility).register(gui, displayOrder)
+	end
 	return gui
 end
 
@@ -253,20 +244,15 @@ function HudStyle.presentationActive(): boolean
 	return g ~= nil and g.active == true
 end
 
--- Keeps a ScreenGui hidden while the presentation gate is active.
+-- Kept for existing callers. HUD ScreenGuis made by HudStyle.screenGui are already
+-- registered with Ui/HudVisibility, which hides them while the gate is active;
+-- other guis are registered here on the HUD layer.
 function HudStyle.hideDuringPresentation(gui: ScreenGui)
-	local g = HudStyle.presentationGate()
-	if not g then
-		return
-	end
-	local function refresh()
-		gui.Enabled = g.active ~= true
-	end
-	refresh()
-	local changed = g.Changed
-	if typeof(changed) == "RBXScriptSignal" or (type(changed) == "table" and changed.Connect) then
-		changed:Connect(refresh)
-	end
+	local HudVisibility = require(script.Parent.Parent.Ui.HudVisibility)
+	HudVisibility.register(
+		gui,
+		if UiTheme.HudLayers[gui.DisplayOrder] then gui.DisplayOrder else UiTheme.Layer.Hud
+	)
 end
 
 function HudStyle.reducedEffects(): boolean

@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 
@@ -42,7 +43,7 @@ function DebugControls:_refresh()
 end
 
 function DebugControls:start()
-	local gui = HudStyle.screenGui(Players.LocalPlayer, "DriftlineDebugControls", 6, true)
+	local gui = HudStyle.screenGui(Players.LocalPlayer, "DriftlineDebugControls", UiTheme.Layer.Prompts, true)
 	HudStyle.hideDuringPresentation(gui)
 	self._label = HudStyle.text(gui, {
 		AnchorPoint = Vector2.new(0, 1),

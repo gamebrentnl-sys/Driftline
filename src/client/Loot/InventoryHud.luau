@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local LootClient = require(script.Parent.LootClient)
 
 local COLORS = HudStyle.Colors
@@ -44,7 +45,7 @@ local REASONS = {
 
 function InventoryHud.start(player: Player)
 	local loot = LootClient.get()
-	local gui = HudStyle.screenGui(player, "LootHud", 5, true)
+	local gui = HudStyle.screenGui(player, "LootHud", UiTheme.Layer.HudFront, true)
 	HudStyle.hideDuringPresentation(gui)
 
 	-- Consumable bar, bottom left above the vitals.

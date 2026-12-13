@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Vitals = require(script.Parent.Parent.Hud.Vitals)
 local WeaponPanel = require(script.Parent.Parent.Hud.WeaponPanel)
 
@@ -47,7 +48,7 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 	self._effects = effectsFolder
 
 	-- Real-pixel layer: crosshair, hitmarker, damage arcs, edge feedback.
-	local overlay = HudStyle.screenGui(player, "GunplayHud", 5, false)
+	local overlay = HudStyle.screenGui(player, "GunplayHud", UiTheme.Layer.HudFront, false)
 	self._gui = overlay
 
 	local center = frame(overlay, {
@@ -193,7 +194,7 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 	end
 
 	-- Scaled layer: weapon panel and vitals.
-	local panels = HudStyle.screenGui(player, "GunplayPanels", 4, true)
+	local panels = HudStyle.screenGui(player, "GunplayPanels", UiTheme.Layer.Hud, true)
 	self._panels = panels
 	HudStyle.hideDuringPresentation(overlay)
 	HudStyle.hideDuringPresentation(panels)

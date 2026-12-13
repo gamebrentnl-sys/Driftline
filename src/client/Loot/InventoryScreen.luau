@@ -18,6 +18,7 @@ local InventoryMath = require(ReplicatedStorage.Shared.Loot.InventoryMath)
 local ItemCatalog = require(ReplicatedStorage.Shared.Loot.ItemCatalog)
 local LootConfig = require(ReplicatedStorage.Shared.Loot.LootConfig)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MenuKit = require(script.Parent.Parent.Menu.MenuKit)
 local LootClient = require(script.Parent.LootClient)
 
@@ -53,7 +54,7 @@ function InventoryScreen.new(player: Player)
 end
 
 function InventoryScreen:_build()
-	local gui = HudStyle.screenGui(self._player, "LootInventory", 21, true)
+	local gui = HudStyle.screenGui(self._player, "LootInventory", UiTheme.Layer.Overlay + 1, true)
 	gui.Enabled = false
 	self._gui = gui
 

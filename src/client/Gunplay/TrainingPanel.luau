@@ -23,6 +23,7 @@ local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local Attachments = require(ReplicatedStorage.Shared.Gunplay.Attachments)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local WeaponEvents = require(script.Parent.WeaponEvents)
 
 local COLORS = HudStyle.Colors
@@ -41,7 +42,7 @@ function TrainingPanel.new(gunplay)
 	self._rows = {}
 	self:resetStats()
 
-	local gui = HudStyle.screenGui(self._player, "DriftlineTraining", 20, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineTraining", UiTheme.Layer.Overlay, true)
 	self._gui = gui
 	local panel = HudStyle.panel(gui, {
 		Name = "Bench",

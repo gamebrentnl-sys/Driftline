@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local HudStyle = require(script.Parent.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local AbilityConfig = require(ReplicatedStorage.Shared.Abilities.AbilityConfig)
 local AbilityState = require(ReplicatedStorage.Shared.Abilities.AbilityState)
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
@@ -270,7 +271,7 @@ function SquadCards:_update()
 end
 
 function SquadCards:start()
-	local gui = HudStyle.screenGui(self._player, "DriftlineSquadCards", 3, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineSquadCards", UiTheme.Layer.Hud, true)
 	HudStyle.hideDuringPresentation(gui)
 	self._gui = gui
 	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Last.Value, function()

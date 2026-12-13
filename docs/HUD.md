@@ -87,3 +87,12 @@ binds P / gamepad Select; L and D-pad up still open LEGENDS through the ability 
   anchors `DriftlineWorldSign` (attr `WorldSignText`) or `DriftlineDebugLabel` (attrs `DebugLabelText`,
   `DebugLabelRange`); `Ui/WorldText` draws them. Debug labels are off by default; F4 (Studio, place owner or
   `DriftlineDeveloper`) toggles `DL_DebugLabels`. FiringRange, TestRange and Greybox still own their labels (spec 08).
+
+## U1 foundation (spec 12)
+
+Shared design system, used by every later HUD task and the main lobby:
+
+- `src/shared/Ui/UiTheme.luau`: type scale (Teko/Rajdhani/Barlow via `UiTheme.font`, `FallbackFonts` flag), colours, spacing, plate styles, motion, `Layer` (DisplayOrder) table, contrast helpers.
+- `src/shared/Ui/HudLayout.luau`: pure layout (`compute`, `validate`); tested at 1600x900 to 3440x1440, Compact and TenFoot.
+- `src/client/Ui/`: `UiScale` (one scale), `SafeArea` (top bar band), `Plate`, `HudVisibility` (one place that hides the HUD), `Motion` (reduced-motion aware), `Toast`, `ProgressBar`.
+- `HudStyle` and `Brand` keep their exported names but read from UiTheme. `HudStyle.screenGui` uses UiScale, `DeviceSafeInsets` and registers HUD layers with HudVisibility. Callers pass `UiTheme.Layer.*`.

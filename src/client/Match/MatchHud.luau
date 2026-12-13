@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local HudConfig = require(ReplicatedStorage.Shared.Hud.HudConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
+local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local Minimap = require(script.Parent.Parent.Hud.Minimap)
 local Compass = require(script.Parent.Parent.Hud.Compass)
 local OutOfBoundsWarning = require(script.Parent.Parent.Hud.OutOfBoundsWarning)
@@ -109,7 +110,7 @@ local function badge(parent: Instance, name: string, width: number, accent: Colo
 end
 
 function MatchHud:_build()
-	local gui = HudStyle.screenGui(self._player, "DriftlineMatchHud", 3, true)
+	local gui = HudStyle.screenGui(self._player, "DriftlineMatchHud", UiTheme.Layer.Hud, true)
 	self._gui = gui
 	HudStyle.hideDuringPresentation(gui)
 
