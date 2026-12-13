@@ -37,7 +37,6 @@ local C = WorldKit.Colors
 local part = SciFiKit.part
 local detail = SciFiKit.detail
 local decor = SciFiKit.decor
-local glow = SciFiKit.glow
 
 local Pumpline = {}
 
