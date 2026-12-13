@@ -218,7 +218,12 @@ GunplayConfig.Viewmodel = {
 	-- Skinned arms (spec 10, section 6.4). Shoulders, elbows and wrists come from the
 	-- Marker_<Side>Shoulder/Elbow/Wrist cubes inside the arms FBX; Pole is only used
 	-- when the bind arm is straight (bend direction, design space).
+	-- Clips (ClipPlayer data, src/shared/Gunplay/Clips): Enabled = false falls back to the
+	-- procedural reload/inspect/equip. ClipBlend: seconds to fade the clip's arm bones in and
+	-- out over the IK pose.
 	Ik = {
+		ClipBlend = 0.08,
+		ClipsEnabled = true,
 		PoleRight = Vector3.new(0.6, -1, 0.3),
 		PoleLeft = Vector3.new(-0.6, -1, 0.2),
 	},

@@ -56,6 +56,20 @@ CF.__index = function(c, k)
 	end
 	return oldCFIndex(c, k)
 end
+-- CFrame.new(x, y, z, qx, qy, qz, qw): quaternion constructor (the mock ignores the extra numbers).
+local plainNew = CFrame.new
+CFrame.new = function(x, y, z, qx, qy, qz, qw)
+	if qw ~= nil then
+		local angle = 2 * math.acos(math.clamp(qw, -1, 1))
+		local axis = Vector3.new(qx, qy, qz)
+		local base = plainNew(x, y, z)
+		if axis.Magnitude < 1e-9 or angle < 1e-9 then
+			return base
+		end
+		return base * CFrame.fromAxisAngle(axis.Unit, angle)
+	end
+	return plainNew(x, y, z)
+end
 Vector2 = {
 	new = function(x, y)
 		return { X = x or 0, Y = y or 0 }
@@ -468,7 +482,11 @@ local function transformOf(partIndex, boneName)
 	return entry.bones[boneName].bone.Transform
 end
 for step = 1, 90 do
-	vm3:update(1 / 60, camera, info({ reloadProgress = step / 90, reloadEmpty = true, firing = step % 20 < 10 }))
+	vm3:update(
+		1 / 60,
+		camera,
+		info({ reloadProgress = step / 90, reloadEmpty = true, firing = step % 20 < 10 })
+	)
 end
 checkParts(vm3, "skinned arms")
 local leftUpper = transformOf(1, "upperarm_l").Rotation
@@ -486,10 +504,21 @@ for step = 1, 60 do
 	end
 end
 assert(moved, "left arm did not follow the reload reach")
-assert(angleOf(transformOf(2, "upperarm_l").Rotation) == angleOf(transformOf(1, "upperarm_l").Rotation), "parts differ")
+assert(
+	angleOf(transformOf(2, "upperarm_l").Rotation) == angleOf(transformOf(1, "upperarm_l").Rotation),
+	"parts differ"
+)
 local ratio = rawget(b3.skinned.model, "_props").Scale
-assert(ratio and math.abs(ratio - b3.skinned.importScale * vm3._scale) < 1e-9, "arms model not scaled with the FOV")
+assert(
+	ratio and math.abs(ratio - b3.skinned.importScale * vm3._scale) < 1e-9,
+	"arms model not scaled with the FOV"
+)
 assert(math.abs(vm3._scale - math.tan(math.rad(40)) / math.tan(math.rad(35))) < 1e-6, "fov scale wrong")
 vm3:destroy()
-print("Skinned   OK  fov scale", vm3._scale, " left upper arm turned", angleOf(transformOf(1, "upperarm_l").Rotation))
+print(
+	"Skinned   OK  fov scale",
+	vm3._scale,
+	" left upper arm turned",
+	angleOf(transformOf(1, "upperarm_l").Rotation)
+)
 print("smoke_viewmodel: all checks passed")

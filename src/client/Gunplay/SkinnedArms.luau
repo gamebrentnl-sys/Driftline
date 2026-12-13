@@ -240,6 +240,8 @@ function SkinnedArms.apply(built, player: Player?): boolean
 
 	self.leftPose = "Handguard"
 	self.last = {}
+	self.base = {} -- last IK / finger-pose Transform per bone name (what a clip blends from)
+	self.clipBones = {} -- bone names currently overridden by a clip
 	self.lastIk = { l = nil, r = nil }
 	self.fingerKey = {}
 	self.fingerPose = nil :: string?
@@ -278,6 +280,7 @@ local function writeArm(self, side: string, result)
 				* delta
 				* info.bind
 			info.bone.Transform = transform
+			self.base[name] = transform
 		end
 	end
 end
@@ -304,7 +307,9 @@ local function writeFingers(self, side: string, weights: { [string]: number })
 		for bone, q in blended do
 			local info = entry.bones[bone]
 			if info then
-				info.bone.Transform = quatToCFrame(q)
+				local transform = quatToCFrame(q)
+				info.bone.Transform = transform
+				self.base[bone] = transform
 			end
 		end
 	end
@@ -315,8 +320,16 @@ end
 	  leftChain      the viewmodel's support-hand offset (reload reach, pump)
 	  triggerPull    0..1
 	  magReach       0..1, how far the support hand has opened/closed on the magazine
+	  clipBones      optional { [boneName] = {x,y,z,w} } from the playing clip (bone-local, relative
+	                 to bind); clipWeight 0..1 blends them over the IK/finger pose (fade in/out)
 ]]
-function SkinnedArms:update(leftChain: CFrame, triggerPull: number, magReach: number)
+function SkinnedArms:update(
+	leftChain: CFrame,
+	triggerPull: number,
+	magReach: number,
+	clipBones: { [string]: { number } }?,
+	clipWeight: number?
+)
 	-- Left arm IK (the right arm keeps its bind pose on the pistol grip).
 	local rig = self.rigs.l
 	local wristTarget = leftChain * (rig.wrist + self.leftShift)
@@ -335,6 +348,39 @@ function SkinnedArms:update(leftChain: CFrame, triggerPull: number, magReach: nu
 		self.fingerPose = self.leftPose
 		local reach = qMag / 20
 		writeFingers(self, "l", { [self.leftPose] = 1 - reach, MagGrab = reach })
+	end
+
+	self:_applyClip(clipBones, clipWeight or 0)
+end
+
+-- Clip layer (ClipPlayer): bone tracks override the IK/finger pose, blended by `weight`.
+function SkinnedArms:_applyClip(clipBones: { [string]: { number } }?, weight: number)
+	local previous = self.clipBones
+	if clipBones and weight > 0 then
+		for name, q in clipBones do
+			local base = self.base[name] or IDENTITY
+			local target = quatToCFrame(q)
+			local final = if weight >= 1 then target else base:Lerp(target, weight)
+			for _, entry in self.parts do
+				local info = entry.bones[name]
+				if info then
+					info.bone.Transform = final
+				end
+			end
+			previous[name] = true
+		end
+		return
+	end
+	-- Clip over: put the IK / finger pose back on every bone the clip touched.
+	for name in previous do
+		local base = self.base[name] or IDENTITY
+		for _, entry in self.parts do
+			local info = entry.bones[name]
+			if info then
+				info.bone.Transform = base
+			end
+		end
+		previous[name] = nil
 	end
 end
 
