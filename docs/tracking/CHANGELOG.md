@@ -4,6 +4,10 @@
 - New `tools/blender/fetch_cc0_base.py` (pinned MPFB2 clone, CC0 check), `human_base_math.py` (pure Python: targets, macro weights, joints, R15 mapping, weight limits; `--selftest`) and `human_base.py` (bpy: skinned base, finger curl calibration, `fit_joints`/`repose`, cut, twist bone, `rebind_to_r15`, skinned FBX export + round-trip check, review renders).
 - Review renders and joint report in `docs/renders/hands/h1_*`; guide in `docs/characters/HUMAN_BASE.md`. No game code changed, no Studio step.
 
+## Firing range FR-C: range console, leader, dynamic stats, debug overlay
+- New pure `RangeSettings`, `RangeLeader`, `RangeStats`; server `RangeService` (shared settings as attributes, `RangeSet` / `RangeAction` through RemoteGuard, console prompt) started by `RangeMain.server`; client `RangeClient` (started from `Main.client`), `RangeConsole` (K), `RangeStatsStrip`, `RangeDebug`.
+- The N bench lost its accuracy block (moved to the strip). Range sets `DriftlineRangeReady` and exports `RangeSpawn.sendToRange` for the lobby's ProvingYard mode.
+
 ## Visual art pass: neutral hall, lit control room
 - Reactor/coil energy lights back to ~1.2x (range 28/18) so the hall stops reading blue; WorkCool light and zone ambient/tint/haze made neutral. Control room had fixtures with range 14/18 under a 13-stud ceiling (nothing reached the floor): now four fixtures range 26-30, exposure +0.8. Corridor spots brighter (range 20, 2.5-2.8 x GAIN).
 

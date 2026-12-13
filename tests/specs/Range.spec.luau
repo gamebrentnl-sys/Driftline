@@ -365,4 +365,218 @@ return function(t, place)
 		TrainingFrame.dress(model, 0)
 		t.ok(model.UpperTorso.Color ~= color)
 	end)
+
+	-- ─── RangeSettings ──────────────────────────────────────────────────────
+	local RangeSettings = shared("Range.RangeSettings")
+	local RangeLeader = shared("Range.RangeLeader")
+	local RangeStats = shared("Range.RangeStats")
+
+	t.test("range settings: every default is a valid value of its own key", function()
+		for _, entry in RangeSettings.List do
+			t.ok(RangeSettings.isValid(entry.key, entry.default), entry.key .. " default")
+			t.ok(table.find(entry.values, entry.default) ~= nil)
+		end
+		for key, value in RangeSettings.sharedDefaults() do
+			t.ok(RangeSettings.isShared(key))
+			t.ok(RangeSettings.isValid(key, value))
+		end
+	end)
+
+	t.test("range settings: anything outside the enum names is refused", function()
+		t.eq(RangeSettings.isValid("LaneMode", "Sprint"), false)
+		t.eq(RangeSettings.isValid("LaneMode", 1), false)
+		t.eq(RangeSettings.isValid("LaneMode", nil), false)
+		t.eq(RangeSettings.isValid("Nope", "Still"), false)
+		t.eq(RangeSettings.isValid({}, "Still"), false)
+		t.eq(RangeSettings.isValid("LaneTier", "6"), false)
+		t.eq(RangeSettings.isValid("LaneTier", "-1"), false)
+		t.eq(RangeSettings.isValid("LaneTier", "3"), true)
+		t.eq(RangeSettings.isValid("LaneTier", "Preset"), true)
+		t.eq(RangeSettings.isValid("LaneMode", "still"), false) -- case matters
+	end)
+
+	t.test("range settings: personal keys are not shared, so the server refuses them", function()
+		for _, key in { "HitMarkers", "DynamicStats", "DebugOverlay" } do
+			t.eq(RangeSettings.isShared(key), false, key)
+		end
+		for _, key in
+			{
+				"LaneMode",
+				"YardMode",
+				"StrafeSpeed",
+				"Intervals",
+				"LaneTier",
+				"YardTier",
+				"Respawn",
+				"TargetSpeed",
+				"InfiniteAmmo",
+			}
+		do
+			t.eq(RangeSettings.isShared(key), true, key)
+		end
+		t.eq(RangeSettings.isShared("Bogus"), false)
+		t.eq(RangeSettings.isShared(5), false)
+	end)
+
+	t.test("range settings: dummy values turn tiers into numbers and keep Preset", function()
+		local values = RangeSettings.sharedDefaults()
+		values.LaneTier = "4"
+		local out = RangeSettings.forDummies(values)
+		t.eq(out.LaneTier, 4)
+		t.eq(out.YardTier, "Preset")
+		t.eq(out.LaneMode, "Still")
+		t.eq(out.YardMode, "Strafe")
+		-- The values the dummies accept match the brain's modes.
+		for _, key in { "LaneMode", "YardMode" } do
+			t.ok(table.find({ "Still", "Strafe", "Random" }, out[key]) ~= nil)
+		end
+	end)
+
+	t.test("range settings: the debug overlay is developer-only and off by default", function()
+		local entry = RangeSettings.byKey.DebugOverlay
+		t.eq(entry.developerOnly, true)
+		t.eq(entry.default, "Off")
+	end)
+
+	-- ─── RangeLeader ────────────────────────────────────────────────────────
+	t.test("range leader: the first player in becomes the leader", function()
+		local leader = RangeLeader.new(20)
+		t.eq(leader:current(), nil)
+		leader:setInRange(1, true, 0)
+		t.eq(leader:current(), 1)
+		leader:setInRange(2, true, 5)
+		t.eq(leader:current(), 1)
+	end)
+
+	t.test("range leader: the lead moves on after 20 s outside the range", function()
+		local leader = RangeLeader.new(20)
+		leader:setInRange(1, true, 0)
+		leader:setInRange(2, true, 5)
+		leader:setInRange(3, true, 6)
+		leader:setInRange(1, false, 10)
+		t.eq(leader:update(25), false) -- only 15 s away
+		t.eq(leader:current(), 1)
+		t.eq(leader:update(30), true)
+		t.eq(leader:current(), 2) -- the earliest remaining player
+	end)
+
+	t.test("range leader: coming back in time keeps the lead", function()
+		local leader = RangeLeader.new(20)
+		leader:setInRange(1, true, 0)
+		leader:setInRange(2, true, 1)
+		leader:setInRange(1, false, 10)
+		leader:setInRange(1, true, 25)
+		leader:update(60)
+		t.eq(leader:current(), 1)
+	end)
+
+	t.test("range leader: leaving the game hands over at once, to nobody if the range is empty", function()
+		local leader = RangeLeader.new(20)
+		leader:setInRange(1, true, 0)
+		leader:setInRange(2, true, 3)
+		leader:remove(1)
+		t.eq(leader:current(), 2)
+		leader:remove(2)
+		t.eq(leader:current(), nil)
+		leader:setInRange(3, true, 50)
+		t.eq(leader:current(), 3)
+	end)
+
+	t.test("range leader: others can take the lead only while the leader is away", function()
+		local leader = RangeLeader.new(20)
+		leader:setInRange(1, true, 0)
+		leader:setInRange(2, true, 1)
+		t.eq(leader:canTakeLead(2, 5), false) -- leader is right there
+		leader:setInRange(1, false, 10)
+		t.eq(leader:canTakeLead(2, 20), false) -- away for 10 s
+		t.eq(leader:canTakeLead(2, 31), true)
+		t.eq(leader:canTakeLead(1, 31), false) -- not in the range
+		t.eq(leader:takeLead(2, 31), true)
+		t.eq(leader:current(), 2)
+		t.eq(leader:takeLead(2, 32), false) -- already the leader
+	end)
+
+	t.test("range leader: a lone leader stays when they step out", function()
+		local leader = RangeLeader.new(20)
+		leader:setInRange(1, true, 0)
+		leader:setInRange(1, false, 5)
+		leader:update(100)
+		t.eq(leader:current(), 1)
+	end)
+
+	-- ─── RangeStats ─────────────────────────────────────────────────────────
+	t.test("range stats: accuracy and headshot maths", function()
+		local stats = RangeStats.new()
+		RangeStats.addShots(stats, 1, 0)
+		RangeStats.addShots(stats, 1, 0.1)
+		RangeStats.addShots(stats, 1, 0.2)
+		RangeStats.addShots(stats, 1, 0.3)
+		RangeStats.addHit(stats, 25, false)
+		RangeStats.addHit(stats, 50, true)
+		RangeStats.addHit(stats, 25, false)
+		t.eq(stats.shots, 4)
+		t.eq(stats.hits, 3)
+		t.near(RangeStats.accuracy(stats), 0.75, 1e-9)
+		t.near(RangeStats.headshotRate(stats), 1 / 3, 1e-9)
+		t.eq(stats.damage, 100)
+	end)
+
+	t.test("range stats: pellets count as shots, hits never exceed shots", function()
+		local stats = RangeStats.new()
+		RangeStats.addShots(stats, 8, 0)
+		for _ = 1, 8 do
+			RangeStats.addHit(stats, 5, false)
+		end
+		t.eq(stats.shots, 8)
+		t.eq(RangeStats.accuracy(stats), 1)
+		RangeStats.addHit(stats, 5, false) -- a stray extra hit cannot push accuracy over 100 %
+		t.eq(RangeStats.accuracy(stats), 1)
+		t.eq(RangeStats.accuracy(RangeStats.new()), 0)
+		t.eq(RangeStats.headshotRate(RangeStats.new()), 0)
+	end)
+
+	t.test("range stats: reset clears everything but the weapon", function()
+		local stats = RangeStats.new()
+		RangeStats.onEquip(stats, "KestrelAR", true)
+		RangeStats.addShots(stats, 3, 1)
+		RangeStats.addHit(stats, 20, true)
+		RangeStats.setTtk(stats, 1.1)
+		RangeStats.reset(stats)
+		t.eq(stats.shots, 0)
+		t.eq(stats.hits, 0)
+		t.eq(stats.damage, 0)
+		t.eq(stats.ttk, nil)
+		t.eq(stats.weaponId, "KestrelAR")
+	end)
+
+	t.test("range stats: equipping a different weapon resets, the same one does not", function()
+		local stats = RangeStats.new()
+		RangeStats.onEquip(stats, "KestrelAR", true)
+		RangeStats.addShots(stats, 5, 1)
+		RangeStats.onEquip(stats, "KestrelAR", true)
+		t.eq(stats.shots, 5)
+		RangeStats.onEquip(stats, "WispSMG", true)
+		t.eq(stats.shots, 0)
+		RangeStats.addShots(stats, 2, 2)
+		RangeStats.onEquip(stats, "BreakerShotgun", false) -- reset switched off in the config
+		t.eq(stats.shots, 2)
+	end)
+
+	t.test("range stats: the strip text and the fade", function()
+		local stats = RangeStats.new()
+		RangeStats.addShots(stats, 120, 0)
+		for i = 1, 84 do
+			RangeStats.addHit(stats, 15, i <= 10)
+		end
+		RangeStats.setTtk(stats, 1.123)
+		local text = RangeStats.format(stats)
+		t.ok(string.find(text, "SHOTS 120", 1, true) ~= nil, text)
+		t.ok(string.find(text, "HITS 84", 1, true) ~= nil, text)
+		t.ok(string.find(text, "ACC 70%", 1, true) ~= nil, text)
+		t.ok(string.find(text, "DMG 1,260", 1, true) ~= nil, text)
+		t.ok(string.find(text, "TTK 1.12 s", 1, true) ~= nil, text)
+		t.eq(RangeStats.opacity(stats, 1, 3, 0.4), 1)
+		t.eq(RangeStats.opacity(stats, 5, 3, 0.4), 0.4)
+		t.eq(RangeStats.opacity(RangeStats.new(), 0, 3, 0.4), 0.4)
+	end)
 end

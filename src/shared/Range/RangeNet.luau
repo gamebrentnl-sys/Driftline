@@ -4,9 +4,14 @@
 	Names shared by the range's server and client code (docs/specs/firing-range.md
 	7.1, 7.3): the container folder, remotes, tags and attributes.
 
-	  ReplicatedStorage.DriftlineRange            Folder (created by the server)
+	  ReplicatedStorage.DriftlineRange            Folder (created by the server); attributes
+	                                              Range_<Setting> (shared settings), Range_Leader (userId, 0 = none)
 	    Remotes.RangeEvent                        RemoteEvent, server -> client
 	                                              { kind = "Knock", ttk, tier, distance, damage }
+	                                              { kind = "Notice", text }   a setting changed
+	                                              { kind = "LeaderChanged", userId }
+	    Remotes.RangeSet                          RemoteEvent, client -> server: (key: string, value: string)
+	    Remotes.RangeAction                       RemoteEvent, client -> server: ("ResetDummies" | "TakeLead")
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +22,14 @@ RangeNet.FolderName = "DriftlineRange"
 RangeNet.RemotesName = "Remotes"
 RangeNet.Remotes = {
 	RangeEvent = "RangeEvent",
+	RangeSet = "RangeSet",
+	RangeAction = "RangeAction",
 }
+
+RangeNet.Actions = { ResetDummies = true, TakeLead = true }
+
+-- ProximityPrompt on the range console (server creates it, the client opens the panel).
+RangeNet.ConsolePromptName = "RangeConsolePrompt"
 
 RangeNet.Tags = {
 	Dummy = "DriftlineRangeDummy", -- every range dummy (all groups)
@@ -30,8 +42,8 @@ RangeNet.Attributes = {
 	Down = "RangeDown", -- true while knocked
 }
 
--- Server: creates the folder and remotes once and returns the RangeEvent remote.
-function RangeNet.ensureRemotes(): RemoteEvent
+-- Server: creates the folder and remotes once and returns them by name.
+function RangeNet.ensureRemotes(): { [string]: RemoteEvent }
 	local folder = ReplicatedStorage:FindFirstChild(RangeNet.FolderName)
 	if not folder then
 		folder = Instance.new("Folder")
@@ -44,21 +56,30 @@ function RangeNet.ensureRemotes(): RemoteEvent
 		remotes.Name = RangeNet.RemotesName
 		remotes.Parent = folder
 	end
-	local event = remotes:FindFirstChild(RangeNet.Remotes.RangeEvent)
-	if not event then
-		event = Instance.new("RemoteEvent")
-		event.Name = RangeNet.Remotes.RangeEvent
-		event.Parent = remotes
+	local result: { [string]: RemoteEvent } = {}
+	for name in RangeNet.Remotes do
+		local remote = remotes:FindFirstChild(name)
+		if not remote then
+			remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = remotes
+		end
+		result[name] = remote :: RemoteEvent
 	end
-	return event :: RemoteEvent
+	return result
 end
 
--- Client: waits for the RangeEvent remote.
-function RangeNet.waitForEvent(timeout: number?): RemoteEvent?
-	local folder = ReplicatedStorage:WaitForChild(RangeNet.FolderName, timeout or 30)
+-- Client: the DriftlineRange folder (holds the shared setting attributes).
+function RangeNet.waitForFolder(timeout: number?): Instance?
+	return ReplicatedStorage:WaitForChild(RangeNet.FolderName, timeout or 30)
+end
+
+-- Client: waits for one remote by name.
+function RangeNet.waitForRemote(name: string, timeout: number?): RemoteEvent?
+	local folder = RangeNet.waitForFolder(timeout)
 	local remotes = folder and folder:WaitForChild(RangeNet.RemotesName, timeout or 30)
-	local event = remotes and remotes:WaitForChild(RangeNet.Remotes.RangeEvent, timeout or 30)
-	return event :: RemoteEvent?
+	local remote = remotes and remotes:WaitForChild(name, timeout or 30)
+	return remote :: RemoteEvent?
 end
 
 return RangeNet

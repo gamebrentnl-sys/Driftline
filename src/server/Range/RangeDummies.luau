@@ -327,7 +327,7 @@ end
 function RangeDummies.init(register: (Model, number) -> ())
 	registerCharacter = register
 	if not rangeEvent then
-		rangeEvent = RangeNet.ensureRemotes()
+		rangeEvent = RangeNet.ensureRemotes().RangeEvent
 		connectCombat()
 	end
 end

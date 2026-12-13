@@ -133,5 +133,7 @@ function RangeSpawn.start(parent: Instance)
 end
 
 RangeSpawn.entryCFrame = entryCFrame
+-- Streams the entry area, then moves the character there (also used by the main lobby's ProvingYard mode).
+RangeSpawn.sendToRange = sendToRange
 
 return RangeSpawn

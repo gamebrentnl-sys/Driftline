@@ -5,8 +5,8 @@
 	  - attachments: pick per slot for the weapon in hand. The request goes to
 	    the server, which checks it and answers; the panel shows what the
 	    server applied.
-	  - accuracy: shots (pellets), server-confirmed hits, accuracy, headshot
-	    rate and damage since the last reset. Only confirmed hits count.
+	  - accuracy lives in the range's dynamic stats strip now
+	    (Client/Range/RangeStatsStrip, press K in the Proving Yard).
 	  - debug (Studio only): weapon state, spread, spray index, ping and how
 	    many shots or hits the server refused.
 
@@ -39,7 +39,7 @@ function TrainingPanel.new(gunplay)
 	self._open = false
 	self._connections = {}
 	self._rows = {}
-	self:resetStats()
+	self._stats = { rejected = 0 }
 
 	local gui = HudStyle.screenGui(self._player, "DriftlineTraining", 20, true)
 	self._gui = gui
@@ -47,7 +47,7 @@ function TrainingPanel.new(gunplay)
 		Name = "Bench",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, HudStyle.Margin, 0.5, 0),
-		Size = UDim2.fromOffset(330, 420),
+		Size = UDim2.fromOffset(330, 300),
 		Visible = false,
 	})
 	self._panel = panel
@@ -80,28 +80,6 @@ function TrainingPanel.new(gunplay)
 		Size = UDim2.new(1, -28, 0, ROW_HEIGHT * #Attachments.Slots),
 		BackgroundTransparency = 1,
 	})
-	self._statsText = HudStyle.text(panel, {
-		Position = UDim2.fromOffset(14, 56 + ROW_HEIGHT * #Attachments.Slots + 12),
-		Size = UDim2.new(1, -28, 0, 110),
-		TextSize = 14,
-		FontFace = HudStyle.MonoFont,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-	})
-	local reset = Instance.new("TextButton")
-	reset.Name = "ResetStats"
-	reset.Position = UDim2.new(1, -104, 0, 56 + ROW_HEIGHT * #Attachments.Slots + 12)
-	reset.Size = UDim2.fromOffset(90, 22)
-	reset.BackgroundColor3 = COLORS.PanelLight
-	reset.BorderSizePixel = 0
-	reset.TextColor3 = COLORS.Text
-	reset.FontFace = HudStyle.font(Enum.FontWeight.Bold)
-	reset.TextSize = 13
-	reset.Text = "RESET"
-	reset.Parent = panel
-	reset.Activated:Connect(function()
-		self:resetStats()
-	end)
 	self._debugText = HudStyle.text(panel, {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 14, 1, -10),
@@ -180,10 +158,6 @@ function TrainingPanel:_cycle(slot: string, step: number)
 	self._gunplay:requestAttachments(weaponId, selection)
 end
 
-function TrainingPanel:resetStats()
-	self._stats = { pellets = 0, hits = 0, headshots = 0, damage = 0, kills = 0, rejected = 0 }
-end
-
 function TrainingPanel:_allowed(): boolean
 	return self._player:GetAttribute(MatchShared.PlayerAttributes.MatchAlive) ~= true
 end
@@ -216,17 +190,6 @@ function TrainingPanel:_refresh()
 	end
 
 	local s = self._stats
-	local accuracy = if s.pellets > 0 then s.hits / s.pellets * 100 else 0
-	local headRate = if s.hits > 0 then s.headshots / s.hits * 100 else 0
-	self._statsText.Text = string.format(
-		"shots    %d\nhits     %d\naccuracy %.1f %%\nheadshot %.1f %%\ndamage   %d\nknocks   %d",
-		s.pellets,
-		s.hits,
-		accuracy,
-		headRate,
-		math.floor(s.damage + 0.5),
-		s.kills
-	)
 
 	if self._debugText.Visible then
 		local ok, ping = pcall(function()
@@ -247,26 +210,6 @@ function TrainingPanel:_refresh()
 end
 
 function TrainingPanel:start()
-	table.insert(
-		self._connections,
-		WeaponEvents.connect("Fire", function(data)
-			local weapon = GunplayConfig.Weapons[data.weaponId]
-			self._stats.pellets += if weapon then weapon.Pellets else 1
-		end)
-	)
-	table.insert(
-		self._connections,
-		WeaponEvents.connect("HitConfirmed", function(data)
-			for _, confirm in data.confirms do
-				if not confirm.deployable then
-					self._stats.hits += 1
-					self._stats.damage += confirm.damage
-					self._stats.headshots += if confirm.headshot then 1 else 0
-					self._stats.kills += if confirm.killed then 1 else 0
-				end
-			end
-		end)
-	)
 	table.insert(
 		self._connections,
 		WeaponEvents.connect("Rejected", function(data)
