@@ -86,11 +86,11 @@ return function(t, place)
 		end
 	end)
 
-	t.test("built locations stand on y 0 with no water", function()
+	t.test("built locations stand on their pad height with no water", function()
 		local rng = Random.new(8)
 		for _, location in MapLayout.Locations do
 			if location.built then
-				t.near((MapHeight.sample(location.x, location.z)), 0, 0.001, location.name)
+				t.near((MapHeight.sample(location.x, location.z)), location.groundY, 0.001, location.name)
 				for _ = 1, 60 do
 					local angle = rng:NextNumber() * math.pi * 2
 					local distance = math.sqrt(rng:NextNumber()) * location.radius * MapConfig.PadFlatShare

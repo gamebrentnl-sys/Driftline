@@ -112,7 +112,7 @@ MapLayout.Locations = {
 		{ 170, 150, 185 },
 		true
 	),
-	loc("Cinder Yard", -1290, 750, 8, 220, "Major", "High", "Flat", "Asphalt", { 150, 110, 95 }, false),
+	loc("Cinder Yard", -1290, 750, 8, 220, "Major", "High", "Flat", "Asphalt", { 150, 110, 95 }, true),
 	loc("Pumpline", 430, 430, 0, 170, "Medium", "Mid", "Flat", "Concrete", { 180, 160, 110 }, false),
 	loc("Ferrous Quay", 1750, -650, 2, 220, "Major", "High", "Flat", "Concrete", { 120, 130, 140 }, false),
 	loc(

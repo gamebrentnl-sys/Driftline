@@ -1,4 +1,4 @@
-# 09 · HUD and interface: an AAA-grade design system
+# 11 · HUD and interface: an AAA-grade design system
 
 Status: ready for builders · Author: spec thread (Opus) · Written 2026-12-13 from `main` at `f0017a9`
 Builders: Sonnet, one thread per task in section 12. Builders follow this spec and report
@@ -30,9 +30,9 @@ This spec gives Driftline one design system (tokens, fonts, safe area, scaling, 
 motion), then specifies every HUD element with exact layout, states and animation, and splits the
 work into nine PR-sized tasks with ready-to-paste build prompts (section 13).
 
-**Build order:** H0 (quick wins, alone) → H1 (foundation) and H2 (icon pipeline) in parallel →
-H3, H4, H5, H6 (corners; two at a time) → H7 (settings + accessibility) → H8 (screenshot QA).
-H9 (full-screen menus) is listed but optional for v1.
+**Build order:** U0 (quick wins, alone) → U1 (foundation) and U2 (icon pipeline) in parallel →
+U3, U4, U5, U6 (corners; two at a time) → U7 (settings + accessibility) → U8 (screenshot QA).
+U9 (full-screen menus) is listed but optional for v1.
 
 ---
 
@@ -126,7 +126,7 @@ world debug text policy; icon atlas pipeline with fallback; HUD settings and acc
 Lune layout and contrast tests; a Studio screenshot pass.
 
 **Out of scope (v1):** full-screen screens beyond a token pass (inventory, legend select, end
-screen, settings menu get new tokens only in H9); a full-screen map (M) and touch controls
+screen, settings menu get new tokens only in U9); a full-screen map (M) and touch controls
 (later spec); voice-chat UI; 3D incoming-damage indicators; spectator HUD redesign; saved
 settings (no DataStore yet); range-specific panels and labels (spec 08 owns them).
 
@@ -210,7 +210,7 @@ space as Roblox's 2D UI blends, I) with `Plate` at transparency **0.20**: plate 
 65,69,74; primary 8.8, secondary 5.5, accent 6.0, warn 5.9, DangerText 3.3, ring 3.9, disabled
 2.6. At transparency 0.25 secondary drops to 4.6 and `Danger` (237,69,69) as text to 2.1, which
 is why text uses `DangerText`. If a builder changes plate transparency or a text colour, the Lune
-test in sec. 11 must still pass. H8 confirms the blending assumption with a Studio screenshot of
+test in sec. 11 must still pass. U8 confirms the blending assumption with a Studio screenshot of
 a plate over the sky (measured plate colour within ±6 of the computed one).
 
 ### 4.3 Spacing, sizes, shapes
@@ -219,7 +219,7 @@ a plate over the sky (measured plate colour within ±6 of the computed one).
   (screen-edge margin inside the safe area).
 - Shapes: hard corners. The house shape is a **cut corner**: one 8 px 45° cut on the top-right
   corner of plates and ability frames (drawn as a rotated Ink square overlapping the corner, or
-  a 9-slice image from the atlas once H2 lands). Bars use the existing 12° slant
+  a 9-slice image from the atlas once U2 lands). Bars use the existing 12° slant
   (`HudStyle.slant`). No `UICorner` anywhere in the HUD.
 - Strokes: 1 px, `BorderStrokePosition = Inner`, `LineJoinMode = Miter` (pcall the new properties).
 - Plate styles (`UiTheme.Plate`):
@@ -353,7 +353,7 @@ texture.
 
 - 64-unit grid, 4-unit safe padding, live area 56. Strokes 5 units, square caps, miter joins;
   fills allowed for silhouettes (weapons, items). One 45° cut as a recurring motif.
-- Readable at 20 px. Each icon checked on a 24 px contact sheet (H2 renders it).
+- Readable at 20 px. Each icon checked on a 24 px contact sheet (U2 renders it).
 - No shapes traced or copied from any other game; weapon silhouettes come from **our** Blender
   weapon models (side orthographic render → traced outline), so they match Kestrel AR, Wisp SMG,
   Breaker SG.
@@ -373,7 +373,7 @@ texture.
 | Input | `mouse_left`, `mouse_right`, `mouse_middle`, `mouse_wheel` (gamepad glyphs come from `UserInputService:GetImageForKeyCode`) |
 | UI | `chevron`, `caret_down`, `close`, `check`, `lock`, `cut_corner_9slice` |
 
-### 6.4 Pipeline (H2)
+### 6.4 Pipeline (U2)
 
 ```
 assets/ui/icons/<id>.svg                 authored SVGs (source of truth)
@@ -437,7 +437,7 @@ Visibility: minimap and ring panel only in a match or inside a minimap zone (exi
 | Element | Rect | Content and style |
 |---|---|---|
 | `Counters` | right-aligned at (R, Edge), height 44 | Row of two `Hud` plates, gap S2, only `inMatch`: **Squads**: `squads` icon 20 + `NumeralL` "12" + `Caption` "SQUADS LEFT". **Kills**: `kill` icon 20 + `NumeralL` your kills (from `StatKills`). Optional third plate **Alive** (`players` icon + number) behind `HudConfig.Counters.ShowAlive` (default false: the reference shows squads, not players). Numbers change with a 0.12 s scale punch 1.15 → 1 (none with reduced motion). Kill leader (if a later system sets `KillLeaderUserId`): `kill_leader` icon in Warn left of the squads plate. |
-| `KillFeed` | right-aligned at (R, counters.bottom + S2), 460 × 5 rows of 30 | Each line a `Hud` plate sized to content: `Body` killer name, 22 px icon (weapon silhouette, or `knock` for a knock, `kill` for finishing a downed player, `ring_damage` for the ring), `Body` victim name. Names: you = Accent bold, your squad = their slot colour, others TextPrimary; knocks dim the victim to TextSecondary. New lines enter at the top, slide the others down 30 px (0.22 s); each fades after 6 s over 0.45 s. Max 5. Setting `DL_KillFeed` (default on). Source: existing `MatchHud:addFeed` text; H5 adds a structured `addKill({ killer, victim, weaponId, kind })` and keeps `addFeed(text)` for plain lines. |
+| `KillFeed` | right-aligned at (R, counters.bottom + S2), 460 × 5 rows of 30 | Each line a `Hud` plate sized to content: `Body` killer name, 22 px icon (weapon silhouette, or `knock` for a knock, `kill` for finishing a downed player, `ring_damage` for the ring), `Body` victim name. Names: you = Accent bold, your squad = their slot colour, others TextPrimary; knocks dim the victim to TextSecondary. New lines enter at the top, slide the others down 30 px (0.22 s); each fades after 6 s over 0.45 s. Max 5. Setting `DL_KillFeed` (default on). Source: existing `MatchHud:addFeed` text; U5 adds a structured `addKill({ killer, victim, weaponId, kind })` and keeps `addFeed(text)` for plain lines. |
 | `RangeStatsStrip` | right-aligned under `Counters` slot when not in a match | Owned by spec 08 (firing range); uses `Chip` style and `Caption`/`NumeralS`. Listed here so HudLayout reserves the space. |
 
 ### 7.5 Bottom left: own vitals
@@ -524,9 +524,9 @@ Wayfinding text that players need (teleport pads, area signs) is styled and shor
 | Source | Today | Change | Task |
 |---|---|---|---|
 | `server/Gunplay/FiringRange.luau` (distance/tier/TTK labels, dummy bars), `server/Abilities/TestRange.luau`, `server/Greybox.luau` runway labels | always-on server billboards | **Spec 08 owns it** (FR-A/FR-B/FR-C: client-side `RangeDebug`, bars only after you hit). HUD builders do not touch these files. | spec 08 |
-| `server/Lookdev.luau` ("LOOKDEV AREA ...", "STAND HERE: dummies at 25-400 studs" and others via `makeLabel`) | server billboards, `TextScaled`, Gotham | `makeLabel` creates an invisible anchor part with attributes `DebugLabelText` (string) and `DebugLabelRange` (number) and the tag `DriftlineDebugLabel`; **no BillboardGui on the server**. | H0 |
-| `server/InteriorPoi.server.luau`, `server/MapSlice/Pois.luau` (teleport/area labels) | server billboards, `AlwaysOnTop`, `TextScaled`, GothamBlack, 150 studs | These are wayfinding: tag the anchor `DriftlineWorldSign` with `WorldSignText`; the client renders a styled sign (sec. below). `AlwaysOnTop = false`, max distance 60 studs. | H0 |
-| Client renderer `src/client/Ui/WorldText.luau` | – | Renders `DriftlineWorldSign` always (styled) and `DriftlineDebugLabel` only when `DL_DebugLabels == true`. `DL_DebugLabels` is toggled by **F4** (new key, Studio, place owner or `DriftlineDeveloper` only, same gate as F3) and shown in the F3 overlay. Default off. | H0 |
+| `server/Lookdev.luau` ("LOOKDEV AREA ...", "STAND HERE: dummies at 25-400 studs" and others via `makeLabel`) | server billboards, `TextScaled`, Gotham | `makeLabel` creates an invisible anchor part with attributes `DebugLabelText` (string) and `DebugLabelRange` (number) and the tag `DriftlineDebugLabel`; **no BillboardGui on the server**. | U0 |
+| `server/InteriorPoi.server.luau`, `server/MapSlice/Pois.luau` (teleport/area labels) | server billboards, `AlwaysOnTop`, `TextScaled`, GothamBlack, 150 studs | These are wayfinding: tag the anchor `DriftlineWorldSign` with `WorldSignText`; the client renders a styled sign (sec. below). `AlwaysOnTop = false`, max distance 60 studs. | U0 |
+| Client renderer `src/client/Ui/WorldText.luau` | – | Renders `DriftlineWorldSign` always (styled) and `DriftlineDebugLabel` only when `DL_DebugLabels == true`. `DL_DebugLabels` is toggled by **F4** (new key, Studio, place owner or `DriftlineDeveloper` only, same gate as F3) and shown in the F3 overlay. Default off. | U0 |
 
 World sign style: BillboardGui `Size` in offsets (240 × 40), `LightInfluence 0`, a `Chip` plate with
 `Label` text and a 3 px Accent left edge, `MaxDistance` 60, fade with distance from 40 to 60 studs
@@ -535,7 +535,7 @@ in Warn with Ink stroke, prefixed "DEV ·", so nobody mistakes it for game UI.
 
 ---
 
-## 9. Settings and accessibility (H7)
+## 9. Settings and accessibility (U7)
 
 New LocalPlayer attributes (session-only like the others; menu rows in `Menu/Settings.luau`):
 
@@ -581,7 +581,7 @@ cyan 72,221,244 · white; Ammo Energy → 230,230,120.
    list).
 6. Existing tests still pass (Hud.spec, Ping, Downed, Loot, Squads...).
 
-### 10.2 Studio screenshots (H8, judged by the person and by `tools/art/screenshot_metrics.py
+### 10.2 Studio screenshots (U8, judged by the person and by `tools/art/screenshot_metrics.py
 --region=hud`)
 
 Shots, each at 1280 × 720, 1920 × 1080 and 2560 × 1440 (Studio Device emulator custom
@@ -637,20 +637,20 @@ Studio checklist for the person (Dutch in the PR description; Windows, PowerShel
 
 | Task | What | Depends on | Files (new / edited) | Size |
 |---|---|---|---|---|
-| **H0** Quick wins | CoreUi off-switches; lobby status panel below the top bar (minimal `TopbarInset` read in MatchHud); counters hidden in the lobby and numbers verified; scale floor 0.80 with `min(x/1920, y/1080)` in `HudStyle.scaleFor`; remove the permanent hint line; world text policy (sec. 8) for Lookdev, InteriorPoi, MapSlice/Pois with `WorldText.luau` + F4 | none | new `Ui/CoreUi.luau`, `Ui/WorldText.luau`; edit `HudStyle`, `HudConfig`, `MatchHud`, `AbilityHud` (hint), `Lookdev`, `InteriorPoi`, `MapSlice/Pois`, `DebugHud` (F4 line) | S |
-| **H1** Foundation | `UiTheme`, `UiScale`, `SafeArea`, `Plate`, `HudLayout` (pure), `HudVisibility`, `Toast`, `ProgressBar`; `HudStyle` and `Brand` become wrappers reading UiTheme (same exported names); fonts with fallback; Layer table applied to every `screenGui` call; tests 10.1 1-3 | H0 merged | new `src/shared/Ui/*`, `src/client/Ui/*`; edit `HudStyle`, `Brand`, all `screenGui(...)` callers (DisplayOrder only) | M |
-| **H2** Icons | 64 SVGs, `build_icon_atlas.py`, contact sheet, `IconAtlas.luau`, `Icon.luau` with fallback, `upload_image.py`; contact sheet copied to the project files for the person | none (parallel with H1) | `assets/ui/**`, `tools/ui/**`, `src/shared/Ui/IconAtlas.luau`, `src/client/Ui/Icon.luau` | M |
-| **H3** Bottom left + centre | Vitals, Portrait, Tactical, Ultimate (Path2D ring + fallback), SquadCards restyle, CommsFeed placement, toasts wired | H1 (H2 optional: icons fall back) | `Hud/Vitals`, `Abilities/AbilityHud`, `Hud/SquadCards`, `Ping/PingFeed` | M |
-| **H4** Bottom right + crosshair | WeaponCard, WeaponTabs, Ordnance, Consumables (moved from InventoryHud), PickupFeed, crosshair outline, hitmarker/damage-number styling, `DL_DamageNumbers` | H1 | `Hud/WeaponPanel`, `Loot/InventoryHud`, `Gunplay/GunplayHud` | M |
-| **H5** Top | Minimap frame + RingPanel + AreaLine + LobbyStatus, Compass restyle + ring marker, Counters, KillFeed (`addKill`), Banner queue, SkydiveReadout | H1 | `Match/MatchHud`, `Hud/Compass`, `Hud/Minimap` (frame/markers only, not the renderer), `Match/RingClient` (if ring damage/outside distance needed) | M |
-| **H6** Prompts + world markers | Prompt component (ProximityPrompt + loot), UseBar, nameplates/ping/downed marker restyle | H1 | `Hud/Prompts`, `Loot/LootScanner`, `Loot/InventoryHud` (use bar only), `Downed/DownedHud`, `Hud/Nameplates`, `Ping/PingMarkers` (style only) | M |
-| **H7** Settings + accessibility | Sec. 9 attributes + menu rows; colour-blind tables; PreferredTextSize caps; HudOpacity | H3-H6 | `Menu/Settings`, `UiTheme` (Colorblind), `Hud/HudConfig` | S |
-| **H8** Screenshot QA | Sec. 10.2 shot list via Studio MCP (Remote Control on the person's PC) or the person; fix list as small PRs | H3-H7 | `docs/qa/hud-screenshots.md` + fixes | S |
-| H9 (optional) | Token pass on Inventory screen, Menu, LegendSelect, DownedHud full-screen parts, Spectate, MatchEnd | H1 | those files | M |
+| **U0** Quick wins | CoreUi off-switches; lobby status panel below the top bar (minimal `TopbarInset` read in MatchHud); counters hidden in the lobby and numbers verified; scale floor 0.80 with `min(x/1920, y/1080)` in `HudStyle.scaleFor`; remove the permanent hint line; world text policy (sec. 8) for Lookdev, InteriorPoi, MapSlice/Pois with `WorldText.luau` + F4 | none | new `Ui/CoreUi.luau`, `Ui/WorldText.luau`; edit `HudStyle`, `HudConfig`, `MatchHud`, `AbilityHud` (hint), `Lookdev`, `InteriorPoi`, `MapSlice/Pois`, `DebugHud` (F4 line) | S |
+| **U1** Foundation | `UiTheme`, `UiScale`, `SafeArea`, `Plate`, `HudLayout` (pure), `HudVisibility`, `Toast`, `ProgressBar`; `HudStyle` and `Brand` become wrappers reading UiTheme (same exported names); fonts with fallback; Layer table applied to every `screenGui` call; tests 10.1 1-3 | U0 merged | new `src/shared/Ui/*`, `src/client/Ui/*`; edit `HudStyle`, `Brand`, all `screenGui(...)` callers (DisplayOrder only) | M |
+| **U2** Icons | 64 SVGs, `build_icon_atlas.py`, contact sheet, `IconAtlas.luau`, `Icon.luau` with fallback, `upload_image.py`; contact sheet copied to the project files for the person | none (parallel with U1) | `assets/ui/**`, `tools/ui/**`, `src/shared/Ui/IconAtlas.luau`, `src/client/Ui/Icon.luau` | M |
+| **U3** Bottom left + centre | Vitals, Portrait, Tactical, Ultimate (Path2D ring + fallback), SquadCards restyle, CommsFeed placement, toasts wired | U1 (U2 optional: icons fall back) | `Hud/Vitals`, `Abilities/AbilityHud`, `Hud/SquadCards`, `Ping/PingFeed` | M |
+| **U4** Bottom right + crosshair | WeaponCard, WeaponTabs, Ordnance, Consumables (moved from InventoryHud), PickupFeed, crosshair outline, hitmarker/damage-number styling, `DL_DamageNumbers` | U1 | `Hud/WeaponPanel`, `Loot/InventoryHud`, `Gunplay/GunplayHud` | M |
+| **U5** Top | Minimap frame + RingPanel + AreaLine + LobbyStatus, Compass restyle + ring marker, Counters, KillFeed (`addKill`), Banner queue, SkydiveReadout | U1 | `Match/MatchHud`, `Hud/Compass`, `Hud/Minimap` (frame/markers only, not the renderer), `Match/RingClient` (if ring damage/outside distance needed) | M |
+| **U6** Prompts + world markers | Prompt component (ProximityPrompt + loot), UseBar, nameplates/ping/downed marker restyle | U1 | `Hud/Prompts`, `Loot/LootScanner`, `Loot/InventoryHud` (use bar only), `Downed/DownedHud`, `Hud/Nameplates`, `Ping/PingMarkers` (style only) | M |
+| **U7** Settings + accessibility | Sec. 9 attributes + menu rows; colour-blind tables; PreferredTextSize caps; HudOpacity | U3-U6 | `Menu/Settings`, `UiTheme` (Colorblind), `Hud/HudConfig` | S |
+| **U8** Screenshot QA | Sec. 10.2 shot list via Studio MCP (Remote Control on the person's PC) or the person; fix list as small PRs | U3-U7 | `docs/qa/hud-screenshots.md` + fixes | S |
+| U9 (optional) | Token pass on Inventory screen, Menu, LegendSelect, DownedHud full-screen parts, Spectate, MatchEnd | U1 | those files | M |
 
-**Parallelism:** H0 alone first (it touches shared files). Then H1 ‖ H2. Then two of H3/H4/H5/H6 at
-a time (they touch different files; `HudLayout` entries are all defined in H1, so a builder only
-changes its own entries and reports if another's must move). H7 after them, H8 last.
+**Parallelism:** U0 alone first (it touches shared files). Then U1 ‖ U2. Then two of U3/U4/U5/U6 at
+a time (they touch different files; `HudLayout` entries are all defined in U1, so a builder only
+changes its own entries and reports if another's must move). U7 after them, U8 last.
 
 ---
 
@@ -667,8 +667,8 @@ Common preamble for every prompt (include it):
 > once CI is green. Update `docs/HUD.md`, `CHANGELOG.md` and `docs/tracking/MASTER_BACKLOG.md`.
 > Report to the person in Dutch with a short Studio test list.
 
-**H0 · HUD quick wins**
-> Do task H0 of `docs/specs/hud-interface.md` (sections 5.1 formula only, 5.3 rule for the
+**U0 · HUD quick wins**
+> Do task U0 of `docs/specs/hud-interface.md` (sections 5.1 formula only, 5.3 rule for the
 > top-left column only, 5.5, 7.2 `LobbyStatus` placement, 7.4 counters visibility, 7.6 hint line
 > removal, 8). Add `src/client/Ui/CoreUi.luau` (retrying `SetCoreGuiEnabled`) and
 > `src/client/Ui/WorldText.luau` (world signs + F4 developer debug labels, same gate as F3's
@@ -681,19 +681,19 @@ Common preamble for every prompt (include it):
 > BillboardGuis). Do **not** touch FiringRange, TestRange or Greybox (spec 08 owns them). Add
 > the static test from 10.1 item 5 with those files allow-listed.
 
-**H1 · UI foundation**
-> Do task H1 (sections 4, 5, 7.1, 7.11, Toast and ProgressBar components from 7.6/7.9). Create
+**U1 · UI foundation**
+> Do task U1 (sections 4, 5, 7.1, 7.11, Toast and ProgressBar components from 7.6/7.9). Create
 > `src/shared/Ui/UiTheme.luau` and `HudLayout.luau` as pure modules, `src/client/Ui/UiScale.luau`,
 > `SafeArea.luau`, `Plate.luau`, `HudVisibility.luau`, `Toast.luau`, `ProgressBar.luau`. Make
 > `HudStyle` and `Shared/Brand/Brand` read their colours and fonts from UiTheme without
 > renaming any exported field. Fonts: Teko/Rajdhani/Barlow via `Font.new("rbxassetid://<id>",
 > weight)`, `UiTheme.FallbackFonts` flag; verify weights in a Studio note or say you could not.
-> Replace DisplayOrder literals with `UiTheme.Layer`. Do not restyle elements yet (H3-H6 do);
+> Replace DisplayOrder literals with `UiTheme.Layer`. Do not restyle elements yet (U3-U6 do);
 > the only visible changes are fonts, scale and plate opacity. Write the Lune tests in 10.1
 > items 1-3 and the scale cases in section 11.
 
-**H2 · Icon atlas**
-> Do task H2 (section 6). Author the 64 icons in 6.3 as original SVGs under `assets/ui/icons/`
+**U2 · Icon atlas**
+> Do task U2 (section 6). Author the 64 icons in 6.3 as original SVGs under `assets/ui/icons/`
 > following 6.2 (trace weapon silhouettes from our own Blender weapon renders in
 > `docs/renders` or the weapon build scripts; never from another game). Write
 > `tools/ui/build_icon_atlas.py` (cairosvg, fallback rsvg-convert/ImageMagick), generate
@@ -703,8 +703,8 @@ Common preamble for every prompt (include it):
 > the contact sheet to `/mnt/project-files/hud/icons_contact_sheet.png` and attach it in your
 > report, with the two-minute upload steps in Dutch. Add the IconAtlas Lune test.
 
-**H3 · Bottom left and bottom centre**
-> Do task H3 (sections 7.5 and 7.6) on top of H1 (and H2 icons if merged; otherwise use
+**U3 · Bottom left and bottom centre**
+> Do task U3 (sections 7.5 and 7.6) on top of U1 (and U2 icons if merged; otherwise use
 > `Icon.new`, which falls back). Restyle `Hud/Vitals` (shield cells with capacity outline, top
 > highlight, break and regen animations, heal preview, optional numbers), add the Portrait and
 > NameRow, restyle Tactical and Ultimate in `Abilities/AbilityHud` (Path2D charge ring with the
@@ -712,16 +712,16 @@ Common preamble for every prompt (include it):
 > `Hud/SquadCards` (states, ult-ready diamond), move `Ping/PingFeed` to the CommsFeed rect, wire
 > AbilityHud refusals to `Ui/Toast`. All positions from `HudLayout`.
 
-**H4 · Bottom right and crosshair**
-> Do task H4 (sections 7.7 and 7.8). Rebuild `Hud/WeaponPanel` as WeaponCard + WeaponTabs with
+**U4 · Bottom right and crosshair**
+> Do task U4 (sections 7.7 and 7.8). Rebuild `Hud/WeaponPanel` as WeaponCard + WeaponTabs with
 > ammo-type colour edge and states (low, empty/RELOAD, reloading, no reserve, infinite), add
 > Ordnance and move the consumable bar from `Loot/InventoryHud` into the Consumables rect (keys
 > 4-7 unchanged), restyle the pickup feed, and in `Gunplay/GunplayHud` add the crosshair
 > outline, hitmarker colours, `shield_break` icon and `DL_DamageNumbers` (reuse if spec 08 added
 > it). Keep GunplayHud's public functions and the reload/spread behaviour unchanged.
 
-**H5 · Top of the screen**
-> Do task H5 (sections 7.2, 7.3, 7.4). In `Match/MatchHud`: RingPanel (ring number, state,
+**U5 · Top of the screen**
+> Do task U5 (sections 7.2, 7.3, 7.4). In `Match/MatchHud`: RingPanel (ring number, state,
 > timer, progress, damage, outside-ring distance), AreaLine, LobbyStatus, Counters (squads,
 > kills, optional alive, number punch), KillFeed with `addKill({killer, victim, weaponId, kind})`
 > while keeping `addFeed(text)`, Banner queue in one CanvasGroup, SkydiveReadout chips. Restyle
@@ -730,21 +730,21 @@ Common preamble for every prompt (include it):
 > P0-D renderer. Find where eliminations are announced today and feed `addKill` from there; if a
 > weapon id is not available, use `weapon_unknown` and report.
 
-**H6 · Prompts, progress, world markers**
-> Do task H6 (section 7.9). One Prompt component used by `Hud/Prompts` (all ProximityPrompts)
+**U6 · Prompts, progress, world markers**
+> Do task U6 (section 7.9). One Prompt component used by `Hud/Prompts` (all ProximityPrompts)
 > and `Loot/LootScanner` (rarity edge, item icon, hold bar, Compact style); one UseBar via
 > `Ui/ProgressBar` used by `Loot/InventoryHud` (heals) and `Downed/DownedHud` (revive, being
 > revived); restyle `Hud/Nameplates`, `Ping/PingMarkers` and DownedHud world markers to tokens
 > and atlas icons. Behaviour, keys and server calls stay the same.
 
-**H7 · Settings and accessibility**
-> Do task H7 (section 9). Add the attributes and rows in `Menu/Settings.luau` (follow the
+**U7 · Settings and accessibility**
+> Do task U7 (section 9). Add the attributes and rows in `Menu/Settings.luau` (follow the
 > existing row style), the colour-blind tables in UiTheme, the numeral `UITextSizeConstraint`
 > caps, `DL_HudOpacity`, and make every HUD module react live to its setting. Extend the
 > UiTheme Lune test so every colour-blind table is complete.
 
-**H8 · Screenshot QA**
-> Do task H8 (section 10.2). Using the Studio MCP on the person's PC (ask the coordinator for a
+**U8 · Screenshot QA**
+> Do task U8 (section 10.2). Using the Studio MCP on the person's PC (ask the coordinator for a
 > Remote Control session; Claude cannot play Studio from the cloud), capture the shot list at
 > the listed resolutions, run `tools/art/screenshot_metrics.py --region=hud`, write
 > `docs/qa/hud-screenshots.md` with pass/fail per criterion, attach the shots to the project
@@ -757,9 +757,9 @@ Common preamble for every prompt (include it):
 
 | # | Item | Default if unanswered |
 |---|---|---|
-| Q1 | Upload the icon atlas (1 image of the monthly upload allowance)? | Yes; until then fallbacks render. Coordinator asks the person when H2 lands. |
+| Q1 | Upload the icon atlas (1 image of the monthly upload allowance)? | Yes; until then fallbacks render. Coordinator asks the person when U2 lands. |
 | Q2 | Marketplace font weights: Rajdhani/Teko may ship without some weights on Roblox. | Use nearest weight, report; fallback flag exists. |
-| Q3 | `Path2D` arc API details (control point tangents) must be verified in Studio. | Frame-segment fallback is part of H3 either way. |
+| Q3 | `Path2D` arc API details (control point tangents) must be verified in Studio. | Frame-segment fallback is part of U3 either way. |
 | Q4 | Kill feed needs the killer's weapon id; Combat may not pass it today. | `weapon_unknown` icon; follow-up in gunplay. |
 | R1 | Studio's own window chrome makes the viewport smaller than the screen; the 0.80 floor means the canvas can be 1600 × 900 there. | Layout is tested at 1600 × 900. |
 | R2 | Many HUD ScreenGuis (≈ 20) across threads. | Layers + HudVisibility make them behave as one; merging them is not required. |

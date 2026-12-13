@@ -132,6 +132,32 @@ A FAIL line names the part in the way.
 What the validator cannot judge (needs a person in Studio): how it feels, sightlines,
 whether fights are fun, whether the slide and mantle *feel* right on these surfaces.
 
+## 4b. Cinder Yard (Major, High loot, built)
+
+Corvane Power's standby coal-and-biomass station in the west of the map (local centre
+(-1290, 750), pad y 8, radius 220). Authority-era masonry (2058) with a white 2074 corporate
+control-room refit. The landmark is two hyperbolic **cooling towers** (95 high, hollow, four
+10 x 11 leg openings) and a 110-stud red-and-white **chimney** with two red beacons; they are
+the only persistent parts (145). Everything else streams. Shared builders live in
+`World/Structures.luau` (walled building with floors, ramps and parapet, catwalks, tower shells).
+
+### Room by room (local studs, y relative to the pad)
+| Space | Purpose | Ways in / out | Vertical links | Landmark | Materials | Light | Machinery / props | Signage | Cover / readability |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Turbine hall** x -50..90, z -25..25, 36 high | Three turbine-generator sets | Big doors W and E (10 x 11), two south doors, north door to the boiler house, floor-2 door from the control bridge | Ramps ground to 12 (south rises east, north rises west), 12 to 24, cross bridge at 24 (x 17..23), roof ramp 24 to 36 through the roof hatch, vertical zipline `CinderYard.HallWest` on the west gable | Turbine sets, skylight bands (walkable glass) | Brick masonry, galvanised steel, diamond plate | Interior zone, 8 hall lamps, window ribbons | Turbines (unit 2 opened, casing on the floor), crane rail and bridge crane, roof fans | UNIT 2 LOCKED OUT, Authority plaque 2058 | Turbines are hard cover; catwalks at 12 and 24 on both long walls |
+| **Boiler house** x -50..20, z 25..75, 4 floors, roof 48 | **High point** | Doors W, N, E (ground), S to the hall, bridge door on floor 3 (y 36, z 35) | Two ramp stacks (west rises east/west alternately in lanes z 34/42, east mirrors in lanes z 66/58), vertical zipline `CinderYard.BoilerEast` on the east face | Roof parapet 3, steam vents | Brick, steel | Interior zone, 8 lamps | Boiler drums, crates per floor, roof units | BOILER HOUSE 1, CORVANE POWER lettering | Close interiors; long sightlines from the roof over the ash yard and west fields |
+| **Cooling towers** (-130, -60) and (-130, 70) | Round arena fights | Four 10 x 11 leg openings each | none (open sky) | Hyperbolic shells | Concrete | Daylight | Pipe headers (5 high) and a low spray-pond sill | CORVANE lettering | Mid range, grenades |
+| **Ash yard** x 60..180, z -160..-40 | Open mid range | Open on three sides | Ash heaps (33 degree wedge ridges, 10 to 18 high), conveyor belt ramp (25 degrees, 4 wide) up to the bridge | Conveyor gantry | Slate ash heaps, steel | Flood masts | Two dump trucks, hopper | none | End zone 30 at (90, -110) stays roof-free |
+| **Control block** x 20..80, z -70..-35, 2 floors | Close fights | Front door S, door N, back door E | Internal ramp to floor 2 and a second to the roof, exterior roof ramp on the east side, bridge across the alley to the hall's south catwalk | Glass wall onto the hall side | Brick, white refit panels | Control-room zone upstairs | Consoles with animated screens | CONTROL ROOM, REFIT 2074 | Consoles as cover |
+| **Switchyard** x -80..-10, z -150..-80 | Broken sightlines | Fence gaps N, W, S | none | Two gantries | Steel, galvanised | Flood mast | Four transformers (hard cover), fence | SWITCHYARD 2 | Mid range |
+| **Gatehouse** (0, -190) | Road end, Z4 landing | Road | Zipline Z4 lands on a 10-stud pole | none | Brick | One lamp | Barrier arm | STATION ON RESERVE, call Corvane dispatch | Small |
+
+### Environmental storytelling
+- Standby notice on the gate: station on reserve, call Corvane dispatch.
+- Turbine unit 2 opened for maintenance with its casing on the floor and a lock-out sign.
+- Coal residue streaks down the conveyor; ash patches on the yard.
+- Authority plaque (2058) in the hall next to the clean white 2074 control-room refit.
+
 ## 5. Other locations
 
 | Location | Status |
@@ -139,7 +165,8 @@ whether fights are fun, whether the slide and mantle *feel* right on these surfa
 | Tidewall | Built (benchmark). Not yet tested in Studio by a person. |
 | Glasshouse | Built (section 6). Not yet tested in Studio by a person. |
 | Old Observatory | Built (section 7). Not yet tested in Studio by a person. |
-| Saltworks, Relay Ridge, Cinder Yard, Pumpline | Greybox block clusters, untouched. |
+| Cinder Yard | Built (section 4b, `World/CinderYard.luau`, spec P1). Not yet tested in Studio by a person. |
+| Saltworks, Relay Ridge, Pumpline | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 
 
