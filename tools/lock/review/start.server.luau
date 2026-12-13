@@ -2,6 +2,10 @@ local run = game:GetService("RunService")
 if not run:IsStudio() then
 	return
 end
+-- Review place only (lock.project.json). Never act inside the full game.
+if script.Parent:FindFirstChild("Server") then
+	return
+end
 local shared = game:GetService("ReplicatedStorage").Shared
 require(shared.Graphics.LightingApplier).apply("Frontier", "High")
 local builder = require(script.Parent.Benchmark.Builder)

@@ -20,6 +20,7 @@
       }
     },
     "ServerScriptService": {
+      "$ignoreUnknownInstances": false,
       "Server": {
         "$path": "src/server"
       }
@@ -29,6 +30,7 @@
         "EnableMouseLockOption": false
       },
       "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": false,
         "Client": {
           "$path": "src/client"
         }

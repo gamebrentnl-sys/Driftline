@@ -2,6 +2,12 @@ local run = game:GetService("RunService")
 if not run:IsStudio() then
 	return
 end
+-- This viewer belongs to the isolated review place (lock.project.json) only.
+-- If a copy ends up in the full game it must do nothing: it used to lock the
+-- camera on the benchmark and leave the player stuck in the dropship.
+if script.Parent:FindFirstChild("Client") then
+	return
+end
 local plr = game:GetService("Players").LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.ResetOnSpawn = false
@@ -24,6 +30,11 @@ local ok, err = pcall(function()
 		game:GetService("ReplicatedStorage"):WaitForChild("ReviewRendering", 15),
 		"ReviewRendering missing"
 	)
+	-- Install first: the camera is only taken over once the preview exists,
+	-- so a failed install can never leave the camera locked.
+	label.Text = "Loading PBR"
+	local set, note = require(rendering:WaitForChild("LockPreview")).install(model)
+	assert(set, note)
 	local zone = require(rendering:WaitForChild("ZoneLighting"))
 	zone.setBase("Frontier", "High")
 	local shots = {
@@ -56,9 +67,6 @@ local ok, err = pcall(function()
 			timer, frames = 0, 0
 		end
 	end)
-	label.Text = "Loading PBR"
-	local set, note = require(rendering:WaitForChild("LockPreview")).install(model)
-	assert(set, note)
 	game:GetService("UserInputService").InputBegan:Connect(function(input, used)
 		if used then
 			return
@@ -95,6 +103,13 @@ local ok, err = pcall(function()
 	end
 end)
 if not ok then
+	pcall(function()
+		run:UnbindFromRenderStep("LockReview")
+	end)
+	local camera = workspace.CurrentCamera
+	if camera and camera.CameraType == Enum.CameraType.Scriptable then
+		camera.CameraType = Enum.CameraType.Custom
+	end
 	label.Text = tostring(err)
 	warn(err)
 end
