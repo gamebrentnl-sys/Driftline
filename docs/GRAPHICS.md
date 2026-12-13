@@ -1,0 +1,95 @@
+# Graphics and lighting
+
+Driftline's look lives in code, so it is versioned with everything else and nobody has to
+hand-tune the Lighting service in Studio. When you press Play, the server applies a
+lighting preset and builds a small lookdev area for judging it.
+
+## Art direction in one paragraph
+
+Stylized realism: physically based materials, clean readable shapes and a slightly pushed,
+saturated grade. The sun is a warm key light and the shadow side gets a cool blue fill from
+the sky. That warm/cool split is most of the look, and it also makes shapes and players easy
+to read. Shadows never crush to black, interiors stay readable, and haze is light enough that
+a player 100+ m away still reads as a silhouette. Bloom only touches things that are actually
+bright (neon, the sun, muzzle flashes). Sun rays stay subtle.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `src/shared/Graphics/LightingPresets.luau` | The presets: every number that makes up the look, with comments. Edit here. |
+| `src/shared/Graphics/LightingApplier.luau` | Writes a preset into `Lighting` (sun, ambient, Sky, Atmosphere, post effects). |
+| `src/shared/Graphics/GraphicsQuality.luau` | High / Medium / Low tiers for phones and low-end PCs. |
+| `src/server/Graphics.server.luau` | Applies the default preset on the server and builds the lookdev area. |
+| `src/server/Lookdev.luau` | The lookdev area behind the spawn. |
+| `src/client/Graphics.client.luau` | Picks this device's quality tier, test keys, frame-rate watchdog. |
+
+## Presets
+
+| Preset | Time | Mood |
+| --- | --- | --- |
+| **Canyon** (default) | 14:36 | Dry rock canyon, hot afternoon sun, light blue haze |
+| **Glacier** | 10:24 | Snow and steel, pale sun, cold haze; room for hot lava/neon accents |
+| **Coast** | 17:42 | Tropical golden hour, orange sun, violet-blue shadows, stronger sun rays |
+
+Change the default with `LightingPresets.Default`. To add a preset, copy one in
+`LightingPresets.Presets`, rename it and add its name to `LightingPresets.Order`.
+
+## Test keys (Play mode, your screen only)
+
+- **]** cycles the lighting preset.
+- **[** cycles the quality tier (High, Medium, Low).
+
+A line in the bottom-left shows the current preset and tier for a few seconds.
+
+## Quality tiers
+
+Roblox already lowers shadow distance, lighting detail and draw distance when a player's
+graphics level drops. On top of that we only trim our own extras:
+
+| Tier | Bloom | Sun rays |
+| --- | --- | --- |
+| High | full | full |
+| Medium | 80% | 50% |
+| Low | off | off |
+
+Haze, color correction and the sun/ambient colors stay on every tier: they are cheap, and a
+phone player should see the same colors and the same distance fade as a PC player.
+
+The tier comes from the player's graphics slider (1-3 Low, 4-7 Medium, 8-10 High). On
+Automatic, phones and tablets start on Medium and everything else on High. If the frame rate
+stays under 40 FPS for 6 seconds, the game steps down a tier.
+
+`Lighting.PrioritizeLightingQuality` is off, so when a device has to cut quality it keeps view
+distance and gives up close shadow detail: in a battle royale, seeing someone far away
+matters more.
+
+## Lookdev area
+
+Turn around after spawning: it is behind you (toward -Z).
+
+- **Reference spheres:** white, 18% grey, black, chrome, glass. The grey ball should show a
+  warm lit side and a cooler, still-readable shadow side. Black should not disappear.
+- **Material board:** one block per built-in material we plan to use.
+- **Shelter:** a room with a roof, door gap, window and a warm lamp, for interior light.
+- **Cover props:** container, crates and a supply box with a neon strip (the only thing that
+  should bloom).
+- **Readability dummies:** player-sized figures at 25 to 400 studs from the orange plate,
+  plus one in a doorway, one indoors and one behind cover.
+- **Distant cliffs:** big rock pillars far away to show the haze layering.
+
+## Rules for other systems
+
+- **Per-player effects** (damage flash, low-health desaturation, ADS blur, menu blur) go
+  under `workspace.CurrentCamera`, not under `Lighting`. `LightingApplier` removes any Sky,
+  Atmosphere or post effect in `Lighting` whose name doesn't start with `Driftline`.
+- **Bright things** should use `Neon` material or a light; bloom's threshold is set so lit
+  walls don't glow.
+- **Characters** should be more saturated than the environment so they separate from it.
+
+## Custom textures later
+
+Roblox doesn't let scripts set texture maps on `SurfaceAppearance` or `MaterialVariant` at
+runtime, so textured materials will come in as assets (meshes with SurfaceAppearance from
+Blender, or MaterialVariants in `MaterialService`) once we have original texture art
+uploaded. The lookdev area uses Roblox's built-in materials, which are already PBR.

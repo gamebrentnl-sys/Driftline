@@ -1,0 +1,180 @@
+--[[
+	Graphics (client)
+
+	- Picks this device's quality tier (see GraphicsQuality) and re-applies
+	  the server's lighting preset with it. Changes here are local: they only
+	  affect this player's screen.
+	- Steps down a tier if the frame rate stays low.
+	- Test keys in Play mode (your screen only):
+	    ]   cycle lighting preset (Canyon, Glacier, Coast)
+	    [   cycle quality tier (High, Medium, Low)
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQuality)
+local LightingApplier = require(ReplicatedStorage.Shared.Graphics.LightingApplier)
+local LightingPresets = require(ReplicatedStorage.Shared.Graphics.LightingPresets)
+
+local player = Players.LocalPlayer
+
+local function isPhoneOrTablet(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+-- Reads the player's graphics slider. Returns nil when it's on Automatic.
+local function readSavedQualityLevel(): number?
+	local ok, level = pcall(function()
+		return UserSettings():GetService("UserGameSettings").SavedQualityLevel
+	end)
+	if not ok or level == Enum.SavedQualitySetting.Automatic then
+		return nil
+	end
+	return level.Value
+end
+
+local function pickStartingTier(): GraphicsQuality.Tier
+	local level = readSavedQualityLevel()
+	if level then
+		return GraphicsQuality.tierFromLevel(level)
+	end
+	return if isPhoneOrTablet() then "Medium" else "High"
+end
+
+local currentTier: GraphicsQuality.Tier = pickStartingTier()
+local currentPreset: string = LightingPresets.Default
+local manualTier = false -- Set once the player picks a tier with [; auto-downgrade then stops.
+
+-- Small text in the bottom-left that shows the current preset and tier for a moment.
+local statusLabel: TextLabel
+do
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GraphicsStatus"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	statusLabel = Instance.new("TextLabel")
+	statusLabel.AnchorPoint = Vector2.new(0, 1)
+	statusLabel.Position = UDim2.new(0, 12, 1, -12)
+	statusLabel.Size = UDim2.fromOffset(420, 22)
+	statusLabel.BackgroundTransparency = 1
+	statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+	statusLabel.TextColor3 = Color3.new(1, 1, 1)
+	statusLabel.TextStrokeTransparency = 0.4
+	statusLabel.Font = Enum.Font.GothamBold
+	statusLabel.TextSize = 16
+	statusLabel.TextTransparency = 1
+	statusLabel.TextStrokeTransparency = 1
+	statusLabel.Parent = gui
+end
+
+local statusToken = 0
+local function showStatus()
+	statusToken += 1
+	local token = statusToken
+	local preset = LightingPresets.get(currentPreset)
+	statusLabel.Text = `Lighting: {preset.DisplayName}   Quality: {currentTier}   (] preset, [ quality)`
+	statusLabel.TextTransparency = 0
+	statusLabel.TextStrokeTransparency = 0.4
+	task.delay(4, function()
+		if token == statusToken then
+			statusLabel.TextTransparency = 1
+			statusLabel.TextStrokeTransparency = 1
+		end
+	end)
+end
+
+local function applyCurrent()
+	LightingApplier.apply(currentPreset, currentTier)
+end
+
+-- Wait for the server to apply its preset, so our local changes land on top of it.
+local serverPreset = Lighting:GetAttribute(LightingApplier.PresetAttribute)
+while serverPreset == nil do
+	Lighting:GetAttributeChangedSignal(LightingApplier.PresetAttribute):Wait()
+	serverPreset = Lighting:GetAttribute(LightingApplier.PresetAttribute)
+end
+currentPreset = serverPreset
+applyCurrent()
+
+-- If the server switches preset (e.g. a future day/night or map change), follow it.
+Lighting:GetAttributeChangedSignal(LightingApplier.PresetAttribute):Connect(function()
+	local name = Lighting:GetAttribute(LightingApplier.PresetAttribute)
+	if typeof(name) == "string" then
+		currentPreset = name
+		applyCurrent()
+	end
+end)
+
+-- If the player moves the graphics slider during play, follow it.
+pcall(function()
+	local gameSettings = UserSettings():GetService("UserGameSettings")
+	gameSettings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(function()
+		if manualTier then
+			return
+		end
+		local level = readSavedQualityLevel()
+		if level then
+			currentTier = GraphicsQuality.tierFromLevel(level)
+			applyCurrent()
+		end
+	end)
+end)
+
+-- Test keys.
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.RightBracket then
+		local order = LightingPresets.Order
+		local index = table.find(order, currentPreset) or 0
+		currentPreset = order[index % #order + 1]
+		applyCurrent()
+		showStatus()
+	elseif input.KeyCode == Enum.KeyCode.LeftBracket then
+		manualTier = true
+		currentTier = GraphicsQuality.next(currentTier)
+		applyCurrent()
+		showStatus()
+	end
+end)
+
+-- Frame-rate watchdog: step down a tier if the game stays slow.
+do
+	local elapsed = 0
+	local slowFor = 0
+	local windowTime = 0
+	local windowFrames = 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if manualTier or currentTier == "Low" or elapsed < GraphicsQuality.WarmupSeconds then
+			return
+		end
+		windowTime += dt
+		windowFrames += 1
+		if windowTime < 1 then
+			return
+		end
+		local fps = windowFrames / windowTime
+		windowTime = 0
+		windowFrames = 0
+		if fps < GraphicsQuality.LowFpsThreshold then
+			slowFor += 1
+		else
+			slowFor = 0
+		end
+		if slowFor >= GraphicsQuality.LowFpsSeconds then
+			slowFor = 0
+			currentTier = GraphicsQuality.lower(currentTier)
+			applyCurrent()
+		end
+	end)
+end
+
+showStatus()
