@@ -590,9 +590,8 @@ end
 
 function Viewmodel:destroy()
 	for _, connection in self._connections do
-		if typeof(connection) == "RBXScriptConnection" then
-			connection:Disconnect()
-		elseif type(connection) == "table" and type(connection.Disconnect) == "function" then
+		local isSignal = typeof(connection) == "RBXScriptConnection"
+		if isSignal or (type(connection) == "table" and type(connection.Disconnect) == "function") then
 			connection:Disconnect()
 		end
 	end
