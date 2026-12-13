@@ -14,7 +14,6 @@
 
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
-local Workspace = game:GetService("Workspace")
 
 local HudConfig = require(game:GetService("ReplicatedStorage").Shared.Hud.HudConfig)
 
