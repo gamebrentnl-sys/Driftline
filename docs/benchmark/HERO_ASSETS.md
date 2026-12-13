@@ -111,3 +111,43 @@ PC's GPU and exports.
   machining marks yet, so it reads cleaner and simpler than a reference shooter weapon.
 - The rear sight tower is a plain block from the shooter's view.
 - Not checked in the game's viewmodel framing or in Roblox lighting yet.
+
+## 3. GloveHero: Kestrel first-person gloves
+
+| Gate item | Status |
+|---|---|
+| Neutral render | [three-quarter](hero/glove_03_three_quarter.jpg), [underside](hero/glove_07_under.jpg) |
+| First person | [hip at 70 degrees](hero/glove_04_hip70.jpg) (Blender camera at the proposed HipOffset, not the game) |
+| Close-ups | [right hand on the grip](hero/glove_01_grip_close.jpg), [left hand under the guard](hero/glove_02_support_close.jpg), [bracer](hero/glove_08_bracer.jpg) |
+| Hand poses | [all 9 poses](hero/glove_06_poses.jpg) (HandPoses unchanged) |
+| Wireframe | [right hand + full arms, FBX bind pose](hero/glove_05_wireframe.jpg) |
+| UV layout + maps | [sheet](hero/glove_uv_and_maps.jpg); one shared 2048 set, gloves weighted 2.1x in the atlas |
+| Triangles | 20,014 total: Glove 11,141, Armor 5,308, Sleeve 2,873 (+ piping), Energy 60. Over the old 16k arms budget because of the new pads; every mesh is under Roblox's 20k |
+| Maps | Color, Normal, Roughness, Metalness at 2048 (v3 had 1024), embedded |
+| Import status | `assets/models/hero/GloveHero.fbx`; **not imported yet** (step K5) |
+| In-engine screenshot | **missing**, after step K5 |
+
+Rig, 39 bones, markers and hand poses are the v3 ones, so `SkinnedArms`, `HandPoses` and the Kestrel
+clips run on it unchanged. The left palm in the rest pose now sits exactly on the hero Kestrel's
+`Marker_LeftHand` (the hero handguard is 5 cm lower than the old gun's; v3 put the fingers inside it).
+
+### What changed from v3
+
+`tools/hero/glove_hero.py` reuses the v3 builder (`tools/blender/build_kestrel_arms_v3.py`) and adds:
+- a moulded knuckle plate per hand: a thin base that follows the glove with four raised, domed pads
+  (instead of four loose boxes);
+- a domed back-of-hand panel over the metacarpals, tapered toward the wrist;
+- a raised pad on every proximal phalanx and the thumb, each rigid to its own finger bone;
+- a wrap-around wrist strap under the gold pull tab;
+- colours lifted one step (glove back L* 36, knuckles 33, palm 21) because Roblox rendered the v3
+  values almost black.
+
+### Known gaps (honest)
+
+- Colour check against spec 5.3: the glove is now darker than the hero gun (dL* -8 lit, spec wants the
+  glove at least 7 L* lighter). The hero gun got much brighter in v2; one of the two must move once we
+  see both in Studio.
+- The back panel and pads are clean moulded shapes; no stitching on them, no scuffs, no logo.
+- Fingers are still the inflated CC0 skin, so finger seams and creases come from the texture only.
+- Triangles are about 4k over the old arms budget.
+- Not seen in Roblox yet.

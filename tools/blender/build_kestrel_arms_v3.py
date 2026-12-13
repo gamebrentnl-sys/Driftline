@@ -813,9 +813,11 @@ def _fin(bm, frame, outer_line, heights, thickness=0.016, lean=0.55):
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
 
 
-def make_armor(h, frames, glove, sleeve):
+def make_armor(h, frames, glove, sleeve, hand_parts=None):
     """Knuckle guards (4 segments per hand), cuff pull tabs, left gate-emitter
-    bracer with a swept fin and cyan slot, right splint. Returns (armor, energy)."""
+    bracer with a swept fin and cyan slot, right splint. Returns (armor, energy).
+    hand_parts(h, frames, glove_bvh, side) -> [(bm, bone, material)] replaces the
+    per-hand knuckle boxes (tools/hero/glove_hero.py)."""
     rig = h.rig
     heads = hb.joint_heads(h)
     gbvh = _bvh(glove)
@@ -828,6 +830,9 @@ def make_armor(h, frames, glove, sleeve):
         knuckles = [hb._v(heads[f"{f}_01_{side}"]) for f in ("index", "middle", "ring", "pinky")]
         line = (knuckles[3] - knuckles[0]).normalized()
         fdir = hb._v(tuple(fingers)).normalized()
+        if hand_parts is not None:
+            parts += hand_parts(h, frames, gbvh, side)
+            knuckles = []
         for i, k in enumerate(knuckles):
             nb = [knuckles[j] for j in (i - 1, i + 1) if 0 <= j < 4]
             spacing = sum((k - n).length for n in nb) / len(nb)

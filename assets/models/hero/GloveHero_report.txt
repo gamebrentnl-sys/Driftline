@@ -1,0 +1,58 @@
+GloveHero (tools/blender/build_kestrel_arms_v3.py, spec 10 task H2)
+FBX GloveHero.fbx
+  bones: 39 (Root, upperarm_l, lowerarm_l, hand_l, index_01_l, index_02_l, index_03_l, middle_01_l, middle_02_l, middle_03_l, pinky_01_l, pinky_02_l, pinky_03_l, ring_01_l, ring_02_l, ring_03_l, thumb_01_l, thumb_02_l, thumb_03_l, lowerarm_twist_l, upperarm_r, lowerarm_r, hand_r, index_01_r, index_02_r, index_03_r, middle_01_r, middle_02_r, middle_03_r, pinky_01_r, pinky_02_r, pinky_03_r, ring_01_r, ring_02_r, ring_03_r, thumb_01_r, thumb_02_r, thumb_03_r, lowerarm_twist_r)
+  Arms_Glove: 11141 tris, max influences 4, worst weight sum error 4.8e-08, unweighted vertices 0
+  Arms_Sleeve: 2873 tris, max influences 3, worst weight sum error 3.4e-08, unweighted vertices 0
+  Arms_Armor: 5940 tris, max influences 3, worst weight sum error 3.0e-08, unweighted vertices 0
+  Arms_Energy: 60 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+FBX round trip: OK
+  total triangles 20014 (budget 10-16k, each mesh <= 20k)
+Rest joints (design studs, weapon space):
+  upperarm_r         (+0.507, -0.471, +1.899)
+  lowerarm_r         (+0.376, -0.775, +1.100)
+  lowerarm_twist_r   (+0.228, -0.496, +0.698)
+  hand_r             (+0.130, -0.310, +0.430)
+  upperarm_l         (-0.570, -1.032, +0.263)
+  lowerarm_l         (-0.483, -0.683, -0.523)
+  lowerarm_twist_l   (-0.303, -0.453, -0.943)
+  hand_l             (-0.184, -0.299, -1.223)
+  Marker_Root            (+0.000, +0.000, -0.000)
+  Marker_Front           (+0.000, +0.000, -1.000)
+  Marker_Top             (+0.000, +1.000, -0.000)
+  Marker_RightPalm       (+0.070, -0.373, +0.245)
+  Marker_RightWrist      (+0.130, -0.310, +0.430)
+  Marker_RightElbow      (+0.376, -0.775, +1.100)
+  Marker_RightShoulder   (+0.507, -0.471, +1.899)
+  Marker_LeftPalm        (-0.020, -0.240, -1.340)
+  Marker_LeftWrist       (-0.184, -0.299, -1.223)
+  Marker_LeftElbow       (-0.483, -0.683, -0.523)
+  Marker_LeftShoulder    (-0.570, -1.032, +0.263)
+  hip camera (current HipOffset) at (-0.792, +0.646, +1.451)
+  Right shoulder in camera space (+1.260, -1.190, +0.363)
+  Left shoulder in camera space (+0.071, -1.666, -1.222)
+Hand poses (HandPoses.luau): GripPistol [r], GripTrigger [r], Handguard [l], Narrow [l], Vertical [l], Pump [l], MagGrab [l], Open [l/r], Fist [l/r]
+Baked base colour per panel (spec 5.3 targets, median L*, mean C*):
+  bracer      L*  26.5 (target 21), C*  5.3 CHECK
+  cuff        L*  30.4 (target 26), C*  5.3 PASS
+  glove back  L*  36.5 (target 31), C*  2.5 CHECK
+  knuckle     L*  33.4 (target 26), C*  6.4 CHECK
+  palm        L*  21.5 (target 17), C*  3.9 CHECK
+  piping      L*  64.1 (target 66), C*  4.8 PASS
+  sleeve      L*  24.1 (target 21), C* 21.7 PASS
+  sleeve rib  L*  24.1 (target 21), C* 21.4 PASS
+  tab         L*  60.5 (target 61), C* 37.5 PASS
+  touch tips  L*  46.7 (target 39), C*  5.6 CHECK
+Framing proposal for H3 (HipRotation unchanged, 70 degree reference FOV):
+  HipOffset (0.896, -0.299, -0.900): coverage 20.4 %, support hand at x 64 % y 66 %
+  HipOffset (0.921, -0.306, -1.000): coverage 19.9 %, support hand at x 64 % y 66 %
+  HipOffset (0.946, -0.313, -1.100): coverage 19.4 %, support hand at x 64 % y 65 %
+  HipOffset (0.971, -0.320, -1.200): coverage 18.3 %, support hand at x 64 % y 65 %
+  HipOffset (0.995, -0.327, -1.300): coverage 17.6 %, support hand at x 64 % y 65 %
+  HipOffset (1.033, -0.337, -1.450): coverage 16.8 %, support hand at x 63 % y 64 %
+  -> proposed HipOffset (0.946, -0.313, -1.100) (current (0.68, -0.66, -1.5))
+Colour checks, hip view at 70 degrees (spec 5.3):
+  arms 3.8 % of the frame, gun + arms 19.4 % (target 16-22)
+  [albedo] arm chroma 12.7 (<= 12 FAIL), glove L* 21.9 vs gun L* 36.4: dL* -14.5 (>= 7 FAIL), arm px > L*70 0.00 %, arm px < L*5 0.00 % (<= 1 PASS)
+  [lit] arm chroma 10.3 (<= 12 PASS), glove L* 21.7 vs gun L* 30.0: dL* -8.2 (>= 7 FAIL), arm px > L*70 1.03 %, arm px < L*5 0.99 % (<= 1 PASS)
+  energy 0.74 % of the arm area (<= 2)
+  screenshot_metrics --region=weapon (lit): L_p5 8.7, L_p50 33.1, L_p95 41.2, dark_share 21.1, bright_share 0.3, mid_flat_share 2.5, chroma_mean 6.2, loud_share 0.0, accent_hues {}
