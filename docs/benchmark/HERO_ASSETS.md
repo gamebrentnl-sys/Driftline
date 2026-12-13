@@ -51,10 +51,12 @@ PC's Blender through Blender MCP: `python tools/hero/send.py` prints the payload
 - No decals yet (stencils, warning stripes, grime); that is the next layer once the base passes in Studio.
 - Not seen in the Roblox renderer yet, so tint, roughness and the Glow colour are unverified there.
 
-### v4 to do (from the round 3 in-engine read)
+### v4 (this PR, from the round 3 in-engine read)
 
-More value separation between dark paint and metal, visible edge wear and roughness breakup
-(port the Kestrel's convex-edge wear mask), and a lighter plinth.
+Convex-edge wear mask (Cycles AO inside mode, 6 cm) broken up by noise reveals bare steel on panel
+edges, a height grime gradient darkens the lower third, chips drop roughness to 0.3, metal parts are
+metallic 0.8, and the plinth is now light paint instead of dark. Renders above are v4. Needs a
+re-import (step K3) and a new in-engine read.
 
 ## 2. KestrelHero: Kestrel AR (Vanta Arms KR-7)
 
@@ -67,8 +69,8 @@ More value separation between dark paint and metal, visible edge wear and roughn
 | UV layout + maps | [sheet](hero/kestrel_uv_and_maps.jpg); one shared atlas for all six baked meshes |
 | Triangles | 26,436 in total (spec 09 target 18-28k); largest mesh Gun_Body 18,034 (limit 19,500) |
 | Maps | Color (albedo x AO^1.25) + Normal 4096, Roughness + Metalness 2048, embedded |
-| Import status | `assets/models/hero/KestrelHero.fbx`; **not imported yet** (step K4) |
-| In-engine screenshot | **missing**, after step K4 |
+| Import status | v1 imported in round 4 as asset 138802070489030 (step K4, old gun kept as Kestrel_W1); **v2 (this file) not imported yet** |
+| In-engine screenshot | round 4 (v1, PC): hip coverage 14.6 %, muzzle 58/56, support hand 62/67, ADS aligned, no warnings; reads as a hand-built rifle but almost black (benchmark weapon p50 4.7, calibration p50 12.5). v2 raises base colours, see below |
 
 Meshes: Gun_Body, Guard_Body, Mag_Body, Bolt_Metal, Charge_Body, Trigger_Body (baked) plus
 Gun_Glow and Guard_Glow (Neon, game colour). The markers keep the v3 values (hands/IK contract),
@@ -76,7 +78,7 @@ including LeftHandFwd and LeftHandUp.
 
 ### Materials (procedural, values from spec 09 section 7)
 
-Gunmetal (anodised, metal 0.55), Polymer (black, stipple bump), Steel (bare, metal 1), VantaNavy paint
+Gunmetal (anodised, sRGB 96/100/106, metal 0.35), Polymer (black, stipple bump), Steel (bare, metal 1), VantaNavy paint
 (side plate, handguard panels, cheek riser), VantaGold (selector tip, charging handle tip, chevron,
 mag band), Rubber (grip, butt pad), Stencil off-white (`KR-7`, `VANTA ARMS DL-0427`, `5.8 FLX`).
 Edge wear comes from a convex-edge mask (Cycles AO in inside mode, 6 mm) broken up by noise: it
@@ -90,6 +92,16 @@ lightening pockets and a flared mag well, an octagonal handguard that narrows 8 
 with angled coil slits, flutes and two top grooves, a three-chamber brake, a skeleton stock and a
 curved ribbed magazine. `tools/hero/bake_kestrel.py` merges per group, packs one atlas, bakes on the
 PC's GPU and exports.
+
+### v2 (this PR, from the round 4 in-engine read)
+
+- Brighter base colours: Gunmetal 96/100/106 (was much darker), Polymer 46/47/50, Steel 160/162/166,
+  Navy 44/58/88, Gold 200/154/56; anodised parts less metallic so they do not go black without a
+  bright environment; navy wear lowered to 0.3.
+- Exporter fixes: `apply_scale_options="FBX_SCALE_ALL"` (v1 arrived 100x too large) and
+  `mesh_smooth_type="OFF"`; `markers()` deletes stale markers first so names never get `.001`.
+- Seen in round 4 but not an asset problem: during Inspect the left hand floats above the
+  handguard (clip/IK side, hands thread).
 
 ### Known gaps (honest)
 

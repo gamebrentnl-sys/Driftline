@@ -437,6 +437,11 @@ def finish():
 
 
 def markers():
+    # drop stale markers (e.g. from another export in the same file): a name clash
+    # would export them as Marker_Root.001 and the game would not find them
+    for o in list(bpy.data.objects):
+        if o.name.split(".")[0] in {f"Marker_{n}" for n in MARKERS}:
+            bpy.data.objects.remove(o, do_unlink=True)
     out = []
     for name, p in MARKERS.items():
         bm = bmesh.new()
