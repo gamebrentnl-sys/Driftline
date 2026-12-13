@@ -29,7 +29,7 @@ local function peopleIcon(parent: Instance, color: Color3)
 	local head = Brand.frame(parent, "Head", {
 		BackgroundColor3 = color,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 0),
+		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(10, 10),
 	})
 	local headCorner = Instance.new("UICorner")
