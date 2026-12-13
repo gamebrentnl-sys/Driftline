@@ -158,6 +158,7 @@ Sources: hero roster brief, character production brief, graphics brief §31–32
 | C-05 | Kestrel first-person gloves/sleeves matching the hero (replace generic gloves) | char + weap | P0 | C-02, A-01 | M/M | Integrated (PR 37 mesh, PR 41 `HeroArms` loads `DriftlineAssets.Arms.<Legend>`; import step E) | smoke test | Same materials and colours as the third-person model |
 | C-06 | Third-person animation set (idle, walk, run, sprint, slide, jump, land, crouch, aim, reload, ability) | char | P1 | C-04 | XL/H | Integrated as procedural stand-in (PR 24, `CharacterPresentation` + `PoseRelay`); authored clips still blocked (X-03) | CI | Needs animation upload (X-03); procedural stand-in allowed |
 | C-07 | Roster of 8–12 concepts (Lumen, Halden and new roles) | char | P2 | C-01 | M/L | Integrated (concepts in `docs/characters/ROSTER.md`; none playable) | — | Concepts only; none activated in matches |
+| C-08 | Spec 10 H1: CC0 human base pipeline (`fetch_cc0_base.py`, `human_base.py`, `human_base_math.py`): MakeHuman/MPFB2 mesh + macro targets, 53-bone rig (3 per finger), R15 rest fit (natural / block), first-person grip repose, cut, twist bone, R15 re-bind, 4-influence skinned FBX | char | P0 | — | L/M | Integrated (selftest + review renders, `docs/characters/HUMAN_BASE.md`) | selftest, FBX round trip | Joints match MPFB to 1e-7 m; block fit 0.000 stud error; feeds H2 and C1 |
 
 ## E7 · Combat and ability VFX (gfx)
 

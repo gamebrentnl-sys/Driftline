@@ -41,6 +41,9 @@ Hitboxes stay the standard R15 limb boxes for every hero. Builds vary inside the
 light (Kestrel, Wren, Ottoline), medium (Lumen, Juno, Tamsin), heavy (Halden, Corvane, Garrow);
 heavy heroes get bulk from armor and gear, not from bigger limbs.
 
+Base anatomy from MakeHuman/MPFB2 assets, CC0 (`tools/blender/human_base.py`, see
+[HUMAN_BASE.md](HUMAN_BASE.md)). CC0 needs no credit; we give it anyway.
+
 ## Silhouette principles
 
 1. Each hero has one **head/shoulder shape** and one **back shape** that nobody else has
