@@ -54,6 +54,12 @@ export type PostSettings = {
 	SunRays: { Intensity: number, Spread: number },
 }
 
+export type CloudSettings = {
+	Cover: number, -- 0-1. How much of the sky has clouds.
+	Density: number, -- 0-1. How thick / opaque they look.
+	Color: Color3,
+}
+
 export type Preset = {
 	DisplayName: string,
 	Description: string,
@@ -77,17 +83,85 @@ export type Preset = {
 	Atmosphere: AtmosphereSettings,
 	Sky: SkySettings,
 	Post: PostSettings,
+	Clouds: CloudSettings?,
 }
 
 local LightingPresets = {}
 
 -- Which preset the server applies when the game starts.
-LightingPresets.Default = "Canyon"
+LightingPresets.Default = "Frontier"
 
 -- Order used when cycling presets with ] in Play mode.
-LightingPresets.Order = { "Canyon", "Glacier", "Coast" }
+LightingPresets.Order = { "Frontier", "Canyon", "Glacier", "Coast" }
 
 LightingPresets.Presets = {
+	--[[
+		Frontier: the hero look, tuned against the reference screenshots.
+		The older presets read flat and pastel because the sky fill was strong
+		(high OutdoorAmbient + full environment diffuse) and the grade was low
+		contrast, so lit and shaded sides came out nearly the same.
+
+		Here the sun does the work and the fill is neutral and lower:
+		  - Brightness 2.6 with exposure slightly under 0 keeps whites from
+		    clipping, so white panels still show their shape.
+		  - OutdoorAmbient and EnvironmentDiffuseScale are pulled down, so
+		    shaded faces are clearly darker than lit faces (form and depth),
+		    but never black (readability).
+		  - Neutral global light; color comes from local lights (blue energy,
+		    orange accents) instead of tinting the whole world blue.
+		  - Contrast up, saturation neutral, a barely cool tint.
+		  - Bloom only on real emitters (threshold above white surfaces).
+		  - Light haze so the far distance fades, but long sightlines stay.
+	]]
+	Frontier = {
+		DisplayName = "Frontier (default)",
+		Description = "Neutral midday sun, crisp shadows, light haze, controlled bloom",
+
+		ClockTime = 13.8,
+		GeographicLatitude = 38,
+
+		Brightness = 2.6,
+		ExposureCompensation = -0.05,
+		ShadowSoftness = 0.2,
+
+		Ambient = Color3.fromRGB(40, 44, 52),
+		OutdoorAmbient = Color3.fromRGB(92, 100, 116),
+		ColorShiftTop = Color3.fromRGB(255, 240, 220),
+		ColorShiftBottom = Color3.fromRGB(96, 100, 112),
+
+		EnvironmentDiffuseScale = 0.7,
+		EnvironmentSpecularScale = 0.9,
+
+		Atmosphere = {
+			Density = 0.24,
+			Offset = 0.32,
+			Color = Color3.fromRGB(196, 206, 220),
+			Decay = Color3.fromRGB(96, 116, 150),
+			Glare = 0.2,
+			Haze = 1.0,
+		},
+
+		Sky = {
+			SunAngularSize = 11,
+			MoonAngularSize = 11,
+			StarCount = 0,
+			CelestialBodiesShown = true,
+		},
+
+		Post = {
+			Bloom = { Intensity = 0.22, Size = 18, Threshold = 1.4 },
+			ColorCorrection = {
+				Brightness = -0.01,
+				Contrast = 0.14,
+				Saturation = 0,
+				TintColor = Color3.fromRGB(248, 251, 255),
+			},
+			SunRays = { Intensity = 0.02, Spread = 0.45 },
+		},
+
+		Clouds = { Cover = 0.5, Density = 0.55, Color = Color3.fromRGB(240, 244, 250) },
+	},
+
 	--[[
 		Canyon: dry rock canyon in the mid-afternoon. The game's "hero" look:
 		hot, bright, clean, with long-ish shadows that model the terrain.

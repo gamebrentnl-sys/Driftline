@@ -15,16 +15,24 @@
 	GunplayConfig.Effects.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQuality)
 
 local FX = GunplayConfig.Effects
 
 local SPARK_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE_TEXTURE = "rbxasset://textures/particles/smoke_main.dds"
+
+-- Particle count scaled by the player's graphics preset (cosmetic only;
+-- hits on players always show their sparks).
+local function count(base: number): number
+	return math.max(1, math.floor(base * GraphicsQuality.effectScale(Players.LocalPlayer) + 0.5))
+end
 
 local WeaponEffects = {}
 WeaponEffects.__index = WeaponEffects
@@ -205,8 +213,8 @@ function WeaponEffects:muzzleFlash(cframe: CFrame, color: Color3, scale: number?
 
 	self._muzzleAttachment.WorldCFrame = cframe
 	self._muzzleSparks.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(color, 0.5), color)
-	self._muzzleSparks:Emit(FX.FlashSparks)
-	self._muzzleSmoke:Emit(FX.FlashSmoke)
+	self._muzzleSparks:Emit(count(FX.FlashSparks))
+	self._muzzleSmoke:Emit(count(FX.FlashSmoke))
 
 	-- Two frames bright, one frame fading, gone.
 	task.delay(FX.FlashTime * 0.6, function()
@@ -250,13 +258,13 @@ function WeaponEffects:impact(result: RaycastResult, isCharacter: boolean)
 		return
 	end
 	self._impactSparks.Color = ColorSequence.new(Color3.fromRGB(255, 245, 220), FX.ImpactColor)
-	self._impactSparks:Emit(FX.ImpactSparks)
+	self._impactSparks:Emit(count(FX.ImpactSparks))
 	local hit = result.Instance
 	local dustColor = if hit:IsA("BasePart")
 		then hit.Color:Lerp(Color3.fromRGB(200, 200, 200), 0.4)
 		else Color3.new(0.7, 0.7, 0.7)
 	self._impactDust.Color = ColorSequence.new(dustColor)
-	self._impactDust:Emit(FX.ImpactDust)
+	self._impactDust:Emit(count(FX.ImpactDust))
 
 	-- Scorch mark on static world geometry (not on moving or tiny parts).
 	if hit:IsA("BasePart") and hit.Anchored and hit.Transparency < 0.5 then
@@ -277,7 +285,7 @@ function WeaponEffects:_scorch(surface: CFrame, position: Vector3)
 	mark.Parent = self._folder
 	local scorches = self._scorches
 	table.insert(scorches, mark)
-	if #scorches > FX.MaxScorches then
+	if #scorches > count(FX.MaxScorches) then
 		table.remove(scorches, 1):Destroy()
 	end
 	task.delay(FX.ScorchLifetime, function()

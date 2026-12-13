@@ -78,6 +78,15 @@ local function detail(...): Part
 end
 SciFiKit.detail = detail
 
+-- Small decorative detail that low graphics presets may hide (bolts, ribs,
+-- cables, clamps, stripes). Never use for anything gameplay depends on.
+local function decor(...): Part
+	local p = detail(...)
+	p:AddTag("DriftlineDecor")
+	return p
+end
+SciFiKit.decor = decor
+
 local function glow(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3?): Part
 	return detail(parent, name, size, cframe, color or C.Glow, Enum.Material.Neon)
 end
@@ -123,11 +132,11 @@ local function cylinderBetween(
 	diameter: number,
 	color: Color3,
 	material: Enum.Material?,
-	isDetail: boolean?
+	isDetail: (boolean | string)?
 ): Part
 	local length = (b - a).Magnitude
 	local cf = CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, math.pi / 2, 0)
-	local maker = if isDetail then detail else part
+	local maker = if isDetail == "decor" then decor elseif isDetail then detail else part
 	return maker(
 		parent,
 		name,
@@ -196,7 +205,7 @@ function SciFiKit.wallPanel(
 	-- Bolts in the panel corners.
 	for _, sx in { -1, 1 } do
 		for _, sy in { -1, 1 } do
-			detail(
+			decor(
 				m,
 				"Bolt",
 				Vector3.new(0.1, 0.3, 0.3),
@@ -367,7 +376,7 @@ function SciFiKit.duct(parent: Instance, points: { Vector3 }, diameter: number?)
 				d + 0.18,
 				C.Duct:Lerp(C.Navy, 0.35),
 				Enum.Material.Fabric,
-				true
+				"decor"
 			)
 		end
 		-- Elbow joint and hanger clamps.
@@ -392,7 +401,7 @@ function SciFiKit.duct(parent: Instance, points: { Vector3 }, diameter: number?)
 				Enum.Material.Metal,
 				true
 			)
-			detail(
+			decor(
 				m,
 				"Hanger",
 				Vector3.new(0.25, 3, 0.25),
@@ -425,7 +434,7 @@ function SciFiKit.pipe(parent: Instance, points: { Vector3 }, diameter: number?,
 				d * 1.45,
 				C.Dark,
 				Enum.Material.Metal,
-				true
+				"decor"
 			)
 		end
 		detail(m, "Elbow", Vector3.one * d * 1.25, CFrame.new(b), c, Enum.Material.Metal, Enum.PartType.Ball)
@@ -453,7 +462,7 @@ function SciFiKit.cables(parent: Instance, a: Vector3, b: Vector3, sag: number, 
 				0.18,
 				colors[(k - 1) % #colors + 1],
 				Enum.Material.Rubber,
-				true
+				"decor"
 			)
 			prev = p
 		end
@@ -585,7 +594,7 @@ function SciFiKit.hazardPlate(parent: Instance, base: CFrame, width: number, hei
 	local stripes = math.floor(height / 0.6)
 	for i = 1, stripes do
 		local y = -height / 2 + (i - 0.5) * height / stripes
-		detail(
+		decor(
 			m,
 			"Stripe",
 			Vector3.new(width * 0.95, 0.22, 0.12),

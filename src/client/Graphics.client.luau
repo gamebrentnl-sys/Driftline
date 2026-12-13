@@ -7,9 +7,13 @@
 	- Steps down a tier if the frame rate stays low.
 	- Test keys in Play mode (your screen only):
 	    ]   cycle lighting preset (Canyon, Glacier, Coast)
-	    [   cycle quality tier (High, Medium, Low)
+	    [   cycle quality preset (Ultra, High, Medium, Low, Cinematic)
+	- Publishes the preset as an attribute on the local player so effects can
+	  scale their particle counts, and hides "DriftlineDecor" parts on Low.
+	- Runs ZoneLighting: interiors get their own light profile.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +23,7 @@ local UserInputService = game:GetService("UserInputService")
 local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQuality)
 local LightingApplier = require(ReplicatedStorage.Shared.Graphics.LightingApplier)
 local LightingPresets = require(ReplicatedStorage.Shared.Graphics.LightingPresets)
+local ZoneLighting = require(script.Parent.Rendering.ZoneLighting)
 
 local player = Players.LocalPlayer
 
@@ -78,7 +83,7 @@ local function showStatus()
 	statusToken += 1
 	local token = statusToken
 	local preset = LightingPresets.get(currentPreset)
-	statusLabel.Text = `Lighting: {preset.DisplayName}   Quality: {currentTier}   (] preset, [ quality)`
+	statusLabel.Text = `Lighting: {preset.DisplayName}   Graphics: {currentTier}   (] lighting, [ graphics)`
 	statusLabel.TextTransparency = 0
 	statusLabel.TextStrokeTransparency = 0.4
 	task.delay(4, function()
@@ -89,8 +94,30 @@ local function showStatus()
 	end)
 end
 
+-- Decorative parts: hidden locally on presets without Decor.
+local decorVisible = true
+local function setDecorVisible(visible: boolean)
+	decorVisible = visible
+	for _, part in CollectionService:GetTagged(GraphicsQuality.DecorTag) do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = if visible then 0 else 1
+		end
+	end
+end
+CollectionService:GetInstanceAddedSignal(GraphicsQuality.DecorTag):Connect(function(part)
+	if not decorVisible and part:IsA("BasePart") then
+		part.LocalTransparencyModifier = 1
+	end
+end)
+
 local function applyCurrent()
 	LightingApplier.apply(currentPreset, currentTier)
+	ZoneLighting.setBase(currentPreset, currentTier)
+	player:SetAttribute(GraphicsQuality.Attribute, currentTier)
+	local decor = GraphicsQuality.Tiers[currentTier].Decor
+	if decor ~= decorVisible then
+		setDecorVisible(decor)
+	end
 end
 
 -- Wait for the server to apply its preset, so our local changes land on top of it.
@@ -152,6 +179,7 @@ do
 	local windowTime = 0
 	local windowFrames = 0
 	RunService.Heartbeat:Connect(function(dt)
+		ZoneLighting.step(dt)
 		elapsed += dt
 		if manualTier or currentTier == "Low" or elapsed < GraphicsQuality.WarmupSeconds then
 			return
