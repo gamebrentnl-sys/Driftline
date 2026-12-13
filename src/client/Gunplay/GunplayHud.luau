@@ -21,6 +21,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
@@ -120,6 +121,18 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 		Text = "",
 	})
 	self._killTextUntil = 0
+	-- Studio only: a small note when the server refused shots or hits, so a
+	-- tester can tell "missed" from "not registered". Players never see it.
+	self._rejectText = text(center, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(0, 70),
+		Size = UDim2.fromOffset(320, 18),
+		TextSize = 13,
+		TextColor3 = COLORS.TextDim,
+		Text = "",
+		Visible = false,
+	})
+	self._rejectUntil = 0
 
 	-- Reload bar and prompts under the crosshair.
 	local reloadBack = frame(center, {
@@ -182,6 +195,8 @@ function GunplayHud.new(player: Player, effectsFolder: Folder)
 	-- Scaled layer: weapon panel and vitals.
 	local panels = HudStyle.screenGui(player, "GunplayPanels", 4, true)
 	self._panels = panels
+	HudStyle.hideDuringPresentation(overlay)
+	HudStyle.hideDuringPresentation(panels)
 	self._weaponPanel = WeaponPanel.new(panels)
 	self._vitals = Vitals.new(player, panels, overlay)
 
@@ -248,6 +263,7 @@ function GunplayHud:update(info)
 		end
 	end
 	self._killText.Visible = t < self._killTextUntil
+	self._rejectText.Visible = t < self._rejectUntil
 
 	self._weaponPanel:update(info)
 
@@ -365,9 +381,13 @@ end
 
 -- Server confirmed hits from our shots.
 function GunplayHud:onHitsConfirmed(confirms)
+	-- Hitmarker priority: elimination (red) > shield break (tier color, thick)
+	-- > headshot (yellow) > health hit (white) > shield-only hit (tier color).
+	-- Everything here is server-confirmed; nothing is shown on the local shot.
 	local bestColor = Color3.new(1, 1, 1)
 	local thickness = 2
-	local anyHead, anyBreak, anyKill = false, false, false
+	local anyHead, anyBreak, anyKill, anyHealth = false, false, false, false
+	local shieldColor = nil
 	local killedDeployable = false
 	local breakColor = nil
 	for _, confirm in confirms do
@@ -375,7 +395,9 @@ function GunplayHud:onHitsConfirmed(confirms)
 		if confirm.shieldDamage > 0 and confirm.healthDamage == 0 then
 			local tier = GunplayConfig.ShieldTiers[confirm.tierBefore]
 			color = if tier then tier.Color else Color3.new(1, 1, 1)
+			shieldColor = shieldColor or color
 		else
+			anyHealth = true
 			color = GunplayConfig.HealthDamageColor
 		end
 		self:_damageNumber(confirm.target, confirm.position, confirm.damage, color, confirm.headshot)
@@ -402,6 +424,8 @@ function GunplayHud:onHitsConfirmed(confirms)
 	elseif anyHead then
 		bestColor = FEEDBACK.HeadshotColor
 		thickness = 3
+	elseif not anyHealth and shieldColor then
+		bestColor = shieldColor:Lerp(Color3.new(1, 1, 1), 0.35)
 	end
 	if anyKill then
 		self._killText.TextColor3 = FEEDBACK.KillColor
@@ -412,6 +436,16 @@ function GunplayHud:onHitsConfirmed(confirms)
 		self:_playSound(FEEDBACK.ShieldBreakSound, FEEDBACK.ShieldBreakSoundPitch)
 	end
 	self:_playSound(FEEDBACK.HitSound, if anyHead then FEEDBACK.HeadshotSoundPitch else 1)
+end
+
+-- The server refused shots or hits (count in the last ~0.2 s). Shown in Studio
+-- only; damage numbers and hitmarkers are never shown for refused hits.
+function GunplayHud:onRejected(reason: string, count: number)
+	if not RunService:IsStudio() then
+		return
+	end
+	self._rejectText.Text = string.format("server refused %d × %s", count, reason)
+	self._rejectUntil = os.clock() + 1.5
 end
 
 function GunplayHud:onDamageTaken(_amount: number, from: Vector3)

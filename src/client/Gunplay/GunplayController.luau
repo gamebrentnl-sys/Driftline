@@ -1,8 +1,8 @@
 --[[
 	GunplayController
 
-	The client side of gunplay. Reads input, runs each weapon's state (draw,
-	fire, reload), and drives the camera, viewmodel, bullets and HUD.
+	The client side of gunplay. Reads input, drives the weapon state machine
+	(draw, fire, reload, inspect), and runs the camera, viewmodel, bullets and HUD.
 
 	Controls
 	  Left mouse / R2      fire (hold for automatic)
@@ -10,6 +10,7 @@
 	  R / X (gamepad)      reload (tactical if the mag isn't empty: faster)
 	  1, 2, 3 / scroll / Y switch weapon
 	  B                    switch fire mode (auto / single) where the gun has both
+	  T                    inspect the weapon
 
 	How it feels like Apex
 	  - Bullets fly from the screen center with travel time and drop.
@@ -20,6 +21,16 @@
 	  - Firing or aiming stops sprinting; firing right out of a sprint has a short
 	    raise delay. ADS slows you down (rifles to half speed).
 	  - Reloading with bullets left is faster than reloading an empty mag.
+
+	Weapon state lives in WeaponStateMachine (shared, unit-tested). Every state
+	change, shot, reload marker and confirmed hit is published on WeaponEvents,
+	which the viewmodel, HUD, audio and effects can listen to. Local feedback
+	(muzzle flash, kick, ammo) happens the frame you fire; hitmarkers and damage
+	numbers wait for the server's confirmation, so nothing is shown twice or
+	shown before the server agrees.
+
+	Effective weapon stats come from Attachments.resolve(base, selection); the
+	server resolves the same selection, so both sides use identical numbers.
 
 	The movement controller is read through its public fields (state, sprinting,
 	crouching); gunplay talks back only through Shared.MovementModifiers.
@@ -34,12 +45,16 @@ local Workspace = game:GetService("Workspace")
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local Ballistics = require(ReplicatedStorage.Shared.Gunplay.Ballistics)
+local Attachments = require(ReplicatedStorage.Shared.Gunplay.Attachments)
+local WeaponStateMachine = require(ReplicatedStorage.Shared.Gunplay.WeaponStateMachine)
 local MovementModifiers = require(ReplicatedStorage.Shared.MovementModifiers)
+local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local PresentationGate = require(ReplicatedStorage.Shared.Frontend.PresentationGate)
 local Viewmodel = require(script.Parent.Viewmodel)
 local Projectiles = require(script.Parent.Projectiles)
 local GunplayHud = require(script.Parent.GunplayHud)
+local WeaponEvents = require(script.Parent.WeaponEvents)
 
 local AIM_STEP_NAME = "DriftlineGunplayAim"
 local VIEWMODEL_STEP_NAME = "DriftlineGunplayViewmodel"
@@ -47,6 +62,7 @@ local RECOIL_APPLY_SPEED = 38 -- how fast pattern kicks reach the camera (higher
 local SPRAY_RESET_TIME = 0.12 -- extra seconds without firing before the pattern restarts
 local SPRINT_BLOCK_AFTER_FIRE = 0.25
 local FIRE_BUFFER = 0.12 -- a click this early still fires a semi-auto shot
+local MAX_SHOTS_PER_FRAME = 4 -- automatic catch-up after a long frame
 
 local TRIGGER_INPUTS = {
 	[Enum.UserInputType.MouseButton1] = true,
@@ -64,23 +80,41 @@ function GunplayController.new(player: Player, movement)
 	self._movement = movement
 	self._remotes = GunplayNet.get()
 	self._projectiles = Projectiles.new()
-	self._viewmodel = Viewmodel.new()
+	-- The viewmodel may read movement state itself (slide/air poses).
+	self._viewmodel = Viewmodel.new(movement)
 	self._hud = GunplayHud.new(player, self._projectiles:effectsFolder())
 	self._rng = Random.new()
 	self._shotCounter = 0
 	self._pendingHits = {}
 	self._connections = {}
 
-	self._ammo = {}
 	self._fireMode = {}
+	self._attachments = {} :: { [string]: { [string]: string } }
+	self._effective = {} :: { [string]: any }
 	for _, weaponId in GunplayConfig.Loadout do
-		local weapon = GunplayConfig.Weapons[weaponId]
-		self._ammo[weaponId] = weapon.MagSize
 		self._fireMode[weaponId] = 1
+		self._attachments[weaponId] = {}
 	end
 
+	self:_newMachine()
 	self:_resetState()
 	return self
+end
+
+-- Effective stats for a weapon (base + attachments), cached.
+function GunplayController:_stats(weaponId: string)
+	local stats = self._effective[weaponId]
+	if not stats then
+		stats = Attachments.resolve(weaponId, GunplayConfig.Weapons[weaponId], self._attachments[weaponId])
+		self._effective[weaponId] = stats
+	end
+	return stats
+end
+
+function GunplayController:_newMachine()
+	self._machine = WeaponStateMachine.new(function(weaponId)
+		return self:_stats(weaponId)
+	end, WeaponEvents.fire)
 end
 
 function GunplayController:_resetState()
@@ -89,96 +123,91 @@ function GunplayController:_resetState()
 	self._adsHeld = false
 	self._adsToggled = false
 	self._ads = 0
+	self._adsActive = false
 	self._adsTime = 0 -- seconds fully aimed (for shotgun choke)
 	self._nextFireTime = 0
 	self._lastShotTime = -math.huge
-	self._sprayIndex = 0
 	self._raiseUntil = 0
 	self._sprintBlockUntil = 0
-	self._reloadStart = nil :: number?
-	self._reloadDuration = 0
-	self._reloadEmpty = false
-	self._reloadGaveAmmo = false
-	self._drawStart = 0
 	self._spread = 0
+	self._spreadNow = 0
 	self._bloom = 0
 	self._airTime = 0
 	self._pendingRecoil = Vector2.zero -- pitch, yaw still to apply to the camera
 	self._recoilOffset = Vector2.zero -- total recoil applied this spray (for recovery)
-	for _, weaponId in GunplayConfig.Loadout do
-		self._ammo[weaponId] = GunplayConfig.Weapons[weaponId].MagSize
-	end
 	MovementModifiers.speedMultiplier = 1
 	MovementModifiers.sprintBlocked = false
 	UserInputService.MouseDeltaSensitivity = 1
 end
 
 -- ─── Weapons ────────────────────────────────────────────────────────────────
+function GunplayController:_weaponId(): string?
+	return self._machine.weaponId
+end
+
 function GunplayController:_weapon()
-	return GunplayConfig.Weapons[self._weaponId]
+	local weaponId = self._machine.weaponId
+	return if weaponId then self:_stats(weaponId) else nil
 end
 
 function GunplayController:_equip(weaponId: string)
-	if not GunplayConfig.Weapons[weaponId] or weaponId == self._weaponId then
+	if not GunplayConfig.Weapons[weaponId] then
 		return
 	end
-	self._weaponId = weaponId
-	self._reloadStart = nil
-	self._drawStart = os.clock()
-	self._sprayIndex = 0
+	if not self._machine:equip(weaponId, os.clock()) then
+		return
+	end
 	self._bloom = 0
 	self._adsTime = 0
 	self._pendingRecoil = Vector2.zero
 	self._recoilOffset = Vector2.zero
-	self._viewmodel:setWeapon(weaponId, GunplayConfig.Weapons[weaponId])
+	self._viewmodel:setWeapon(weaponId, self:_stats(weaponId))
 	self._remotes.Equip:FireServer(weaponId)
 end
 
 function GunplayController:_cycle(step: number)
 	local loadout = GunplayConfig.Loadout
-	local index = table.find(loadout, self._weaponId) or 1
+	local index = table.find(loadout, self:_weaponId() or loadout[1]) or 1
 	index = ((index - 1 + step) % #loadout) + 1
 	self:_equip(loadout[index])
 end
 
-function GunplayController:_isDrawing(): boolean
-	return os.clock() - self._drawStart < self:_weapon().DrawTime
-end
-
 function GunplayController:_startReload()
-	local weapon = self:_weapon()
-	local ammo = self._ammo[self._weaponId]
-	if self._reloadStart or ammo >= weapon.MagSize or self:_isDrawing() then
-		return
+	local weaponId = self:_weaponId()
+	if weaponId and self._machine:reload(os.clock()) then
+		self._adsToggled = false
+		self._remotes.Reload:FireServer(weaponId)
 	end
-	self._reloadEmpty = ammo == 0
-	self._reloadDuration = if self._reloadEmpty then weapon.EmptyReload else weapon.TacticalReload
-	self._reloadStart = os.clock()
-	self._reloadGaveAmmo = false
-	self._adsToggled = false
-	self._remotes.Reload:FireServer(self._weaponId)
 end
 
-function GunplayController:_reloadProgress(): number?
-	if not self._reloadStart then
-		return nil
-	end
-	return math.clamp((os.clock() - self._reloadStart) / self._reloadDuration, 0, 1)
+--[[
+	Attachments. The client asks; the server checks (only outside live matches,
+	see Attachments.AllowInMatches) and answers with the cleaned selection,
+	which is what we then apply. Nothing changes locally until the server agrees.
+]]
+function GunplayController:requestAttachments(weaponId: string, selection: { [string]: string })
+	self._remotes.SetAttachments:FireServer(weaponId, Attachments.sanitize(weaponId, selection))
 end
 
-function GunplayController:_updateReload()
-	local progress = self:_reloadProgress()
-	if not progress then
+function GunplayController:attachmentsOf(weaponId: string): { [string]: string }
+	return table.clone(self._attachments[weaponId] or {})
+end
+
+function GunplayController:_applyAttachments(weaponId: string, selection: { [string]: string }, ammo: number?)
+	if not GunplayConfig.Weapons[weaponId] then
 		return
 	end
-	local weapon = self:_weapon()
-	if not self._reloadGaveAmmo and progress >= weapon.ReloadAmmoAt then
-		self._ammo[self._weaponId] = weapon.MagSize
-		self._reloadGaveAmmo = true
+	self._attachments[weaponId] = Attachments.sanitize(weaponId, selection)
+	self._effective[weaponId] = nil
+	local stats = self:_stats(weaponId)
+	self._machine:setAmmo(weaponId, ammo or math.min(self._machine:ammoOf(weaponId), stats.MagSize))
+	if self:_weaponId() == weaponId then
+		self._viewmodel:setWeapon(weaponId, stats)
 	end
-	if progress >= 1 then
-		self._reloadStart = nil
-	end
+	WeaponEvents.fire(
+		"AttachmentsChanged",
+		{ weaponId = weaponId, attachments = self:attachmentsOf(weaponId) }
+	)
 end
 
 -- ─── Input ──────────────────────────────────────────────────────────────────
@@ -202,9 +231,18 @@ function GunplayController:_bindInput()
 				self._adsToggled = not self._adsToggled
 			elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
 				self:_startReload()
+			elseif input.KeyCode == Enum.KeyCode.T then
+				self._machine:inspect(os.clock())
 			elseif input.KeyCode == Enum.KeyCode.B then
-				local modes = self:_weapon().FireModes
-				self._fireMode[self._weaponId] = (self._fireMode[self._weaponId] % #modes) + 1
+				local weaponId = self:_weaponId()
+				local weapon = self:_weapon()
+				if weaponId and weapon and #weapon.FireModes > 1 then
+					self._fireMode[weaponId] = (self._fireMode[weaponId] % #weapon.FireModes) + 1
+					WeaponEvents.fire(
+						"FireModeChanged",
+						{ weaponId = weaponId, mode = weapon.FireModes[self._fireMode[weaponId]] }
+					)
+				end
 			elseif input.KeyCode == Enum.KeyCode.ButtonY then
 				self:_cycle(1)
 			elseif loadoutKeys[input.KeyCode] then
@@ -237,7 +275,7 @@ end
 
 -- ─── Movement state ─────────────────────────────────────────────────────────
 -- Stance used for spread: "Stand", "Walk", "Sprint", "Crouch" or "Air".
-function GunplayController:_stance(dt: number, character: Model): (string, number, boolean)
+function GunplayController:_stance(dt: number, character: Model): (string, number, boolean, Vector3)
 	local movement = self._movement
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local velocity = if root then root.AssemblyLinearVelocity else Vector3.zero
@@ -263,14 +301,19 @@ function GunplayController:_stance(dt: number, character: Model): (string, numbe
 	else
 		stance = "Stand"
 	end
-	return stance, speed, grounded
+	return stance, speed, grounded, velocity
 end
 
 -- ─── Firing ─────────────────────────────────────────────────────────────────
-function GunplayController:_fire(camera: Camera)
+function GunplayController:_fire(camera: Camera, spreadNow: number): boolean
 	local weapon = self:_weapon()
-	local weaponId = self._weaponId
+	local weaponId = self:_weaponId() :: string
 	local now = os.clock()
+
+	-- The state machine spends the round (and refuses if it can't).
+	if not self._machine:fire(now) then
+		return false
+	end
 
 	self._shotCounter += 1
 	local shotId = self._shotCounter
@@ -282,7 +325,7 @@ function GunplayController:_fire(camera: Camera)
 		local choke = math.clamp(self._adsTime / weapon.ChokeTime, 0, 1) * self._ads
 		patternRadius = weapon.PatternRadius + (weapon.ChokeRadius - weapon.PatternRadius) * choke
 	end
-	local directions = Ballistics.shotDirections(weapon, aim, self._spread, patternRadius, self._rng)
+	local directions = Ballistics.shotDirections(weapon, aim, spreadNow, patternRadius, self._rng)
 
 	self._remotes.Fire:FireServer(weaponId, shotId, Workspace:GetServerTimeNow(), origin, directions)
 
@@ -309,20 +352,30 @@ function GunplayController:_fire(camera: Camera)
 	self:_playFireSound(weapon)
 
 	-- Recoil: the next entry of the pattern, plus a little randomness.
-	self._sprayIndex += 1
-	local pitch, yaw = Ballistics.recoilFor(weapon, self._sprayIndex)
+	local sprayIndex = self._machine.shotIndex
+	local pitch, yaw = Ballistics.recoilFor(weapon, sprayIndex)
 	local adsScale = 1 + (weapon.RecoilAdsScale - 1) * self._ads
-	pitch = (pitch + self._rng:NextNumber(-1, 1) * weapon.RecoilRandom[1]) * adsScale
-	yaw = (yaw + self._rng:NextNumber(-1, 1) * weapon.RecoilRandom[2]) * adsScale
+	local randomScale = weapon.RecoilRandomScale or 1
+	pitch = (pitch + self._rng:NextNumber(-1, 1) * weapon.RecoilRandom[1] * randomScale) * adsScale
+	yaw = (yaw + self._rng:NextNumber(-1, 1) * weapon.RecoilRandom[2] * randomScale) * adsScale
 	self._pendingRecoil += Vector2.new(pitch, yaw)
 
 	-- Hipfire bloom.
 	self._bloom = math.min(self._bloom + weapon.SpreadKick * (1 - self._ads), weapon.SpreadKickMax)
 
+	-- Visual kick on the gun (presentation only; the camera recoil above is gameplay).
 	self._viewmodel:kick(self._ads)
-	self._ammo[weaponId] -= 1
+	if self._viewmodel.onShot then
+		self._viewmodel:onShot({
+			weaponId = weaponId,
+			shotIndex = sprayIndex,
+			ammoLeft = self._machine:ammoOf(weaponId),
+			ads = self._ads,
+		})
+	end
 	self._lastShotTime = now
 	self._sprintBlockUntil = now + SPRINT_BLOCK_AFTER_FIRE
+	return true
 end
 
 -- Spent casing out of the ejection port. The shotgun throws its shell when the
@@ -358,16 +411,23 @@ function GunplayController:_playFireSound(weapon)
 	end)
 end
 
-function GunplayController:_updateFiring(camera: Camera, blocked: boolean)
+function GunplayController:_updateFiring(camera: Camera, blocked: boolean, spreadNow: number)
+	local machine = self._machine
 	local weapon = self:_weapon()
-	local weaponId = self._weaponId
+	local weaponId = self:_weaponId()
+	if not weapon or not weaponId then
+		return
+	end
 	local now = os.clock()
 	local interval = Ballistics.fireInterval(weapon)
 	local mode = weapon.FireModes[self._fireMode[weaponId]] or weapon.FireModes[1]
 
 	-- Pattern restarts once you stop firing for a moment.
 	if now - self._lastShotTime > interval + SPRAY_RESET_TIME then
-		self._sprayIndex = 0
+		machine:resetSpray()
+	end
+	if not self._triggerHeld then
+		machine:stopFire()
 	end
 
 	-- A quick click counts for a short moment (FIRE_BUFFER), so taps never get lost.
@@ -390,10 +450,14 @@ function GunplayController:_updateFiring(camera: Camera, blocked: boolean)
 		return
 	end
 
-	if self._ammo[weaponId] <= 0 then
-		-- Pulling the trigger on an empty mag reloads, like Apex.
-		self._triggerPressedAt = -math.huge
-		self:_startReload()
+	local canFire, reason = machine:canFire()
+	if not canFire then
+		if reason == "empty" then
+			-- Pulling the trigger on an empty mag reloads, like Apex.
+			self._triggerPressedAt = -math.huge
+			WeaponEvents.fire("Empty", { weaponId = weaponId })
+			self:_startReload()
+		end
 		return
 	end
 
@@ -403,14 +467,17 @@ function GunplayController:_updateFiring(camera: Camera, blocked: boolean)
 	if mode == "Single" then
 		if now >= self._nextFireTime and self._triggerPressedAt > self._lastShotTime then
 			self._triggerPressedAt = -math.huge
-			self:_fire(camera)
-			self._nextFireTime = now + interval
+			if self:_fire(camera, spreadNow) then
+				self._nextFireTime = now + interval
+			end
 		end
 	else
 		-- Automatic: catch up if the frame was long (keeps the real fire rate).
 		local shots = 0
-		while now >= self._nextFireTime and self._ammo[weaponId] > 0 and shots < 4 do
-			self:_fire(camera)
+		while now >= self._nextFireTime and shots < MAX_SHOTS_PER_FRAME do
+			if not self:_fire(camera, spreadNow) then
+				break
+			end
 			self._nextFireTime += interval
 			shots += 1
 			if not self._triggerHeld then
@@ -438,7 +505,8 @@ function GunplayController:_updateCamera(dt: number, camera: Camera)
 	local adsSensitivity = ratio * GunplayConfig.AdsSensitivityScale
 	UserInputService.MouseDeltaSensitivity = 1 + (adsSensitivity - 1) * eased
 
-	-- Recoil: feed the pending pattern kick into the camera quickly but smoothly.
+	-- Gameplay recoil: feed the pending pattern kick into the camera quickly but
+	-- smoothly. The remainder carries over, so the total is the same at any frame rate.
 	local alpha = 1 - math.exp(-RECOIL_APPLY_SPEED * dt)
 	local apply = self._pendingRecoil * alpha
 	self._pendingRecoil -= apply
@@ -450,8 +518,7 @@ function GunplayController:_updateCamera(dt: number, camera: Camera)
 		local magnitude = offset.Magnitude
 		if magnitude > 0 then
 			local step = math.min(magnitude, weapon.RecoilRecovery * dt)
-			local back = -offset / magnitude * step
-			apply += back
+			apply += -offset / magnitude * step
 		end
 	end
 	if weapon.RecoilRecovery > 0 then
@@ -480,33 +547,50 @@ function GunplayController:_aimStep(dt: number)
 	local camera = Workspace.CurrentCamera
 	local character = self._player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local machine = self._machine
 	-- A menu stage owns the camera (main menu, inspect, end lineup): no gun on screen, no firing.
 	local presenting = PresentationGate.active
 	if presenting or not camera or not character or not humanoid or humanoid.Health <= 0 then
+		-- Dead: no firing, no reload, no ADS until the next life (a new life gets
+		-- a fresh state machine). Still loading: just wait.
+		if humanoid and humanoid.Health <= 0 then
+			machine:disable("Death")
+		end
+		self._triggerHeld = false
+		self._pendingHits = {}
 		MovementModifiers.speedMultiplier = 1
 		MovementModifiers.sprintBlocked = false
 		UserInputService.MouseDeltaSensitivity = 1
 		self._viewmodel:setVisible(false)
 		return
 	end
+	local weapon = self:_weapon()
+	local weaponId = self:_weaponId()
+	if not weapon or not weaponId then
+		return
+	end
 	self._viewmodel:setVisible(true)
 
-	local weapon = self:_weapon()
 	local now = os.clock()
-	local stance, speed, grounded = self:_stance(dt, character)
+	machine:update(now)
+	local stance, speed, grounded, velocity = self:_stance(dt, character)
 	local mantling = self._movement ~= nil and self._movement.state == "Mantle"
-
-	self:_updateReload()
-	local reloading = self._reloadStart ~= nil
-	local drawing = self:_isDrawing()
+	local state = machine.state
+	local reloading = state == "Reloading"
+	local drawing = state == "Equipping"
 
 	-- ADS: hold or toggle; not while reloading, drawing or mantling.
 	local wantsAds = if GunplayConfig.AdsToggle then self._adsToggled else self._adsHeld
-	local canAds = wantsAds and not reloading and not drawing and not mantling
+	local canAds = wantsAds and not reloading and not drawing and not mantling and state ~= "Disabled"
 	if canAds then
+		machine:cancelInspect()
 		self._ads = math.min(1, self._ads + dt / weapon.AdsInTime)
 	else
 		self._ads = math.max(0, self._ads - dt / weapon.AdsOutTime)
+	end
+	if canAds ~= self._adsActive then
+		self._adsActive = canAds
+		WeaponEvents.fire("AdsChanged", { weaponId = weaponId, aiming = canAds })
 	end
 	if self._ads >= 1 then
 		self._adsTime += dt
@@ -526,14 +610,14 @@ function GunplayController:_aimStep(dt: number)
 	self._spread += (target - self._spread) * math.clamp(dt * GunplayConfig.SpreadBlendSpeed, 0, 1)
 	self._bloom = math.max(0, self._bloom - weapon.SpreadRecovery * dt)
 	local spreadNow = self._spread + self._bloom * (1 - self._ads)
+	self._spreadNow = spreadNow
 
-	-- Fire.
-	local blocked = reloading or drawing or mantling
-	local savedSpread = self._spread
-	self._spread = spreadNow
-	self:_updateFiring(camera, blocked)
-	self._spread = savedSpread
-
+	-- Fire (mantling lowers the gun but doesn't cancel a reload, like Apex).
+	-- No firing in the drop ship or while skydiving (the server checks too).
+	local flags = MatchShared.CharacterAttributes
+	local noFire = character:GetAttribute(flags.InShip) == true
+		or character:GetAttribute(flags.Skydiving) == true
+	self:_updateFiring(camera, mantling or noFire, spreadNow)
 	self:_updateCamera(dt, camera)
 
 	-- Send this frame's hits in one message.
@@ -543,6 +627,8 @@ function GunplayController:_aimStep(dt: number)
 	end
 
 	-- HUD.
+	state = machine.state
+	local reloadProgress, reloadEmpty = machine:reloadProgress(now)
 	local viewport = camera.ViewportSize
 	local halfAngle = math.rad(spreadNow / 2)
 	if weapon.PelletPattern then
@@ -550,27 +636,44 @@ function GunplayController:_aimStep(dt: number)
 	end
 	local radiusPx = math.tan(halfAngle) / math.tan(math.rad(camera.FieldOfView) / 2) * viewport.Y / 2
 	local modes = weapon.FireModes
+	local ammo = machine:ammoOf(weaponId)
 	self._hud:update({
 		spreadRadiusPx = radiusPx,
 		ads = self._ads,
 		lowered = mantling or drawing,
-		ammo = self._ammo[self._weaponId],
+		ammo = ammo,
 		magSize = weapon.MagSize,
+		weaponId = weaponId,
 		weaponName = weapon.DisplayName,
-		fireMode = string.upper(modes[self._fireMode[self._weaponId]] or modes[1]),
+		fireMode = string.upper(modes[self._fireMode[weaponId]] or modes[1]),
 		canToggleMode = #modes > 1,
-		reloadProgress = self:_reloadProgress(),
+		reloadProgress = reloadProgress,
+		state = state,
 	})
 
+	-- What the viewmodel needs this frame. Field names are a contract with the
+	-- viewmodel thread: add fields, don't rename them.
+	local movement = self._movement
 	self._frameInfo = {
 		ads = self._ads,
-		sprinting = self._movement ~= nil and self._movement.sprinting and now >= self._raiseUntil,
+		sprinting = movement ~= nil and movement.sprinting and now >= self._raiseUntil,
 		lowered = mantling,
 		moveSpeed = speed,
 		grounded = grounded,
-		drawProgress = math.clamp((now - self._drawStart) / weapon.DrawTime, 0, 1),
-		reloadProgress = self:_reloadProgress(),
-		reloadEmpty = self._reloadEmpty,
+		drawProgress = machine:drawProgress(now),
+		reloadProgress = reloadProgress,
+		reloadEmpty = reloadEmpty,
+		inspectProgress = machine:inspectProgress(now),
+		state = state,
+		weaponId = weaponId,
+		ammo = ammo,
+		magSize = weapon.MagSize,
+		firing = state == "Firing",
+		movementState = if movement then movement.state else "Ground",
+		velocity = velocity,
+		crouching = movement ~= nil and movement.crouching == true,
+		swayScale = weapon.SwayScale or 1,
+		reticle = weapon.Reticle,
 	}
 end
 
@@ -582,13 +685,39 @@ function GunplayController:_viewmodelStep(dt: number)
 	self._projectiles:step(dt)
 end
 
+-- Read-only snapshot for debug panels and the training range.
+function GunplayController:debugSnapshot()
+	local weaponId = self:_weaponId()
+	local weapon = self:_weapon()
+	return {
+		state = self._machine.state,
+		weaponId = weaponId,
+		spread = self._spreadNow or 0,
+		sprayIndex = self._machine.shotIndex,
+		ads = self._ads,
+		ammo = if weaponId then self._machine:ammoOf(weaponId) else 0,
+		magSize = if weapon then weapon.MagSize else 0,
+		attachments = if weaponId then self:attachmentsOf(weaponId) else {},
+	}
+end
+
 function GunplayController:start()
 	local function onCharacter(character: Model)
+		-- Fresh weapon state on every life: full mags, first weapon drawn.
+		self:_newMachine()
 		self:_resetState()
+		self._machine:refill(GunplayConfig.Loadout)
 		self._projectiles:setLocalCharacter(character)
-		self._weaponId = nil
-		self:_equip(GunplayConfig.Loadout[1])
 		self._frameInfo = nil
+		self:_equip(GunplayConfig.Loadout[1])
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.Died:Connect(function()
+				if self._player.Character == character then
+					self._machine:disable("Death")
+				end
+			end)
+		end
 	end
 	if self._player.Character then
 		task.spawn(onCharacter, self._player.Character)
@@ -601,6 +730,8 @@ function GunplayController:start()
 		self._connections,
 		self._remotes.HitConfirmed.OnClientEvent:Connect(function(confirms)
 			self._hud:onHitsConfirmed(confirms)
+			WeaponEvents.fire("HitConfirmed", { confirms = confirms })
+			self:_shieldEffects(confirms)
 		end)
 	)
 	table.insert(
@@ -612,8 +743,25 @@ function GunplayController:start()
 	table.insert(
 		self._connections,
 		self._remotes.AmmoCorrected.OnClientEvent:Connect(function(weaponId, ammo)
-			if self._ammo[weaponId] ~= nil and type(ammo) == "number" then
-				self._ammo[weaponId] = ammo
+			if GunplayConfig.Weapons[weaponId] and type(ammo) == "number" then
+				self._machine:setAmmo(weaponId, ammo)
+			end
+		end)
+	)
+	table.insert(
+		self._connections,
+		self._remotes.Rejected.OnClientEvent:Connect(function(weaponId, reason, count)
+			WeaponEvents.fire("Rejected", { weaponId = weaponId, reason = reason, count = count or 1 })
+			if self._hud.onRejected then
+				self._hud:onRejected(reason, count or 1)
+			end
+		end)
+	)
+	table.insert(
+		self._connections,
+		self._remotes.AttachmentsApplied.OnClientEvent:Connect(function(weaponId, selection, ammo)
+			if type(weaponId) == "string" and type(selection) == "table" then
+				self:_applyAttachments(weaponId, selection, if type(ammo) == "number" then ammo else nil)
 			end
 		end)
 	)
@@ -651,6 +799,29 @@ function GunplayController:destroy()
 	MovementModifiers.speedMultiplier = 1
 	MovementModifiers.sprintBlocked = false
 	UserInputService.MouseDeltaSensitivity = 1
+end
+
+-- Shield VFX for confirmed hits (shooter's screen): glow + sparks in the
+-- shield tier's color, and a burst when the shield breaks.
+function GunplayController:_shieldEffects(confirms: any)
+	if type(confirms) ~= "table" then
+		return
+	end
+	local effects = self._projectiles:effects()
+	for _, confirm in confirms do
+		if type(confirm) ~= "table" or typeof(confirm.target) ~= "Instance" then
+			continue
+		end
+		if typeof(confirm.position) ~= "Vector3" or (tonumber(confirm.shieldDamage) or 0) <= 0 then
+			continue
+		end
+		local tier = GunplayConfig.ShieldTiers[confirm.tierBefore or 0] or GunplayConfig.ShieldTiers[0]
+		if confirm.shieldBroken then
+			effects:shieldBreak(confirm.target, confirm.position, tier.Color)
+		else
+			effects:shieldHit(confirm.target, confirm.position, tier.Color)
+		end
+	end
 end
 
 return GunplayController

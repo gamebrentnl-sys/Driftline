@@ -2,7 +2,8 @@
 	Server entry point.
 	- Applies world settings from MovementConfig.
 	- Builds the greybox movement test course.
-	- Starts gunplay (hit validation, damage) and builds the firing range.
+	- Starts gunplay (hit validation, damage), builds the firing range and puts
+	  training dummies in the Coil Station interior.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,3 +19,4 @@ Greybox.build()
 
 GunplayServer.start()
 FiringRange.build(GunplayServer.registerCharacter)
+FiringRange.buildCoilStation(GunplayServer.registerCharacter)

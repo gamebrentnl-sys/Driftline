@@ -1,7 +1,41 @@
 # Changelog (main)
 
+<<<<<<< HEAD
 ## Frontend and presentation (thread "Build Driftline main menu and presentation")
 - Loading screen with real steps and an escape hatch; main menu in a 3D operations hangar; legend staging with procedural poses and intros; weapon inspect on a plinth using the in-game models; match intro band; end-of-match lineup with real stats (new server MatchStats); brand system. See docs/FRONTEND.md.
+=======
+## PR 24 — Kestrel hero character, third-person animation layers, roster
+- Kestrel third-person body + hard-surface armor on the R15 rig (Blender FBX, 65 meshes), welded at runtime by HeroArmor; R15 parts only made transparent, hitboxes unchanged.
+- Kestrel first-person hands/forearms FBX for the per-hero arms convention.
+- CharacterPresentation: aim pitch, lean, landing dip, air tuck, mantle reach (springs, no accumulation); PoseNet/PoseRelay cosmetic replication.
+- docs/characters: art bible, roster (9 heroes), Kestrel sheet, portraits/icons spec.
+
+## PR 14 — Hero palette data
+- HeroVisuals.luau and first-person glove/sleeve specs.
+
+## PR 26 — Shield hit and break effects
+- Shooter sees the target glow in its shield tier's color with colored sparks on every shield
+  hit, and a flash, expanding ring, shards and a light pulse when the shield breaks.
+  Tuning in GunplayConfig.Effects (ShieldFlashTime, ShieldFlashFill, ShieldHitSparks,
+  ShieldBreakShards, ShieldBreakTime).
+- Ability tells: sonar ping, Tideline wave and Tailwind streak get spark bursts, light pulses
+  and a glowing ground edge ring. Timing and radius unchanged.
+
+## PR 25 — Benchmark interior, smoke tests, review renders, preset picker
+- Coil Station: entry corridor (low ceiling, recessed light channel, guide strips, pipe runs,
+  cable tray), animated sliding doors on every opening (leaves never collide), hero reactor
+  replacing the front coil, observation windows from the control room, dark skirting strips.
+- Shadow-casting lights cut from 60 to 32 (fills no longer cast shadows).
+- Two layout bugs fixed (negative part sizes over the control room door and corridor end).
+- Luau smoke test on a Roblox API mock (tools/luau-smoke) and Blender review renders of the
+  interior (tools/blender/render_interior.py, docs/renders/coil_station/).
+- Graphics preset picker in the settings menu: GraphicsQuality.SupportsPlayerChoice.
+
+## PR 15 — PBR material library
+- 12 procedural tileable PBR sets, swatch FBX, Studio command-bar script for MaterialVariants, MaterialLibrary module (falls back to built-in materials until imported), SciFiKit uses it, asset registry.
+
+## PR 12 — Tracking documents
+>>>>>>> origin/main
 
 ## PR 11 — Rendering foundation
 - Frontier default lighting preset, clouds, interior lighting zones, Low/Medium/High/Ultra/Cinematic presets.

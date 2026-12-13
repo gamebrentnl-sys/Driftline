@@ -1,0 +1,17 @@
+  RightHand_Glove          1464 tris
+  RightHand_Armor           324 tris
+  RightHand_Accent           44 tris
+  RightHand_Rubber           76 tris
+  RightForearm_Sleeve       296 tris
+  RightForearm_Trim          20 tris
+  RightForearm_Armor        108 tris
+  LeftHand_Glove           1536 tris
+  LeftHand_Armor            324 tris
+  LeftHand_Accent            44 tris
+  LeftHand_Rubber            76 tris
+  LeftForearm_Sleeve        296 tris
+  LeftForearm_Trim           20 tris
+  LeftForearm_Armor         120 tris
+  LeftForearm_Energy         12 tris
+  LeftForearm_Accent         44 tris
+  TOTAL                    4804 tris in 16 meshes
