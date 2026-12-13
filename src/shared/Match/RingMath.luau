@@ -151,6 +151,113 @@ function RingMath.buildSchedule(
 	return phases
 end
 
+--[[
+	Builds the schedule BACKWARDS from an end zone (Apex-style): the final point is `endPoint`, and
+	each earlier ring is placed so it contains the next one. `isValid(center, radius)` can reject
+	rings (for example under 60% playable ground). Ring 0 (the start) is the map centre as in the
+	forward builder. Returns nil if no valid chain was found (the caller falls back to buildSchedule).
+	Containment guarantee: |c_k - c_(k+1)| + r_(k+1) <= r_k.
+]]
+function RingMath.buildScheduleBackward(
+	rng: Random,
+	rounds: { RoundConfig },
+	mapCenter: Vector2,
+	mapSize: number,
+	startRadiusScale: number,
+	edgeBias: number,
+	hiddenTime: number,
+	timeScale: number,
+	endPoint: Vector2,
+	isValid: ((Vector2, number) -> boolean)?
+): { Phase }?
+	local half = mapSize / 2
+	local count = #rounds
+	local radii = table.create(count, 0)
+	for index, round in rounds do
+		radii[index] = round.Diameter * mapSize / 2
+	end
+	local centers = table.create(count, endPoint)
+	local nextCenter = endPoint
+	local nextRadius = 0
+	for k = count, 1, -1 do
+		local radius = radii[k]
+		local room = math.max(radius - nextRadius, 0)
+		local inset = math.min(radius * edgeBias, half * 0.9)
+		local limit = half - inset
+		local chosen: Vector2? = nil
+		for _ = 1, 30 do
+			-- Pull the ring towards the map centre so the match keeps moving inwards.
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local random = Vector2.new(math.cos(angle), math.sin(angle))
+			local toward = mapCenter - nextCenter
+			local pull = if toward.Magnitude > 1e-3 then toward.Unit else Vector2.zero
+			local mix = random * 0.5 + pull * 0.5
+			local direction = if mix.Magnitude > 1e-3 then mix.Unit else random
+			local candidate = nextCenter + direction * room * rng:NextNumber(0.3, 0.9)
+			local offset = candidate - mapCenter
+			local insideMap = math.abs(offset.X) <= limit and math.abs(offset.Y) <= limit
+			if insideMap and (isValid == nil or isValid(candidate, radius)) then
+				chosen = candidate
+				break
+			end
+		end
+		if not chosen then
+			-- Concentric fallback if that is valid.
+			local offset = nextCenter - mapCenter
+			local insideMap = math.abs(offset.X) <= limit and math.abs(offset.Y) <= limit
+			if insideMap and (isValid == nil or isValid(nextCenter, radius)) then
+				chosen = nextCenter
+			else
+				return nil
+			end
+		end
+		centers[k] = chosen
+		nextCenter = chosen
+		nextRadius = radius
+	end
+
+	local first: Circle = { center = mapCenter, radius = half * math.sqrt(2) * startRadiusScale }
+	local phases: { Phase } = {}
+	table.insert(phases, {
+		kind = "Hidden",
+		round = 0,
+		duration = hiddenTime * timeScale,
+		damage = if rounds[1] then rounds[1].Damage else 0,
+		from = first,
+		to = first,
+	})
+	local current = first
+	for index, round in rounds do
+		local nextCircle: Circle = { center = centers[index], radius = radii[index] }
+		table.insert(phases, {
+			kind = "Preview",
+			round = index,
+			duration = round.Wait * timeScale,
+			damage = round.Damage,
+			from = current,
+			to = nextCircle,
+		})
+		table.insert(phases, {
+			kind = "Closing",
+			round = index,
+			duration = round.Close * timeScale,
+			damage = round.Damage,
+			from = current,
+			to = nextCircle,
+		})
+		current = nextCircle
+	end
+	table.insert(phases, {
+		kind = "Closed",
+		round = count,
+		duration = math.huge,
+		damage = if count > 0 then rounds[count].Damage else 0,
+		from = current,
+		to = current,
+	})
+	return phases
+end
+
 -- The circle players are measured against during a phase, `elapsed` seconds in.
 function RingMath.circleAt(phase: Phase, elapsed: number): Circle
 	if phase.kind == "Closing" and phase.duration > 0 then

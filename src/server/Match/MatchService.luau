@@ -31,6 +31,8 @@ local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
 local MovementHandoff = require(ReplicatedStorage.Shared.Match.MovementHandoff)
 local RingMath = require(ReplicatedStorage.Shared.Match.RingMath)
+local EndZones = require(script.Parent.EndZones)
+local OutOfBounds = require(script.Parent.OutOfBounds)
 local Roster = require(script.Parent.Roster)
 local Ring = require(script.Parent.Ring)
 local DropShip = require(script.Parent.DropShip)
@@ -394,18 +396,25 @@ function MatchService:_runMatch()
 	-- Ring
 	local map = MatchConfig.Map
 	local ringConfig = MatchConfig.Ring
-	local phases = RingMath.buildSchedule(
-		rng,
-		ringConfig.Rounds,
-		RingMath.flat(map.Center),
-		MatchConfig.studs(map.SizeMeters),
-		ringConfig.StartRadiusScale,
-		ringConfig.EdgeBias,
-		ringConfig.HiddenTime,
-		settings.ringTimeScale,
-		nil
-	)
+	-- Backward schedule from an end zone when the map has them; the forward builder is the fallback.
+	local phases = EndZones.buildSchedule(rng, settings)
+	if not phases then
+		phases = RingMath.buildSchedule(
+			rng,
+			ringConfig.Rounds,
+			RingMath.flat(map.Center),
+			MatchConfig.studs(map.SizeMeters),
+			ringConfig.StartRadiusScale,
+			ringConfig.EdgeBias,
+			ringConfig.HiddenTime,
+			settings.ringTimeScale,
+			nil
+		)
+	end
 	self.ring = Ring.new(self.folder, phases)
+	self.oob = OutOfBounds.new(function(combatant)
+		self:_eliminateCombatant(combatant, "OutOfBounds")
+	end)
 	self.ring:start(ringConfig.TickInterval)
 
 	-- Drop ship
@@ -438,6 +447,7 @@ function MatchService:_runMatch()
 		if self.state == States.Dropping and self.ship:isFinished() then
 			self:_setState(States.Playing, nil)
 		end
+		self.oob:update(now, roster:aliveCombatants())
 		self.spectate:update()
 		self:_checkForEnd()
 		task.wait(UPDATE_INTERVAL)

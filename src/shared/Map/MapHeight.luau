@@ -943,6 +943,57 @@ function MapHeight.riverWidthAt(z: number): number
 	return riverWidthAt(z)
 end
 
+-- True where a squad can stand and fight: inside the square, not over the inlet or harbour basin water,
+-- not on a slope steeper than the walk limit, not on the boundary ridges, not inside an out-of-bounds box.
+function MapHeight.isPlayable(x: number, z: number): boolean
+	local half = MapLayout.Half
+	if math.abs(x) > half or math.abs(z) > half then
+		return false
+	end
+	local h, _, water = MapHeight.sample(x, z)
+	if h > 200 then
+		return false
+	end
+	if water then
+		for _, box in { MapLayout.Inlet, MapLayout.Basin } do
+			if MapLayout.insideBox(box, x, 0, z) then
+				return false
+			end
+		end
+	end
+	if MapHeight.slopeAt(x, z, 4) > MapConfig.WalkableSlope then
+		return false
+	end
+	for _, box in MapLayout.OutOfBounds do
+		if MapLayout.insideBox(box, x, h, z) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Share (0..1) of a circle that is playable, from `samples` points: the centre plus three rings.
+function MapHeight.playableShare(cx: number, cz: number, radius: number, samples: number?): number
+	local total = samples or 64
+	local perRing = math.floor((total - 1) / 3)
+	local good, count = 0, 0
+	local function test(x: number, z: number)
+		count += 1
+		if MapHeight.isPlayable(x, z) then
+			good += 1
+		end
+	end
+	test(cx, cz)
+	for ring = 1, 3 do
+		local r = radius * ring / 3
+		for i = 0, perRing - 1 do
+			local angle = i / perRing * math.pi * 2 + ring * 0.37
+			test(cx + math.cos(angle) * r, cz + math.sin(angle) * r)
+		end
+	end
+	return good / count
+end
+
 -- Number of outcrops created so far (call after sampling the whole map; used by map_check).
 function MapHeight.outcropCount(): number
 	return outcropCount

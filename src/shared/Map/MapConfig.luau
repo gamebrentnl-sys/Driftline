@@ -80,6 +80,10 @@ MapConfig.Road = {
 MapConfig.WalkableSlope = 45.6 -- matches MovementConfig
 MapConfig.Bridge = { DeckThickness = 2, RailHeight = 3.5, PierSpacing = 30 }
 
+-- ─── Ring and out of bounds ─────────────────────────────────────────────────
+MapConfig.EndZoneMinPlayableShare = 0.6 -- every ring keeps at least this share of playable ground
+MapConfig.OOB = { Countdown = 15, CeilingY = 260, CheckInterval = 0.5 }
+
 -- Streaming radius is set in default.project.json; kept here for documentation.
 MapConfig.Streaming = { TargetRadius = 1024, MinRadius = 64 }
 

@@ -357,8 +357,65 @@ MapLayout.Landforms = {
 -- Walls and tunnels cut out of the terrain later (P4, P6, P7, P9). Oriented boxes.
 MapLayout.TerrainVoids = {} :: { Void }
 -- Filled by the ring package (P0-C).
-MapLayout.EndZones = {} :: { EndZone }
-MapLayout.OutOfBounds = {} :: { Box }
+-- Final-circle candidates (docs/specs/map/p0c-ring-endzones.md section 4), numbered 1-36 in this order.
+MapLayout.EndZones = {
+	{ x = -560, z = -260, kind = "Ridge", weight = 1 },
+	{ x = -790, z = 330, kind = "Ridge", weight = 1 },
+	{ x = -910, z = 600, kind = "Ridge", weight = 1 },
+	{ x = 1160, z = -1210, kind = "Ridge", weight = 1 },
+	{ x = 1120, z = -90, kind = "Ridge", weight = 1 },
+	{ x = 850, z = -440, kind = "Ridge", weight = 1 },
+	{ x = 1330, z = 1690, kind = "Ridge", weight = 1 },
+	{ x = -900, z = -700, kind = "Field", weight = 1 },
+	{ x = -1400, z = 300, kind = "Field", weight = 1 },
+	{ x = -480, z = 1320, kind = "Field", weight = 1 },
+	{ x = 320, z = -700, kind = "Field", weight = 1 },
+	{ x = 700, z = -1000, kind = "Field", weight = 1 },
+	{ x = 0, z = -1000, kind = "Field", weight = 1 },
+	{ x = -1650, z = 1100, kind = "Field", weight = 1 },
+	{ x = 200, z = 1700, kind = "Field", weight = 1 },
+	{ x = 900, z = 1700, kind = "Field", weight = 1 },
+	{ x = 1300, z = 250, kind = "Field", weight = 1 },
+	{ x = 1450, z = -1500, kind = "Field", weight = 1 },
+	{ x = -1700, z = -1550, kind = "Field", weight = 1 },
+	{ x = -1000, z = -450, kind = "Field", weight = 1 },
+	{ x = -300, z = 550, kind = "Field", weight = 1 },
+	{ x = 650, z = -1650, kind = "Field", weight = 1 },
+	{ x = 600, z = 820, kind = "Canal", weight = 1 },
+	{ x = 920, z = 560, kind = "Canal", weight = 1 },
+	{ x = 150, z = 820, kind = "Canal", weight = 1 },
+	{ x = -230, z = -1500, kind = "Quarry", weight = 0.5 },
+	{ x = 1930, z = -100, kind = "Coast", weight = 1 },
+	{ x = 1950, z = 1450, kind = "Coast", weight = 1 },
+	{ x = 1880, z = -1250, kind = "Coast", weight = 1 },
+	{ x = -1200, z = 640, kind = "Compound", weight = 0.7 },
+	{ x = -1050, z = -1160, kind = "Compound", weight = 0.7 },
+	{ x = 1640, z = -760, kind = "Compound", weight = 0.7 },
+	{ x = 1250, z = 830, kind = "Compound", weight = 0.7 },
+	{ x = -1760, z = -250, kind = "Compound", weight = 0.7 },
+	{ x = -600, z = 260, kind = "Compound", weight = 0.7 },
+	{ x = 760, z = 1480, kind = "Compound", weight = 0.7 },
+} :: { EndZone }
+-- Out-of-bounds volumes (local studs; minY / maxY in local height). Standing in one starts a 15 s countdown.
+MapLayout.OutOfBounds = {
+	{ minX = -3500, maxX = -1950, minZ = -3500, maxZ = 3500, minY = 120, maxY = 2000 }, -- west uplands above the cliff line
+	{ minX = -3500, maxX = -1240, minZ = 2000, maxZ = 3500, minY = 120, maxY = 2000 }, -- north ridge, west of the gorge
+	{ minX = -960, maxX = 3500, minZ = 2000, maxZ = 3500, minY = 120, maxY = 2000 }, -- north ridge, east of the gorge
+	{ minX = 2143, maxX = 3500, minZ = -3500, maxZ = 3500 }, -- the sea and everything east of the beach
+	{ minX = -3500, maxX = 3500, minZ = -3500, maxZ = -2143 }, -- south of the square
+	{ minX = -3500, maxX = 3500, minZ = 2143, maxZ = 3500 }, -- north of the square
+	{ minX = -3500, maxX = -2143, minZ = -3500, maxZ = 3500 }, -- west of the square
+	{ minX = -3500, maxX = 3500, minZ = -3500, maxZ = 3500, minY = 260, maxY = 5000 }, -- above the ceiling
+} :: { Box }
+-- Boxes are tested with `MapLayout.insideBox`.
+function MapLayout.insideBox(box: Box, x: number, y: number, z: number): boolean
+	return x >= box.minX
+		and x <= box.maxX
+		and z >= box.minZ
+		and z <= box.maxZ
+		and (box.minY == nil or y >= box.minY)
+		and (box.maxY == nil or y <= box.maxY)
+end
 
 -- ─── Ziplines and balloons (full-map sections 5.4 and 5.5; P0-B builds them) ─
 MapLayout.Ziplines = {
