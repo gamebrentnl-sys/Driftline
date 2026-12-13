@@ -1,7 +1,7 @@
 # Architecture
 
-How Driftline's code is put together, read from the actual source on `main` (commit `226eced`,
-2026-12-13). About 19,800 lines of Luau in 102 files. Subsystem details live in the docs next to
+How Driftline's code is put together, read from the actual source on `main` (commit `1c25285`,
+2026-12-13). About 25,400 lines of Luau in 123 files, plus headless tests in `tests/`. Subsystem details live in the docs next to
 this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 [legends-and-abilities.md](../legends-and-abilities.md), [match-loop.md](../match-loop.md),
 [ASSET_IMPORT.md](../ASSET_IMPORT.md), [HUD.md](../HUD.md), and the README (movement and gunplay).
@@ -15,8 +15,11 @@ this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 - **Everything in the world is built by code on Play.** Nothing in `Workspace` is saved in the
   place file, so the repo is the source of truth. Exception: imported meshes, which live in the
   place under `ReplicatedStorage.DriftlineAssets` (see ASSET_IMPORT.md).
-- **CI** (`.github/workflows/ci.yml`): `stylua --check src`, `selene src` (warnings fail too),
-  `rojo build`. No runtime tests yet.
+- **CI** (`.github/workflows/ci.yml`): job 1 `stylua --check src tests`, `selene src` (warnings fail
+  too), `rojo build`; job 2 builds the place and runs `lune run tests/run` (unit specs in
+  `tests/specs/`), `tests/run_security_tests.luau` and `tests/static/analyze.sh`.
+- **Headless smoke test**: `tools/luau-smoke/` builds the Coil Station with a Roblox mock and dumps
+  it, so world code can be checked without Studio.
 - **Blender**: `tools/blender/` scripts build meshes headlessly; FBX goes to `assets/models/`.
 
 ## Entry points (scripts that run on their own)
@@ -33,6 +36,9 @@ this folder: [GRAPHICS.md](../GRAPHICS.md), [MAP.md](../MAP.md),
 | `MatchMain.client` | client | Drop ship view, skydive, ring, match HUD |
 | `AbilitiesMain.client` | client | `AbilityController` (input, prediction, HUD, legend select) |
 | `Graphics.client` | client | Quality tier, preset re-apply, decor hiding, zone lighting, FPS watchdog, `[`/`]` test keys |
+| `MenuMain.client` | client | In-game menu (P / Select): Legends, Arsenal, Settings; styled interaction prompts |
+| `SecurityMain.server` | server | Movement monitor, per-player security state cleanup, security self-test (Studio + attribute only) |
+| `SecurityProbe.client` | client | Sends bad requests to our own remotes; runs **only** in Studio with `Workspace.DriftlineSecurityTests = true` |
 
 Scripts start in no guaranteed order. Cross-system links therefore go through small shared
 modules (below) or `WaitForChild`, never through globals.
@@ -47,7 +53,9 @@ modules (below) or `WaitForChild`, never through globals.
 | Match loop | `Match/MatchService`, `Ring`, `DropShip`, `Roster`, `Arena`, `Dummies`, `DamageInterface` | `Match/DropClient`, `SkydiveClient`, `RingClient`, `OrbitCamera`, `MatchHud` | `Match/MatchConfig`, `MatchShared`, `RingMath`, `MovementHandoff` | match (done) |
 | Graphics | `Graphics.server`, `Lookdev` | `Graphics.client`, `Rendering/ZoneLighting` | `Graphics/LightingPresets`, `LightingApplier`, `LightingZones`, `GraphicsQuality` | gfx |
 | World | `MapSlice/*`, `Interior/SciFiKit`, `Interior/CoilStation`, `Greybox` | — | — | world, gfx |
-| HUD | — | `Hud/HudStyle`, `Minimap`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
+| HUD + menu | — | `Hud/HudStyle`, `Minimap`, `MapZones`, `Compass`, `Vitals`, `WeaponPanel`, `Icons`, `Locations`, `Prompts`; `Menu/Menu`, `MenuKit`, `Settings`; restyled `GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud` (F3) | `Hud/HudConfig` | hud |
+| Security | `Security/RemoteGuard`, `SecurityConfig`, `MovementMonitor`, `MovementCheck`, `SelfTest`; `Gunplay/HitValidation` | `SecurityProbe` (Studio only) | — | net |
+| Materials | — | — | `Graphics/MaterialLibrary` (uses MaterialVariants if imported, else built-in materials) | gfx |
 
 ## Cross-system interfaces (keep these stable)
 
@@ -72,13 +80,14 @@ modules (below) or `WaitForChild`, never through globals.
 | ability remotes (`AbilityRemotes`) | `Request`, `Debug` (legend select + test cheats) | `Result`, `Reveal`, `Effect` |
 | `ReplicatedStorage.DriftlineMatch.MatchRemote` | (see match-loop.md) | (see match-loop.md) |
 
-No `RemoteFunction`s. The networking thread is writing the full remote inventory with argument
-validation and rate limits (backlog N-01, N-02).
+No `RemoteFunction`s. Every client→server remote goes through `Security/RemoteGuard` (argument
+types, ranges, rate limits); the full inventory is in [NETWORK_SECURITY.md](../NETWORK_SECURITY.md).
 
 ## Authority model
 
-- **Movement**: client-owned. The client moves its own Humanoid; the server does not validate
-  movement yet. `Workspace.AuthorityMode` must stay off until a Server Authority port (N-05).
+- **Movement**: client-owned. The client moves its own Humanoid; the server's `MovementMonitor`
+  watches speeds with tolerances for slides and abilities and puts a player back to the last
+  good position if they are impossible. `Workspace.AuthorityMode` must stay off until a Server Authority port (N-05).
 - **Shooting**: client decides what it hit (so what you see is what you hit); the server checks
   ammo, fire rate, the bullet path, walls, and lag-compensated target position (≤ 0.45 s rewind)
   before `Combat.applyDamage`.
@@ -97,6 +106,9 @@ validation and rate limits (backlog N-01, N-02).
 - **ScreenGuis**: each system still makes its own (`GunplayHud`, `AbilityHud`, `MatchHud`, `DebugHud`,
   legend select, graphics toast), but they share one look through `client/Hud/HudStyle` and
   `shared/Hud/HudConfig` (PR 16). Player settings are `DL_*` attributes on the LocalPlayer.
+- **In-game menu**: frees the mouse with `Modal`. It sets `DL_MenuOpen` (and `DL_MenuClosedAt` on
+  close) on the LocalPlayer; gameplay input handlers must ignore input while it is open
+  (abilities and movement do; gunplay is being fixed).
   Keep `ResetOnSpawn = false`.
 - **Minimap**: draws the footprint of every part under `Workspace.DriftlineArena`. Parts that
   shouldn't appear need `DriftlineMinimapIgnore = true` or the `DriftlineDecor` tag. Areas come
