@@ -94,3 +94,23 @@ Until texture sets exist, looks map to built-in materials: Suit -> Fabric, Armor
 SmoothPlastic/Metal/DiamondPlate per hero, Rubber -> Rubber, Energy -> Neon, Visor -> Glass. With
 textures: SurfaceAppearance (Color, Normal, Roughness, Metalness), fabrics roughness 0.75-0.9
 and metalness 0; skin never metallic; armor 0.35-0.5 roughness.
+
+## Standard Driftline body (decision D1, task C3)
+
+Every player has the same body: default R15 proportions, all Humanoid body scales fixed
+(`BodyHeightScale/WidthScale/DepthScale/HeadScale = 1`, `BodyTypeScale/BodyProportionScale = 0`).
+Hero meshes (`HeroBody`, `HeroArmor`) therefore fit exactly and hitboxes are equal for everyone.
+
+- `Shared.Characters.StandardBody`: the fixed scales and `hitboxSize(limb, liveSize, padding)`.
+- `Server.Characters.StandardBodyService`: on spawn and again on `CharacterAppearanceLoaded`
+  (when the avatar's own scales land) sets the scale NumberValues to the standard. Server only.
+- `Server.Gunplay.Hitboxes`: box sizes come from the standard limb size (ReferenceRig) times
+  `HitboxPadding`, never from the player's live limbs, so even a failed or late enforcement cannot
+  enlarge a hitbox. Dummies (empty HumanoidDescription) already match.
+- Joint positions: the runtime keeps Roblox's own R15 joints; the natural-fit table in
+  `docs/characters/HUMAN_BASE.md` is what the skinned `Body_*` meshes (C1/C2) are authored against.
+- Only the scales are forced. Clothes and accessories stay (HeroArmor hides the avatar once a
+  hero is imported). The lobby uses the same characters, so the lobby lineup is also standard
+  scale but still avatar-dressed.
+- Not covered: R6 avatars (set the place's Avatar Type to R15 in Studio game settings).
+- Test: `tests/specs/StandardBody.spec.luau` (two mock avatars give identical hitbox sizes).
