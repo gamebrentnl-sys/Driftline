@@ -147,7 +147,7 @@ MapLayout.Locations = {
 	loc("Saltworks", -1180, -1070, 4, 200, "Medium", "Mid", "Flat", "Sand", { 196, 186, 160 }, true),
 	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, true),
 	loc("Relay Ridge", 1070, -1290, 20, 160, "Minor", "Low", "Custom", "Rock", { 120, 140, 170 }, false),
-	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, false),
+	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, true),
 	loc("Gannet Point", 1500, 1850, 30, 170, "Medium", "Mid", "Flat", "Rock", { 160, 170, 180 }, false),
 	loc("Headwater", -1150, 1750, 6, 160, "Minor", "Low", "Custom", "Concrete", { 140, 160, 150 }, false),
 	loc("Copperline", 600, 1350, 12, 140, "Minor", "Low", "Flat", "Ground", { 170, 140, 110 }, false),

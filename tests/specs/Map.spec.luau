@@ -90,8 +90,9 @@ return function(t, place)
 		local rng = Random.new(8)
 		for _, location in MapLayout.Locations do
 			if location.built and not location.terrainWater then
-				-- Basalt Cut's pad height is the rim; the pit centre is the floor, 60 below.
-				if location.name ~= "Basalt Cut" then
+				-- Basalt Cut's pad height is the rim (the pit centre is 60 below); Highstep's is the bottom
+				-- terrace (the centre stands on the third).
+				if location.name ~= "Basalt Cut" and location.name ~= "Highstep" then
 					t.near((MapHeight.sample(location.x, location.z)), location.groundY, 0.001, location.name)
 				end
 				for _ = 1, 60 do
