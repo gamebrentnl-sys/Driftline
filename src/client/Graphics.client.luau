@@ -14,6 +14,7 @@
 	  "DL_GraphicsQuality": "Auto" or a preset name).
 	- Runs ShadowBudget: only the nearest N local lights cast shadows (N per preset).
 	- Runs ZoneLighting: interiors get their own light profile.
+	- Studio only: \ cycles fixed photo cameras (Rendering/PhotoMode).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -26,6 +27,7 @@ local UserInputService = game:GetService("UserInputService")
 local GraphicsQuality = require(ReplicatedStorage.Shared.Graphics.GraphicsQuality)
 local LightingApplier = require(ReplicatedStorage.Shared.Graphics.LightingApplier)
 local LightingPresets = require(ReplicatedStorage.Shared.Graphics.LightingPresets)
+local PhotoMode = require(script.Parent.Rendering.PhotoMode)
 local ShadowBudget = require(script.Parent.Rendering.ShadowBudget)
 local ZoneLighting = require(script.Parent.Rendering.ZoneLighting)
 
@@ -70,28 +72,39 @@ do
 	statusLabel = Instance.new("TextLabel")
 	statusLabel.AnchorPoint = Vector2.new(0, 1)
 	statusLabel.Position = UDim2.new(0, 12, 1, -12)
-	statusLabel.Size = UDim2.fromOffset(420, 22)
+	statusLabel.Size = UDim2.fromOffset(520, 40)
 	statusLabel.BackgroundTransparency = 1
 	statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 	statusLabel.TextColor3 = Color3.new(1, 1, 1)
 	statusLabel.TextStrokeTransparency = 0.4
 	statusLabel.Font = Enum.Font.GothamBold
-	statusLabel.TextSize = 16
+	statusLabel.TextSize = 14
+	statusLabel.TextYAlignment = Enum.TextYAlignment.Bottom
 	statusLabel.TextTransparency = 1
 	statusLabel.TextStrokeTransparency = 1
 	statusLabel.Parent = gui
 end
 
 local statusToken = 0
-local function showStatus()
+local function statusText(): string
+	local preset = LightingPresets.get(currentPreset)
+	local text = `Lighting: {preset.DisplayName}   Graphics: {currentTier}   (] lighting, [ graphics)`
+	if RunService:IsStudio() then
+		local lights, shadowed = ShadowBudget.stats()
+		local zone = ZoneLighting.currentZone() or "outdoor"
+		text ..= `\nZone: {zone}   shadows {shadowed}/{lights} lights (cap {GraphicsQuality.Tiers[currentTier].ShadowLights})`
+	end
+	return text
+end
+
+local function showStatus(seconds: number?)
 	statusToken += 1
 	local token = statusToken
-	local preset = LightingPresets.get(currentPreset)
-	statusLabel.Text = `Lighting: {preset.DisplayName}   Graphics: {currentTier}   (] lighting, [ graphics)`
+	statusLabel.Text = statusText()
 	statusLabel.TextTransparency = 0
 	statusLabel.TextStrokeTransparency = 0.4
-	task.delay(4, function()
-		if token == statusToken then
+	task.delay(seconds or 4, function()
+		if token == statusToken and not PhotoMode.active() then
 			statusLabel.TextTransparency = 1
 			statusLabel.TextStrokeTransparency = 1
 		end
@@ -133,6 +146,7 @@ while serverPreset == nil do
 end
 currentPreset = serverPreset
 ShadowBudget.start()
+PhotoMode.start()
 applyCurrent()
 
 -- If the server switches preset (e.g. a future day/night or map change), follow it.
@@ -179,6 +193,22 @@ local function applyChoice()
 end
 player:GetAttributeChangedSignal(GraphicsQuality.ChoiceAttribute):Connect(applyChoice)
 applyChoice()
+
+-- Studio readout: show the active zone for 3 s after every zone change; keep it
+-- on screen (and current) the whole time photo mode is on.
+if RunService:IsStudio() then
+	ZoneLighting.ZoneChanged:Connect(function()
+		showStatus(3)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			if PhotoMode.active() then
+				showStatus(1)
+			end
+		end
+	end)
+end
 
 -- Test keys.
 UserInputService.InputBegan:Connect(function(input, gameProcessed)

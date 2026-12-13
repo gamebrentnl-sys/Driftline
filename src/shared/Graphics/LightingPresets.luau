@@ -125,7 +125,7 @@ LightingPresets.Presets = {
 		ShadowSoftness = 0.2,
 
 		Ambient = Color3.fromRGB(40, 44, 52),
-		OutdoorAmbient = Color3.fromRGB(92, 100, 116),
+		OutdoorAmbient = Color3.fromRGB(86, 92, 104),
 		ColorShiftTop = Color3.fromRGB(255, 240, 220),
 		ColorShiftBottom = Color3.fromRGB(96, 100, 112),
 
@@ -153,7 +153,7 @@ LightingPresets.Presets = {
 			ColorCorrection = {
 				Brightness = -0.01,
 				Contrast = 0.14,
-				Saturation = 0,
+				Saturation = -0.05,
 				TintColor = Color3.fromRGB(248, 251, 255),
 			},
 			SunRays = { Intensity = 0.02, Spread = 0.45 },

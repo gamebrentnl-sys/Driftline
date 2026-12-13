@@ -8,7 +8,9 @@
 
 	  BloomScale / SunRaysScale   post-processing intensity
 	  ShadowLights                how many nearby local lights may cast
-	                              shadows (the main cost in lit interiors)
+	                              shadows (the main cost in lit interiors).
+	                              Capped at 12 on every tier: the engine
+	                              flickers above ~16 shadowed lights.
 	  EffectScale                 particle counts of combat effects (sparks,
 	                              smoke, dust); casings and scorch marks too
 	  Decor                       decorative detail parts tagged "DriftlineDecor"
@@ -63,7 +65,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = true,
-		ShadowLights = 40,
+		ShadowLights = 12,
 	},
 	Ultra = {
 		BloomScale = 1,
@@ -72,7 +74,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = false,
-		ShadowLights = 24,
+		ShadowLights = 12,
 	},
 	High = {
 		BloomScale = 1,
@@ -81,7 +83,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = false,
-		ShadowLights = 14,
+		ShadowLights = 10,
 	},
 	Medium = {
 		BloomScale = 0.8,
@@ -90,7 +92,7 @@ GraphicsQuality.Tiers = {
 		Decor = true,
 		Clouds = true,
 		CinematicPost = false,
-		ShadowLights = 6,
+		ShadowLights = 5,
 	},
 	Low = {
 		BloomScale = 0,

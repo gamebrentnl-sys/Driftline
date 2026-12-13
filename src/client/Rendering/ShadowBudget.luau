@@ -9,7 +9,7 @@
 	on. The light itself (color, brightness, range) never changes.
 
 	The limit comes from the graphics preset (GraphicsQuality ShadowLights):
-	Low 0, Medium 6, High 14, Ultra 24, Cinematic 40. Changes are local to
+	Low 0, Medium 5, High 10, Ultra 12, Cinematic 12 (the engine flickers above ~16 shadowed lights). Changes are local to
 	this client. Only lights that were built with shadows on are managed;
 	effect lights (muzzle flashes etc.) are created without shadows.
 
