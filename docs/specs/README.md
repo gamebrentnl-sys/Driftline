@@ -20,6 +20,7 @@ Written by the spec thread (2026-12-13) from `main` at `a5066f7`. Specs do not c
 | 07 | Server movement correction (MV1) | Planned | none | not written yet |
 | 08 | [Firing range (Proving Yard)](firing-range.md) | Ready to build (FR-A first) | none | new `src/*/Range/*`, `Gunplay/FiringRange`, one hook in `Gunplay/Projectiles`, `LightingZones`, `PhotoCams`; absorbs visual-art-pass T4 |
 | 09 | [Weapon models at reference quality](weapon-models.md) (W0-W5) | Ready to build (W0 first; supersedes visual-art-pass T7) | none | `tools/blender/*` weapon pipeline, `build_kestrel/wisp/breaker.py`, `ImportedViewmodel`/`ViewmodelLooks` (W4), new `tools/roblox/*` |
+| 10 | [First-person hands and third-person characters](hands-and-characters.md) | Ready to build (H0 ∥ H1 first) | weapon-models spec for markers/world LOD (fallbacks exist) | new `Gunplay/SkinnedArms`, `ArmIK`, `ViewmodelFov`, `ClipPlayer`, `Characters/HeroBody`, `HandPoses`; `Viewmodel`, `HeroArms`, `HeroArmor`, `CharacterPresentation`; Blender `human_base.py` |
 
 Build 01 and 02 as two threads at the same time only if the file-ownership table below is
 respected. Safer: start 01 first (smaller, no new UI system), then 02. Both only add; they must not
