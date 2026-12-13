@@ -196,6 +196,22 @@ function HeroBody.isWorn(character: Instance, heroId: string?): boolean
 	return false
 end
 
+-- True when the body's front (the Body_Visor mesh) ends up behind the spine
+-- axis (HumanoidRootPart-local +Z). A source attribute `FaceFlip` (bool) overrides
+-- the detection by hand. Pure on its inputs, so it is testable.
+function HeroBody.facesBackwards(clones: { MeshPart }, placements: { CFrame }, source: Instance): boolean
+	local override = source:GetAttribute("FaceFlip")
+	if type(override) == "boolean" then
+		return override
+	end
+	for index, clone in clones do
+		if HeroBody.lookOf(clone.Name) == "Visor" then
+			return placements[index].Position.Z > 0.05
+		end
+	end
+	return false
+end
+
 -- Puts the hero's skinned body into `character`. Returns true if applied.
 -- Hiding the original R15 parts and stripping the avatar stays with HeroArmor.
 function HeroBody.apply(character: Model, heroId: string): boolean
@@ -219,7 +235,9 @@ function HeroBody.apply(character: Model, heroId: string): boolean
 	for _, mesh in meshes do
 		local clone = mesh:Clone()
 		for _, descendant in clone:GetDescendants() do
-			if STRIP_CLASSES[descendant.ClassName] then
+			-- The importer adds a Motor6D per mesh (Part0 = its own RootPart); here the
+			-- weld and the character's Motor6Ds do the driving.
+			if STRIP_CLASSES[descendant.ClassName] or descendant:IsA("Motor6D") then
 				descendant:Destroy()
 			end
 		end
@@ -242,6 +260,15 @@ function HeroBody.apply(character: Model, heroId: string): boolean
 	end
 	if not boneRoot then
 		shareBones(clones, heroId)
+	elseif HeroBody.facesBackwards(clones, placements, source) then
+		-- The importer's axis conversion can leave the model facing +Z (the visor
+		-- behind the spine axis). Turn the whole body half a turn about the
+		-- HumanoidRootPart's vertical axis; it stays a proper rotation, so left and
+		-- right stay where they belong.
+		local turn = CFrame.Angles(0, math.pi, 0)
+		for index, placement in placements do
+			placements[index] = turn * placement
+		end
 	end
 
 	for index, clone in clones do

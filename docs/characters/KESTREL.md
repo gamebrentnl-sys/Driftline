@@ -220,3 +220,18 @@ The pec and abdomen plates are no longer cut from the skin: `chest_plate()` in
 `build_kestrel_body.py` samples the skin's front surface, fits a quadratic (no anatomy bumps),
 builds a rounded super-ellipse patch on it, then solidifies and bevels it. The collar got more
 relax passes. Body_Armor is 19,374 tris (limit 20k; 14x14 grids were 21.8k, so the plates use 9x9).
+
+## Facing, import Motor6Ds, held-gun arms (PR after Studio test of 157)
+
+- The imported KestrelBody faces +Z in its RootPart frame (the RootPart itself is yawed 45 degrees by
+  the importer). `HeroBody` now detects this from the `Body_Visor` mesh (visor behind the spine axis
+  after placement) and turns the whole body 180 degrees about the HumanoidRootPart's Y axis. Set the
+  attribute `FaceFlip` (bool) on the imported model to force either way. Re-exporting with -Z forward
+  would also work but is not needed.
+- The importer's `Body_*Motor6D` instances are removed from the clones (the weld and the character's
+  own Motor6Ds drive the body).
+- `WeaponHold` no longer builds the viewmodel's `LeftArm_*`/`RightArm_*` parts (white tubes) on the
+  third-person gun.
+- Crouch shows no body change on purpose: `PresentationConfig.FullBodyStances = false` (hitboxes stay
+  standing; a visible crouch needs stance-matched hitboxes, a gameplay decision for the person).
+  Knee and elbow bending come from the character's animations through the Bones; check after the flip.
