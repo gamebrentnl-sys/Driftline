@@ -105,13 +105,13 @@ LightingZones.Profiles = {
 	-- Round 2 at -1.0 had no clipping but leaned dark (photo-cam p50 8-34,
 	-- 42-64 % dark), so half a stop back up.
 	Benchmark = {
-		ExposureOffset = -0.5,
-		Ambient = Color3.fromRGB(16, 17, 19),
+		ExposureOffset = -0.28,
+		Ambient = Color3.fromRGB(57, 63, 70),
 		EnvironmentDiffuseScale = 0.12,
 		-- Full indoor reflections: Future lighting captures an indoor probe where the
 		-- light grid is sky-occluded (the benchmark's opaque shell guarantees that).
 		EnvironmentSpecularScale = 0.9,
-		Bloom = { Intensity = 0.12, Size = 18, Threshold = 2.4 },
+		Bloom = { Intensity = 0, Size = 18, Threshold = 2.4 },
 		Contrast = 0.06,
 		Saturation = -0.1,
 		TintColor = Color3.fromRGB(255, 253, 250),

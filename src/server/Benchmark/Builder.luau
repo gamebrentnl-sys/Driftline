@@ -115,7 +115,7 @@ local function buildShell(parent: Instance, origin: CFrame, lo: Vector3, hi: Vec
 	return c, s
 end
 
-local function buildLights(parent: Instance, origin: CFrame)
+local function buildLights(parent: Instance, origin: CFrame, fallback: boolean)
 	for i, l in Layout.Lights do
 		local anchor = Instance.new("Part")
 		anchor.Name = string.format("%s_%d", l.name, i)
@@ -126,7 +126,10 @@ local function buildLights(parent: Instance, origin: CFrame)
 		anchor.CastShadow = false
 		anchor.Transparency = 1
 		anchor.Size = Vector3.new(0.4, 0.2, 0.4)
-		anchor.CFrame = origin * CFrame.new(l.pos)
+		-- The unimported collision ceiling starts at 12. Lights at 13 sit inside it.
+		local ceiling = l.name == "CorridorFixture" or l.name == "BayFixture"
+		local pos = if ceiling and fallback then Vector3.new(l.pos.X, 11.36, l.pos.Z) else l.pos
+		anchor.CFrame = origin * CFrame.new(pos)
 		local light: Light
 		if l.kind == "Point" then
 			light = Instance.new("PointLight")
@@ -142,7 +145,8 @@ local function buildLights(parent: Instance, origin: CFrame)
 			light = surface
 		end
 		light.Color = l.color
-		light.Brightness = l.brightness * Builder.LightScale;
+		local gain = if l.name == "ReactorCore" then 0.42 elseif l.name == "DoorBeacon" then 0.36 else 1
+		light.Brightness = l.brightness * Builder.LightScale * gain;
 		(light :: any).Range = l.range
 		light.Shadows = l.shadows
 		light.Parent = anchor
@@ -162,6 +166,12 @@ function Builder.build(parent: Instance, origin: CFrame?): Model
 	model:SetAttribute(Builder.OriginAttribute, at)
 
 	local imported = KitLibrary.anyImported()
+	if not imported and game:GetService("RunService"):IsStudio() then
+		local packed = script.Parent:FindFirstChild("LockData")
+		if packed then
+			packed:Clone().Parent = model
+		end
+	end
 	local visual = newFolder(model, "Visual")
 	local missing: { [string]: number } = {}
 	for _, p in Layout.Placements do
@@ -172,7 +182,7 @@ function Builder.build(parent: Instance, origin: CFrame?): Model
 	end
 	local lo, hi = buildCollision(newFolder(model, "Collision"), at, not imported)
 	local center, size = buildShell(newFolder(model, "Shell"), at, lo, hi)
-	buildLights(newFolder(model, "Lights"), at)
+	buildLights(newFolder(model, "Lights"), at, not imported)
 	LightingZones.makeZone(model, "BenchmarkZone", at * CFrame.new(center), size, "Benchmark")
 
 	if next(missing) then

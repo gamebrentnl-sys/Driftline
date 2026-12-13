@@ -74,7 +74,7 @@ local ok, err = pcall(function()
 		elseif input.KeyCode == Enum.KeyCode.P then
 			post = not post
 			for _, e in game:GetService("Lighting"):GetChildren() do
-				if e:IsA("PostEffect") and e.Name:match("^Driftline") then
+				if e:IsA("PostEffect") then
 					if not post then
 						e:SetAttribute("Previous", e.Enabled)
 					end

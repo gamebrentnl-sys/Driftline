@@ -3,7 +3,7 @@ from pathlib import Path
 import zstandard as zstd, json,base64
 from PIL import Image,ImageDraw
 src=Path('assets/models/lock')
-out=Path('src/shared/Benchmark/LockData')
+out=Path('src/server/Benchmark/LockData')
 out.mkdir(exist_ok=True)
 def write(name,data):
  packed=base64.b64encode(zstd.ZstdCompressor(level=7).compress(data)).decode()

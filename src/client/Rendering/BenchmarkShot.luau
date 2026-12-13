@@ -1,7 +1,7 @@
 --[[
 	BenchmarkShot (client, Studio only)
 
-	Key - (minus) puts you on the AAA_VisualBenchmark hero camera with your
+	Key - (minus) puts you on the AAA_VisualBenchmark lock camera with your
 	weapon in hand: the character is moved so its eye is at Layout.Cameras.Hero
 	and the camera looks at the hero target. Press it again for the next
 	gameplay camera (Corridor, Reactor, Gallery, Door, Maintenance). Unlike
@@ -20,8 +20,9 @@ local Layout = require(ReplicatedStorage.Shared.Benchmark.Layout)
 
 local BenchmarkShot = {}
 
-local ORDER = { "Hero", "Corridor", "Reactor", "Gallery", "Door", "Maintenance" }
+local ORDER = { "Lock", "Hero", "Corridor", "Reactor", "Gallery", "Door", "Maintenance" }
 local index = 0
+local installing = false
 
 local function go(name: string)
 	local player = Players.LocalPlayer
@@ -30,9 +31,23 @@ local function go(name: string)
 	local head = character and character:FindFirstChild("Head") :: BasePart?
 	local model = Workspace:FindFirstChild("AAA_VisualBenchmark")
 	local origin = model and model:GetAttribute("BenchmarkOrigin")
-	local cam = Layout.Cameras[name]
+	local cam = if name == "Lock"
+		then { pos = Vector3.new(1, 5.2, -50), look = Vector3.new(-0.6, 5.4, -64) }
+		else Layout.Cameras[name]
 	if not (root and head and typeof(origin) == "CFrame" and cam) then
 		return
+	end
+	if name == "Lock" and model and not installing then
+		installing = true
+		task.spawn(function()
+			local ok, err = pcall(function()
+				require(script.Parent.LockPreview).install(model)
+			end)
+			installing = false
+			if not ok then
+				warn(err)
+			end
+		end)
 	end
 	local eye = origin:PointToWorldSpace(cam.pos)
 	local target = origin:PointToWorldSpace(cam.look)

@@ -91,6 +91,14 @@ function Vitals.new(player: Player, gui: Instance, overlay: Instance)
 		Size = UDim2.fromOffset(VITALS_WIDTH, 32),
 	})
 	self._vitals = vitals
+	frame(vitals, {
+		Name = "Backing",
+		Position = UDim2.fromOffset(-6, -4),
+		Size = UDim2.new(1, 12, 1, 10),
+		BackgroundColor3 = COLORS.Empty,
+		BackgroundTransparency = 0.16,
+		ZIndex = 0,
+	})
 	-- ShieldBar and HealthBar rects come from HudLayout (shield row on top, health under it).
 	local function place()
 		local shield = HudRects.get("ShieldBar")
