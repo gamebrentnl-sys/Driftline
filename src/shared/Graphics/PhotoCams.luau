@@ -67,7 +67,7 @@ PhotoCams.Sets = {
 			-- Approach road, gate arch and shed behind it.
 			{ name = "yard_gate", eye = Vector3.new(0, 5.6, 130), target = Vector3.new(0, 3, 44) },
 			-- From the height tower over the lanes.
-			{ name = "yard_overview", eye = Vector3.new(-96, 27, -6), target = Vector3.new(20, 6, -260) },
+			{ name = "yard_overview", eye = Vector3.new(-96, 31.5, 14), target = Vector3.new(30, 8, -300) },
 		},
 	},
 } :: { Set }
