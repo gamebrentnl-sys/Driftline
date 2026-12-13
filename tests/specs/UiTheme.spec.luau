@@ -51,4 +51,27 @@ return function(t, place)
 			t.ok(onBlack >= rule.min, `{rule.key} on plate over black: {onBlack} >= {rule.min}`)
 		end
 	end)
+
+	t.test("colour-blind tables are complete and Off restores the defaults", function()
+		local before = UiTheme.Color.Squad[1]
+		local dangerBefore = UiTheme.Color.Danger
+		for _, mode in { "Protanopia", "Deuteranopia", "Tritanopia" } do
+			local set = UiTheme.Colorblind[mode]
+			t.ok(set ~= nil, `{mode} exists`)
+			t.ok(#set.Squad == #UiTheme.Color.Squad, `{mode} squad colours`)
+			for key in UiTheme.Color.Ammo do
+				t.ok(set.Ammo[key] ~= nil, `{mode} ammo {key}`)
+			end
+			for _, key in { "Danger", "DangerText", "Success" } do
+				t.ok(set[key] ~= nil, `{mode} {key}`)
+			end
+			-- squad colours must stay apart from each other
+			t.ok(set.Squad[1] ~= set.Squad[2] and set.Squad[2] ~= set.Squad[3], `{mode} squad distinct`)
+		end
+		UiTheme.applyColorblind("Protanopia")
+		t.ok(UiTheme.Color.Danger == UiTheme.Colorblind.Protanopia.Danger, "applied")
+		UiTheme.applyColorblind("Off")
+		t.ok(UiTheme.Color.Squad[1] == before and UiTheme.Color.Danger == dangerBefore, "restored")
+		t.ok(UiTheme.colorblindMode == "Off")
+	end)
 end
