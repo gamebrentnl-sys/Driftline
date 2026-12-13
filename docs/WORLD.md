@@ -238,6 +238,19 @@ viaduct (deck 56, no piers inside the portal trenches).
 - Passenger service suspended; the timetable lists only freight movements.
 - A flood line on the platform walls, a maintenance cart left in the east bore.
 
+## 4f. Basalt Cut (Major, High loot, built)
+
+The Authority's armour-stone quarry (local centre (-300, -1450), rim y 30, radius 220). The pit is
+terrain (landform `BasaltPit`: floor -60, benches -45/-30/-15, rim bench 0 in local y) with a haul
+road spiral cut into it (`BasaltPit.road`, 16 wide, 7 degrees, from the south-east rim to the floor).
+`World/BasaltCut.luau` builds the **crusher tower** (stair tower x 4..36, z 34..66 with ten 30 degree
+flights from -60 to the roof deck at 40, stilts, crusher house on the deck at 0, feed hopper), the
+conveyor bridge from the roof deck to a support tower on the north rim, and the rim buildings: site
+office, workshop (truck on a lift), weighbridge hut and the dug-in blasting magazine (Vault spot,
+terrain void). Pit props: dump trucks, armour units marked TIDEWALL S2, siren posts, a collapse
+barrier on bench 3. Vertical zipline `BasaltCut.Crusher` on the tower's west face; the long line Z5
+starts on the roof deck (high point, parapet 3).
+
 ## 5. Other locations
 
 | Location | Status |
@@ -249,6 +262,7 @@ viaduct (deck 56, no piers inside the portal trenches).
 | Ferrous Quay | Built (section 4c, `World/FerrousQuay.luau`, spec P3). Not yet tested in Studio by a person. |
 | Pumpline | Built (section 4d, `World/Pumpline.luau`, spec P2). Not yet tested in Studio by a person. |
 | Low Line Station | Built (section 4e, `World/LowLineStation.luau`, spec P4). Not yet tested in Studio by a person. |
+| Basalt Cut | Built (section 4f, `World/BasaltCut.luau`, spec P6). Not yet tested in Studio by a person. |
 | Saltworks, Relay Ridge | Greybox block clusters, untouched. |
 | Distant scenery | Built (section 10, `World/Backdrop.luau`). Not yet seen in Studio. |
 

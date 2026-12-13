@@ -411,8 +411,16 @@ local PIT_STRIDE = PIT_WALL_RUN + 25
 local PIT_BENCHES = math.floor((L.BasaltPit.rimY - L.BasaltPit.floorY) / L.BasaltPit.benchHeight)
 local PIT_TOP = L.BasaltPit.floorR + PIT_BENCHES * PIT_STRIDE -- distance where the rim bench ends
 
+-- Haul road spiral: centre point (x, z, y) at parameter t in 0..1 (0 = rim, 1 = pit floor).
+local function pitRoadPoint(t: number): (number, number, number)
+	local p, r = L.BasaltPit, L.BasaltPit.road
+	local angle = r.startAngle - r.span * t
+	local radius = lerp(r.startR, r.endR, t)
+	return p.x + radius * math.cos(angle), p.z + radius * math.sin(angle), lerp(p.rimY, p.floorY, t)
+end
+
 -- Returns the pit height at a point and whether the point is inside the pit.
-local function basaltPit(x: number, z: number): (number, boolean)
+local function basaltPitRaw(x: number, z: number): (number, boolean)
 	local p = L.BasaltPit
 	local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)
 	if d <= p.floorR then
@@ -430,6 +438,25 @@ local function basaltPit(x: number, z: number): (number, boolean)
 		return y + p.benchHeight * (t / PIT_WALL_RUN), true
 	end
 	return y + p.benchHeight, true
+end
+
+local function basaltPit(x: number, z: number): (number, boolean)
+	local h, inside = basaltPitRaw(x, z)
+	if not inside then
+		return h, inside
+	end
+	local p, r = L.BasaltPit, L.BasaltPit.road
+	local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)
+	local angle = math.atan2(z - p.z, x - p.x)
+	local t = ((r.startAngle - angle) % (2 * math.pi)) / r.span
+	if t <= 1 then
+		local off = math.abs(d - lerp(r.startR, r.endR, t))
+		if off < r.width / 2 + 7 then
+			local weight = 1 - smoothstep(r.width / 2, r.width / 2 + 7, off)
+			h = lerp(h, lerp(p.rimY, p.floorY, t), weight)
+		end
+	end
+	return h, inside
 end
 
 -- X1: a road cut through the south end of the Shelf (24 wide, high walls on both sides).
@@ -1031,5 +1058,7 @@ function MapHeight.allOutcrops(): { Outcrop }
 	end
 	return list
 end
+
+MapHeight.pitRoadPoint = pitRoadPoint
 
 return MapHeight

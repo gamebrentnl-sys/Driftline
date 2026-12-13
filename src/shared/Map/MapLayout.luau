@@ -145,7 +145,7 @@ MapLayout.Locations = {
 		true
 	),
 	loc("Saltworks", -1180, -1070, 4, 200, "Medium", "Mid", "Flat", "Sand", { 196, 186, 160 }, false),
-	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, false),
+	loc("Basalt Cut", -300, -1450, 30, 220, "Major", "High", "Custom", "Basalt", { 90, 90, 96 }, true),
 	loc("Relay Ridge", 1070, -1290, 20, 160, "Minor", "Low", "Custom", "Rock", { 120, 140, 170 }, false),
 	loc("Highstep", -1650, -250, 20, 200, "Medium", "Mid", "Custom", "Concrete", { 190, 170, 150 }, false),
 	loc("Gannet Point", 1500, 1850, 30, 170, "Medium", "Mid", "Flat", "Rock", { 160, 170, 180 }, false),
@@ -368,6 +368,8 @@ MapLayout.Landforms = {
 		floorR = 110,
 		benchHeight = 15,
 		benchWidth = 25,
+		-- Haul road: a spiral cut from the rim bench (south-east) down to the pit floor, clockwise.
+		road = { startAngle = -math.pi / 4, span = 2.6, startR = 246, endR = 108, width = 16 },
 	},
 	GalePlateau = { x = 1000, z = -250, topR = 300, minY = 24, maxY = 34, slope = 20 },
 	GannetHead = { x = 1500, z = 1850, plateauR = 220, plateauY = 30, seaX = 1650, cliff = 55 },
@@ -401,6 +403,24 @@ do
 	void(-31, -15, -45, 6, 21, 47) -- stair shaft west
 	void(15, 31, -45, 6, 21, 47) -- stair shaft east
 	void(96, 104, -23, 6, -18, -10) -- vent shaft
+end
+
+-- Basalt Cut blasting magazine (P6): a bunker dug into the rim bench at 160 degrees.
+do
+	local a = math.rad(160)
+	local yaw = math.pi / 2 - a
+	local fz = -0.25 -- centre of the box along the frame's z axis (radial)
+	local cx = 244 * math.cos(a) + fz * math.sin(yaw)
+	local cz = 244 * math.sin(a) + fz * math.cos(yaw)
+	table.insert(MapLayout.TerrainVoids, {
+		cx = -300 + cx,
+		cy = 27,
+		cz = -1450 + cz,
+		sx = 16,
+		sy = 14,
+		sz = 29.5,
+		yaw = yaw,
+	})
 end
 -- Filled by the ring package (P0-C).
 -- Final-circle candidates (docs/specs/map/p0c-ring-endzones.md section 4), numbered 1-36 in this order.
