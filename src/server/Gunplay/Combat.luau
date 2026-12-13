@@ -1,0 +1,132 @@
+--[[
+	Combat
+
+	The one place health and shields change. Other systems (ring damage, abilities,
+	the match loop) should call Combat.applyDamage instead of setting
+	Humanoid.Health themselves, so shields, kill credit and hit feedback stay right.
+
+	Shields are attributes on the character Model:
+	  Shield      current shield points
+	  MaxShield   capacity of the current tier
+	  ShieldTier  0-5 (see GunplayConfig.ShieldTiers)
+	  LastDamaged server time of the last hit (for dummy regen)
+	Health is Humanoid.Health (MaxHealth from GunplayConfig).
+
+	Combat.Died fires (victimCharacter, killerPlayer?, weaponId?) when damage
+	from applyDamage brings health to 0.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
+local Ballistics = require(ReplicatedStorage.Shared.Gunplay.Ballistics)
+
+local Combat = {}
+
+local diedEvent = Instance.new("BindableEvent")
+Combat.Died = diedEvent.Event
+
+export type DamageInfo = {
+	attacker: Player?,
+	weaponId: string?,
+	zone: string?,
+	headshot: boolean?,
+	source: string?, -- "Weapon", "Ring", ...
+	bypassShield: boolean?, -- ring damage ignores shields, like Apex
+}
+
+export type DamageResult = {
+	damage: number,
+	shieldDamage: number,
+	healthDamage: number,
+	shieldBroken: boolean,
+	killed: boolean,
+	tierBefore: number,
+	shieldLeft: number,
+	healthLeft: number,
+}
+
+function Combat.getShield(character: Model): (number, number, number)
+	return character:GetAttribute("Shield") or 0,
+		character:GetAttribute("MaxShield") or 0,
+		character:GetAttribute("ShieldTier") or 0
+end
+
+-- Sets a character's shield tier. fill = true also fills it to capacity.
+function Combat.setShield(character: Model, tier: number, fill: boolean?)
+	local info = GunplayConfig.ShieldTiers[tier] or GunplayConfig.ShieldTiers[0]
+	character:SetAttribute("ShieldTier", tier)
+	character:SetAttribute("MaxShield", info.Capacity)
+	local current = character:GetAttribute("Shield") or 0
+	if fill then
+		current = info.Capacity
+	end
+	character:SetAttribute("Shield", math.min(current, info.Capacity))
+end
+
+function Combat.setupCharacter(character: Model, shieldTier: number)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.MaxHealth = GunplayConfig.MaxHealth
+		humanoid.Health = GunplayConfig.MaxHealth
+	end
+	Combat.setShield(character, shieldTier, true)
+end
+
+function Combat.isAlive(character: Model?): boolean
+	if not character then
+		return false
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and humanoid:GetState() ~= Enum.HumanoidStateType.Dead
+end
+
+local function sameSquad(attacker: Player?, victim: Player?): boolean
+	if not attacker or not victim or attacker == victim then
+		return false
+	end
+	local a = attacker:GetAttribute("SquadId")
+	local b = victim:GetAttribute("SquadId")
+	return a ~= nil and a ~= 0 and a == b
+end
+
+-- Deals damage. Returns what happened, or nil if nothing was hit (dead, friendly).
+function Combat.applyDamage(character: Model, amount: number, info: DamageInfo?): DamageResult?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or not Combat.isAlive(character) or amount <= 0 then
+		return nil
+	end
+	info = info or {}
+	local victimPlayer = Players:GetPlayerFromCharacter(character)
+	if sameSquad(info.attacker, victimPlayer) then
+		return nil
+	end
+
+	local shield, _, tier = Combat.getShield(character)
+	local newShield, newHealth, shieldDamage, healthDamage =
+		Ballistics.applyToPool(shield, humanoid.Health, amount, info.bypassShield)
+
+	character:SetAttribute("Shield", newShield)
+	character:SetAttribute("LastDamaged", Workspace:GetServerTimeNow())
+	humanoid.Health = newHealth
+
+	local killed = newHealth <= 0
+	if killed then
+		diedEvent:Fire(character, info.attacker, info.weaponId)
+	end
+
+	return {
+		damage = shieldDamage + healthDamage,
+		shieldDamage = shieldDamage,
+		healthDamage = healthDamage,
+		shieldBroken = shield > 0 and newShield <= 0,
+		killed = killed,
+		tierBefore = if shield > 0 then tier else 0,
+		shieldLeft = newShield,
+		healthLeft = newHealth,
+	}
+end
+
+return Combat
