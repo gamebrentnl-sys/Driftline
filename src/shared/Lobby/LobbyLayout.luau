@@ -78,7 +78,10 @@ function LobbyLayout.solve(
 	local settings = rect(bar.x + bar.w - iconWidth, top, iconWidth, tabHeight)
 	local squad = rect(settings.x - S2 - iconWidth, top, iconWidth, tabHeight)
 	local tabsX = logo.x + logo.w + (if logoWidth > 0 then S3 else 0)
-	local tabsArea = rect(tabsX, top, squad.x - S2 - tabsX, tabHeight)
+	local available = math.max(0, squad.x - S2 - tabsX)
+	local strip = math.min(available, TAB_COUNT * tabWidth)
+	local start = math.clamp((width - strip) * 0.5, tabsX, math.max(tabsX, tabsX + available - strip))
+	local tabsArea = rect(math.floor(start), top, strip, tabHeight)
 	local tabs = {}
 	for index = 1, TAB_COUNT do
 		table.insert(tabs, rect(tabsArea.x + (index - 1) * tabWidth, top, tabWidth, tabHeight))
@@ -90,7 +93,7 @@ function LobbyLayout.solve(
 	local buttonHeight = if short then 72 else ui.ButtonHeight
 	local chipHeight = if short then 32 else 36
 	local gap = if short then S2 else S3
-	local playWidth = math.min(ui.PlayWidth, right - left)
+	local playWidth = math.min(ui.PlayWidth, right - left, math.max(266, math.floor(width * 0.34)))
 	local stack = cardHeight + gap + buttonHeight + gap + chipHeight
 	local playTop = bottom - stack
 	local card = rect(left, playTop, playWidth, cardHeight)
@@ -111,7 +114,7 @@ function LobbyLayout.solve(
 	local chatRight = (if panelOpen then side.x else right) - S4
 	local chatWidth = chatRight - chatLeft
 	local chat = if chatWidth >= 200 and not compact
-		then rect(chatLeft, bottom - 40, chatWidth, 40)
+		then rect(chatRight - math.min(355, chatWidth), bottom - 40, math.min(355, chatWidth), 40)
 		else rect(chatLeft, bottom - 40, 0, 0)
 
 	return {
@@ -130,6 +133,27 @@ function LobbyLayout.solve(
 		sidePanel = side,
 		chat = chat,
 		lineupScreenX = if panelOpen then LobbyConfig.Lineup.ScreenXPanelOpen else 0.5,
+	}
+end
+
+function LobbyLayout.picker(width: number, height: number, count: number)
+	local vertical = width < 690 and height >= 440
+	local gap = 12
+	local n = math.max(1, count)
+	local w = math.min(
+		410,
+		math.floor((width - 36 - (if vertical then 0 else gap * (n - 1))) / (if vertical then 1 else n))
+	)
+	local h = math.min(
+		242,
+		math.floor((height - 110 - (if vertical then gap * (n - 1) else 0)) / (if vertical then n else 1))
+	)
+	return {
+		vertical = vertical,
+		w = w,
+		h = h,
+		width = if vertical then w else n * w + (n - 1) * gap,
+		height = if vertical then n * h + (n - 1) * gap else h,
 	}
 end
 

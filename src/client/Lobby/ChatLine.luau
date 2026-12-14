@@ -62,8 +62,10 @@ function ChatLine.new(parent: Instance)
 	box.FontFace = LobbyStyle.Font.Body
 	box.TextSize = Type.Body
 	box.TextColor3 = Color.TextPrimary
-	box.PlaceholderText = "Say something…"
-	box.PlaceholderColor3 = Color.TextDisabled
+	box.PlaceholderText = if game:GetService("UserInputService").KeyboardEnabled
+		then "Chat   /   Press Enter"
+		else "Chat"
+	box.PlaceholderColor3 = Color.TextSecondary
 	box.TextXAlignment = Enum.TextXAlignment.Left
 	box.Text = ""
 	box.Position = UDim2.fromOffset(14, 0)

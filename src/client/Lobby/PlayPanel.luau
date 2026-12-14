@@ -50,9 +50,25 @@ local function spinner(parent: Instance): Frame
 	return holder
 end
 
-local function fitSize(text: string): number
-	-- About 0.6 em per upper-case character; fit 340 px, between 40 and 64.
-	return math.clamp(math.floor(340 / (0.6 * math.max(#text, 1))), 40, Type.Display)
+local Art = require(script.Parent.LobbyArt)
+local function feedback(button)
+	local rim = Brand.stroke(button, Color.Accent, 0.68, 1)
+	local function on()
+		if not button.Active then
+			return
+		end
+		rim.Transparency = 0
+		rim.Thickness = 2
+		UiKit.sound("Hover")
+	end
+	local function off()
+		rim.Transparency = 0.68
+		rim.Thickness = 1
+	end
+	button.MouseEnter:Connect(on)
+	button.MouseLeave:Connect(off)
+	button.SelectionGained:Connect(on)
+	button.SelectionLost:Connect(off)
 end
 
 function PlayPanel.new(
@@ -79,49 +95,45 @@ function PlayPanel.new(
 	card.BackgroundTransparency = 0.08
 	card.ClipsDescendants = true
 	card.Parent = root
-	Brand.stroke(card, Color.Stroke, 0.2, 1)
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 20
-	gradient.Color = ColorSequence.new(Color.PlateRaised, Color.Plate)
-	gradient.Parent = card
-	local mark = Brand.mark(card, 150, 1)
-	mark.AnchorPoint = Vector2.new(1, 0.5)
-	mark.Position = UDim2.new(1, 20, 0.5, 0)
-	for _, descendant in mark:GetDescendants() do
-		if descendant:IsA("Frame") then
-			descendant.BackgroundTransparency = math.max(descendant.BackgroundTransparency, 0.9)
-		end
-	end
-	Brand.frame(card, "TopRule", {
-		BackgroundColor3 = Color.Accent,
-		Size = UDim2.fromOffset(56, 3),
-	})
-	self._title = Brand.text(card, "Title", "TRIOS", LobbyStyle.Font.Label, Type.Title, Color.TextPrimary, {
-		Position = UDim2.fromOffset(18, 14),
-		Size = UDim2.new(1, -80, 0, 34),
-	})
-	self._sub = Brand.text(card, "Sub", "", LobbyStyle.Font.Heading, Type.Label, Color.TextSecondary, {
-		Position = UDim2.fromOffset(18, 52),
-		Size = UDim2.new(1, -80, 0, 26),
+	feedback(card)
+	self._coast = Art.paint(card, false, 1)
+	Art.shade(card, 2)
+	Brand.frame(card, "Edge", { BackgroundColor3 = Color.Accent, Size = UDim2.new(0, 4, 1, 0), ZIndex = 3 })
+	self._title = Brand.text(card, "Title", "TRIOS", LobbyStyle.Font.Label, 36, Color.White, {
+		Position = UDim2.fromOffset(18, 9),
+		Size = UDim2.new(1, -38, 0, 39),
+		ZIndex = 3,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	self._small = Brand.text(card, "Small", "", LobbyStyle.Font.Body, Type.Caption, Color.TextSecondary, {
-		Position = UDim2.fromOffset(18, 82),
-		Size = UDim2.new(1, -36, 0, 22),
+	self._sub = Brand.text(card, "Sub", "", LobbyStyle.Font.Heading, 18, Color.TextSecondary, {
+		Position = UDim2.fromOffset(18, 48),
+		Size = UDim2.new(1, -32, 0, 23),
+		ZIndex = 3,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	self._lock =
-		Brand.text(card, "Lock", "LEADER PICKS", LobbyStyle.Font.Label, Type.Caption, Color.TextDisabled, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -16, 0, 16),
-			Size = UDim2.fromOffset(120, 20),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Visible = false,
-		})
+	self._small = Brand.text(card, "Small", "", LobbyStyle.Font.Label, 16, Color.TextPrimary, {
+		Position = UDim2.fromOffset(18, 72),
+		Size = UDim2.new(1, -30, 0, 22),
+		ZIndex = 3,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	self._change = Brand.text(card, "Change", "CHANGE MODE   >", LobbyStyle.Font.Label, 16, Color.Accent, {
+		Position = UDim2.new(0, 18, 1, -37),
+		Size = UDim2.fromOffset(150, 28),
+		ZIndex = 3,
+	})
+	self._lock = Brand.text(card, "Lock", "LEADER PICKS", LobbyStyle.Font.Label, 15, Color.TextPrimary, {
+		Position = UDim2.new(0, 18, 1, -35),
+		Size = UDim2.fromOffset(160, 25),
+		ZIndex = 3,
+	})
 	self._spinner = spinner(card)
+	self._spinner.ZIndex = 4
 	self._spinner.Position = UDim2.new(1, -16, 0, 14)
 	card.Activated:Connect(function()
-		handlers.onMode()
+		if self._canPick then
+			handlers.onMode()
+		end
 	end)
 	self._card = card
 
@@ -132,6 +144,18 @@ function PlayPanel.new(
 	button.Text = ""
 	button.BorderSizePixel = 0
 	button.Parent = root
+	self._glow = Art.ramp(button, Color3.new(1, 1, 1), Color3.fromRGB(255, 182, 117), 12)
+	self._rails = Brand.frame(button, "Speed", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
+	for i = 0, 2 do
+		Brand.frame(self._rails, "Stripe", {
+			BackgroundColor3 = Color.Ink,
+			BackgroundTransparency = 0.78 + i * 0.06,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -26 - 11 * i, 0.5, 0),
+			Size = UDim2.new(0, 6, 0.46, 0),
+			Rotation = 21,
+		})
+	end
 	self._buttonText = Brand.text(button, "Text", "PLAY", LobbyStyle.Font.Label, Type.Display, Color.Ink, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -145,13 +169,23 @@ function PlayPanel.new(
 	})
 	self._press = Instance.new("UIScale")
 	self._press.Parent = button
+	button.MouseEnter:Connect(function()
+		if self._enabled then
+			self._glow.Rotation = 165
+			UiKit.sound("Hover")
+		end
+	end)
 	button.MouseButton1Down:Connect(function()
+		if not self._enabled or FrontendSettings.reducedMotion() then
+			return
+		end
 		TweenService:Create(self._press, TweenInfo.new(0.12), { Scale = 0.97 }):Play()
 	end)
 	button.MouseButton1Up:Connect(function()
 		TweenService:Create(self._press, TweenInfo.new(0.12), { Scale = 1 }):Play()
 	end)
 	button.MouseLeave:Connect(function()
+		self._glow.Rotation = 12
 		self._press.Scale = 1
 	end)
 	button.Activated:Connect(function()
@@ -170,7 +204,7 @@ function PlayPanel.new(
 	chip.BackgroundColor3 = Color.Plate
 	chip.BackgroundTransparency = 0.25
 	chip.Parent = root
-	Brand.stroke(chip, Color.Stroke, 0.4, 1)
+	feedback(chip)
 	local box = Brand.frame(chip, "Box", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -187,6 +221,11 @@ function PlayPanel.new(
 	Brand.text(chip, "Label", "Fill teammates", LobbyStyle.Font.Body, Type.BodySmall, Color.TextPrimary, {
 		Position = UDim2.fromOffset(40, 0),
 		Size = UDim2.new(1, -48, 1, 0),
+	})
+	self._state = Brand.text(chip, "State", "ON", LobbyStyle.Font.Label, 16, Color.Accent, {
+		Position = UDim2.new(1, -62, 0, 0),
+		Size = UDim2.new(0, 48, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	chip.Activated:Connect(function()
 		handlers.onFill(not self._fill)
@@ -209,7 +248,13 @@ function PlayPanel:layout(layout: any)
 	LobbyStyle.place(self._button, relative(layout.button))
 	LobbyStyle.place(self._chip, relative(layout.chip))
 	LobbyStyle.place(self._caption, relative(layout.chip))
-	self._small.Visible = layout.card.h >= 120
+	self._width = layout.button.w
+	self._short = layout.card.h < 120
+	self._title.TextSize = if self._short then 27 else 36
+	self._title.Position = UDim2.fromOffset(18, if self._short then 1 else 12)
+	self._sub.Position = UDim2.fromOffset(18, if self._short then 36 else 53)
+	self._change.Position = UDim2.new(0, 18, 1, -35)
+	self._small.Position = UDim2.fromOffset(18, if self._short then 65 else 81)
 end
 
 local COLORS = {
@@ -222,20 +267,39 @@ local COLORS = {
 }
 
 -- Draws a LobbyView.View.
-function PlayPanel:set(view: any, fill: boolean)
+function PlayPanel:set(view: any, fill: boolean, canPick: boolean, modeId: string)
+	self._canPick = canPick
+	self._card.Active = canPick
+	self._card.Selectable = canPick
+	self._change.Visible = canPick
+	self._state.Text = if fill then "ON" else "OFF"
+	self._state.TextColor3 = if fill then Color.Accent else Color.TextSecondary
+	local yard = modeId == "ProvingYard"
+	if yard and not self._yard then
+		self._yard = Art.paint(self._card, true, 1)
+	end
+	self._coast.Visible = not yard
+	if self._yard then
+		self._yard.Visible = yard
+	end
+	self._small.Visible = view.spinner or (view.modeLocked and not self._short)
+	self._glow.Enabled = view.buttonKind == "play" or view.buttonKind == "enter"
+	self._rails.Visible = self._glow.Enabled
+	self._button.Selectable = view.buttonEnabled
 	self._kind = view.buttonKind
 	self._enabled = view.buttonEnabled
 	self._fill = fill
 	self._title.Text = view.cardTitle
 	self._sub.Text = view.cardSub
 	self._small.Text = view.cardSmall
-	self._lock.Visible = view.modeLocked
+	self._lock.Visible = view.modeLocked and not view.spinner
 	self._spinner.Visible = view.spinner
 	local style = COLORS[view.buttonKind] or COLORS.play
 	self._button.BackgroundColor3 = style.fill
 	self._button.BackgroundTransparency = if view.buttonEnabled then 0 else 0.5
 	self._buttonText.Text = view.buttonText
-	self._buttonText.TextSize = fitSize(view.buttonText)
+	self._buttonText.TextSize =
+		math.min(52, math.floor(((self._width or 300) - 52) / (0.62 * math.max(#view.buttonText, 1))))
 	self._buttonText.TextColor3 = style.text
 	self._buttonText.TextTransparency = if view.buttonEnabled then 0 else 0.4
 	self._bar.Visible = style.bar
@@ -267,6 +331,9 @@ end
 
 -- Plays the button as pressed (keyboard / gamepad shortcut).
 function PlayPanel:flash()
+	if not self._enabled or FrontendSettings.reducedMotion() then
+		return
+	end
 	UiKit.sound("Confirm")
 	self._press.Scale = 0.97
 	TweenService:Create(self._press, TweenInfo.new(0.12), { Scale = 1 }):Play()

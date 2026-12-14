@@ -15,17 +15,17 @@ local T = UiTheme.Color
 local LobbyStyle = {}
 
 LobbyStyle.Color = {
-	Ink = T.Ink,
-	Plate = T.Plate,
-	PlateRaised = T.PlateRaised,
+	Ink = Color3.fromRGB(9, 17, 34),
+	Plate = Color3.fromRGB(13, 25, 46),
+	PlateRaised = Color3.fromRGB(29, 48, 74),
 	-- UiTheme's Stroke is white (used at high transparency); the lobby draws thin lines at low
 	-- transparency, so tint it down.
 	Stroke = T.Stroke:Lerp(T.Ink, 0.82),
 	TextPrimary = T.TextPrimary,
-	TextSecondary = T.TextSecondary,
+	TextSecondary = Color3.fromRGB(208, 224, 242),
 	TextDisabled = T.TextDisabled,
-	Accent = T.Accent,
-	Warn = T.Warn,
+	Accent = Color3.fromRGB(91, 242, 217),
+	Warn = Color3.fromRGB(255, 182, 65),
 	Danger = T.Danger,
 	Success = T.Success,
 	White = Color3.new(1, 1, 1),

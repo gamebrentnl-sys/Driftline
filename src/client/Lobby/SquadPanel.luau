@@ -178,10 +178,11 @@ function SquadPanel:layout(rect: any, open: boolean)
 	if stroke then
 		stroke.Enabled = open
 	end
+	self._tab.Visible = open
 	self._content.Visible = open
 	if open then
-		self._tab.Position = UDim2.fromOffset(-48, 0)
-		self._tab.Size = UDim2.fromOffset(48, 96)
+		self._tab.Position = UDim2.fromOffset(-48, 72)
+		self._tab.Size = UDim2.fromOffset(48, 54)
 		self._content.Position = UDim2.fromOffset(0, 0)
 		self._content.Size = UDim2.fromScale(1, 1)
 	else

@@ -27,6 +27,7 @@ local LegendPresentation = require(ReplicatedStorage.Shared.Frontend.LegendPrese
 local LineupMath = require(ReplicatedStorage.Shared.Lobby.LineupMath)
 local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local CoastStage = require(script.Parent.CoastStage)
 local HeroPreview = require(script.Parent.HeroPreview)
 
 local player = Players.LocalPlayer
@@ -52,6 +53,7 @@ LobbyLineup.__index = LobbyLineup
 function LobbyLineup.new(parent: Instance)
 	local self = setmetatable({}, LobbyLineup)
 	self._parent = parent
+	self._deck = CoastStage.new(parent)
 	self._slots = {} :: { [string]: Slot }
 	for _, key in SLOT_KEYS do
 		self._slots[key] = {
@@ -99,6 +101,7 @@ function LobbyLineup:_feet(key: string): CFrame
 	local position = HangarLayout.Points.LobbySlots[key]
 	local yaw = HangarLayout.LobbyYaw[key]
 	return HangarLayout.worldCFrame(CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0))
+		+ CoastStage.offset
 end
 
 function LobbyLineup:_clearSlot(slot: Slot)
@@ -206,6 +209,10 @@ function LobbyLineup:update()
 end
 
 function LobbyLineup:step(dt: number)
+	local camera = workspace.CurrentCamera
+	if camera then
+		CoastStage.fit(self._deck, camera)
+	end
 	self._clock += dt
 	for _, key in SLOT_KEYS do
 		local preview = self._slots[key].preview
@@ -250,6 +257,7 @@ function LobbyLineup:previews(): { [string]: any }
 end
 
 function LobbyLineup:destroy()
+	self._deck:Destroy()
 	self._destroyed = true
 	for _, key in SLOT_KEYS do
 		self:_clearSlot(self._slots[key])

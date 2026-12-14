@@ -31,6 +31,7 @@ local NamePlates = {}
 NamePlates.__index = NamePlates
 
 local PLATE_HEIGHT = 112 -- the visible part of a plate; its frame is 120 high, anchored at the bottom
+local CoastStage = require(script.Parent.Parent.Frontend.CoastStage)
 local PLATE_WIDTH = 330
 local NAME_MAX = 18
 
@@ -171,12 +172,22 @@ function NamePlates:_build(key: string): Plate
 		Rotation = 45,
 	})
 	local ring = Brand.stroke(badgeFill, Color.Stroke, 0, 3)
+	local mark = Brand.mark(badge, 22, 2)
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Position = UDim2.fromScale(0.5, 0.5)
+	mark.Name = "Emblem"
 	local tick = Brand.text(badge, "Tick", "✓", Brand.Fonts.Title, 26, Color.Ink, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 	})
 	-- Name bar.
+	Brand.frame(frame, "Details", {
+		BackgroundColor3 = Color.Plate,
+		BackgroundTransparency = 0.18,
+		Position = UDim2.fromOffset(68, barHeight + 8),
+		Size = UDim2.fromOffset(PLATE_WIDTH - 68, 51),
+	})
 	local bar = Brand.frame(frame, "Bar", {
 		BackgroundColor3 = Color.Plate,
 		BackgroundTransparency = 0.1,
@@ -200,11 +211,11 @@ function NamePlates:_build(key: string): Plate
 	local mic, slash = micIcon(bar)
 	-- Legend chip and links under the bar.
 	local legend = Brand.text(frame, "Legend", "", LobbyStyle.Font.Body, Type.Caption, Color.TextSecondary, {
-		Position = UDim2.fromOffset(72, barHeight + 12),
+		Position = UDim2.fromOffset(80, barHeight + 12),
 		Size = UDim2.fromOffset(PLATE_WIDTH - 72, 20),
 	})
 	local link = linkButton(frame, "Link", if key == "Centre" then "Change legend" else "View profile")
-	link.Position = UDim2.fromOffset(72, barHeight + 34)
+	link.Position = UDim2.fromOffset(80, barHeight + 34)
 	link.Size = UDim2.fromOffset(120, 20)
 	local kick = linkButton(frame, "Kick", "Kick")
 	kick.TextColor3 = Color.Danger
@@ -215,24 +226,38 @@ function NamePlates:_build(key: string): Plate
 	local invite = Instance.new("TextButton")
 	invite.Name = "Invite"
 	invite.AutoButtonColor = false
-	invite.Text = "+ INVITE"
+	invite.Text = "+"
 	invite.FontFace = LobbyStyle.Font.Label
-	invite.TextSize = Type.Heading
-	invite.TextColor3 = Color.Accent
+	invite.TextSize = 42
+	invite.TextColor3 = Color.TextPrimary
 	invite.BackgroundColor3 = Color.Plate
 	invite.BackgroundTransparency = 0.2
 	invite.BorderSizePixel = 0
 	invite.AnchorPoint = Vector2.new(0.5, 0.5)
 	invite.Position = UDim2.fromScale(0.5, 0.5)
-	invite.Size = UDim2.fromOffset(170, 44)
+	invite.Size = UDim2.fromOffset(62, 62)
 	invite.Visible = false
 	invite.Parent = frame
-	Brand.stroke(invite, Color.Accent, 0.5, 1)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = invite
+	local rim = Brand.stroke(invite, Color.TextPrimary, 0.22, 2)
+	local tip = Brand.text(invite, "Action", "INVITE", LobbyStyle.Font.Label, 16, Color.TextPrimary, {
+		Position = UDim2.new(0.5, -50, 1, 6),
+		Size = UDim2.fromOffset(100, 24),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.32,
+	})
+	tip.Visible = false
 	invite.MouseEnter:Connect(function()
 		invite.BackgroundTransparency = 0.05
+		tip.Visible = true
+		rim.Color = Color.Accent
 		UiKit.sound("Hover")
 	end)
 	invite.MouseLeave:Connect(function()
+		tip.Visible = false
+		rim.Color = Color.TextPrimary
 		invite.BackgroundTransparency = 0.2
 	end)
 	invite.Activated:Connect(function()
@@ -306,6 +331,7 @@ function NamePlates:_setBadge(plate: Plate, state: string)
 	plate.badgeFill.BackgroundColor3 = fill
 	plate.badgeRing.Color = ring
 	plate.badgeTick.Visible = tick
+	plate.badge.Emblem.Visible = state == "none" or state == "leader"
 end
 
 -- slots: Stage.lobbySlots(). scale: the UIScale on the parent. root: the GuiObject whose
@@ -343,8 +369,10 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 			end
 		elseif who then
 			worldPoint = HangarLayout.world(HangarLayout.Points.LobbySlots[slot.key] + Vector3.new(0, 6.8, 0))
+				+ CoastStage.offset
 		else
 			worldPoint = HangarLayout.world(HangarLayout.Points.LobbySlots[slot.key] + Vector3.new(0, 2.6, 0))
+				+ CoastStage.offset
 		end
 		local screen, onScreen = camera:WorldToViewportPoint(worldPoint)
 		if not onScreen or screen.Z <= 0 then
@@ -382,6 +410,7 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 		plate.userId = if who then who.UserId else nil
 		local filled = who ~= nil
 		plate.invite.Visible = not filled
+		plate.frame.Details.Visible = filled
 		for _, part in { plate.badge, plate.name.Parent, plate.legend, plate.link } do
 			(part :: GuiObject).Visible = filled
 		end

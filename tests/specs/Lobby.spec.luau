@@ -414,6 +414,22 @@ return function(t, place)
 			and b.y < a.y + a.h
 	end
 
+	t.test("Destination cards fit phone, desktop and ultrawide layouts", function()
+		for _, size in
+			{ { 360, 690 }, { 640, 315 }, { 844, 390 }, { 1280, 720 }, { 1920, 1080 }, { 2560, 1080 } }
+		do
+			local w, h = size[1], size[2]
+			local fit = LobbyLayout.picker(w, h, 2)
+			t.ok(fit.width <= w - 32 and fit.height + 98 <= h)
+			t.ok(fit.w >= 260 and fit.h >= 150)
+			t.eq(fit.vertical, w < 690 and h >= 440)
+		end
+	end)
+	t.test("Closed squad drawer leaves the navigation centered and the chat compact", function()
+		local l = LobbyLayout.solve(1920, 1080, { top = 0, left = 0, right = 0, bottom = 0 }, 0, false)
+		t.eq(l.tabsArea.x + l.tabsArea.w / 2, 960)
+		t.ok(l.chat.w <= 355 and l.chat.x > 960)
+	end)
 	local sizes = {
 		{ 1920, 1080, "1080p" },
 		{ 1280, 720, "720p" },

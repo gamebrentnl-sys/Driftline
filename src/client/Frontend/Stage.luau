@@ -49,6 +49,7 @@ local FrontendSettings = require(script.Parent.FrontendSettings)
 local HeroPreview = require(script.Parent.HeroPreview)
 local LineupMath = require(ReplicatedStorage.Shared.Lobby.LineupMath)
 local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
+local CoastStage = require(script.Parent.CoastStage)
 local LobbyLineup = require(script.Parent.LobbyLineup)
 local MenuScene = require(script.Parent.MenuScene)
 local WeaponPreview = require(script.Parent.WeaponPreview)
@@ -226,8 +227,8 @@ local function lobbyShot(): Shot
 		yaw = 0,
 		pitch = cfg.Pitch,
 		fov = cfg.Fov,
-		drift = 0.35,
-		dof = 4,
+		drift = 0.17,
+		dof = 6,
 	}
 end
 
@@ -374,8 +375,9 @@ local function onRender(dt: number)
 	camFov += (s.fov - camFov) * alpha
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = camFov
-	camera.CFrame = CFrame.lookAt(camPos :: Vector3, camLook :: Vector3)
-	camera.Focus = CFrame.new(s.focus)
+	local offset = if Stage.current == "Lobby" then CoastStage.offset else Vector3.zero
+	camera.CFrame = CFrame.lookAt(camPos :: Vector3, camLook :: Vector3) + offset
+	camera.Focus = CFrame.new(s.focus) + offset
 	if dof then
 		dof.FocusDistance = ((camPos :: Vector3) - s.focus).Magnitude
 		dof.InFocusRadius = s.dof or 6
@@ -607,6 +609,13 @@ function Stage.flythrough()
 	if not active or FrontendSettings.reducedCinematics() or FrontendSettings.reducedMotion() then
 		return
 	end
+	if Stage.current == "Lobby" then
+		camPos = HangarLayout.world(Vector3.new(1.6, 4.7, 18))
+		camLook = HangarLayout.world(Vector3.new(0, 3, 1))
+		camFov = 37
+		flyUntil = clock + FLYTHROUGH_TIME
+		return
+	end
 	camPos = HangarLayout.world(Vector3.new(26, 24, HangarLayout.Back + 10))
 	camLook = HangarLayout.world(Vector3.new(0, 2, 0))
 	camFov = 55
@@ -643,6 +652,10 @@ function Stage.show(name: string, args: { [string]: any }?)
 	args = args or {}
 	activate()
 	local previous = Stage.current
+	if (previous == "Lobby") ~= (name == "Lobby") then
+		camPos, camLook = nil, nil
+		flyUntil = 0
+	end
 	Stage.current = name
 
 	if name ~= "Weapon" then

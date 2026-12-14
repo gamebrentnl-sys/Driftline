@@ -58,7 +58,7 @@ function Lobby.new(
 	self._gui = gui
 	self._tab = "PLAY"
 	self._open = false
-	self._panelOpen = true
+	self._panelOpen = false
 	self._last = nil :: SquadPanel.LastMatch?
 	self._lastSize = Vector2.zero
 	self._stateTimer = 0
@@ -208,7 +208,8 @@ function Lobby:_openModes()
 	if self._tab ~= "PLAY" or player:GetAttribute(A.Queued) == true then
 		return
 	end
-	if player:GetAttribute(A.LobbySquadId) ~= 0 and player:GetAttribute(A.LobbySquadLeader) ~= true then
+	local squadId = player:GetAttribute(A.LobbySquadId)
+	if type(squadId) == "number" and squadId > 0 and player:GetAttribute(A.LobbySquadLeader) ~= true then
 		return
 	end
 	local modes = self:_usableModes()
@@ -236,6 +237,9 @@ function Lobby:setTab(name: string)
 	self._tab = name
 	self._tabBar:setActive(name)
 	local onPlay = name == "PLAY"
+	if not onPlay then
+		self._panelOpen = false
+	end
 	self._playPanel.frame.Visible = onPlay
 	self._plates:setVisible(onPlay)
 	self._squadPanel.frame.Visible = onPlay
@@ -245,7 +249,11 @@ end
 
 -- Opens or collapses the squad side panel; the lineup slides over with it.
 function Lobby:setPanelOpen(open: boolean)
+	if open and self._tab ~= "PLAY" then
+		self:_chooseTab("PLAY")
+	end
 	self._panelOpen = open
+	self._stateTimer = 0
 end
 
 -- The panel only takes space on the PLAY tab.
@@ -272,6 +280,14 @@ function Lobby:_onKey(_, state: Enum.UserInputState, input: InputObject): Enum.C
 	end
 	local key = input.KeyCode
 	local pad = KEYS.Gamepad
+	if self._modes:isOpen() then
+		if key == KEYS.Mode or key == pad.Mode then
+			self._modes:close()
+		elseif key == pad.Play then
+			return Enum.ContextActionResult.Pass
+		end
+		return Enum.ContextActionResult.Sink
+	end
 	if key == KEYS.TabPrev or key == pad.TabPrev then
 		self:_cycleTab(-1)
 	elseif key == KEYS.TabNext or key == pad.TabNext then
@@ -288,16 +304,13 @@ function Lobby:_onKey(_, state: Enum.UserInputState, input: InputObject): Enum.C
 		elseif key == KEYS.Panel or key == pad.Panel then
 			self:setPanelOpen(not self._panelOpen)
 		elseif key == KEYS.Mode or key == pad.Mode then
-			if self._modes:isOpen() then
-				self._modes:close()
-				self._lastSize = Vector2.zero
-				self._stateTimer = 0
-			else
-				self:_openModes()
-			end
+			self:_openModes()
 		elseif key == pad.Play or table.find(KEYS.Play, key) then
-			if self._modes:isOpen() then
+			if key == pad.Play and GuiService.SelectedObject then
 				return Enum.ContextActionResult.Pass
+			end
+			if self._lastKind == "disabled" then
+				return Enum.ContextActionResult.Sink
 			end
 			self._playPanel:flash()
 			self:_press(self._lastKind or "play")
@@ -314,6 +327,10 @@ end
 function Lobby:back(): boolean
 	if self._modes:isOpen() then
 		self._modes:close()
+		return true
+	end
+	if self:_effectivePanelOpen() then
+		self:setPanelOpen(false)
 		return true
 	end
 	if self._tab == "PLAY" and player:GetAttribute(A.Queued) == true then
@@ -423,13 +440,16 @@ function Lobby:_layout()
 	-- keep clear of it anyway.
 	local topbar = GuiService.TopbarInset
 	local rootTop = self._gui.AbsolutePosition.Y
-	local inset = math.max(topbar.Max.Y - rootTop, 0) / scale
+	local inset = if self._gui.ScreenInsets == Enum.ScreenInsets.CoreUISafeInsets
+		then 0
+		else math.max(topbar.Max.Y - rootTop, 0) / scale
 	self._layout_ =
 		LobbyLayout.solve(width, height, { top = 0, left = 0, right = 0, bottom = 0 }, inset, panelOpen)
 	self._tabBar:layout(self._layout_)
 	self._playPanel:layout(self._layout_)
 	self._squadPanel:layout(self._layout_.sidePanel, panelOpen)
 	self._chat:layout(self._layout_.chat)
+	self._modes:layout(width, height)
 	Stage.setLobbyPanelOpen(panelOpen)
 end
 
@@ -443,7 +463,11 @@ function Lobby:_step(dt: number)
 		self._stateTimer = 0.1
 		local view, fill = self:_view()
 		self._lastKind = view.buttonKind
-		self._playPanel:set(view, fill)
+		local canPick = not view.modeLocked and not view.spinner and #self:_usableModes() > 1
+		if not canPick then
+			self._modes:close()
+		end
+		self._playPanel:set(view, fill, canPick, self:_modeId())
 		self:_sounds(view)
 		if self._tab == "PLAY" then
 			self._squadPanel:refresh(view.cardSub, self._last)
@@ -497,6 +521,7 @@ function Lobby:setOpen(on: boolean)
 			if
 				input.KeyCode == Enum.KeyCode.Slash
 				and self._tab == "PLAY"
+				and not self._modes:isOpen()
 				and not UserInputService:GetFocusedTextBox()
 			then
 				self._chat:focus()

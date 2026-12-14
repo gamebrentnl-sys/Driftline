@@ -41,3 +41,11 @@ Generate with Python, numpy and zstandard using python tools/courier/model.py pa
 
 The assembled payload matched and the Blender studies used the client base pose. Studio lighting, visual placement at different UI scales, gesture intersections and device allocation remain unverified. If mesh creation fails, HeroPreview retains the imported character. Test three players, open and closed squad panel, narrow displays and switching legends before wider rollout.
 Rojo tests passed 545/545, security 16/16 and saved assets 533/545 with the same twelve failures as the previous build.
+
+## 2026-12-14 | Coastal lobby and mode selection
+
+Play now stages the squad on a separate local deck. Camera and cast share the same 90 stud vertical offset. The hangar remains available to other pages. Destination artwork is original procedural geometry from tools/lobby/coast.py. Run with an output folder and Python with numpy, Pillow and zstandard to rebuild both 1024 by 512 images. Each decoded RGBA image uses 2 MiB before overhead. The stage and cards reuse the decoded images. Gradients provide a fallback.
+
+Squad starts closed. The tab, invite controls and J open it. Back closes the picker or drawer first. The mode picker reflects available destinations and leadership. The gamepad focus group and named selection keep the choice visible. Check with an actual controller, reduced motion, narrow displays, three members and changing queue state in Studio. The local HTML study approximates the design and does not run Roblox. No screen access or Studio rendering was used.
+
+Rojo and assembly checks passed. Both image streams matched generated source pixels. Default 547/547, security 16/16 and saved assets 535/547 with the same twelve baseline failures. Selene used its cached API library. The assembly reader warned about the donor Terrain.VoxelGridAssetContentMap. Keep the Studio-owned place separate.

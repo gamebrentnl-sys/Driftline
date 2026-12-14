@@ -120,7 +120,24 @@ function TabBar.new(
 	self.frame = frame
 	-- The mark (full and narrow screens).
 	self._logo = Brand.frame(frame, "Logo", { BackgroundTransparency = 1 })
-	Brand.logo(self._logo, 36, false)
+	local logo = Brand.logo(self._logo, 30, false)
+	logo.AnchorPoint = Vector2.new(0, 0.5)
+	logo.Position = UDim2.fromScale(0, 0.5)
+	self._word = logo:FindFirstChild("Wordmark")
+	local rail = Brand.frame(frame, "Navigation", {
+		BackgroundColor3 = Color.Ink,
+		BackgroundTransparency = 0.18,
+		Size = UDim2.new(1, 32, 1, 0),
+		Position = UDim2.fromOffset(-16, 0),
+		ZIndex = 0,
+	})
+	Brand.frame(rail, "Seam", {
+		BackgroundColor3 = Color.TextPrimary,
+		BackgroundTransparency = 0.78,
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 1, -1),
+		ZIndex = 0,
+	})
 
 	-- Tabs live in a clipped area so a very narrow bar can scroll them.
 	local area = Instance.new("ScrollingFrame")
@@ -151,7 +168,7 @@ function TabBar.new(
 				TextXAlignment = Enum.TextXAlignment.Center,
 			})
 		local underline = Brand.frame(button, "Underline", {
-			BackgroundColor3 = Color.Accent,
+			BackgroundColor3 = Color.White,
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.new(1, 0, 0, 4),
@@ -203,6 +220,9 @@ function TabBar:layout(layout: any)
 	local compactIcons = layout.mode ~= "full"
 	LobbyStyle.place(self._logo, local_(layout.logo))
 	self._logo.Visible = layout.logo.w > 0
+	if self._word then
+		self._word.Visible = layout.mode == "full"
+	end
 	LobbyStyle.place(self._area, local_(layout.tabsArea))
 	local tabWidth = layout.tabs[1].w
 	for index, name in TabBar.Tabs do
@@ -231,14 +251,14 @@ function TabBar:setActive(name: string)
 	for tabName, tab in self._tabs do
 		local on = tabName == name
 		tab.underline.Visible = on
-		tab.label.TextColor3 = if on then Color.TextPrimary else Color.TextSecondary
-		tab.button.BackgroundColor3 = if on then Color.PlateRaised else Color.Plate
-		tab.button.BackgroundTransparency = if on then 0.05 else 0.35
+		tab.label.TextColor3 = if on then Color.Ink else Color.TextSecondary
+		tab.button.BackgroundColor3 = if on then Color.Accent else Color.Plate
+		tab.button.BackgroundTransparency = if on then 0 else 0.78
 	end
 end
 
 function TabBar:setSquadCount(count: number, size: number)
-	local text = if count > 1 then string.format("SQUAD %d/%d", count, size) else "SQUAD"
+	local text = string.format("SQUAD %d/%d", count, size)
 	if text ~= self._squadText then
 		self._squadText = text
 		self._squadLabel.Text = text
