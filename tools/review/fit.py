@@ -60,11 +60,11 @@ def paint(name,path=None,rough=.6,normal=None,tint=None,alpha=False,metal=0):
         link(n.outputs[0],bump.inputs['Color'])
         link(bump.outputs[0],bs.inputs['Normal'])
     return m
-h=hb.load_base(dict(gender=0,age=.5,weight=.5,muscle=.68,race=dict(african=.79,caucasian=.21,asian=0)),data_dir=str(src))
+h=hb.load_base(dict(gender=0,age=.5,weight=.5,muscle=.62,race=dict(african=.15,caucasian=.85,asian=0)),data_dir=str(src))
 print('Shape',h.data['stack'],h.data['missing_targets'],flush=True)
 assert not h.data['missing_targets']
 body=h.mesh
-body.data.materials.append(paint('Skin','skins/young_african_female/young_darkskinned_female_diffuse.png',.52))
+body.data.materials.append(paint('Skin','skins/young_caucasian_female/young_lightskinned_female_diffuse.png',.52))
 verts=list(map(Vector,h.data['verts_obj']))
 tree=KDTree(len(body.data.vertices))
 for v in body.data.vertices:tree.insert(verts[v.index],v.index)
@@ -134,7 +134,7 @@ garment('clothes/toigo_ankle_boots_male',paint('Boot','clothes/toigo_ankle_boots
 garment('eyes/low-poly',paint('Eyes','eyes/materials/brown_eye.png',.23),True)
 garment('eyebrows/eyebrow005',paint('Brows','eyebrows/eyebrow005/eyebrow005.png',.73,alpha=True),True)
 garment('eyelashes/eyelashes01',paint('Lashes','eyelashes/eyelashes01/eyelashes01.png',.75,alpha=True),True)
-garment('hair/ponytail01',paint('Hair','hair/ponytail01/ponytail01_diffuse.png',.52,tint=(.29,.29,.29),alpha=True),True)
+garment('hair/ponytail01',paint('Hair','hair/ponytail01/ponytail01_diffuse.png',.52,tint=(.72,.31,.16),alpha=True),True)
 bm=bmesh.new()
 bm.from_mesh(body.data)
 kill=[v for v in bm.verts if v.index in remove or v.co.z<1.38]

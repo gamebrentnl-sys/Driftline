@@ -2,10 +2,15 @@
 
 ## Official art direction
 
-- The six images in `ArtDirection/` (`01_Lobby.png`, `02_Kestrel_Character.png`,
-  `03_Kestrel_Turnaround.png`, `04_Practice_Range.png`, `05_Loot_Collection.png`,
-  `06_Master_Art_Bible.png`) are the authoritative visual targets. Inspect the
-  actual images before changing character, weapon, lobby, range, loot, or UI art.
+- The six images currently supplied in `C:/Users/Zeldr/Driftline/ArtDirection/`
+  (`Driftline_ Kestrel at Sallow Coast-1.png`,
+  `Driftline Kestrel Character Concept Sheet-2.png`,
+  `DRIFTLINE_ Kestrel Character Design Board-3.png`,
+  `Driftline_ Sallow Coast Lobby-4.png`,
+  `DRIFTLINE Tactical Loot Collection-5.png`, and
+  `Driftline Coastal Practice Range-6.png`) are the authoritative visual targets.
+  Inspect the actual images before changing character, weapon, lobby, range,
+  loot, or UI art.
   If they are absent, request them; do not infer their details from filenames.
 - Match composition, anatomy, silhouette, geometry, material response, lighting,
   color distribution, equipment construction, and UI hierarchy as closely as

@@ -80,6 +80,7 @@ for f in suit.data.polygons:
     x,y,z=f.center
     if f.vertices[0] in pants:f.material_index=2
     elif abs(x)<.058 and y>0:f.material_index=3
+    elif (z>.65 and abs(x)>.24) or (abs(x)>.56 and -.5<z<1.55):f.material_index=1
 
     else:f.material_index=0
 # Cut continuous color breaks across the fitted shell. Interpolate UVs and weights.
