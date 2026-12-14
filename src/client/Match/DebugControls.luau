@@ -1,7 +1,7 @@
 --[[
 	DebugControls
 
-	Studio-only keys for the short debug match, plus a small hint in the bottom-left corner:
+	Studio-only keys for the short debug match, plus a small hint in the top-left column:
 	  F6  start the match (while the lobby waits)
 	  F7  abort the running match and go back to the lobby
 	Keys live in MatchConfig.DebugControls. The server decides whether the keys work at all
@@ -17,6 +17,7 @@ local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local MatchConfig = require(ReplicatedStorage.Shared.Match.MatchConfig)
 local MatchShared = require(ReplicatedStorage.Shared.Match.MatchShared)
+local HudRects = require(script.Parent.Parent.Ui.HudRects)
 
 local States = MatchShared.States
 
@@ -38,18 +39,23 @@ function DebugControls:_refresh()
 		self._folder:GetAttribute("ManualStart") == true,
 		self._folder:GetAttribute("State") or States.Waiting
 	)
-	self._label.Visible = hint ~= nil and not Players.LocalPlayer:GetAttribute("DL_InPractice")
+	local shown = hint ~= nil and not Players.LocalPlayer:GetAttribute("DL_InPractice")
 	self._label.Text = hint or ""
+	-- Its own line in the top-left column (HudLayout "DebugHint"), clear of the vitals.
+	HudRects.setState({ debugHint = shown })
+	local rect = HudRects.get("DebugHint")
+	self._label.Visible = shown and rect ~= nil
+	if rect then
+		HudRects.place(self._label, rect)
+	end
 end
 
 function DebugControls:start()
 	local gui = HudStyle.screenGui(Players.LocalPlayer, "DriftlineDebugControls", UiTheme.Layer.Prompts, true)
 	HudStyle.hideDuringPresentation(gui)
 	self._label = HudStyle.text(gui, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.fromOffset(320, 24),
-		TextSize = 16,
+		TextSize = 15,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = HudStyle.Colors.Amber,
 		Visible = false,
@@ -62,6 +68,9 @@ function DebugControls:start()
 			self:_refresh()
 		end)
 	end
+	HudRects.Changed:Connect(function()
+		self:_refresh()
+	end)
 	self:_refresh()
 
 	-- gameProcessed is ignored on purpose: during legend select and in the ship another GUI

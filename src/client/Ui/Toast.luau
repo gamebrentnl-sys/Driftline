@@ -11,13 +11,11 @@
 local Players = game:GetService("Players")
 
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
-local HudLayout = require(game:GetService("ReplicatedStorage").Shared.Ui.HudLayout)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local HudVisibility = require(script.Parent.HudVisibility)
 local Motion = require(script.Parent.Motion)
 local Plate = require(script.Parent.Plate)
-local SafeArea = require(script.Parent.SafeArea)
-local UiScale = require(script.Parent.UiScale)
+local HudRects = require(script.Parent.HudRects)
 
 local Toast = {}
 
@@ -36,9 +34,10 @@ local function place()
 	if not plate then
 		return
 	end
-	local canvas = UiScale.canvas()
-	local rects = HudLayout.compute(canvas, SafeArea.get(), UiScale.preset(), { inMatch = true })
-	local r = rects.Toast
+	local r = HudRects.get("Toast")
+	if not r then
+		return
+	end
 	plate.Position = UDim2.fromOffset(r.x + r.w / 2, r.y + r.h / 2)
 end
 
@@ -71,9 +70,7 @@ local function build()
 	UiTheme.applyType(label, "Label")
 	label.Parent = plate
 	place()
-	UiScale.Changed:Connect(place)
-	SafeArea.start()
-	SafeArea.Changed:Connect(place)
+	HudRects.Changed:Connect(place)
 end
 
 -- kind: "danger" (refusal, default) or "info".

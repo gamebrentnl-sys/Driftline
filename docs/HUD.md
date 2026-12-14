@@ -137,3 +137,14 @@ Shared design system, used by every later HUD task and the main lobby:
 - `DL_HudOpacity` is live: every `Plate` carries the tag `DriftlinePlate` and `Plate.refreshAll()` runs when the attribute changes.
 - Numerals (`NumeralS` to `Display`) get a `UITextSizeConstraint` named `NumeralCap` at 1.15x so a large Roblox text size preference cannot blow them up.
 - Not done: ping enemy colour in the colour-blind set (ping system owns `PingColors`), key chips on elements other than the ability plates honour `DL_ButtonHints` only partly (AbilityHud).
+
+## Layout fixes (2026-12-14)
+
+Found in a 1473 x 785 Studio window, in the dropship as jumpmaster. Causes and rules that came out of it:
+
+- **Everything on screen has a rect in `HudLayout`.** The drop panel, the bleed-out panel, the ship / skydive hint and the Studio debug hint (F6 / F7) used to place themselves with their own offsets, so the layout could not keep them apart. They are now `DropPanel`, `Bleedout`, `ContextHint` and `DebugHint`, driven by the layout state keys `dropRows`, `downed` and `debugHint`.
+- **Bottom centre is one stack**, built upwards: `UltimateLabel`, `Ultimate` (plus the space the charge ring needs, `HudLayout.Bleed`), `Toast`, `HintRow`, `Bleedout`, `DropPanel`, `ContextHint`, `SkydiveReadout`. The ultimate percentage used to hang below the safe area.
+- **Never build an offset from `TextBounds` or `AbsoluteSize`.** Those are screen pixels, offsets are canvas pixels; they only agree at scale 1. That is what put the class tag over the legend name. Use a `UIListLayout` (name row, fire-mode chip and its key).
+- **Small windows shrink the HUD instead of colliding.** `UiScale.compute` lowers the scale (to `HudConfig.FitFloorScale` at most) when the window cannot give the layout a 1600 x 900 canvas.
+- Fists: the weapon card hides the ammo number, glyph and bar and shows a MELEE chip. Consumable cells are 56 px (`HudLayout.ConsumableCell`).
+- `tests/specs/HudLayout.spec.luau` checks every state at twelve window sizes, three user scales and both top-bar cases.

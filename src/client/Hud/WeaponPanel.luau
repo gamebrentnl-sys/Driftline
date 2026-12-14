@@ -58,6 +58,7 @@ function WeaponPanel.new(gui: Instance)
 	self._lastWeapon = ""
 	self._lastAmmoType = ""
 	self._reloadPulse = 0
+	self._unarmed = false
 
 	local card = Plate.new(gui, { style = "Hud", name = "WeaponCard", cut = true })
 	self._card = card
@@ -93,7 +94,25 @@ function WeaponPanel.new(gui: Instance)
 		TextColor3 = T.Accent,
 		TextStrokeTransparency = 1,
 	})
-	self._modeKey = keyChip(card, "B", UDim2.fromOffset(100, 36))
+	-- The chip and its key sit in one row with a list layout: the key follows the chip's
+	-- real width at every scale (an offset from AbsoluteSize is only right at scale 1).
+	local modeRow = Instance.new("Frame")
+	modeRow.Name = "ModeRow"
+	modeRow.BackgroundTransparency = 1
+	modeRow.Position = UDim2.fromOffset(16, 36)
+	modeRow.Size = UDim2.fromOffset(180, 20)
+	modeRow.Parent = card
+	local modeList = Instance.new("UIListLayout")
+	modeList.FillDirection = Enum.FillDirection.Horizontal
+	modeList.VerticalAlignment = Enum.VerticalAlignment.Center
+	modeList.SortOrder = Enum.SortOrder.LayoutOrder
+	modeList.Padding = UDim.new(0, 6)
+	modeList.Parent = modeRow
+	self._modeChip.Position = UDim2.new()
+	self._modeChip.LayoutOrder = 1
+	self._modeChip.Parent = modeRow
+	self._modeKey = keyChip(modeRow, "B", UDim2.new())
+	self._modeKey.LayoutOrder = 2
 	-- RELOAD prompt replaces the fire mode chip when the magazine is empty.
 	self._reloadPrompt = Instance.new("Frame")
 	self._reloadPrompt.Name = "ReloadPrompt"
@@ -140,6 +159,7 @@ function WeaponPanel.new(gui: Instance)
 	gauge.Position = UDim2.new(0, 16, 1, -10)
 	gauge.Size = UDim2.new(1, -32, 0, 3)
 	gauge.Parent = card
+	self._gauge = gauge
 	self._gaugeFill = Instance.new("Frame")
 	self._gaugeFill.BorderSizePixel = 0
 	self._gaugeFill.BackgroundColor3 = T.TextPrimary
@@ -251,18 +271,26 @@ function WeaponPanel:_setAmmoType(ammoType: string?)
 	icon.Position = UDim2.fromOffset(16, 62)
 	icon.ZIndex = 3
 	self._ammoIcon = icon
+	icon.Visible = not self._unarmed
 end
 
 -- Fists: no magazine, nothing selected except slot 3.
 function WeaponPanel:setUnarmed(slotNames: { string }?)
 	self:_setSlotNames(slotNames)
-	self._ammoText.Text = "-"
-	self._ammoText.TextColor3 = T.TextDisabled
+	-- No magazine: the ammo number, glyph, reserve and bar are hidden instead of
+	-- showing a dash and an empty track; the chip says what the slot does.
+	self._unarmed = true
+	self._ammoText.Text = ""
 	self._reserveText.Text = ""
-	self._gaugeFill.Size = UDim2.fromScale(0, 1)
+	self._gauge.Visible = false
+	if self._ammoIcon then
+		self._ammoIcon.Visible = false
+	end
+	self._edge.BackgroundColor3 = T.TextDisabled
+	self._lastAmmoType = ""
 	self._weaponText.Text = "FISTS"
-	self._modeText.Text = ""
-	self._modeChip.Visible = false
+	self._modeText.Text = "MELEE"
+	self._modeChip.Visible = true
 	self._modeKey.Visible = false
 	self._reloadPrompt.Visible = false
 	self._reloadCaption.Visible = false
@@ -272,6 +300,11 @@ end
 
 function WeaponPanel:update(info)
 	self:_setSlotNames(info.slotNames)
+	self._unarmed = false
+	self._gauge.Visible = true
+	if self._ammoIcon then
+		self._ammoIcon.Visible = true
+	end
 	local weapon = GunplayConfig.Weapons and GunplayConfig.Weapons[info.weaponId]
 	self:_setAmmoType(weapon and weapon.AmmoType)
 
@@ -297,7 +330,6 @@ function WeaponPanel:update(info)
 	self._reloadPrompt.Visible = showReload
 	self._modeChip.Visible = not showReload
 	self._modeKey.Visible = info.canToggleMode and not showReload
-	self._modeKey.Position = UDim2.fromOffset(16 + self._modeChip.AbsoluteSize.X + 6, 36)
 
 	-- Magazine bar: Accent progress while reloading, ammo fraction otherwise.
 	self._reloadCaption.Visible = reloading

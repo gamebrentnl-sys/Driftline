@@ -37,6 +37,27 @@ return function(t, place)
 			},
 		},
 		{ name = "range", state = { mapShown = true, hasConsumables = true } },
+		{
+			name = "in ship, trio, debug hint",
+			state = {
+				inMatch = true,
+				mapShown = true,
+				squadCount = 2,
+				hasConsumables = true,
+				hasOrdnance = true,
+				dropRows = 2,
+				debugHint = true,
+			},
+		},
+		{
+			name = "skydiving solo",
+			state = { inMatch = true, mapShown = true, hasConsumables = true, dropRows = 0, skydiving = true },
+		},
+		{
+			name = "downed",
+			state = { inMatch = true, mapShown = true, squadCount = 2, hasConsumables = true, downed = true },
+		},
+		{ name = "lobby debug hint", state = { debugHint = true } },
 	}
 
 	-- viewport, preset, scale (spec 5.1 / 10.1 item 2)
@@ -63,6 +84,76 @@ return function(t, place)
 				end
 			end
 		end
+	end)
+
+	-- Any window, not only the 16:9 presets: the scale rule (UiScale.compute) must hand the
+	-- layout a canvas on which nothing collides. 1473x785 is the Studio window from the bug
+	-- report (JUMPMASTER panel over the ultimate, debug hint under the vitals).
+	t.test("nothing overlaps at any desktop window size", function()
+		local UiScale = place.require(place.find("StarterPlayer.StarterPlayerScripts.Client.Ui.UiScale"))
+		local sizes = {
+			{ 1473, 785 },
+			{ 1280, 720 },
+			{ 1366, 768 },
+			{ 1024, 768 },
+			{ 1114, 623 },
+			{ 960, 540 },
+			{ 1600, 1200 },
+			{ 1920, 1200 },
+			{ 1280, 1024 },
+			{ 2560, 1080 },
+			{ 3840, 2160 },
+			{ 5120, 1440 },
+		}
+		for _, size in sizes do
+			local viewport = roblox.Vector2.new(size[1], size[2])
+			for _, user in { 0.8, 1, 1.25 } do
+				local scale = UiScale.compute(viewport, "Desktop", user)
+				local canvas = viewport / scale
+				for _, bar in { safe(0, 0), safe(170 / scale, 58 / scale) } do
+					for _, case in states do
+						local rects = HudLayout.compute(canvas, bar, "Desktop", case.state)
+						local problems = HudLayout.validate(rects, canvas, bar)
+						t.ok(
+							#problems == 0,
+							`{size[1]}x{size[2]} user={user} {case.name}: {table.concat(problems, "; ")}`
+						)
+					end
+				end
+			end
+		end
+	end)
+
+	t.test("the bottom-centre stack is ordered and keeps the ring clear", function()
+		local canvas = roblox.Vector2.new(1841, 981)
+		local rects = HudLayout.compute(canvas, safe(0, 0), "Desktop", {
+			inMatch = true,
+			dropRows = 2,
+			skydiving = true,
+		})
+		local order = { "UltimateLabel", "Ultimate", "Toast", "DropPanel", "ContextHint", "SkydiveReadout" }
+		for i = 2, #order do
+			local below, above = rects[order[i - 1]], rects[order[i]]
+			t.ok(above.y + above.h <= below.y, `{order[i]} sits above {order[i - 1]}`)
+		end
+		local ring = HudLayout.Bleed.Ultimate
+		t.ok(HudLayout.UltimateRingGap + 2 <= ring, "the ring fits in the space kept around the plate")
+		t.ok(rects.Toast.y + rects.Toast.h <= rects.Ultimate.y - ring, "toast clear of the ring")
+		t.ok(rects.UltimateLabel.y >= rects.Ultimate.y + rects.Ultimate.h + ring, "label clear of the ring")
+		-- No drop state: no drop elements.
+		local plain = HudLayout.compute(canvas, safe(0, 0), "Desktop", { inMatch = true })
+		t.ok(plain.DropPanel == nil and plain.ContextHint == nil and plain.Bleedout == nil)
+	end)
+
+	t.test("the consumable bar fits its cells exactly", function()
+		local rects = HudLayout.compute(
+			roblox.Vector2.new(1920, 1080),
+			safe(0, 0),
+			"Desktop",
+			{ inMatch = true, hasConsumables = true }
+		)
+		t.eq(rects.Consumables.w, 4 * HudLayout.ConsumableCell + 3 * 4)
+		t.eq(rects.Consumables.h, HudLayout.ConsumableCell)
 	end)
 
 	t.test("the left column starts below the top bar", function()

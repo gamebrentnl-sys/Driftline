@@ -21,6 +21,7 @@ local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local LootClient = require(script.Parent.LootClient)
 local HudRects = require(script.Parent.Parent.Ui.HudRects)
+local HudLayout = require(ReplicatedStorage.Shared.Ui.HudLayout)
 local Icon = require(script.Parent.Parent.Ui.Icon)
 local Plate = require(script.Parent.Parent.Ui.Plate)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
@@ -52,7 +53,9 @@ function InventoryHud.start(player: Player)
 	local loot = LootClient.get()
 	local gui = HudStyle.screenGui(player, "LootHud", UiTheme.Layer.HudFront, true)
 
-	-- Consumables (keys 4-7), bottom right left of the weapon card: 4 x 48 px cells.
+	-- Consumables (keys 4-7), bottom right left of the weapon card. The cell size comes
+	-- from HudLayout so the bar always fills exactly the rect the layout reserves.
+	local CELL = HudLayout.ConsumableCell
 	local bar = HudStyle.frame(gui, {
 		Name = "Consumables",
 		BackgroundTransparency = 1,
@@ -69,18 +72,19 @@ function InventoryHud.start(player: Player)
 		local cell = Plate.new(bar, {
 			style = "Hud",
 			name = entry.id,
-			size = UDim2.fromOffset(48, 48),
+			size = UDim2.fromOffset(CELL, CELL),
 			edge = ItemCatalog.rarityColor(def.Rarity),
 		})
 		cell.LayoutOrder = i
-		local icon = Icon.new(cell, entry.icon, 28, UiTheme.Color.TextPrimary)
+		-- Key chip top left, icon in the middle, count bottom right: none of them touch.
+		local icon = Icon.new(cell, entry.icon, 26, UiTheme.Color.TextPrimary)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Position = UDim2.new(0.5, 2, 0.5, -1)
 		icon.ZIndex = 3
 		local chip = Plate.new(cell, {
 			style = "Chip",
 			name = "KeyChip",
-			position = UDim2.fromOffset(4, 3),
+			position = UDim2.fromOffset(6, 3),
 			size = UDim2.fromOffset(16, 16),
 			zIndex = 5,
 		})
@@ -90,8 +94,8 @@ function InventoryHud.start(player: Player)
 		chipLabel.TextSize = 13
 		local count = HudStyle.text(cell, {
 			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -4, 1, -2),
-			Size = UDim2.fromOffset(28, 20),
+			Position = UDim2.new(1, -4, 1, 0),
+			Size = UDim2.fromOffset(28, 18),
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Text = "0",
 			ZIndex = 5,

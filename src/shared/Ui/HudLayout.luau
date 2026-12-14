@@ -33,6 +33,9 @@ export type LayoutState = {
 	hasConsumables: boolean?,
 	hasOrdnance: boolean?,
 	skydiving: boolean?,
+	dropRows: number?, -- nil = no drop panel; otherwise squadmates listed in it (0-2)
+	downed: boolean?, -- the bleed-out panel is up
+	debugHint: boolean?, -- Studio debug key hint (F6 / F7)
 }
 
 local HudLayout = {}
@@ -67,6 +70,11 @@ HudLayout.MinTextSize = {
 	SquadCards = 15,
 	CommsFeed = 18,
 	Ultimate = 15,
+	UltimateLabel = 15,
+	DropPanel = 15,
+	ContextHint = 15,
+	Bleedout = 15,
+	DebugHint = 15,
 	Toast = 18,
 	HintRow = 15,
 	WeaponCard = 15,
@@ -83,7 +91,27 @@ HudLayout.AllowedOverlaps = {
 	{ "Prompt", "UseBar" }, -- a prompt turns into the use bar while holding
 	{ "Prompt", "SkydiveReadout" }, -- nothing to interact with while skydiving
 	{ "UseBar", "SkydiveReadout" },
+	-- Nothing to interact with in the ship either; the drop stack may use that space.
+	{ "Prompt", "DropPanel" },
+	{ "UseBar", "DropPanel" },
+	{ "Prompt", "ContextHint" },
+	{ "UseBar", "ContextHint" },
+	-- Downed players cannot interact or use items.
+	{ "Prompt", "Bleedout" },
+	{ "UseBar", "Bleedout" },
 }
+
+-- Extra space (canvas px) an element draws outside its rect. validate() inflates
+-- the rect by this much before it checks for overlaps.
+HudLayout.Bleed = {
+	Ultimate = 8, -- the charge ring runs around the plate
+}
+HudLayout.UltimateRingGap = 6 -- ring radius = plate / 2 + this
+
+-- Sizes other modules need to build their content to fit the rects.
+HudLayout.ConsumableCell = 56
+HudLayout.DropPanelHeader = 40
+HudLayout.DropPanelRow = 26
 
 local function rect(x: number, y: number, w: number, h: number): Rect
 	return { x = x, y = y, w = w, h = h }
@@ -138,8 +166,14 @@ function HudLayout.compute(
 		out.Minimap = rect(L, Tl, mapSize, mapSize)
 		out.RingPanel = rect(L, Tl + mapSize + S2, mapSize, 56)
 		out.AreaLine = rect(L, Tl + mapSize + S2 + 56 + S1, mapSize, 20)
+		if state.debugHint == true then
+			out.DebugHint = rect(L, Tl + mapSize + S2 + 56 + S1 + 20 + S2, mapSize, 20)
+		end
 	else
 		out.LobbyStatus = rect(L, Tl, 360, 56)
+		if state.debugHint == true then
+			out.DebugHint = rect(L, Tl + 56 + S2, 360, 20)
+		end
 	end
 
 	-- ── Top centre ────────────────────────────────────────────────────
@@ -148,9 +182,6 @@ function HudLayout.compute(
 	-- 600 wide (spec says 720): at the 1600 px minimum canvas 720 would hit the kill feed.
 	local bannerW = if compact then 480 else 600
 	out.Banner = rect(cx - bannerW / 2, T + 44 + S6, bannerW, 72)
-	if state.skydiving == true then
-		out.SkydiveReadout = rect(cx - 180, canvas.Y - 260, 360, 44)
-	end
 
 	-- ── Top right ─────────────────────────────────────────────────────
 	if inMatch then
@@ -177,6 +208,9 @@ function HudLayout.compute(
 		local hasMap = out.Minimap ~= nil
 		local columnX = if hasMap then L + mapSize + S4 else L
 		local columnTop = if hasMap then Tl else Tl + 56 + S2
+		if not hasMap and out.DebugHint then
+			columnTop += 20 + S2
+		end
 		local belowCards = columnTop
 		if mates > 0 then
 			local h = mates * 46 + (mates - 1) * S2
@@ -194,14 +228,40 @@ function HudLayout.compute(
 	end
 
 	-- ── Bottom centre ─────────────────────────────────────────────────
+	-- One stack, built upwards from the bottom edge, so nothing here can ever sit
+	-- on top of something else: ultimate label, ultimate plate (+ charge ring),
+	-- toast, key hints, then whatever the current state adds (bleed-out panel,
+	-- drop panel, drop hint, skydive readout).
 	local ult = if compact then 64 else 80
-	out.Ultimate = rect(cx - ult / 2, B - ult, ult, ult)
-	local toastBottom = B - ult - S6
+	local ring = HudLayout.Bleed.Ultimate
+	out.UltimateLabel = rect(cx - 60, B - 24, 120, 24)
+	out.Ultimate = rect(cx - ult / 2, B - 24 - ring - ult, ult, ult)
+	local stackTop = B - 24 - ring - ult - ring - S3
+	out.Toast = rect(cx - 180, stackTop - 32, 360, 32)
+	stackTop -= 32 + S2
 	if not inMatch and not compact then -- touch players have no key hints
-		out.HintRow = rect(cx - 320, toastBottom - 24, 640, 24)
-		toastBottom -= 24 + S2
+		out.HintRow = rect(cx - 320, stackTop - 24, 640, 24)
+		stackTop -= 24 + S2
 	end
-	out.Toast = rect(cx - 180, toastBottom - 32, 360, 32)
+	if state.downed == true then
+		out.Bleedout = rect(cx - 180, stackTop - 64, 360, 64)
+		stackTop -= 64 + S2
+	end
+	if state.dropRows ~= nil then
+		-- Compact: title strip only; the squad cards already show each mate's state.
+		local rows = if compact then 0 else math.clamp(state.dropRows, 0, 2)
+		local h = HudLayout.DropPanelHeader + rows * HudLayout.DropPanelRow + (if rows > 0 then 6 else 0)
+		out.DropPanel = rect(cx - 180, stackTop - h, 360, h)
+		stackTop -= h + S2
+		if not compact then
+			out.ContextHint = rect(cx - 320, stackTop - 24, 640, 24)
+			stackTop -= 24 + S2
+		end
+	end
+	if state.skydiving == true then
+		out.SkydiveReadout = rect(cx - 180, stackTop - 44, 360, 44)
+		stackTop -= 44 + S2
+	end
 
 	-- ── Bottom right ──────────────────────────────────────────────────
 	local cardW = if compact then 280 else 340
@@ -215,7 +275,9 @@ function HudLayout.compute(
 		x -= 56 + S2
 	end
 	if state.hasConsumables == true and not compact then
-		out.Consumables = rect(x - 204, BR - 48, 204, 48)
+		local cell = HudLayout.ConsumableCell
+		local w = 4 * cell + 3 * S1
+		out.Consumables = rect(x - w, BR - cell, w, cell)
 	end
 
 	-- ── Centre ────────────────────────────────────────────────────────
@@ -266,10 +328,15 @@ function HudLayout.validate(rects: { [string]: Rect }, canvas: Vector2, safe: Sa
 			table.insert(problems, `{name} is inside the top bar band`)
 		end
 	end
+	local function inflated(name: string): Rect
+		local r = rects[name]
+		local pad = HudLayout.Bleed[name] or 0
+		return rect(r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2)
+	end
 	for i = 1, #names do
 		for j = i + 1, #names do
 			local a, b = names[i], names[j]
-			if intersects(rects[a], rects[b]) and not isAllowed(a, b) then
+			if intersects(inflated(a), inflated(b)) and not isAllowed(a, b) then
 				table.insert(problems, `{a} overlaps {b}`)
 			end
 		end

@@ -225,9 +225,9 @@ function MatchHud:_place()
 	if readout then
 		HudRects.place(self._readout, readout)
 	end
-	local ult = rects.Ultimate
-	if ult then
-		self._hint.Position = UDim2.fromOffset(ult.x + ult.w / 2, ult.y - 88)
+	local hint = rects.ContextHint
+	if hint then
+		HudRects.place(self._hint, hint)
 	end
 end
 
@@ -327,8 +327,7 @@ function MatchHud:_build()
 	-- Bottom centre: contextual hint (ship / skydive) and the skydive readout chips.
 	self._hint = self:_label(gui, "Label", {
 		Name = "Hint",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromOffset(700, 24),
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextColor3 = T.TextPrimary,
 	})
 	self._readout = Instance.new("Frame")
@@ -1005,7 +1004,7 @@ function MatchHud:_step()
 
 	-- Contextual hint (ship doors, launch, dive) and the skydive readout chips.
 	self._hint.Text = self:_hintText()
-	self._hint.Visible = self._hint.Text ~= ""
+	self._hint.Visible = self._hint.Text ~= "" and rects.ContextHint ~= nil
 	self._readout.Visible = skydiving and rects.SkydiveReadout ~= nil
 	if skydiving then
 		self._altNumber.Text = string.format("%d m", math.floor(self._skydive.altitude))

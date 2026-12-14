@@ -19,6 +19,12 @@ HudConfig.ReferenceHeight = 1080
 HudConfig.ReferenceWidth = 1920
 HudConfig.MinScale = 0.80
 HudConfig.MaxScale = 2.0
+-- The corners need this much canvas (viewport / scale) to sit side by side. In a
+-- window too small for that at MinScale the HUD shrinks further, down to
+-- FitFloorScale, instead of letting elements overlap.
+HudConfig.MinCanvasWidth = 1600
+HudConfig.MinCanvasHeight = 900
+HudConfig.FitFloorScale = 0.6
 
 -- Calmer screen feedback: no pulsing low-health edge, softer flashes.
 HudConfig.ReducedEffects = false
