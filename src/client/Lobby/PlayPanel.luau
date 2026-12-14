@@ -283,7 +283,8 @@ function PlayPanel:set(view: any, fill: boolean, canPick: boolean, modeId: strin
 		self._yard.Visible = yard
 	end
 	self._small.Visible = view.spinner or (view.modeLocked and not self._short)
-	self._glow.Enabled = view.buttonKind == "play" or view.buttonKind == "enter"
+	self._glow.Enabled = (view.buttonKind == "play" or view.buttonKind == "enter")
+		and not require(ReplicatedStorage.Shared.Characters.KestrelStudy).enabled()
 	self._rails.Visible = self._glow.Enabled
 	self._button.Selectable = view.buttonEnabled
 	self._kind = view.buttonKind

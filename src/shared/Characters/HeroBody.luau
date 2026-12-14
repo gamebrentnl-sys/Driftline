@@ -214,9 +214,9 @@ end
 
 -- Puts the hero's skinned body into `character`. Returns true if applied.
 -- Hiding the original R15 parts and stripping the avatar stays with HeroArmor.
-function HeroBody.apply(character: Model, heroId: string): boolean
+function HeroBody.apply(character: Model, heroId: string, review: Model?): boolean
 	HeroBody.remove(character)
-	local source = findSource(heroId)
+	local source = review or findSource(heroId)
 	if not source then
 		return false
 	end
@@ -248,7 +248,11 @@ function HeroBody.apply(character: Model, heroId: string): boolean
 		clone.CanTouch = false
 		clone.CastShadow = HeroBody.lookOf(clone.Name) ~= "Energy"
 		clone:SetAttribute(TAG_ATTR, heroId)
-		dress(clone, HeroBody.lookOf(clone.Name) :: string, heroId)
+		if not review then
+			dress(clone, HeroBody.lookOf(clone.Name) :: string, heroId)
+		else
+			clone.Color = Color3.new(1, 1, 1)
+		end
 		if boneRoot and #bonesOf(clone) == 0 then
 			copyRootBones(clone, mesh, boneRoot, topBones)
 		end

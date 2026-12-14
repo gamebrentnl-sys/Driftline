@@ -368,6 +368,17 @@ function MenuScene.setLobbyLook(on: boolean)
 		for _, descendant in rig:GetDescendants() do
 			if descendant:IsA("Light") then
 				descendant.Enabled = on
+				if
+					on
+					and ReplicatedStorage:GetAttribute("KestrelArtReview") == true
+					and game:GetService("RunService"):IsStudio()
+				then
+					local key = descendant.Parent.Name == "LobbyKey"
+					descendant.Color = if key
+						then Color3.fromRGB(255, 243, 229)
+						else Color3.fromRGB(218, 228, 240)
+					descendant.Brightness = if key then 3.2 else 1.24
+				end
 			elseif descendant:IsA("BasePart") and descendant:GetAttribute("LobbyOnly") == true then
 				descendant.LocalTransparencyModifier = if on then 0 else 1
 			end

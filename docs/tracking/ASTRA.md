@@ -49,3 +49,7 @@ Play now stages the squad on a separate local deck. Camera and cast share the sa
 Squad starts closed. The tab, invite controls and J open it. Back closes the picker or drawer first. The mode picker reflects available destinations and leadership. The gamepad focus group and named selection keep the choice visible. Check with an actual controller, reduced motion, narrow displays, three members and changing queue state in Studio. The local HTML study approximates the design and does not run Roblox. No screen access or Studio rendering was used.
 
 Rojo and assembly checks passed. Both image streams matched generated source pixels. Default 547/547, security 16/16 and saved assets 535/547 with the same twelve baseline failures. Selene used its cached API library. The assembly reader warned about the donor Terrain.VoxelGridAssetContentMap. Keep the Studio-owned place separate.
+
+## 2026-12-14 | Kestrel art reset
+
+See assets/models/review/README.md for the source audit, CC0 provenance, material coverage, export and open gates. The R15 study reopened in Blender. It remains separate from the Studio place. The optional art-review assembly enables a Studio-only hangar and import path. Standard tests 548/548 and security 16/16. Control assembly 536/548 with the same twelve baseline failures. Both assemblies passed the library comparison. The donor terrain property still produces a Lune warning. Studio integration and user acceptance remain open. No publishing.

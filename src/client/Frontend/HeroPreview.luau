@@ -23,6 +23,7 @@ local TweenService = game:GetService("TweenService")
 local LegendPresentation = require(ReplicatedStorage.Shared.Frontend.LegendPresentation)
 local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
 local LobbyIdle = require(ReplicatedStorage.Shared.Lobby.LobbyIdle)
+local Study = require(ReplicatedStorage.Shared.Characters.KestrelStudy)
 local Courier = require(script.Parent.Courier)
 local HeroPoses = require(script.Parent.HeroPoses)
 local FrontendSettings = require(script.Parent.FrontendSettings)
@@ -123,7 +124,7 @@ function HeroPreview.makeRig(legendId: string?, player: Player?, source: Model?)
 	local standIn = true
 	local armor = heroArmor()
 	if armor and legendId then
-		local ok, applied = pcall(armor.apply, rig, legendId)
+		local ok, applied = pcall(armor.apply, rig, legendId, source == nil)
 		standIn = not (ok and applied == true)
 	end
 	return rig, standIn
@@ -269,7 +270,7 @@ function HeroPreview:_rebuild()
 	self._rootCFrame = rig:GetPivot()
 	rig.Parent = HeroPreview.container(self._parent)
 	self.rig = rig
-	if self.legendId == "Kestrel" and not self._source then
+	if self.legendId == "Kestrel" and not self._source and not Study.enabled() then
 		Courier.request(function(entries)
 			if self.rig ~= rig or self.legendId ~= "Kestrel" then
 				return

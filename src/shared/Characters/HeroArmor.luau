@@ -31,6 +31,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AbilityConfig = require(ReplicatedStorage.Shared.Abilities.AbilityConfig)
+local Study = require(ReplicatedStorage.Shared.Characters.KestrelStudy)
 local HeroBody = require(ReplicatedStorage.Shared.Characters.HeroBody)
 local HeroVisuals = require(ReplicatedStorage.Shared.Characters.HeroVisuals)
 local ReferenceRig = require(ReplicatedStorage.Shared.Characters.ReferenceRig)
@@ -193,17 +194,19 @@ function HeroArmor.remove(character: Model)
 end
 
 -- Dresses `character` as `heroId`. Returns true if armor was applied.
-function HeroArmor.apply(character: Model, heroId: string): boolean
+function HeroArmor.apply(character: Model, heroId: string, reviewEligible: boolean?): boolean
 	HeroArmor.remove(character)
 
 	-- Skinned body (spec 10 C2) first; the rigid <R15Part>_<Look> meshes below
 	-- are the fallback when only the v2 character is imported. The (empty)
 	-- folder keeps the "which hero is worn" contract of refresh() and TrainingFrame.
-	if HeroBody.apply(character, heroId) then
+	local review = if reviewEligible and heroId == "Kestrel" then Study.source() else nil
+	if HeroBody.apply(character, heroId, review) then
 		local marker = Instance.new("Model")
 		marker.Name = ARMOR_FOLDER
 		marker:SetAttribute("Hero", heroId)
 		marker:SetAttribute("Skinned", true)
+		marker:SetAttribute("Review", review ~= nil)
 		stripAvatar(character)
 		setBodyHidden(character, true)
 		marker.Parent = character
@@ -279,14 +282,24 @@ local function refresh(player: Player)
 		heroId = AbilityConfig.DefaultLegend
 	end
 	local current = character:FindFirstChild(ARMOR_FOLDER)
-	if current and current:GetAttribute("Hero") == heroId then
+	local eligible = heroId == "Kestrel" and player:GetAttribute("DL_InPractice") == true and Study.enabled()
+	if
+		current
+		and current:GetAttribute("Hero") == heroId
+		and (current:GetAttribute("Review") == true) == eligible
+	then
 		return
 	end
-	HeroArmor.apply(character, heroId :: string)
+	HeroArmor.apply(character, heroId :: string, eligible)
 end
 
 function HeroArmor.start()
 	local function onPlayer(player: Player)
+		if Study.enabled() then
+			player:GetAttributeChangedSignal("DL_InPractice"):Connect(function()
+				refresh(player)
+			end)
+		end
 		player.CharacterAppearanceLoaded:Connect(function()
 			refresh(player)
 		end)

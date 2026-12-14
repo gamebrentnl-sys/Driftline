@@ -32,6 +32,12 @@ LobbyStyle.Color = {
 	Squad = T.Squad,
 }
 
+if require(ReplicatedStorage.Shared.Characters.KestrelStudy).enabled() then
+	LobbyStyle.Color.Accent = Color3.fromRGB(221, 182, 101)
+	LobbyStyle.Color.Warn = Color3.fromRGB(233, 187, 94)
+	LobbyStyle.Color.Plate = Color3.fromRGB(24, 30, 38)
+	LobbyStyle.Color.PlateRaised = Color3.fromRGB(45, 53, 63)
+end
 LobbyStyle.Font = {
 	Numeral = UiTheme.font("Numeral"),
 	Label = UiTheme.font("Label"),

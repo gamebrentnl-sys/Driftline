@@ -1,0 +1,14 @@
+{
+  "base.obj": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/3dobjs/base.obj",
+  "basemesh_vertex_groups.json": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/mesh_metadata/basemesh_vertex_groups.json",
+  "rig.game_engine.json": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/rigs/standard/rig.game_engine.json",
+  "weights.game_engine.json": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/rigs/standard/weights.game_engine.json",
+  "african-female-young.target.gz": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/targets/macrodetails/african-female-young.target.gz",
+  "caucasian-female-young.target.gz": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/targets/macrodetails/caucasian-female-young.target.gz",
+  "universal-female-young-averagemuscle-averageweight.target.gz": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/targets/macrodetails/universal-female-young-averagemuscle-averageweight.target.gz",
+  "universal-female-young-maxmuscle-averageweight.target.gz": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/targets/macrodetails/universal-female-young-maxmuscle-averageweight.target.gz",
+  "macro.json": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data/targets/macrodetails/macro.json",
+  "system.zip": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "gloves01.zip": "https://files.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip",
+  "shoes01.zip": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip"
+}

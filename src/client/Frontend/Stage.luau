@@ -686,9 +686,9 @@ function Stage.show(name: string, args: { [string]: any }?)
 		end
 		lobbyPanelOpen = (args :: any).panelOpen == true
 		if not lobby then
+			MenuScene.setLobbyLook(true)
 			lobby = LobbyLineup.new(scene :: Folder)
 			lobbyTimer = 0
-			MenuScene.setLobbyLook(true)
 		end
 		lobby:update()
 		MenuScene.setLegendLook(selectedLegend or legendOf(player))

@@ -18,6 +18,9 @@ for _, variant in disk.MaterialService:GetChildren() do
 		variant:Clone().Parent = fresh:GetService("MaterialService")
 	end
 end
+if args[4] == "art-review" then
+	fresh.ReplicatedStorage:SetAttribute("KestrelArtReview", true)
+end
 if args[4] == "qa" then
 	local probe = r.Instance.new("LocalScript")
 	probe.Name = "PracticeProbe"

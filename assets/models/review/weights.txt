@@ -1,0 +1,23 @@
+FBX KestrelStudy.fbx
+  bones: 16 (HumanoidRootPart, LowerTorso, UpperTorso, Head, LeftUpperArm, LeftLowerArm, LeftHand, RightUpperArm, RightLowerArm, RightHand, LeftUpperLeg, LeftLowerLeg, LeftFoot, RightUpperLeg, RightLowerLeg, RightFoot)
+  Body_Hair: 5352 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Skin: 8860 tris, max influences 3, worst weight sum error 3.7e-08, unweighted vertices 0
+  Body_FlightLining: 6848 tris, max influences 4, worst weight sum error 4.5e-08, unweighted vertices 0
+  Body_Glove: 4544 tris, max influences 2, worst weight sum error 3.0e-08, unweighted vertices 0
+  Body_Boot: 4120 tris, max influences 2, worst weight sum error 3.0e-08, unweighted vertices 0
+  Body_Eyes: 172 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Brows: 192 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Lashes: 368 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Webbing: 6560 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Gasket: 1648 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Hide: 4224 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Shell: 1972 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Titanium: 1460 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Ceramic: 1228 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Yoke: 376 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_Optic: 188 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_RightGuard: 568 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_LeftGuard: 568 tris, max influences 1, worst weight sum error 0.0e+00, unweighted vertices 0
+  Body_FlightRipstop: 16458 tris, max influences 4, worst weight sum error 4.5e-08, unweighted vertices 0
+  Body_FlightYoke: 2968 tris, max influences 3, worst weight sum error 4.0e-08, unweighted vertices 0
+  Body_FlightWebbing: 372 tris, max influences 4, worst weight sum error 4.2e-08, unweighted vertices 0
