@@ -173,13 +173,18 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 				child:Destroy()
 			end
 		end
-		local offset = frame:ToObjectSpace(sourcePart.CFrame)
-		offset = CFrame.new(offset.Position * scale) * offset.Rotation
-		part.Size = sourcePart.Size * scale
-
 		local groupName, lookName = string.match(sourcePart.Name, "^(%w+)_(%w+)")
 		groupName = groupName or "Gun"
 		lookName = lookName or "Body"
+		local offset = frame:ToObjectSpace(sourcePart.CFrame)
+		-- The Solar FBX was imported facing the opposite way from the Hero
+		-- marker frame. Turn its baked shells around the marker root, not around
+		-- each mesh center, so the receiver and magazine sit on the original rig.
+		if staticFinish and lookName == "Finish" then
+			offset = CFrame.Angles(0, math.pi, 0) * offset
+		end
+		offset = CFrame.new(offset.Position * scale) * offset.Rotation
+		part.Size = sourcePart.Size * scale
 		-- A SurfaceAppearance (textures added in Studio) wins over the flat look.
 		if not part:FindFirstChildOfClass("SurfaceAppearance") then
 			local color, mat, reflectance, transparency = lookFor(lookName, weapon)
