@@ -11,7 +11,8 @@
 	  HudRects.Changed:Connect(function() ... end)       -- re-place your elements
 
 	Modules own their own LayoutState keys (U3: squadCount; U4: hasConsumables,
-	hasOrdnance; U5: inMatch, mapShown, skydiving); setState merges.
+	hasOrdnance; U5: inMatch, mapShown, skydiving; DropPanel: dropRows; DownedHud:
+	downed; DebugControls: debugHint); setState merges.
 ]]
 
 local HudLayout = require(game:GetService("ReplicatedStorage").Shared.Ui.HudLayout)
@@ -22,6 +23,9 @@ local HudRects = {}
 
 local changedEvent = Instance.new("BindableEvent")
 HudRects.Changed = changedEvent.Event
+
+-- Pass as a value to setState to clear a key (a nil in a table is just a missing key).
+HudRects.Nil = table.freeze({})
 
 local state: HudLayout.LayoutState = {}
 local cache: { [string]: HudLayout.Rect }? = nil
@@ -58,6 +62,9 @@ end
 function HudRects.setState(patch: { [string]: any })
 	local changed = false
 	for key, value in patch do
+		if value == HudRects.Nil then
+			value = nil
+		end
 		if (state :: any)[key] ~= value then
 			(state :: any)[key] = value
 			changed = true

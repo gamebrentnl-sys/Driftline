@@ -20,6 +20,7 @@ local AudioEvents = require(ReplicatedStorage.Shared.Audio.AudioEvents)
 
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
+local HudLayout = require(game:GetService("ReplicatedStorage").Shared.Ui.HudLayout)
 local HudRects = require(script.Parent.Parent.Ui.HudRects)
 local Icon = require(script.Parent.Parent.Ui.Icon)
 local Motion = require(script.Parent.Parent.Ui.Motion)
@@ -150,22 +151,18 @@ local function setIcon(b: Box, id: string?, color: Color3)
 end
 
 local RING_SEGMENTS = 40
-local RING_RADIUS = 46
 
 -- A charge ring around the ultimate plate: 40 short frames, lit clockwise from 12 o'clock.
 -- (Path2D would be smoother but its arc API is unverified; this is the spec's fallback.)
-local function buildRing(parent: Instance, center: number): { Frame }
+-- Sized and placed in _place from the Ultimate rect.
+local function buildRing(parent: Instance): { Frame }
 	local segments = {}
-	local length = 2 * math.pi * RING_RADIUS / RING_SEGMENTS - 1.5
 	for i = 1, RING_SEGMENTS do
 		local angle = (i - 0.5) / RING_SEGMENTS * 2 * math.pi
 		local segment = Instance.new("Frame")
 		segment.Name = "Ring" .. i
 		segment.BorderSizePixel = 0
 		segment.AnchorPoint = Vector2.new(0.5, 0.5)
-		segment.Size = UDim2.fromOffset(3, length)
-		segment.Position =
-			UDim2.fromOffset(center + math.sin(angle) * RING_RADIUS, center - math.cos(angle) * RING_RADIUS)
 		segment.Rotation = math.deg(angle)
 		segment.BackgroundColor3 = UiTheme.Color.Track
 		segment.BackgroundTransparency = 0.3
@@ -201,11 +198,20 @@ function AbilityHud.new(player: Player)
 		self._tierPips[i] = pip
 	end
 
-	-- Name row: legend name, class tag, display name.
+	-- Name row: legend name, class tag, display name. A list layout places the three
+	-- next to each other, so no position is ever derived from a measured text width
+	-- (TextBounds and AbsoluteSize are screen pixels, offsets are canvas pixels: mixing
+	-- them put the tag on top of the name at every scale other than 1).
 	self._nameRow = Instance.new("Frame")
 	self._nameRow.Name = "NameRow"
 	self._nameRow.BackgroundTransparency = 1
 	self._nameRow.Parent = gui
+	local rowList = Instance.new("UIListLayout")
+	rowList.FillDirection = Enum.FillDirection.Horizontal
+	rowList.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowList.SortOrder = Enum.SortOrder.LayoutOrder
+	rowList.Padding = UDim.new(0, UiTheme.Space.S2)
+	rowList.Parent = self._nameRow
 	self._legendName = Instance.new("TextLabel")
 	self._legendName.BackgroundTransparency = 1
 	self._legendName.Size = UDim2.fromOffset(0, 22)
@@ -215,8 +221,10 @@ function AbilityHud.new(player: Player)
 	self._legendName.TextStrokeColor3 = UiTheme.Color.Ink
 	self._legendName.TextStrokeTransparency = 0.65
 	UiTheme.applyType(self._legendName, "Heading")
+	self._legendName.LayoutOrder = 1
 	self._legendName.Parent = self._nameRow
 	self._classTag = Plate.new(self._nameRow, { style = "Chip", name = "ClassTag" })
+	self._classTag.LayoutOrder = 2
 	self._classTag.AutomaticSize = Enum.AutomaticSize.X
 	self._classTag.Size = UDim2.fromOffset(0, 18)
 	local tagPadding = Instance.new("UIPadding")
@@ -232,10 +240,9 @@ function AbilityHud.new(player: Player)
 	self._className.Parent = self._classTag
 	self._displayName = Instance.new("TextLabel")
 	self._displayName.BackgroundTransparency = 1
-	self._displayName.AnchorPoint = Vector2.new(1, 0)
-	self._displayName.Position = UDim2.fromScale(1, 0)
+	self._displayName.LayoutOrder = 3
 	self._displayName.Size = UDim2.fromOffset(100, 22)
-	self._displayName.TextXAlignment = Enum.TextXAlignment.Right
+	self._displayName.TextXAlignment = Enum.TextXAlignment.Left
 	self._displayName.TextTruncate = Enum.TextTruncate.AtEnd
 	self._displayName.TextColor3 = UiTheme.Color.TextSecondary
 	self._displayName.Text = player.DisplayName
@@ -245,13 +252,11 @@ function AbilityHud.new(player: Player)
 	-- Tactical and ultimate.
 	self._tactical = box(gui, "Tactical", 64, "Q")
 	self._ultimate = box(gui, "Ultimate", 80, "Z")
-	self._ultimateRing = buildRing(gui, 0)
+	self._ultimateRing = buildRing(gui)
 	self._ultimateRingHolder = nil
 	self._ultimateText = Instance.new("TextLabel")
 	self._ultimateText.Name = "UltimateText"
 	self._ultimateText.BackgroundTransparency = 1
-	self._ultimateText.AnchorPoint = Vector2.new(0.5, 0)
-	self._ultimateText.Size = UDim2.fromOffset(120, 26)
 	self._ultimateText.TextColor3 = UiTheme.Color.TextPrimary
 	self._ultimateText.TextStrokeColor3 = UiTheme.Color.Ink
 	self._ultimateText.TextStrokeTransparency = 0.4
@@ -301,26 +306,33 @@ end
 
 -- Positions everything from the HudLayout rects.
 function AbilityHud:_place()
-	local portrait, nameRow, tactical, ultimate =
-		HudRects.get("Portrait"), HudRects.get("NameRow"), HudRects.get("Tactical"), HudRects.get("Ultimate")
-	if not (portrait and nameRow and tactical and ultimate) then
+	local portrait, nameRow, tactical, ultimate, ultimateLabel =
+		HudRects.get("Portrait"),
+		HudRects.get("NameRow"),
+		HudRects.get("Tactical"),
+		HudRects.get("Ultimate"),
+		HudRects.get("UltimateLabel")
+	if not (portrait and nameRow and tactical and ultimate and ultimateLabel) then
 		return
 	end
 	HudRects.place(self._portrait, portrait)
 	HudRects.place(self._nameRow, nameRow)
-	self._classTag.Position = UDim2.fromOffset(0, 2) -- re-anchored after the name is measured in update
+	self._nameRowWidth = nameRow.w
 	self._tactical.plate.Position = UDim2.fromOffset(tactical.x, tactical.y)
 	self._tactical.plate.Size = UDim2.fromOffset(tactical.w, tactical.h)
 	self._ultimate.plate.Position = UDim2.fromOffset(ultimate.x, ultimate.y)
 	self._ultimate.plate.Size = UDim2.fromOffset(ultimate.w, ultimate.h)
 	self._pips.Position = UDim2.fromOffset(tactical.x, tactical.y - 8)
+	-- The ring stays inside the space HudLayout keeps free around the plate.
 	local cx, cy = ultimate.x + ultimate.w / 2, ultimate.y + ultimate.h / 2
+	local radius = ultimate.w / 2 + HudLayout.UltimateRingGap
+	local length = 2 * math.pi * radius / RING_SEGMENTS - 1.5
 	for i, segment in self._ultimateRing do
 		local angle = (i - 0.5) / RING_SEGMENTS * 2 * math.pi
-		segment.Position =
-			UDim2.fromOffset(cx + math.sin(angle) * RING_RADIUS, cy - math.cos(angle) * RING_RADIUS)
+		segment.Size = UDim2.fromOffset(3, length)
+		segment.Position = UDim2.fromOffset(cx + math.sin(angle) * radius, cy - math.cos(angle) * radius)
 	end
-	self._ultimateText.Position = UDim2.fromOffset(cx, ultimate.y + ultimate.h + 6)
+	HudRects.place(self._ultimateText, ultimateLabel)
 end
 
 function AbilityHud:toast(text: string)
@@ -406,13 +418,18 @@ function AbilityHud:update(view: View?)
 	self._classTag.BackgroundColor3 = view.classColor
 	self._portraitEdge.BackgroundColor3 = view.classColor
 	self._displayName.Text = self._player.DisplayName
-	-- TextBounds is valid at once (AbsoluteSize lags a frame behind AutomaticSize).
-	local nameWidth = math.max(self._legendName.AbsoluteSize.X, self._legendName.TextBounds.X)
-	self._classTag.Position = UDim2.fromOffset(nameWidth + 8, 2)
-	-- The player name only shows when there is room right of the class tag.
-	local tagWidth = self._className.TextBounds.X + 12
-	local rowWidth = self._nameRow.AbsoluteSize.X
-	self._displayName.Visible = nameWidth + 8 + tagWidth + 8 + 70 <= rowWidth
+	-- The player name takes what is left of the row after the name and the tag, and
+	-- hides when that is too little. Measured sizes are screen pixels, so they are
+	-- converted to canvas pixels with the row's own measured width.
+	local rowPixels = self._nameRow.AbsoluteSize.X
+	local rowWidth = self._nameRowWidth or 300
+	if rowPixels > 0 then
+		local toCanvas = rowWidth / rowPixels
+		local used = (self._legendName.AbsoluteSize.X + self._classTag.AbsoluteSize.X) * toCanvas
+		local room = math.floor(rowWidth - used - 2 * UiTheme.Space.S2)
+		self._displayName.Visible = room >= 60
+		self._displayName.Size = UDim2.fromOffset(math.max(room, 0), 22)
+	end
 	if self._passiveId ~= view.passiveId or not self._portraitIcon then
 		if self._portraitIcon then
 			self._portraitIcon:Destroy()

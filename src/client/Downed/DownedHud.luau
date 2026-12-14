@@ -20,6 +20,7 @@ local DownedShared = require(ReplicatedStorage.Shared.Downed.DownedShared)
 local HudStyle = require(script.Parent.Parent.Hud.HudStyle)
 local UiTheme = require(game:GetService("ReplicatedStorage").Shared.Ui.UiTheme)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
+local HudRects = require(script.Parent.Parent.Ui.HudRects)
 
 local COLORS = HudStyle.Colors
 local CA = DownedShared.CharacterAttributes
@@ -63,9 +64,6 @@ function DownedHud:_build()
 	-- Bleedout panel, bottom centre.
 	local panel = HudStyle.panel(gui, {
 		Name = "Bleedout",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -120),
-		Size = UDim2.fromOffset(360, 64),
 		Visible = false,
 	})
 	self.bleedPanel = panel
@@ -164,7 +162,13 @@ function DownedHud:_update()
 	local downed = character ~= nil and character:GetAttribute(CA.Downed) == true
 
 	-- Own bleedout.
-	self.bleedPanel.Visible = downed
+	-- In the bottom-centre stack (HudLayout "Bleedout"), above the ultimate and the toast.
+	HudRects.setState({ downed = downed })
+	local bleedRect = HudRects.get("Bleedout")
+	self.bleedPanel.Visible = downed and bleedRect ~= nil
+	if bleedRect then
+		HudRects.place(self.bleedPanel, bleedRect)
+	end
 	self.vignette.BackgroundTransparency = 1
 	if downed and character then
 		local endsAt = character:GetAttribute(CA.DownEndsAt)

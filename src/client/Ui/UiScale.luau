@@ -2,7 +2,8 @@
 	UiScale
 
 	One scale for every scaled HUD ScreenGui (spec 5.1):
-	  Desktop / TenFoot: clamp(min(x / 1920, y / 1080), 0.80, 2.0) * user
+	  Desktop / TenFoot: clamp(min(x / 1920, y / 1080), 0.80, 2.0) * user, then lowered
+    (to 0.6 at most) in windows too small to give the layout a 1600 x 900 canvas
 	  Compact (phone, tablet): clamp(base, 0.55, 1.0) * user, with the compact layout
 	user = DL_UiScale clamped to 0.8 .. 1.25.
 
@@ -32,7 +33,10 @@ function UiScale.compute(viewport: Vector2, preset: string, user: number?): numb
 	if preset == "Compact" then
 		return math.clamp(base, UiScale.CompactMin, UiScale.CompactMax) * factor
 	end
-	return math.clamp(base, HudConfig.MinScale, HudConfig.MaxScale) * factor
+	local scale = math.clamp(base, HudConfig.MinScale, HudConfig.MaxScale) * factor
+	-- Small windows: keep at least the minimum canvas so the corners never collide.
+	local fit = math.min(viewport.X / HudConfig.MinCanvasWidth, viewport.Y / HudConfig.MinCanvasHeight)
+	return math.max(math.min(scale, fit), math.min(scale, HudConfig.FitFloorScale))
 end
 
 local changedEvent = Instance.new("BindableEvent")
