@@ -57,3 +57,7 @@ See assets/models/review/README.md for the source audit, CC0 provenance, materia
 ## 2026-12-14 | Kestrel first-person materials
 
 The practice-only Kestrel first-person path now keeps per-corner UVs and four 1024² maps from the existing GloveHero source. See PRACTICE.md for the rebuild and test procedure. The 25-pose motion study and camera crops are offline Blender evidence. Finger shapes and the knuckle transition still need art review. Studio rendering, performance, the separate full-body import and user approval remain open. No gameplay or published place changes.
+
+## 2026-12-14 | Glove fit and finger flexion
+
+Both first-person practice gloves have narrower distal fabric, shaped joint folds and smoother transitions between digits. The left-hand gesture now passes the normal-direction and travel checks in tools/range/checkflex.py. See PRACTICE.md. This work does not change the full-body model or the lobby. Review status remains open for glove styling and live Studio performance.

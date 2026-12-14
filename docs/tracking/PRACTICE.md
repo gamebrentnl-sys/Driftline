@@ -123,3 +123,9 @@ blender -b Driftline-Finishes.blend --python-exit-code 1 --python tools/finish/c
 ```
 
 All four decompressed streams match the exported pixels. The simulation tests every UV corner, wrist alignment across 6,144 frames, incomplete loading and fallback installation. Standard suite 550/550 and security 16/16. Library assembly 538/550 with the previous twelve failures. Lune continues to warn on the donor Terrain property. Review crops use Blender lighting and simulated transforms with blank displays. Studio permissions, actual memory use, clipping and frame rate remain unverified.
+
+## 2026-12-14 | Glove fit and finger flexion
+
+Run the previous export and assembly steps. After gloveframes, run `python tools/range/checkflex.py frames.json` with NumPy. An optional second argument accepts the previous gloveframes JSON from 49c34bb for the same FBX vertex order. The exporter now tapers the fabric, blends weights in the webbing and shares 122 new edge vertices between adjacent triangles while preserving independent UV coordinates. The two gloves total 15,729 triangles, plus 4,469 on the sleeves. The test suite checks open edge counts and non-manifold edges.
+
+In 25 poses of the left-hand gesture, 0 faces reached 90 degrees from their initial normal, down from 24. Mean distal vertex positions retained 98.6–99.4% of peak travel using the same vertex sets. This metric is specific to the sampled gesture. It cannot rule out intersections or validate right-hand motion. Standard tests 552/552, security 16/16 and assembled 540/552 with unchanged failures. Blender previews are separate from in-engine review. Live clipping, performance and art approval remain unverified.

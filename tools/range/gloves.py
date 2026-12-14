@@ -102,6 +102,117 @@ def collect(group):
             assert -.001<=u<=1.001 and -.001<=v<=1.001
             data['uv'].append(round(u*4095)*4096+round((1-v)*4095))
 
+def tailor(data):
+    """Sculpt flex channels along the bind weights, preserving UV seams."""
+    vertices = data['v']
+    normals = [Vector() for row in vertices]
+    weights = [dict(zip(row[4::2], row[5::2])) for row in vertices]
+    faces, uvs = data['f'], data['uv']
+    joints = [i for i in range(1, 15) if i % 3 and i != 13]
+    cuts = {}
+    points = [Vector(row[:3]) for row in vertices]
+    # Diffuse abrupt bind-weight changes across short edges of the fabric.
+    # Work on the coarse cage so added seam vertices inherit the same field.
+    neighbors = [set() for _ in vertices]
+    for k in range(0,len(faces),3):
+        tri = [i-1 for i in faces[k:k+3]]
+        if vertices[tri[0]][3] < 5:
+            for i in tri:
+                neighbors[i].update(tri)
+                neighbors[i].discard(i)
+    for step in range(64):
+        updated = weights.copy()
+        for i,adj in enumerate(neighbors):
+            # Extra smoothing only in the webbing shared by adjacent digits.
+            if not adj or not weights[i]:
+                continue
+            roots = sum(weights[i].get(b,0) for b in (1,4,7,10))
+            distal = sum(weights[i].values()) - roots
+            rate = .58 if step < 5 else .58*min(1,roots**2*2)*max(0,1-distal)**4
+            if rate < .0001:
+                continue
+            influence = {j:1/max(.002,(points[i]-points[j]).length)**2 for j in sorted(adj)}
+            total = sum(influence.values())
+            blend = {b:(1-rate)*w for b,w in weights[i].items()}
+            for j,factor in influence.items():
+                for b,w in weights[j].items():
+                    blend[b] = blend.get(b,0)+rate*w*factor/total
+            updated[i] = blend
+        weights = updated
+    for i, w in enumerate(weights):
+        if not neighbors[i] or not w:
+            continue
+        kept = sorted(w,key=w.get,reverse=True)[:4]
+        scale = sum(w.values())/sum(w[b] for b in kept if w[b]>.0001) if w[kept[0]]>.0001 else 0
+        weights[i] = {b:round(w[b]*scale,6) for b in kept if w[b]>.0001}
+        vertices[i][4:] = [x for item in weights[i].items() for x in item]
+    for k in range(0, len(faces), 3):
+        tri = [i-1 for i in faces[k:k+3]]
+        if vertices[tri[0]][3] >= 5:
+            continue
+        a, b, c = (points[i] for i in tri)
+        normal = (b-a).cross(c-a)
+        for i in tri:
+            normals[i] += normal
+        for i, j in zip(tri, tri[1:]+tri[:1]):
+            if i >= j or (points[i]-points[j]).length < .005:
+                continue
+            for bone in joints:
+                x, y = weights[i].get(bone, 0), weights[j].get(bone, 0)
+                if (x-.5)*(y-.5) >= 0 or abs(x-y) < .22:
+                    continue
+                if min(x+weights[i].get(bone+1, 0), y+weights[j].get(bone+1, 0)) < .93:
+                    continue
+                t = max(.25, min(.75, (.5-x)/(y-x)))
+                cuts[i,j] = (len(points), t)
+                points.append(points[i].lerp(points[j], t))
+                weights.append({b: weights[i].get(b,0)*(1-t)+weights[j].get(b,0)*t
+                                for b in sorted(weights[i].keys() | weights[j].keys())})
+                break
+    for (i,j), (idx,t) in cuts.items():
+        normals.append(normals[i].normalized().lerp(normals[j].normalized(), t))
+        row = [*xyz(points[idx]), vertices[i][3]]
+        for b,w in weights[idx].items():
+            if w > .000001:
+                row.extend([b, round(w,6)])
+        vertices.append(row)
+
+    # Split both sides of each edge at the same vertex. Interpolate each
+    # triangle's own texture coordinates independently at atlas boundaries.
+    data['f'], data['uv'] = [], []
+    def emit(tri):
+        for k in range(3):
+            (i,u), (j,v), other = tri[k:]+tri[:k]
+            cut = cuts.get((min(i,j),max(i,j)))
+            if cut:
+                idx,t = cut
+                if i > j:
+                    t = 1-t
+                uv = round((u//4096)*(1-t)+(v//4096)*t)*4096 + round((u%4096)*(1-t)+(v%4096)*t)
+                emit([(i,u),(idx,uv),other])
+                emit([(idx,uv),(j,v),other])
+                return
+        for i,uv in tri:
+            data['f'].append(i+1)
+            data['uv'].append(uv)
+    for k in range(0,len(faces),3):
+        emit([(faces[i]-1,uvs[i]) for i in range(k,k+3)])
+
+    for i, (row,w) in enumerate(zip(vertices, weights)):
+        if not w or row[3] >= 5:
+            continue
+        # Narrow the distal segments and leave extra room around the thumb.
+        depth = sum(value * (.0006,.0023,.0041)[(bone-1)%3]
+                    * (0.72 if bone >= 13 else 1.12 if bone >= 10 else 1)
+                    for bone,value in w.items())
+        for bone in joints:
+            x,y = w.get(bone,0),w.get(bone+1,0)
+            if x+y > .8:
+                distance = abs(x-y)
+                depth += .0031*math.exp(-(distance/.19)**2) - .0009*math.exp(-((distance-.42)/.18)**2)
+        row[:3] = xyz(points[i]-normals[i].normalized()*depth)
+    print("Flex channel vertices", len(cuts))
+
 outputs={}
 for side,label in [('l','Left'),('r','Right')]:
     names=[f'{f}_0{i}_{side}' for f in ('index','middle','ring','pinky','thumb') for i in range(1,4)]
@@ -117,6 +228,7 @@ for side,label in [('l','Left'),('r','Right')]:
     outputs[side,True]=(dict(elbow=marker('Elbow'),w=marker('Wrist'),v=[],f=[],uv=[]),names)
 for group in ('Glove','Armor','Sleeve'):collect(group)
 for (side,arm),(data,_) in outputs.items():
+    if not arm: tailor(data)
     save(('Sleeve' if arm else '')+('Left' if side=='l' else 'Right'),data)
 
 # Generate the single Roblox mip shared by both hands and forearms.

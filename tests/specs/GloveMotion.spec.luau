@@ -26,6 +26,26 @@ return function(t, place)
 				end
 			end
 		end)
+		t.test(side .. " glove channels share their edges and leave only the original cuff open", function()
+			local count = {}
+			local stride = #data.v + 1
+			for k = 1, #data.f, 3 do
+				for offset = 0, 2 do
+					local a, b = data.f[k + offset], data.f[k + (offset + 1) % 3]
+					assert(a ~= b and data.v[a] and data.v[b], "bad edge")
+					local key = math.min(a, b) * stride + math.max(a, b)
+					count[key] = (count[key] or 0) + 1
+				end
+			end
+			local open = 0
+			for _, n in count do
+				assert(n <= 2, "non-manifold edge")
+				if n == 1 then
+					open += 1
+				end
+			end
+			t.eq(open, if side == "Left" then 27 else 30)
+		end)
 		local function sample()
 			return {
 				inspect = nil,
