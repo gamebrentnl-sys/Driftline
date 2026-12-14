@@ -330,10 +330,17 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 		local preview = slot.preview
 		-- World point above the head (or above the empty pedestal).
 		local worldPoint
+		local crown
 		if who and preview and preview.rig then
 			local head = preview:head()
 			worldPoint = (if head then head.Position else preview.rig:GetPivot().Position)
 				+ Vector3.new(0, 1.9, 0)
+			if head then
+				local top =
+					camera:WorldToViewportPoint(head.Position + Vector3.new(0, head.Size.Y * 0.5 + 0.13, 0))
+				crown = (top.Y - origin.Y) / scale
+				worldPoint = head.Position
+			end
 		elseif who then
 			worldPoint = HangarLayout.world(HangarLayout.Points.LobbySlots[slot.key] + Vector3.new(0, 6.8, 0))
 		else
@@ -347,10 +354,27 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 		plate.frame.Visible = true
 		local x = math.round((screen.X - origin.X) / scale)
 		local y = math.round((screen.Y - origin.Y) / scale)
+		if crown then
+			y = math.round(crown)
+		end
 		if minY then
 			y = math.max(y, minY + PLATE_HEIGHT)
 		end
 		if who then
+			if crown and y - 8 > crown then
+				-- Dock beside the hair when the tabs leave too little headroom.
+				local width = root.AbsoluteSize.X / scale
+				local side = if slot.key == "Right" then -1 else 1
+				local offset = PLATE_WIDTH / 2 + 86
+				if x + side * offset > width - PLATE_WIDTH / 2 or x + side * offset < PLATE_WIDTH / 2 then
+					side = -side
+				end
+				x = math.clamp(
+					x + side * offset,
+					PLATE_WIDTH / 2,
+					math.max(PLATE_WIDTH / 2, width - PLATE_WIDTH / 2)
+				)
+			end
 			plate.frame.Position = UDim2.fromOffset(x, y - 8)
 		else
 			plate.frame.Position = UDim2.fromOffset(x, y)

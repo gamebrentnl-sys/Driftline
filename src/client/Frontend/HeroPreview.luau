@@ -23,6 +23,7 @@ local TweenService = game:GetService("TweenService")
 local LegendPresentation = require(ReplicatedStorage.Shared.Frontend.LegendPresentation)
 local LobbyConfig = require(ReplicatedStorage.Shared.Lobby.LobbyConfig)
 local LobbyIdle = require(ReplicatedStorage.Shared.Lobby.LobbyIdle)
+local Courier = require(script.Parent.Courier)
 local HeroPoses = require(script.Parent.HeroPoses)
 local FrontendSettings = require(script.Parent.FrontendSettings)
 
@@ -223,6 +224,9 @@ end
 
 -- Height of the rig from feet to head top in studs (a default avatar when there is no rig).
 function HeroPreview:height(): number
+	if self._courier then
+		return 5.84
+	end
 	local rig = self.rig
 	if not rig then
 		return 5.5
@@ -237,6 +241,7 @@ function HeroPreview:head(): BasePart?
 end
 
 function HeroPreview:_rebuild()
+	self._courier = false
 	if self.rig then
 		self.rig:Destroy()
 		self.rig = nil
@@ -264,6 +269,21 @@ function HeroPreview:_rebuild()
 	self._rootCFrame = rig:GetPivot()
 	rig.Parent = HeroPreview.container(self._parent)
 	self.rig = rig
+	if self.legendId == "Kestrel" and not self._source then
+		Courier.request(function(entries)
+			if self.rig ~= rig or self.legendId ~= "Kestrel" then
+				return
+			end
+			local model = Courier.clone(entries)
+			Courier.pose(model, self._feet, {}, {})
+			model.Parent = rig.Parent
+			self.rig = model
+			self._courier = true
+			self.standIn = false
+			self._motors = {}
+			rig:Destroy()
+		end)
+	end
 end
 
 -- Shows a legend: swaps the model if the legend has its own, sets the pose
@@ -514,6 +534,9 @@ function HeroPreview:step(dt: number)
 		pose = HeroPoses.idle(pose, self._t, if reduced then 0 else 1)
 	end
 
+	if self._courier then
+		Courier.pose(self.rig, self._feet, pose, self._pose)
+	end
 	for name, motor in self._motors do
 		local angles = pose[name]
 		local transform = toCFrame(angles)

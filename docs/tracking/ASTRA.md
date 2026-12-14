@@ -32,3 +32,12 @@ Hold wider deployment. Improve contact shadows and black trim, reduce repeated p
 - 2026-12-13. See PRACTICE.md for the headless weighted glove and Yard display pass. Review EditableMesh allocation, wrist seams, finger clipping and render cost in Studio before rollout.
 - 2026-12-13. See PRACTICE.md for the full Yard exterior and shared PBR atlas pass. Live Studio allocation, visual and performance checks remain open.
 - 2026-12-14. Yard contact shading and directional enamel graphics are covered in PRACTICE.md. Check tint response and allocation in Studio.
+
+## 2026-12-14 | Kestrel storm courier preview
+
+Original local showcase art based on the Free Couriers biography. The orange jacket, route markings, courier bag, scarf, hair and face are generated from scratch in tools/courier/model.py. Seven shared EditableMesh surfaces total 31,012 triangles at roughly 5.84 studs. Pigments use vertex colors with no external textures or asset IDs. Lobby idle, head turns and ready gestures drive rigid groups. The legs, fingers and expression are fixed. The match character and server collision stay unchanged.
+
+Generate with Python, numpy and zstandard using python tools/courier/model.py path/to/courier.json. Rebuild the place with Rojo. Run lune run tools/courier/check path/to/place.rbxl path/to/courier.json to exercise the composer and extract the pose and payload. Decode the .b64 as Base64 then Zstandard and compare against the generated JSON. Render with blender -b --python tools/courier/render.py -- path/to/courier.json output-directory.
+
+The assembled payload matched and the Blender studies used the client base pose. Studio lighting, visual placement at different UI scales, gesture intersections and device allocation remain unverified. If mesh creation fails, HeroPreview retains the imported character. Test three players, open and closed squad panel, narrow displays and switching legends before wider rollout.
+Rojo tests passed 545/545, security 16/16 and saved assets 533/545 with the same twelve failures as the previous build.
