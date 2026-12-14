@@ -125,7 +125,7 @@ for _, tracking in { defaultTrack, true } do
 					assert(math.abs(angle) < math.rad(6), "abrupt interruption")
 				end
 				if i == 215 then
-					assert(not vm._yardTransition.fromBody, "blend did not finish")
+					assert(not vm._actionBlend.fromAction, "blend did not finish")
 				end
 			end
 		end
