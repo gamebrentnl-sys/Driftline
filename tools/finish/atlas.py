@@ -53,6 +53,12 @@ def atlas():
         color=color*(1-wear[:,:,None]*.43)+np.array([192,183,165])*wear[:,:,None]*.43
         rough=r+detail*.032+wear*.15
         metal=m+wear*(.87-m)
+        if i==0:
+            strand=np.where((x//5+y//5)%2,x,y)
+            weave=np.sin(strand*1.257)*.35+np.cos(strand*.628)
+            height+=weave*.12
+            color+=weave[:,:,None]*4
+            rough+=.045*weave
         if i>=12:
             # Printed bands, sized for the close camera. UV margins prevent bleeding.
             canvas=Image.new('L',(256,256))
@@ -71,6 +77,29 @@ def atlas():
             color=color*(1-ink[:,:,None])+np.array([241,231,201])*ink[:,:,None]
             height+=ink*.55
             metal*=1-ink
+            # Reserve the lower half for enamel panels, separated from the lettering.
+            panel=y>=101
+            paint,m,r=swatches[[5,8,9,4][i-12]]
+            enamel=np.array(list(bytes.fromhex(paint)))+detail[:,:,None]*4
+            d=x+(y-180)*.48
+            if i==13:
+                wave=y+19*np.sin(.033*x)+7*np.cos(.07*x)
+                band=(wave>196)
+                line=(wave%14<2)&(wave>154)
+            elif i==14:
+                band=(d>146)&(d%32<16)
+                line=(abs(d-137)<2)|(abs(y-125)<2)
+            else:
+                band=(d>173)&(d<209)
+                line=(abs(d-165)<2)|(abs(d-218)<3)
+            enamel[band]=enamel[band]*.14+[[35,39,45],[8,78,87],[31,34,41],[144,139,130]][i-12]
+            enamel[line]=[255,212,130] if i!=13 else [198,255,236]
+            border=np.minimum.reduce([abs(x-7),abs(x-249),abs(y-106),abs(y-247)])
+            scuff=np.maximum(wear,np.clip((detail-1.1)*np.exp(-border/6),0,1))
+            color[panel]=enamel[panel]*(1-scuff[panel,None])+scuff[panel,None]*[149,150,147]
+            rough[panel]=(r+detail*.032+.1*band-.14*line+.12*scuff)[panel]
+            metal[panel]=(m+(.89-m)*np.maximum(line,scuff))[panel]
+            height[panel]+=(.29*line+.18*band-.45*scuff)[panel]
         dy,dx=np.gradient(height)
         n=np.stack((-dx,dy,np.ones_like(dx)*2.8),axis=-1)
         normal=127.5+127.5*n/np.linalg.norm(n,axis=2,keepdims=True)

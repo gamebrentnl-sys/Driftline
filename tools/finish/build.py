@@ -3,6 +3,7 @@ from pathlib import Path
 import bpy, sys, json, math
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).parent))
+from shade import shade
 from surfaces import decorations, ART, ROOT
 out=Path(sys.argv[-1]).resolve()
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -34,6 +35,18 @@ for i,(key,socket) in enumerate([('Color','Base Color'),('Roughness','Roughness'
         normal.location=(-390,-460)
         links.new(pin,normal.inputs['Color'])
         pin=normal.outputs['Normal']
+    if key=="Color":
+        albedo=pin
+        contact=nodes.new("ShaderNodeVertexColor")
+        contact.layer_name="Contact"
+        contact.location=(-690,680)
+        mix=nodes.new("ShaderNodeMixRGB")
+        mix.blend_type="MULTIPLY"
+        mix.inputs[0].default_value=1
+        mix.location=(-340,410)
+        links.new(pin,mix.inputs[1])
+        links.new(contact.outputs["Color"],mix.inputs[2])
+        pin=mix.outputs["Color"]
     links.new(pin,bs.inputs[socket])
 def solid(hexcode):
     m=bpy.data.materials.new(hexcode)
@@ -66,9 +79,15 @@ def export(name,z,base,accent):
             if side and c in [4,5,6,7,8,9,10] and .1<abs(n.x)<.97:
                 channel=3 if c in (5,9) else 2
             if c>=12 and n.x*side<.99:channel=0
+            if side and n.x*side>.99 and limits[1][1]-limits[1][0]>.22:
+                channel={5:16,8:17,9:18,4:19}.get(c,channel)
             for k,loop in zip(t.vertices,t.loops):
                 p=v[k]
-                if channel>=12:
+                if channel>=16:
+                    u=(p.y-limits[1][0])/(limits[1][1]-limits[1][0])
+                    if side<0:u=1-u
+                    w=.405+.584*(1-(p.z-limits[2][0])/(limits[2][1]-limits[2][0]))
+                elif channel>=12:
                     u=(p.y-limits[1][0])/(limits[1][1]-limits[1][0])
                     if side<0:u=1-u
                     w=.37*(1-(p.z-limits[2][0])/(limits[2][1]-limits[2][0]))
@@ -82,7 +101,7 @@ def export(name,z,base,accent):
                         extent=high-low
                         return .5+(p[l]-mid)*.98/max(extent,.635)
                     u,w=coord(h),1-coord(j)
-                chunk['u'].extend([round((channel%4*256+6+244*u)*32),round((channel//4*256+6+244*w)*32)])
+                chunk['u'].extend([round((channel%4*256+6+244*u)*32),round((min(3,channel//4)*256+6+244*w)*32)])
                 norm=n
                 if not side and mesh.polygons[t.polygon_index].use_smooth:
                     source=mesh.corner_normals[loop].vector
@@ -117,6 +136,7 @@ def export(name,z,base,accent):
     for p in parts:
         assert len(p['f'])%3==0 and len(p['f'])//3<20000 and len(p['v'])<60000
         assert len(p['n'])==3*len(p['f']) and len(p['u'])==2*len(p['f'])
+    shade(parts)
     (ART/(name+'.json')).write_text(json.dumps(parts,separators=(',',':')))
     print(name,[(p['group'],len(p['v']),len(p['f'])//3) for p in parts])
     def create(title,verts,faces):
@@ -135,6 +155,9 @@ def export(name,z,base,accent):
         normals=p['n']
         for face in m.polygons:face.use_smooth=True
         m.normals_split_custom_set([(x/1000,-w/1000,y/1000) for x,y,w in zip(normals[::3],normals[1::3],normals[2::3])])
+        ao=m.color_attributes.new(name="Contact",type="FLOAT_COLOR",domain="CORNER")
+        for sample,value in zip(ao.data,p['ao']):
+            sample.color=(value/31,value/31,value/31,1)
         m.materials.append(mat)
     source=(ROOT/'src/client/Gunplay/YardArt'/f'{name}1.luau').read_text()
     d=json.loads(source.split('[=[')[1].split(']=]')[0])
@@ -150,7 +173,10 @@ def export(name,z,base,accent):
     for o in extras:
         o.select_set(True)
         o.location.z-=z
+    # FBX supports a direct albedo link and stores Contact separately.
+    links.new(albedo,bs.inputs["Base Color"])
     bpy.ops.export_scene.fbx(filepath=str(out/(name+'.fbx')),use_selection=True,object_types={'MESH'},bake_anim=False,path_mode='COPY',embed_textures=True)
+    links.new(mix.outputs["Color"],bs.inputs["Base Color"])
     for o in extras:o.location.z+=z
 for spec in [('Kestrel',1.45,0,'f39735'),('Wisp',0,7,'65d4be'),('Breaker',-1.45,10,'e35f3c')]:
     export(*spec)

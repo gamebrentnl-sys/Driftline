@@ -11,6 +11,10 @@ for name in ('Normal','Color','Roughness','Metalness','Kestrel','Wisp','Breaker'
         assert raw.read_bytes()==data
         groups=json.loads(data)
         assert all(0<min(g['u'])<=max(g['u'])<32768 for g in groups)
+        assert all(len(g['ao'])==len(g['f']) and 17<=min(g['ao'])<=max(g['ao'])<=31 for g in groups)
+        levels={v for g in groups for v in g['ao']}
+        assert len(levels)>1
+        print(name,len(levels),'contact levels')
         print(name,len(groups),'batches',sum(len(g['f'])//3 for g in groups),'triangles')
     else:
         with Image.open(root/(name+'.png')) as im:

@@ -20,6 +20,25 @@ return function(collection)
 				self.n += 1
 				return self.n
 			end
+			local palette = {}
+			local shaded = 0
+			function mesh:AddColor(color, alpha)
+				local level = math.round(color.R * 31)
+				assert(
+					level >= 17 and level <= 31 and alpha == 1 and color.R == color.G and color.G == color.B,
+					"invalid contact tint"
+				)
+				assert(not table.find(palette, level), "duplicate contact tint")
+				table.insert(palette, level)
+				return #palette
+			end
+			function mesh:SetFaceColors(face, ids)
+				assert(face == self.faces and #ids == 3, "invalid face colors")
+				for k, id in ids do
+					assert(palette[id] == batch.ao[(face - 1) * 3 + k], "incorrect corner tint")
+				end
+				shaded += 1
+			end
 			function mesh:AddUV(uv)
 				assert(uv.X > 0 and uv.X < 1 and uv.Y > 0 and uv.Y < 1, "invalid texture coordinate")
 				self.uv += 1
@@ -47,6 +66,7 @@ return function(collection)
 				local q = batch.v[j]
 				assert((center + p - r.Vector3.new(q[1], q[2], q[3])).Magnitude < 0.00001, "offset drift")
 			end
+			assert(shaded == mesh.faces, "missing face colors")
 			assert(mesh.faces == #batch.f / 3 and mesh.faces < 20000, "batch limit")
 			total += mesh.faces
 			local part = r.Instance.new("MeshPart")

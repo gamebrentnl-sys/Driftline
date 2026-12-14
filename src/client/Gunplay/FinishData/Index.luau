@@ -4,6 +4,6 @@ return {
 	Roughness = 5,
 	Normal = 8,
 	Kestrel = 2,
-	Wisp = 3,
+	Wisp = 4,
 	Breaker = 4,
 }

@@ -14,6 +14,40 @@ return function(t, place)
 			t.ok(not folder:FindFirstChild(key .. "_" .. (index[key] + 1)))
 		end
 	end)
+	t.test("yard shading preserves corner order and shares repeated colors", function()
+		local batch = {
+			v = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+			f = { 1, 2, 3 },
+			u = { 1, 1, 2, 1, 1, 2 },
+			n = { 0, 0, 1, 0, 0, 1, 0, 0, 1 },
+			ao = { 17, 31, 17 },
+		}
+		local function stub()
+			return 1
+		end
+		local mesh = {
+			AddVertex = stub,
+			AddTriangle = stub,
+			AddUV = stub,
+			AddNormal = stub,
+			SetFaceUVs = stub,
+			SetFaceNormals = stub,
+		}
+		local palette, result = {}, {}
+		function mesh:AddColor(color, alpha)
+			t.eq(alpha, 1)
+			table.insert(palette, math.round(color.R * 31))
+			return #palette
+		end
+		function mesh:SetFaceColors(_, ids)
+			result = table.clone(ids)
+		end
+		collection.compose(batch, mesh, stub)
+		t.eq(#palette, 2)
+		for k, level in batch.ao do
+			t.eq(palette[result[k]], level)
+		end
+	end)
 	local function fixture()
 		local b = {
 			pendingFinish = "Wisp",

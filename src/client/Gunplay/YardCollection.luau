@@ -54,6 +54,7 @@ function Collection.compose(batch, mesh, pause)
 	end
 	local uvIds, normalIds = {}, {}
 	local uv, normals = {}, {}
+	local palette, colors = {}, {}
 	local f, u, n = batch.f, batch.u, batch.n
 	for i = 1, #f, 3 do
 		local face = mesh:AddTriangle(vertices[f[i]], vertices[f[i + 1]], vertices[f[i + 2]])
@@ -64,11 +65,16 @@ function Collection.compose(batch, mesh, pause)
 			local dir = Vector3.new(n[b + 1], n[b + 2], n[b + 3])
 			uvIds[key] = uvIds[key] or mesh:AddUV(Vector2.new(u[a + 1] / 32768, u[a + 2] / 32768))
 			normalIds[dir] = normalIds[dir] or mesh:AddNormal(dir.Unit)
+			local level = batch.ao[i + corner - 1]
+			local shade = level / 31
+			palette[level] = palette[level] or mesh:AddColor(Color3.new(shade, shade, shade), 1)
+			colors[corner] = palette[level]
 			uv[corner] = uvIds[key]
 			normals[corner] = normalIds[dir]
 		end
 		mesh:SetFaceUVs(face, uv)
 		mesh:SetFaceNormals(face, normals)
+		mesh:SetFaceColors(face, colors)
 		if i % 1800 == 1 then
 			pause()
 		end

@@ -93,3 +93,11 @@ blender -b output/Driftline-Finishes.blend --python tools/finish/camera.py -- sa
 All four RGBA payloads and three geometry streams matched the packaged place byte for byte. All FBXs reopened with matching triangle counts and UV layers. 458 scripts/modules, 243 saved meshes, 78 surface sets and 12 material variants matched the two assembly inputs. Standard tests passed 529/529, security 16/16 and saved assets 517/529 with the same 12 known failures.
 
 geometry.log covers 6,144 frames on the final geometry using the original hands. animation.log covers 6,144 frames with deforming gloves before the final UV adjustment and extra Breaker enamel detail. These are geometry sink tests. Camera crops use the recorded poses and final geometry in Blender with simplified suit materials, blank display surfaces and review lighting. No screen access or Studio rendering was used. Studio mesh and image allocation, actual draw cost, clipping during movement and in-game appearance remain unverified. Shared image data alone is 16 MiB before engine overhead. The local Git bundle requires base 0221333.
+
+## 2026-12-14 | Yard surface detail
+
+Based on fdb4caf. The lower region of the four label tiles now holds directional enamel graphics. The dark composite has a woven finish. Geometry counts and the four 1024-square maps are unchanged in size. Each animation group gets independent contact shading from twelve short samples per unique vertex and normal pair. The client shares up to fifteen tints per mesh. FBX stores the Contact attribute separately from the albedo map. Multiply the two in linear space to reproduce the Blender preview.
+
+Rebuild using the existing finish steps. The extended roundtrip check verifies the embedded PNG bytes and corner colors. All seven streams matched the assembled place. Both pose checks completed 6,144 frames each, including a run with deforming gloves. Standard tests passed 543/543 and security 16/16. The assembled place passed 531/543 with the same twelve failures as the previous build. All three edited Luau files pass targeted formatting and lint. Global formatting still reports differences elsewhere.
+
+Frame 27 previews use fresh pose samples with review lighting, simplified suit materials and blank displays. Live Studio rendering, allocation, performance and clipping are unverified. No external asset upload.
