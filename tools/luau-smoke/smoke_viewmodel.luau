@@ -45,6 +45,18 @@ CF.__index = function(c, k)
 			end
 			return ax.Unit, angle
 		end
+	elseif k == "Lerp" then
+		-- The base mock jumps straight to b's rotation; blends need the real thing.
+		return function(a, b, t)
+			local delta = a.Rotation:Inverse() * b.Rotation
+			local axis, angle = delta:ToAxisAngle()
+			local p = a.Position + (b.Position - a.Position) * t
+			local rotation = a.Rotation
+			if angle > 1e-9 then
+				rotation = rotation * CFrame.fromAxisAngle(axis, angle * t)
+			end
+			return CFrame.new(p.X, p.Y, p.Z) * rotation
+		end
 	elseif k == "ToEulerAnglesYXZ" then
 		return function(a)
 			local m = rawget(a, "r")
@@ -514,6 +526,29 @@ assert(
 	"arms model not scaled with the FOV"
 )
 assert(math.abs(vm3._scale - math.tan(math.rad(40)) / math.tan(math.rad(35))) < 1e-6, "fov scale wrong")
+-- Interruption: a reload cancelled halfway eases back (gun and arm bones), it never snaps.
+for _ = 1, 60 do
+	vm3:update(1 / 60, camera, info({}))
+end
+local restRoot = vm3._rootCFrame
+for step = 1, 40 do
+	vm3:update(1 / 60, camera, info({ reloadProgress = 0.3 + step * 0.002 }))
+end
+local midRoot, midBone = vm3._rootCFrame, transformOf(1, "upperarm_l")
+local offRest = math.deg(angleOf(restRoot:ToObjectSpace(midRoot)))
+assert(offRest > 10, "reload pose should be well away from rest, got " .. offRest)
+vm3:update(1 / 60, camera, info({}))
+local rootJump = math.deg(angleOf(midRoot:ToObjectSpace(vm3._rootCFrame)))
+local boneJump = math.deg(angleOf(midBone:ToObjectSpace(transformOf(1, "upperarm_l"))))
+assert(rootJump < 3, "cancelled reload: gun snapped " .. rootJump .. " degrees in one frame")
+assert(boneJump < 3, "cancelled reload: arm snapped " .. boneJump .. " degrees in one frame")
+for _ = 1, 30 do
+	vm3:update(1 / 60, camera, info({}))
+end
+local settled = math.deg(angleOf(restRoot:ToObjectSpace(vm3._rootCFrame)))
+assert(settled < 2, "cancelled reload: gun did not return to rest, off by " .. settled)
+assert(b3.skinned.fadeFrom == nil and next(b3.skinned.shown) == nil, "arm fade did not finish")
+print("Interrupt OK  one-frame jump gun", rootJump, "arm", boneJump, "(pose was", offRest, "deg from rest)")
 vm3:destroy()
 -- Raw import layout: bones live under a separate "RootPart", the skin meshes carry none.
 for _, meshName in { "Arms_Glove", "Arms_Sleeve" } do

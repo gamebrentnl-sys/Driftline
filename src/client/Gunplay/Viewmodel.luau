@@ -29,6 +29,10 @@
 	weapon state machine's progress (reload/inspect/draw) times its length, so gameplay timings
 	do not change. Without clip data the procedural layers below are used.
 
+	Interruptions: when the playing action changes (a reload is cancelled, an inspect is
+	broken off by firing, a reload starts mid-inspect) the gun, magazine, charging handle
+	and support hand cross-fade from the pose on screen to the new one, so nothing snaps.
+
 	Field of view: Roblox draws the viewmodel at the world FOV, so the whole viewmodel
 	(part sizes, offsets, bones) is scaled by tan(world / 2) / tan(reference / 2)
 	about a pivot (ViewmodelFov, GunplayConfig.Viewmodel.Fov). Skinned arms (SkinnedArms)
@@ -180,6 +184,7 @@ function Viewmodel.new(movement: any?)
 	self._clipLast = -1
 	self._clipEvents = {}
 	self._clipBones = {} :: { [string]: { number } }
+	self._actionBlend = {} :: { [string]: any }
 	self.onClipEvent = nil :: ((name: string, weaponId: string) -> ())? -- sound hook (WeaponEvents)
 
 	self:_connectEvents()
@@ -256,7 +261,7 @@ function Viewmodel:setWeapon(weaponId: string, weapon)
 	self._heat = 0
 	self._lastAmmo = nil
 	self._weights.inspect = 0
-	self._yardTransition = {}
+	self._actionBlend = {}
 	table.clear(self._clipBones)
 	-- Settle wobble once the gun comes up (a clip has its own settle).
 	local clipSet = if VM.Ik.ClipsEnabled then Clips.forWeapon(weaponId) else nil
@@ -726,9 +731,33 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 			phase,
 			(1 - ads) * (1 - w.lower)
 		)
-		action, leftArmOffset, magOffset =
-			Motion.transition(self._yardTransition, inspect ~= nil, dt, action, leftArmOffset, magOffset)
 	end
+
+	-- Cross-fade whenever the action changes, from the pose that was on screen. A clip or
+	-- procedural action that ran to its end is already back at rest, so this only shows when
+	-- something was cut short.
+	local actionKey = clipName
+		or (if info.reloadProgress then "Reload" elseif inspect then "Inspect" else "None")
+	local blend = self._actionBlend
+	if blend.key ~= actionKey then
+		blend.key = actionKey
+		blend.elapsed = 0
+		blend.fromAction, blend.fromLeft, blend.fromMag, blend.fromCharge =
+			blend.action, blend.left, blend.mag, blend.charge
+	end
+	if blend.fromAction then
+		blend.elapsed += dt
+		local alpha = ease(blend.elapsed / math.max(VM.Ik.InterruptBlend, 1e-3))
+		action = blend.fromAction:Lerp(action, alpha)
+		leftArmOffset = blend.fromLeft:Lerp(leftArmOffset, alpha)
+		magOffset = blend.fromMag:Lerp(magOffset, alpha)
+		chargeOffset = blend.fromCharge:Lerp(chargeOffset, alpha)
+		if alpha >= 1 then
+			blend.fromAction = nil
+		end
+	end
+	blend.action, blend.left, blend.mag, blend.charge = action, leftArmOffset, magOffset, chargeOffset
+
 	local actionKnock = self._actionSpring:step(dt)
 	action *= CFrame.new(0, actionKnock.Y, 0) * CFrame.Angles(
 		math.rad(actionKnock.Z),
@@ -837,7 +866,7 @@ function Viewmodel:update(dt: number, camera: Camera, info)
 	if skinned then
 		local leftChain = if built.leftGroup == "Pump" then leftArmOffset * pumpOffset else leftArmOffset
 		skinned:setLeftPose(perWeapon.LeftHandPose or "Handguard")
-		skinned:update(leftChain, self._triggerPull, magReach, clipBones, clipWeight)
+		skinned:update(leftChain, self._triggerPull, magReach, clipBones, clipWeight, clipName, dt)
 	end
 	if built.fingers then
 		YardMeshes.animate(built, dt, {

@@ -18,6 +18,13 @@
 	    twist bone. A target out of reach stops short (no popping).
 	  - fingers: PoseBlend of HandPoses (right GripPistol -> GripTrigger by trigger
 	    pull, left per-weapon pose -> MagGrab while reaching for the magazine)
+	  - clips: bone tracks blend over that pose; a clip that stops halfway (reload
+	    cancelled, inspect broken off) fades out instead of snapping
+
+	Authored rotations (HandPoses, clips) are in the rig's Blender rest frames. The importer
+	gives the bones other local axes, so every rotation is re-expressed in the bone's real
+	frame first (BoneFrames with Shared.Characters.ArmRest). Written raw, the arm swings
+	about the wrong axis and the thumbs bend sideways.
 
 	Only rotations are written (no translations), so bone scale/unit questions never
 	matter. Without the asset (or without markers/bones) apply() returns false and
@@ -28,6 +35,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ArmIK = require(ReplicatedStorage.Shared.Gunplay.ArmIK)
+local ArmRest = require(ReplicatedStorage.Shared.Characters.ArmRest)
+local BoneFrames = require(ReplicatedStorage.Shared.Gunplay.BoneFrames)
 local GunplayConfig = require(ReplicatedStorage.Shared.Gunplay.GunplayConfig)
 local GunplayNet = require(ReplicatedStorage.Shared.Gunplay.GunplayNet)
 local PoseBlend = require(ReplicatedStorage.Shared.Characters.PoseBlend)
@@ -106,6 +115,7 @@ local function bindFrames(part: BasePart): { [Bone]: CFrame }
 	return result
 end
 
+-- Fallback for a rig without ArmRest data (only an estimate: thumbs and fingertips are off).
 -- Per finger bone: C = A^-1 * E, where A is the bone's actual bind frame (design axes) and E the
 -- frame HandPoses assumes: Y along the bone, Z towards the palm, X = Y x Z (the curl axis, across
 -- the palm). The palm side follows from handedness (right: d x across, left: across x d), so no
@@ -312,6 +322,13 @@ function SkinnedArms.apply(built, player: Player?): boolean
 		if GunplayConfig.Viewmodel.Ik.FingerAutoAxis then
 			entry.conj = fingerFrames(byName, bindFrames(part), relative.Rotation)
 		end
+		-- Exact frames from the rig itself win over the estimate (arm bones have no estimate).
+		for name, info in byName do
+			local rest = ArmRest[name]
+			if rest then
+				entry.conj[name] = BoneFrames.conj(info.bind, BoneFrames.quat(rest.rot))
+			end
+		end
 		table.insert(self.parts, entry)
 
 		entry.offset = offset
@@ -349,7 +366,10 @@ function SkinnedArms.apply(built, player: Player?): boolean
 	self.fist = false
 	self.last = {}
 	self.base = {} -- last IK / finger-pose Transform per bone name (what a clip blends from)
-	self.clipBones = {} -- bone names currently overridden by a clip
+	self.shown = {} :: { [string]: CFrame } -- what a clip (or its fade) last wrote, per bone name
+	self.clipKey = nil :: string?
+	self.fadeFrom = nil :: { [string]: CFrame }?
+	self.fade = 0
 	self.lastIk = { l = nil, r = nil }
 	self.fingerKey = {}
 	self.fingerPose = nil :: string?
@@ -411,12 +431,7 @@ end
 
 -- Bone-local Transform for a HandPoses quaternion, remapped into this bone's own frame.
 local function fingerTransform(entry, bone: string, q): CFrame
-	local transform = quatToCFrame(q)
-	local conj = entry.conj[bone]
-	if conj then
-		transform = conj * transform * conj:Inverse()
-	end
-	return transform
+	return BoneFrames.remap(entry.conj[bone], quatToCFrame(q))
 end
 
 local function writeFingers(self, side: string, weights: { [string]: number })
@@ -440,13 +455,17 @@ end
 	  magReach       0..1, how far the support hand has opened/closed on the magazine
 	  clipBones      optional { [boneName] = {x,y,z,w} } from the playing clip (bone-local, relative
 	                 to bind); clipWeight 0..1 blends them over the IK/finger pose (fade in/out)
+	  clipKey, dt    name of the playing clip (nil = none) and the frame time: when the clip
+	                 changes or stops halfway, the bones cross-fade from where they are
 ]]
 function SkinnedArms:update(
 	leftChain: CFrame,
 	triggerPull: number,
 	magReach: number,
 	clipBones: { [string]: { number } }?,
-	clipWeight: number?
+	clipWeight: number?,
+	clipKey: string?,
+	dt: number?
 )
 	-- Left arm IK (the right arm keeps its bind pose on the pistol grip).
 	local rig = self.rigs.l
@@ -465,7 +484,7 @@ function SkinnedArms:update(
 		writeFingers(self, "r", { Fist = 1 })
 		writeFingers(self, "l", { Fist = 1 })
 		self.fingerKey.r, self.fingerKey.l = -1, -1
-		self:_applyClip(clipBones, clipWeight or 0)
+		self:_applyClip(clipBones, clipWeight or 0, clipKey, dt or 0)
 		return
 	end
 	local qPull = math.floor(math.clamp(triggerPull, 0, 1) * 20 + 0.5)
@@ -482,48 +501,78 @@ function SkinnedArms:update(
 		writeFingers(self, "l", { [self.leftPose] = 1 - reach, MagGrab = reach })
 	end
 
-	self:_applyClip(clipBones, clipWeight or 0)
+	self:_applyClip(clipBones, clipWeight or 0, clipKey, dt or 0)
 end
 
 -- Clip layer (ClipPlayer): bone tracks override the IK/finger pose, blended by `weight`.
-function SkinnedArms:_applyClip(clipBones: { [string]: { number } }?, weight: number)
-	local previous = self.clipBones
-	if clipBones and weight > 0 then
-		for name in previous do
-			if not clipBones[name] then
-				for _, entry in self.parts do
-					local info = entry.bones[name]
-					if info then
-						info.bone.Transform = self.base[name] or IDENTITY
-					end
-				end
-				previous[name] = nil
-			end
-		end
-		for name, q in clipBones do
-			local base = self.base[name] or IDENTITY
-			for _, entry in self.parts do
-				local info = entry.bones[name]
-				if info then
-					local target = fingerTransform(entry, name, q)
-					local final = if weight >= 1 then target else base:Lerp(target, weight)
-					info.bone.Transform = final
-				end
-			end
-			previous[name] = true
-		end
-		return
+-- A change of clip (or a clip that stops before its end) starts a short cross-fade from the
+-- transforms on screen, so a cancelled reload or inspect never snaps.
+function SkinnedArms:_applyClip(
+	clipBones: { [string]: { number } }?,
+	weight: number,
+	key: string?,
+	dt: number
+)
+	if key ~= self.clipKey then
+		self.clipKey = key
+		self.fadeFrom = if next(self.shown) then self.shown else nil
+		self.shown = {}
+		self.fade = 0
 	end
-	-- Clip over: put the IK / finger pose back on every bone the clip touched.
-	for name in previous do
+	local fadeFrom = self.fadeFrom
+	local alpha = 1
+	if fadeFrom then
+		self.fade += dt
+		local x = math.clamp(self.fade / math.max(IK.InterruptBlend or 0.14, 1e-3), 0, 1)
+		alpha = x * x * (3 - 2 * x)
+		if alpha >= 1 then
+			fadeFrom = nil
+			self.fadeFrom = nil
+		end
+	end
+	local shown = self.shown
+	local active = if clipBones and weight > 0 then clipBones else nil
+
+	local function write(name: string, q: { number }?)
 		local base = self.base[name] or IDENTITY
+		local from = fadeFrom and fadeFrom[name]
+		local last: CFrame? = nil
 		for _, entry in self.parts do
 			local info = entry.bones[name]
 			if info then
-				info.bone.Transform = base
+				local target = base
+				if q then
+					local clip = fingerTransform(entry, name, q)
+					target = if weight >= 1 then clip else base:Lerp(clip, weight)
+				end
+				if from then
+					target = from:Lerp(target, alpha)
+				end
+				info.bone.Transform = target
+				last = target
 			end
 		end
-		previous[name] = nil
+		-- Remember it only while a clip or a fade still owns the bone.
+		shown[name] = if q or from then last else nil
+	end
+
+	if active then
+		for name, q in active do
+			write(name, q)
+		end
+	end
+	-- Bones the clip no longer drives: fade back, or hand them back to the IK / finger pose.
+	if fadeFrom then
+		for name in fadeFrom do
+			if not (active and active[name]) then
+				write(name, nil)
+			end
+		end
+	end
+	for name in shown do
+		if not (active and active[name]) and not (fadeFrom and fadeFrom[name]) then
+			write(name, nil)
+		end
 	end
 end
 

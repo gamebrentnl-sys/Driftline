@@ -220,13 +220,15 @@ GunplayConfig.Viewmodel = {
 	-- when the bind arm is straight (bend direction, design space).
 	-- Clips (ClipPlayer data, src/shared/Gunplay/Clips): Enabled = false falls back to the
 	-- procedural reload/inspect/equip. ClipBlend: seconds to fade the clip's arm bones in and
-	-- out over the IK pose.
+	-- out over the IK pose. InterruptBlend: seconds to cross-fade the gun and arm when an
+	-- action is cut short or replaced (reload cancelled, inspect broken off).
 	Ik = {
 		ClipBlend = 0.08,
+		InterruptBlend = 0.14,
 		ClipsEnabled = true,
-		-- Finger curls are re-expressed in each bone's own frame, derived from the bone positions
-		-- (curl axis across the palm, curling towards the palm), so they do not depend on the bone
-		-- axes the Studio importer produced. false = raw HandPoses quaternions.
+		-- Hand pose and clip rotations are re-expressed in each imported bone's own frame using the
+		-- rig's rest frames (Shared.Characters.ArmRest). FingerAutoAxis is the estimate used for a
+		-- rig without that data: finger frames derived from the bone positions.
 		FingerAutoAxis = true,
 		PoleRight = Vector3.new(0.6, -1, 0.3),
 		PoleLeft = Vector3.new(-0.6, -1, 0.2),
