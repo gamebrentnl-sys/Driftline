@@ -126,6 +126,14 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 	upAxis = backAxis:Cross(rightAxis).Unit
 	local frame = CFrame.fromMatrix(root, rightAxis, upAxis, backAxis)
 	local scale = 1 / unit
+	local finishCount = 0
+	for _, sourcePart in meshes do
+		local group = string.match(sourcePart.Name, "^(%w+)_Finish_")
+		if group == "Gun" or group == "Mag" or group == "Pump" then
+			finishCount += 1
+		end
+	end
+	local staticFinish = finishCount >= 4
 
 	local function toDesign(point: Vector3?): Vector3?
 		if not point then
@@ -155,6 +163,7 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		triggerPivot = toDesign(markers.Trigger),
 		looks = {},
 		imported = true,
+		staticFinish = staticFinish,
 	}
 
 	for _, sourcePart in meshes do
@@ -178,6 +187,16 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 			part.Material = mat
 			part.Reflectance = reflectance
 			part.Transparency = transparency
+		end
+		-- The baked Solar shells include the receiver and magazine geometry. Keep
+		-- the original moving parts and markers, but hide their duplicate surfaces.
+		if staticFinish
+			and (groupName == "Gun" or groupName == "Guard" or groupName == "Mag" or groupName == "Pump")
+			and lookName ~= "Finish"
+			and lookName ~= "Glow"
+			and lookName ~= "Glass"
+		then
+			part.Transparency = 1
 		end
 		part.Anchored = true
 		part.CanCollide = false

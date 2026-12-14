@@ -479,3 +479,13 @@ Same rig, bone names, markers and hand poses as step J (v3), so `SkinnedArms` ne
    warnings, support hand x 60-72 / y 64-72 %. Screenshots: hip, ADS, reload, inspect (T), and a close
    look at the right hand. Quality gate: docs/benchmark/HERO_ASSETS.md.
    To go back: delete `Kestrel`, rename `Kestrel_V3` to `Kestrel`.
+
+## Kestrel Solar finish
+
+`assets/models/Viewmodels-Imported.rbxm` now includes four uploaded Solar meshes inside
+`DriftlineAssets.Viewmodels.Kestrel`: `Gun_Finish_0`, `Gun_Finish_2`, `Mag_Finish_1`, and
+`Mag_Finish_3`. Rojo syncs this bundle directly. The imported viewmodel keeps the Hero
+markers, moving parts, and gloves, while displaying the Solar receiver and magazine.
+`assets/models/finish/KestrelSolar.fbx` is the reproducible import source. To rebuild it,
+run `tools/finish/build.py` and then `tools/finish/export_static.py` against the generated
+Blender scene. The static meshes avoid the Studio-only EditableMesh finish path.

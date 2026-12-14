@@ -86,7 +86,7 @@ local function build(id)
 end
 
 function Collection.start(built, id)
-	if not built.yard or not run:IsStudio() or not run:IsClient() or not index[id] then
+	if built.staticFinish or not built.yard or not run:IsStudio() or not run:IsClient() or not index[id] then
 		return
 	end
 	built.pendingFinish = id
