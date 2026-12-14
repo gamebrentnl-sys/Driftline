@@ -49,6 +49,32 @@ for _, tracking in { defaultTrack, true } do
 	vm._player = player
 	player:SetAttribute("DL_InPractice", true)
 	print("TrackKick", tracking)
+	if library then
+		local probe = view.new()
+		probe._player = player
+		probe:setWeapon("Kestrel", config.Weapons.Kestrel)
+		local built = probe._built
+		local count = #built.parts
+		built.waitForHands = true
+		assert(
+			not meshes.install(built, { Left = library.Left }) and #built.parts == count,
+			"partial hand install"
+		)
+		assert(
+			meshes.install(built, { Left = library.Left, Right = library.Right })
+				and #built.parts == count + 2,
+			"simple hand fallback"
+		)
+		local sleeves = 0
+		for _, part in built.parts do
+			if part.Name:find("Forearm_Sleeve") and part.Transparency < 1 then
+				sleeves += 1
+			end
+		end
+		assert(sleeves == 2, "missing original sleeves in fallback")
+		built.model:Destroy()
+		print("Fallback install passed")
+	end
 	for _, id in { "Kestrel", "Breaker", "Wisp", "Kestrel" } do
 		local data = config.Weapons[id]
 		vm:setWeapon(id, data)
@@ -83,7 +109,9 @@ for _, tracking in { defaultTrack, true } do
 			for i, part in built.parts do
 				if part.Name == (if withArt then "Yard_" .. side else side .. "Hand_Glove") then
 					item.hand = i
-				elseif part.Name == side .. "Forearm_Sleeve" then
+				elseif withArt and part.Name == side .. "Forearm_Sleeve" then
+					assert(part.Transparency == 1, "old sleeve still visible")
+				elseif part.Name == (if withArt then "Yard_Sleeve" .. side else side .. "Forearm_Sleeve") then
 					item.arm = i
 				end
 			end

@@ -53,3 +53,7 @@ Rojo and assembly checks passed. Both image streams matched generated source pix
 ## 2026-12-14 | Kestrel art reset
 
 See assets/models/review/README.md for the source audit, CC0 provenance, material coverage, export and open gates. The R15 study reopened in Blender. It remains separate from the Studio place. The optional art-review assembly enables a Studio-only hangar and import path. Standard tests 548/548 and security 16/16. Control assembly 536/548 with the same twelve baseline failures. Both assemblies passed the library comparison. The donor terrain property still produces a Lune warning. Studio integration and user acceptance remain open. No publishing.
+
+## 2026-12-14 | Kestrel first-person materials
+
+The practice-only Kestrel first-person path now keeps per-corner UVs and four 1024² maps from the existing GloveHero source. See PRACTICE.md for the rebuild and test procedure. The 25-pose motion study and camera crops are offline Blender evidence. Finger shapes and the knuckle transition still need art review. Studio rendering, performance, the separate full-body import and user approval remain open. No gameplay or published place changes.

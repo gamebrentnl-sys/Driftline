@@ -28,8 +28,14 @@ for o in list(scene.objects):
             original=o.matrix_world.copy()
             original.translation.z-=offset
             o.matrix_world=to_bl@matrix(sample['root'])@Matrix.Scale(scale,4)@to_game@original
-palette=[paint(c) for c in ('6e6a62','423f3c','928b7b','353a42','434a51','9d927e')]
-for side in ('Left','Right'):
+sys.path.insert(0,str(root/'tools/range'))
+import gloveshader
+textured='Yard_SleeveLeft' in sample
+if textured:
+    material=gloveshader.material(out)
+else:
+    palette=[paint(c) for c in ('6e6a62','423f3c','928b7b','353a42','434a51','9d927e')]
+for side in (('Left','Right','SleeveLeft','SleeveRight') if textured else ('Left','Right')):
     chunks=sorted((root/'src/client/Gunplay/YardArt').glob(side+'*.luau'))
     data=json.loads(''.join(f.read_text().split('[=[')[1].split(']=]')[0] for f in chunks))
     faces=data['f']
@@ -38,23 +44,27 @@ for side in ('Left','Right'):
     mesh.update()
     o=bpy.data.objects.new(side,mesh)
     scene.collection.objects.link(o)
+    if textured:
+        gloveshader.bind(mesh,data,material)
+        continue
     for m in palette:mesh.materials.append(m)
     for face in mesh.polygons:
         face.use_smooth=True
         face.material_index=data['v'][face.vertices[0]][3]-1
-bpy.ops.import_scene.fbx(filepath=str(root/'assets/models/KestrelArms.fbx'))
-for o in bpy.context.selected_objects:
-    key=o.name.split('.')[0]
-    if key not in sample['parts'] or key.endswith(('Hand_Armor','Hand_Glove')):
-        o.hide_render=True
-        continue
-    posed=matrix(sample['parts'][key])
-    rest=matrix(sample['parts'][key+'_bind'])
-    center=sum((Vector(p) for p in o.bound_box),Vector())/8
-    transform=to_bl@posed@rest.to_3x3().inverted().to_4x4()@Matrix.Scale(scale,4)@to_game
-    o.matrix_world=transform@Matrix.Translation(-(o.matrix_world@center))@o.matrix_world
-    o.data.materials.clear()
-    o.data.materials.append(paint({'Armor':'939998','Energy':'68cfdc','Accent':'e98934','Sleeve':'475769'}.get(key.split('_')[-1],'343737')))
+if not textured:
+    bpy.ops.import_scene.fbx(filepath=str(root/'assets/models/KestrelArms.fbx'))
+    for o in bpy.context.selected_objects:
+        key=o.name.split('.')[0]
+        if key not in sample['parts'] or key.endswith(('Hand_Armor','Hand_Glove')):
+            o.hide_render=True
+            continue
+        posed=matrix(sample['parts'][key])
+        rest=matrix(sample['parts'][key+'_bind'])
+        center=sum((Vector(p) for p in o.bound_box),Vector())/8
+        transform=to_bl@posed@rest.to_3x3().inverted().to_4x4()@Matrix.Scale(scale,4)@to_game
+        o.matrix_world=transform@Matrix.Translation(-(o.matrix_world@center))@o.matrix_world
+        o.data.materials.clear()
+        o.data.materials.append(paint({'Armor':'939998','Energy':'68cfdc','Accent':'e98934','Sleeve':'475769'}.get(key.split('_')[-1],'343737')))
 cam=scene.camera
 cam.location=(0,0,0)
 cam.rotation_euler=(math.pi/2,0,0)

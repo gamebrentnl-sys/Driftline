@@ -9,30 +9,7 @@ local Collection = {}
 local shared, active
 local cache, queue, shelves = {}, {}, {}
 
-local function decode(key)
-	local encoding = game:GetService("EncodingService")
-	local chunks = table.create(index[key])
-	for i = 1, index[key] do
-		chunks[i] = require(data:WaitForChild(key .. "_" .. i, 10))
-	end
-	local bytes = encoding:Base64Decode(buffer.fromstring(table.concat(chunks)))
-	return encoding:DecompressBuffer(bytes, Enum.CompressionAlgorithm.Zstd)
-end
-
-local function material()
-	local size = Vector2.new(1024, 1024)
-	local images, maps = {}, {}
-	for _, key in { "Color", "Metalness", "Roughness", "Normal" } do
-		local pixels = decode(key)
-		assert(buffer.len(pixels) == 4194304, "bad finish map")
-		local image = assert(assets:CreateEditableImage({ Size = size }), "texture allocation")
-		image:WritePixelsBuffer(Vector2.zero, size, pixels)
-		maps[key .. "Map"] = Content.fromObject(image)
-		table.insert(images, image)
-		task.wait()
-	end
-	return { template = assets:CreateSurfaceAppearanceAsync(maps), images = images }
-end
+local Material = require(script.Parent.YardMaterial)
 
 local function vector(p)
 	return Vector3.new(p[1], p[2], p[3])
@@ -83,9 +60,9 @@ function Collection.compose(batch, mesh, pause)
 end
 
 local function build(id)
-	shared = shared or material()
+	shared = shared or Material.create(data, index)
 	local result = {}
-	local batches = http:JSONDecode(buffer.tostring(decode(id)))
+	local batches = http:JSONDecode(buffer.tostring(Material.decode(data, index, id)))
 	for i, batch in batches do
 		local mesh = assert(assets:CreateEditableMesh(), "mesh allocation")
 		local center = Collection.compose(batch, mesh, task.wait)

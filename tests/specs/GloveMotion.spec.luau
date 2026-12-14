@@ -14,6 +14,18 @@ return function(t, place)
 			chunks[i] = place.require(chunk)
 		end
 		local data = serde.decode("json", table.concat(chunks))
+		t.test(side .. " glove and sleeve share the wrist and have complete UVs", function()
+			local sleeve = serde.decode("json", place.require(art:FindFirstChild("Sleeve" .. side .. "1")))
+			for i = 1, 3 do
+				t.ok(sleeve.w[i] == data.w[i] and sleeve.elbow[i] ~= nil)
+			end
+			for _, piece in { data, sleeve } do
+				t.ok(#piece.uv == #piece.f)
+				for _, k in piece.uv do
+					assert(k >= 0 and k < 4096 ^ 2 and k % 1 == 0, "invalid UV")
+				end
+			end
+		end)
 		local function sample()
 			return {
 				inspect = nil,

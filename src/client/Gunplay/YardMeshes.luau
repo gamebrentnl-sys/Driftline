@@ -4,6 +4,7 @@ local run = game:GetService("RunService")
 local http = game:GetService("HttpService")
 local assets = game:GetService("AssetService")
 local Motion = require(script.Parent.GloveMotion)
+local Material = require(script.Parent.YardMaterial)
 local Meshes = {}
 local cache = {}
 local rgb = Color3.fromRGB
@@ -20,7 +21,7 @@ local function vector(v)
 	return Vector3.new(v[1], v[2], v[3])
 end
 
-local function build(name)
+local function build(name, surface)
 	local art = script.Parent.YardArt
 	local chunks = {}
 	for i = 1, 8 do
@@ -32,17 +33,22 @@ local function build(name)
 	end
 	local data = http:JSONDecode(table.concat(chunks))
 	local mesh = assert(assets:CreateEditableMesh(), "local mesh budget")
-	return Meshes.compose(name, data, mesh, function()
+	local entry = Meshes.compose(name, data, mesh, function()
 		return assets:CreateMeshPartAsync(
 			Content.fromObject(mesh),
 			{ CollisionFidelity = Enum.CollisionFidelity.Box }
 		)
-	end, task.wait)
+	end, task.wait, surface ~= nil)
+	if surface then
+		surface.template:Clone().Parent = entry.part
+	end
+	return entry
 end
 
-function Meshes.compose(name, data, mesh, makePart, pause)
+function Meshes.compose(name, data, mesh, makePart, pause, textured)
 	local glove = data.b ~= nil
-	local colors = if glove
+	local smooth = glove or data.elbow ~= nil
+	local colors = if smooth
 		then cloth
 		else { rgb(38, 42, 49), rgb(102, 110, 115), rgb(174, 172, 156), accent[name], rgb(193, 191, 180) }
 	local lo, hi = vector(data.v[1]), vector(data.v[1])
@@ -52,21 +58,35 @@ function Meshes.compose(name, data, mesh, makePart, pause)
 	end
 	local center = (lo + hi) * 0.5
 	local ids, shades, normals, palette = {}, {}, {}, {}
-	for i, c in colors do
-		palette[i] = mesh:AddColor(c, 1)
+	if not textured then
+		for i, c in colors do
+			palette[i] = mesh:AddColor(c, 1)
+		end
 	end
 	for i, row in data.v do
 		ids[i] = mesh:AddVertex(vector(row) - center)
 		shades[i] = palette[row[4]]
-		if glove then
+		if smooth then
 			normals[i] = mesh:AddNormal()
 		end
+	end
+	local uvIds = {}
+	local function corner(i)
+		local key = data.uv[i]
+		if not uvIds[key] then
+			uvIds[key] = mesh:AddUV(Vector2.new(math.floor(key / 4096) / 4095, key % 4096 / 4095))
+		end
+		return uvIds[key]
 	end
 	for i = 1, #data.f, 3 do
 		local a, b, c = data.f[i], data.f[i + 1], data.f[i + 2]
 		local face = mesh:AddTriangle(ids[a], ids[b], ids[c])
-		mesh:SetFaceColors(face, { shades[a], shades[b], shades[c] })
-		if glove then
+		if textured then
+			mesh:SetFaceUVs(face, { corner(i), corner(i + 1), corner(i + 2) })
+		else
+			mesh:SetFaceColors(face, { shades[a], shades[b], shades[c] })
+		end
+		if smooth then
 			mesh:SetFaceNormals(face, { normals[a], normals[b], normals[c] })
 		end
 		if i % 2400 == 1 then
@@ -76,7 +96,7 @@ function Meshes.compose(name, data, mesh, makePart, pause)
 	local part = makePart()
 	part.Name = "Yard_" .. name
 	part.Color = rgb(255, 255, 255)
-	part.Material = if glove then Enum.Material.SmoothPlastic else Enum.Material.Metal
+	part.Material = if smooth then Enum.Material.SmoothPlastic else Enum.Material.Metal
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
@@ -84,7 +104,10 @@ function Meshes.compose(name, data, mesh, makePart, pause)
 	part.Massless = true
 	part.Anchored = true
 	local result = { part = part, center = center, mesh = mesh }
-	if glove then
+	if data.elbow then
+		result.elbow = vector(data.elbow)
+		result.wrist = vector(data.w)
+	elseif glove then
 		result.motion = Motion.new(data, name == "Left")
 		result.palm = vector(data.palm)
 		result.wrist = vector(data.w)
@@ -110,14 +133,52 @@ local function request(name)
 	end)
 end
 
+local function requestHands()
+	if cache.Left ~= nil then
+		return
+	end
+	cache.Left = false
+	task.defer(function()
+		local batch = {}
+		local surface
+		local ok, reason = pcall(function()
+			local folder = script.Parent.GloveMaps
+			surface = Material.create(folder, require(folder.Index))
+			for _, name in { "Left", "Right", "SleeveLeft", "SleeveRight" } do
+				batch[name] = build(name, surface)
+			end
+		end)
+		if ok then
+			cache.surface = surface
+			for name, item in batch do
+				cache[name] = item
+			end
+		else
+			for _, item in batch do
+				item.part:Destroy()
+				item.mesh:Destroy()
+			end
+			if surface then
+				surface.template:Destroy()
+				for _, img in surface.images do
+					img:Destroy()
+				end
+			end
+			warn("[Yard art] Using simple gloves: " .. tostring(reason))
+			cache.Left = nil
+			request("Left")
+			request("Right")
+		end
+	end)
+end
+
 function Meshes.start(built, id)
 	if not built.yard or not run:IsClient() or not run:IsStudio() then
 		return
 	end
 	if built.joints and built.joints.Left and built.joints.Right and built.heroArms == "Kestrel" then
 		built.waitForHands = true
-		request("Left")
-		request("Right")
+		requestHands()
 	end
 	if built.counter then
 		built.waitForTrim = id
@@ -148,24 +209,36 @@ function Meshes.install(built, library)
 	if built.waitForHands and ready.Left and ready.Right then
 		for _, side in { "Left", "Right" } do
 			local item = ready[side]
+			local sleeve = ready.SleeveLeft and ready.SleeveRight and ready["Sleeve" .. side]
 			local left = side == "Left"
 			local offset = if left and built.leftHand then built.leftHand - item.palm else Vector3.zero
 			local joint = built.joints[side]
 			local delta = item.wrist + offset - joint.wrist
 			for i, part in built.parts do
 				if
+					(sleeve and (built.sleeves[i] == side or part.Name:find("^" .. side .. "Hand_")))
+					or part.Name == side .. "Hand_Glove"
+					or part.Name == side .. "Hand_Armor"
+				then
+					part.Transparency = 1
+				elseif
 					built.sleeves[i] == side
 					or part.Name == side .. "Hand_Rubber"
 					or part.Name == side .. "Hand_Accent"
 				then
 					built.offsets[i] += delta
-				elseif part.Name == side .. "Hand_Glove" or part.Name == side .. "Hand_Armor" then
-					part.Transparency = 1
 				end
 			end
 			joint.wrist += delta
-			joint.elbow += delta
-			attach(built, item, offset, if left then built.leftGroup else "RightArm")
+			local group = if left then built.leftGroup else "RightArm"
+			if sleeve then
+				joint.elbow = sleeve.elbow + offset
+				attach(built, sleeve, offset, group)
+				built.sleeves[#built.parts] = side
+			else
+				joint.elbow += delta
+			end
+			attach(built, item, offset, group)
 		end
 		built.waitForHands = nil
 		built.fingers = { ready.Left, ready.Right }

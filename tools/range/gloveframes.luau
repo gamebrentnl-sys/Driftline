@@ -31,5 +31,8 @@ for frame = 0, 72 do
 		table.insert(frames, table.clone(positions))
 	end
 end
-fs.writeFile(args[2], serde.encode("json", { frames = frames, faces = data.f, vertices = data.v }))
+fs.writeFile(
+	args[2],
+	serde.encode("json", { frames = frames, uv = data.uv, faces = data.f, vertices = data.v })
+)
 print(#frames, "sampled poses")

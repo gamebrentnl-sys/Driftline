@@ -14,7 +14,12 @@ return function(vm, library, path)
 	for i, part in vm._built.parts do
 		local name = part.Name
 		local cf = vm._cframes[i]
-		if name == "Yard_Left" or name == "Yard_Right" then
+		if
+			name == "Yard_Left"
+			or name == "Yard_Right"
+			or name == "Yard_SleeveLeft"
+			or name == "Yard_SleeveRight"
+		then
 			local mesh = library[name:sub(6)].mesh
 			local v = {}
 			for j, p in mesh.rest do

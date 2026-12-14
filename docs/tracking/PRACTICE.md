@@ -101,3 +101,25 @@ Based on fdb4caf. The lower region of the four label tiles now holds directional
 Rebuild using the existing finish steps. The extended roundtrip check verifies the embedded PNG bytes and corner colors. All seven streams matched the assembled place. Both pose checks completed 6,144 frames each, including a run with deforming gloves. Standard tests passed 543/543 and security 16/16. The assembled place passed 531/543 with the same twelve failures as the previous build. All three edited Luau files pass targeted formatting and lint. Global formatting still reports differences elsewhere.
 
 Frame 27 previews use fresh pose samples with review lighting, simplified suit materials and blank displays. Live Studio rendering, allocation, performance and clipping are unverified. No external asset upload.
+
+## 2026-12-14 | Kestrel first-person materials
+
+The former six-color hand conversion discarded the FBX texture coordinates and mixed in forearms from a different source. Both gloves and sleeves now come from GloveHero, retaining 19,954 triangles and a shared set of four maps (16 MiB raw). The exporter rounds the stretched tips of the two dorsal plates. The untextured luminous insert is omitted. Both hands and sleeves install together. Allocation failure retries the simpler gloves with the saved sleeves. The saved presentation stays in place if either hand is unavailable.
+
+Create empty output, samples and streams directories first. Run from the repository root with Blender, Pillow, numpy, zstandard, Rojo and Lune. Use a Studio library donor compatible with the existing yard assembly.
+
+```sh
+blender -b --python-exit-code 1 --python tools/range/gloves.py -- output
+python tools/range/glovemaps.py output
+rojo build default.project.json -o fresh.rbxl
+lune run tools/range/assemble fresh.rbxl donor.rbxl hands.rbxl
+lune run tools/range/verify fresh.rbxl donor.rbxl hands.rbxl
+lune run tools/finish/streams hands.rbxl streams GloveMaps
+python tools/range/glovemaps.py output streams
+lune run tools/range/posecheck hands.rbxl art finish samples
+lune run tools/range/gloveframes hands.rbxl frames.json
+blender -b --python-exit-code 1 --python tools/range/glovepreview.py -- frames.json output
+blender -b Driftline-Finishes.blend --python-exit-code 1 --python tools/finish/camera.py -- samples output Kestrel 66
+```
+
+All four decompressed streams match the exported pixels. The simulation tests every UV corner, wrist alignment across 6,144 frames, incomplete loading and fallback installation. Standard suite 550/550 and security 16/16. Library assembly 538/550 with the previous twelve failures. Lune continues to warn on the donor Terrain property. Review crops use Blender lighting and simulated transforms with blank displays. Studio permissions, actual memory use, clipping and frame rate remain unverified.

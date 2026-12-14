@@ -5,7 +5,7 @@ local r = require("@lune/roblox")
 return function(place, meshes)
 	local library = {}
 	local art = place.find("StarterPlayer.StarterPlayerScripts.Client.Gunplay.YardArt")
-	for _, name in { "Left", "Right", "Kestrel", "Wisp", "Breaker" } do
+	for _, name in { "Left", "Right", "SleeveLeft", "SleeveRight", "Kestrel", "Wisp", "Breaker" } do
 		local chunks = {}
 		for i = 1, 8 do
 			local chunk = art:FindFirstChild(name .. tostring(i))
@@ -16,6 +16,17 @@ return function(place, meshes)
 		end
 		local data = serde.decode("json", table.concat(chunks))
 		local mesh = { rest = {}, posed = {}, writes = 0, peak = 0, faces = 0, colors = 0 }
+		local uv, corners = {}, 0
+		function mesh:AddUV(coord)
+			table.insert(uv, math.round(coord.X * 4095) * 4096 + math.round(coord.Y * 4095))
+			return #uv
+		end
+		function mesh:SetFaceUVs(_, values)
+			for _, id in values do
+				corners += 1
+				assert(uv[id] == data.uv[corners], "wrong corner UV")
+			end
+		end
 		function mesh:AddVertex(p)
 			table.insert(self.rest, p)
 			return #self.rest
@@ -51,7 +62,8 @@ return function(place, meshes)
 			p.Size = r.Vector3.one
 			return p
 		end
-		library[name] = meshes.compose(name, data, mesh, part, function() end)
+		library[name] = meshes.compose(name, data, mesh, part, function() end, data.uv ~= nil)
+		assert(not data.uv or corners == #data.f, "missing corners")
 		assert(mesh.faces == #data.f / 3 and mesh.faces > 1000, "missing faces")
 		print(name, #data.v, mesh.faces)
 	end

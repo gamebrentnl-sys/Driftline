@@ -28,20 +28,9 @@ mesh.from_pydata([convert(v) for v in data['frames'][0]],[],[tuple(k-1 for k in 
 mesh.update()
 obj=bpy.data.objects.new('Practice glove | sampled motion',mesh)
 scene.collection.objects.link(obj)
-palette = ['6e6a62','423f3c','928b7b','353a42','434a51','9d927e']
-colors=mesh.color_attributes.new(name='GlovePanels',type='FLOAT_COLOR',domain='POINT')
-for v,row in zip(colors.data,data['vertices']):
-    v.color=tuple((c/255)**2.2 for c in bytes.fromhex(palette[row[3]-1]))+(1,)
-m=bpy.data.materials.new('Panel fabric')
-m.use_nodes=True
-bs=m.node_tree.nodes.get('Principled BSDF')
-attribute=m.node_tree.nodes.new('ShaderNodeVertexColor')
-attribute.layer_name='GlovePanels'
-m.node_tree.links.new(attribute.outputs['Color'],bs.inputs['Base Color'])
-bs.inputs['Roughness'].default_value=.64
-mesh.materials.append(m)
-for poly in mesh.polygons:
-    poly.use_smooth=True
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import gloveshader
+gloveshader.bind(mesh,data,gloveshader.material(out))
 obj.shape_key_add(name='Rest')
 for i,frame in enumerate(data['frames'][1:],2):
     key=obj.shape_key_add(name=f'Frame {i:02}')
