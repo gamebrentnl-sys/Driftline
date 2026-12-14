@@ -12,19 +12,27 @@ Save a copy of your place first (**File → Save to File As…**) so you can alw
 | D | Sounds: 25 files from `assets\audio\upload\` into `ReplicatedStorage → DriftlineAudio`, see [AUDIO.md](AUDIO.md#import-the-sounds-once-about-10-minutes) | ~10 min | to do |
 | E | Kestrel first-person arms (`assets/models/KestrelArms.fbx`), see [below](#import-the-kestrel-first-person-arms-hands--forearms-weapon-independent). Replaces the gun's built-in arms with Kestrel's own | ~3 min | to do |
 | F | Mesh props: import the 12 FBX files in `assets/models/props/` (Coil Station: Reactor, Crate, Console, DoorFrame, LightFixture, Vent; Tidewall: PumpHousing, SluiceGateWide, SluiceGateNarrow, HoistDrum, ValveWheel, PipeElbow45) | ~5 min | to do (optional) |
-| G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | to do |
-| H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | to do |
+| G | Kestrel AR v2 (premium model with baked PBR textures): replace the old `Kestrel` viewmodel, see [Steps G and H](#steps-g-and-h-weapon-viewmodels-with-baked-textures) | ~5 min | superseded by Hero Kestrel import on 2026-12-14 |
+| H | Wisp SMG and Breaker shotgun viewmodels (`Wisp.fbx`, `Breaker.fbx`), same section | ~5 min | imported into Studio on 2026-12-14; equipped view pending verification |
 | I | Kestrel body v3 (`assets/models/KestrelBody.fbx`, skinned), see [below](#step-i-kestrel-body-v3-skinned-third-person-body). Only visible in game once task C2 is merged; importing earlier is safe | ~5 min | to do |
 | J | Kestrel first-person arms **v3** (skinned, finger bones: `assets/models/KestrelArmsV3.fbx`), see [below](#import-the-kestrel-first-person-arms-v3-skinned-spec-10-h2). Do it when H3 (the skinned-arms runtime) is merged | ~5 min | ready (H3 merged) |
 | K | **AAA visual benchmark kit**: 27 FBX files in `assets/models/benchmark/` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K](#step-k-aaa-visual-benchmark-kit) | ~10 min | to do |
 | K2 | **Calibration board**: import `assets/models/calibration/CalibrationBoard.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K2](#step-k2-calibration-board) | ~3 min | to do |
 | K3 | **Hero wall module**: import `assets/models/hero/WallHero.fbx` into `ReplicatedStorage → DriftlineAssets → Benchmark`, see [Step K3](#step-k3-hero-wall-module) | ~3 min | to do |
-| K4 | **Hero Kestrel AR** (hand-modelled, 4K): import `assets/models/hero/KestrelHero.fbx` as the `Kestrel` viewmodel, see [Step K4](#step-k4-hero-kestrel-ar) | ~5 min | to do |
-| K5 | **Hero gloves** (Kestrel FP arms with moulded knuckle plate, finger pads, wrist strap; 2K): import `assets/models/hero/GloveHero.fbx` as `Arms.Kestrel`, see [Step K5](#step-k5-hero-gloves) | ~5 min | to do |
+| K4 | **Hero Kestrel AR** (hand-modelled, 4K): import `assets/models/hero/KestrelHero.fbx` as the `Kestrel` viewmodel, see [Step K4](#step-k4-hero-kestrel-ar) | ~5 min | imported into Studio on 2026-12-14; equipped view pending verification |
+| K5 | **Hero gloves** (Kestrel FP arms with moulded knuckle plate, finger pads, wrist strap; 2K): import `assets/models/hero/GloveHero.fbx` as `Arms.Kestrel`, see [Step K5](#step-k5-hero-gloves) | ~5 min | imported into Studio on 2026-12-14; finger animation pending verification |
 
 Everything else (lighting, presets, interior, Tidewall, effects) is built by code and needs nothing.
 Without an import the game still runs: it falls back to placeholders, built-in materials, your own
 avatar, or silence.
+
+The 2026-12-14 Studio import is saved locally as `outputs/Driftline-HeroFBX.rbxl` in the Codex
+workspace. The imported weapon folder and Hero gloves are also committed as
+`assets/models/Viewmodels-Imported.rbxm` and `assets/models/KestrelGloves-Imported.rbxm`.
+`default.project.json` maps these files to `ReplicatedStorage.DriftlineAssets.Viewmodels` and
+`ReplicatedStorage.DriftlineAssets.Arms.Kestrel`, so a fresh Rojo sync includes them. The
+viewmodel export contains the active Kestrel, Wisp, and Breaker plus archived earlier versions.
+These are local Studio and Git assets; publishing the Roblox experience is a separate step.
 
 ### Step K: AAA visual benchmark kit
 

@@ -12,6 +12,20 @@
       }
     },
     "ReplicatedStorage": {
+      "DriftlineAssets": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "Viewmodels": {
+          "$path": "assets/models/Viewmodels-Imported.rbxm"
+        },
+        "Arms": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": true,
+          "Kestrel": {
+            "$path": "assets/models/KestrelGloves-Imported.rbxm"
+          }
+        }
+      },
       "Shared": {
         "$path": "src/shared"
       },
