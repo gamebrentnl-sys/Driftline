@@ -32,7 +32,7 @@ NamePlates.__index = NamePlates
 
 local PLATE_HEIGHT = 112 -- the visible part of a plate; its frame is 120 high, anchored at the bottom
 local CoastStage = require(script.Parent.Parent.Frontend.CoastStage)
-local PLATE_WIDTH = 330
+local PLATE_WIDTH = 268
 local NAME_MAX = 18
 
 type Plate = {
@@ -228,37 +228,31 @@ function NamePlates:_build(key: string): Plate
 	invite.AutoButtonColor = false
 	invite.Text = "+"
 	invite.FontFace = LobbyStyle.Font.Label
-	invite.TextSize = 42
+	invite.TextSize = 37
 	invite.TextColor3 = Color.TextPrimary
 	invite.BackgroundColor3 = Color.Plate
-	invite.BackgroundTransparency = 0.2
+	invite.BackgroundTransparency = 0.28
 	invite.BorderSizePixel = 0
 	invite.AnchorPoint = Vector2.new(0.5, 0.5)
 	invite.Position = UDim2.fromScale(0.5, 0.5)
-	invite.Size = UDim2.fromOffset(62, 62)
+	invite.Size = UDim2.fromOffset(100, 72)
 	invite.Visible = false
 	invite.Parent = frame
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = invite
-	local rim = Brand.stroke(invite, Color.TextPrimary, 0.22, 2)
-	local tip = Brand.text(invite, "Action", "INVITE", LobbyStyle.Font.Label, 16, Color.TextPrimary, {
-		Position = UDim2.new(0.5, -50, 1, 6),
-		Size = UDim2.fromOffset(100, 24),
+	local rim = Brand.stroke(invite, Color.TextPrimary, 0.35, 1)
+	Brand.text(invite, "Action", "INVITE", LobbyStyle.Font.Label, 16, Color.TextPrimary, {
+		Position = UDim2.new(0, 0, 1, -22),
+		Size = UDim2.new(1, 0, 0, 20),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextStrokeTransparency = 0.32,
 	})
-	tip.Visible = false
 	invite.MouseEnter:Connect(function()
 		invite.BackgroundTransparency = 0.05
-		tip.Visible = true
 		rim.Color = Color.Accent
 		UiKit.sound("Hover")
 	end)
 	invite.MouseLeave:Connect(function()
-		tip.Visible = false
 		rim.Color = Color.TextPrimary
-		invite.BackgroundTransparency = 0.2
+		invite.BackgroundTransparency = 0.28
 	end)
 	invite.Activated:Connect(function()
 		UiKit.sound("Select")
@@ -371,7 +365,7 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 			worldPoint = HangarLayout.world(HangarLayout.Points.LobbySlots[slot.key] + Vector3.new(0, 6.8, 0))
 				+ CoastStage.offset
 		else
-			worldPoint = HangarLayout.world(HangarLayout.Points.LobbySlots[slot.key] + Vector3.new(0, 2.6, 0))
+			worldPoint = HangarLayout.world(HangarLayout.Points.LobbySlots[slot.key] + Vector3.new(0, 4.6, 0))
 				+ CoastStage.offset
 		end
 		local screen, onScreen = camera:WorldToViewportPoint(worldPoint)

@@ -11,33 +11,27 @@ local Brand = require(ReplicatedStorage.Shared.Brand.Brand)
 local UiTheme = require(ReplicatedStorage.Shared.Ui.UiTheme)
 
 local T = UiTheme.Color
-
 local LobbyStyle = {}
 
 LobbyStyle.Color = {
-	Ink = Color3.fromRGB(9, 17, 34),
-	Plate = Color3.fromRGB(13, 25, 46),
-	PlateRaised = Color3.fromRGB(29, 48, 74),
+	Ink = Color3.fromRGB(14, 17, 21),
+	Plate = Color3.fromRGB(18, 22, 27),
+	PlateRaised = Color3.fromRGB(37, 43, 49),
 	-- UiTheme's Stroke is white (used at high transparency); the lobby draws thin lines at low
 	-- transparency, so tint it down.
-	Stroke = T.Stroke:Lerp(T.Ink, 0.82),
-	TextPrimary = T.TextPrimary,
-	TextSecondary = Color3.fromRGB(208, 224, 242),
-	TextDisabled = T.TextDisabled,
-	Accent = Color3.fromRGB(91, 242, 217),
-	Warn = Color3.fromRGB(255, 182, 65),
+	Stroke = Color3.fromRGB(116, 128, 138),
+	TextPrimary = Color3.fromRGB(247, 247, 241),
+	TextSecondary = Color3.fromRGB(189, 199, 205),
+	TextDisabled = Color3.fromRGB(135, 145, 151),
+	Accent = Color3.fromRGB(246, 190, 64),
+	Warn = Color3.fromRGB(246, 190, 64),
+	Signal = Color3.fromRGB(86, 207, 220),
 	Danger = T.Danger,
 	Success = T.Success,
 	White = Color3.new(1, 1, 1),
 	Squad = T.Squad,
 }
 
-if require(ReplicatedStorage.Shared.Characters.KestrelStudy).enabled() then
-	LobbyStyle.Color.Accent = Color3.fromRGB(221, 182, 101)
-	LobbyStyle.Color.Warn = Color3.fromRGB(233, 187, 94)
-	LobbyStyle.Color.Plate = Color3.fromRGB(24, 30, 38)
-	LobbyStyle.Color.PlateRaised = Color3.fromRGB(45, 53, 63)
-end
 LobbyStyle.Font = {
 	Numeral = UiTheme.font("Numeral"),
 	Label = UiTheme.font("Label"),

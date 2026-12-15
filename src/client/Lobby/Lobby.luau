@@ -32,6 +32,7 @@ local FrontendSettings = require(script.Parent.Parent.Frontend.FrontendSettings)
 local Stage = require(script.Parent.Parent.Frontend.Stage)
 local UiKit = require(script.Parent.Parent.Frontend.UiKit)
 local ChatLine = require(script.Parent.ChatLine)
+local Masthead = require(script.Parent.Masthead)
 local ModeSelect = require(script.Parent.ModeSelect)
 local NamePlates = require(script.Parent.NamePlates)
 local PlayPanel = require(script.Parent.PlayPanel)
@@ -89,6 +90,7 @@ function Lobby.new(
 			end
 		end,
 	})
+	self._masthead = Masthead.new(root)
 	self._playPanel = PlayPanel.new(root, {
 		onPress = function(kind)
 			self:_press(kind)
@@ -241,6 +243,7 @@ function Lobby:setTab(name: string)
 		self._panelOpen = false
 	end
 	self._playPanel.frame.Visible = onPlay
+	self._masthead.frame.Visible = onPlay and self._masthead._fits == true
 	self._plates:setVisible(onPlay)
 	self._squadPanel.frame.Visible = onPlay
 	self._chat:setVisible(onPlay)
@@ -446,6 +449,9 @@ function Lobby:_layout()
 	self._layout_ =
 		LobbyLayout.solve(width, height, { top = 0, left = 0, right = 0, bottom = 0 }, inset, panelOpen)
 	self._tabBar:layout(self._layout_)
+	self._masthead:layout(self._layout_)
+	self._masthead._fits = self._masthead.frame.Visible
+	self._masthead.frame.Visible = self._tab == "PLAY" and self._masthead._fits
 	self._playPanel:layout(self._layout_)
 	self._squadPanel:layout(self._layout_.sidePanel, panelOpen)
 	self._chat:layout(self._layout_.chat)

@@ -229,10 +229,7 @@ function TabBar:layout(layout: any)
 		local tab = self._tabs[name]
 		tab.button.Position = UDim2.fromOffset((index - 1) * tabWidth, 0)
 		tab.button.Size = UDim2.fromOffset(tabWidth, layout.tabBar.h)
-		tab.label.TextSize = if layout.mode == "full"
-			then Type.Title
-			elseif layout.mode == "narrow" then 24
-			else 20
+		tab.label.TextSize = if layout.mode == "full" then 28 elseif layout.mode == "narrow" then 24 else 20
 	end
 	self._area.ScrollingEnabled = layout.tabsScroll
 	LobbyStyle.place(self._squad, local_(layout.squad))

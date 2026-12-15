@@ -42,14 +42,14 @@ function Art.paint(parent, yard, z)
 	if image then
 		label.ImageContent = Content.fromObject(image)
 	else
-		local g = Art.ramp(label, Color3.fromRGB(17, 30, 57), Color3.fromRGB(40, 53, 80), 90)
+		local g = Art.ramp(label, Color3.fromRGB(26, 34, 39), Color3.fromRGB(89, 84, 68), 90)
 		g.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(15, 28, 54)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 33, 38)),
 			ColorSequenceKeypoint.new(
 				0.55,
-				if yard then Color3.fromRGB(45, 161, 158) else Color3.fromRGB(246, 151, 108)
+				if yard then Color3.fromRGB(89, 121, 119) else Color3.fromRGB(173, 132, 82)
 			),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(31, 43, 69)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(32, 39, 43)),
 		})
 	end
 	label.Parent = parent
@@ -60,7 +60,7 @@ function Art.shade(parent, z)
 	f.Name = "Contrast"
 	f.BorderSizePixel = 0
 	f.Size = UDim2.fromScale(1, 1)
-	f.BackgroundColor3 = Color3.fromRGB(7, 15, 32)
+	f.BackgroundColor3 = Color3.fromRGB(10, 15, 19)
 	f.ZIndex = z
 	local g = Instance.new("UIGradient")
 	g.Transparency = NumberSequence.new({

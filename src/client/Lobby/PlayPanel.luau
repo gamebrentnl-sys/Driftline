@@ -99,20 +99,26 @@ function PlayPanel.new(
 	self._coast = Art.paint(card, false, 1)
 	Art.shade(card, 2)
 	Brand.frame(card, "Edge", { BackgroundColor3 = Color.Accent, Size = UDim2.new(0, 4, 1, 0), ZIndex = 3 })
+	self._eyebrow =
+		Brand.text(card, "Eyebrow", "DEPLOYMENT  /  01", LobbyStyle.Font.Label, 13, Color.Accent, {
+			Position = UDim2.fromOffset(20, 9),
+			Size = UDim2.new(1, -38, 0, 18),
+			ZIndex = 3,
+		})
 	self._title = Brand.text(card, "Title", "TRIOS", LobbyStyle.Font.Label, 36, Color.White, {
-		Position = UDim2.fromOffset(18, 9),
-		Size = UDim2.new(1, -38, 0, 39),
+		Position = UDim2.fromOffset(19, 30),
+		Size = UDim2.new(1, -38, 0, 37),
 		ZIndex = 3,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	self._sub = Brand.text(card, "Sub", "", LobbyStyle.Font.Heading, 18, Color.TextSecondary, {
-		Position = UDim2.fromOffset(18, 48),
+	self._sub = Brand.text(card, "Sub", "", LobbyStyle.Font.Heading, 16, Color.TextSecondary, {
+		Position = UDim2.fromOffset(20, 70),
 		Size = UDim2.new(1, -32, 0, 23),
 		ZIndex = 3,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	self._small = Brand.text(card, "Small", "", LobbyStyle.Font.Label, 16, Color.TextPrimary, {
-		Position = UDim2.fromOffset(18, 72),
+	self._small = Brand.text(card, "Small", "", LobbyStyle.Font.Label, 14, Color.TextPrimary, {
+		Position = UDim2.fromOffset(20, 96),
 		Size = UDim2.new(1, -30, 0, 22),
 		ZIndex = 3,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -144,7 +150,8 @@ function PlayPanel.new(
 	button.Text = ""
 	button.BorderSizePixel = 0
 	button.Parent = root
-	self._glow = Art.ramp(button, Color3.new(1, 1, 1), Color3.fromRGB(255, 182, 117), 12)
+	self._glow = Art.ramp(button, Color3.fromRGB(255, 211, 105), Color3.fromRGB(221, 151, 34), 8)
+	Brand.stroke(button, Color3.fromRGB(255, 225, 148), 0.24, 2)
 	self._rails = Brand.frame(button, "Speed", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
 	for i = 0, 2 do
 		Brand.frame(self._rails, "Stripe", {
@@ -158,6 +165,11 @@ function PlayPanel.new(
 	end
 	self._buttonText = Brand.text(button, "Text", "PLAY", LobbyStyle.Font.Label, Type.Display, Color.Ink, {
 		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	Brand.text(button, "Arrow", "▶", LobbyStyle.Font.Label, 31, Color.Ink, {
+		Position = UDim2.fromOffset(30, 0),
+		Size = UDim2.new(0, 40, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	self._bar = Brand.frame(button, "Bar", {
@@ -250,11 +262,12 @@ function PlayPanel:layout(layout: any)
 	LobbyStyle.place(self._caption, relative(layout.chip))
 	self._width = layout.button.w
 	self._short = layout.card.h < 120
-	self._title.TextSize = if self._short then 27 else 36
-	self._title.Position = UDim2.fromOffset(18, if self._short then 1 else 12)
-	self._sub.Position = UDim2.fromOffset(18, if self._short then 36 else 53)
+	self._eyebrow.Visible = not self._short
+	self._title.TextSize = if self._short then 25 else 36
+	self._title.Position = UDim2.fromOffset(19, if self._short then 7 else 30)
+	self._sub.Position = UDim2.fromOffset(20, if self._short then 42 else 70)
 	self._change.Position = UDim2.new(0, 18, 1, -35)
-	self._small.Position = UDim2.fromOffset(18, if self._short then 65 else 81)
+	self._small.Position = UDim2.fromOffset(20, if self._short then 65 else 96)
 end
 
 local COLORS = {
@@ -283,14 +296,14 @@ function PlayPanel:set(view: any, fill: boolean, canPick: boolean, modeId: strin
 		self._yard.Visible = yard
 	end
 	self._small.Visible = view.spinner or (view.modeLocked and not self._short)
-	self._glow.Enabled = (view.buttonKind == "play" or view.buttonKind == "enter")
-		and not require(ReplicatedStorage.Shared.Characters.KestrelStudy).enabled()
+	self._glow.Enabled = view.buttonKind == "play" or view.buttonKind == "enter"
 	self._rails.Visible = self._glow.Enabled
 	self._button.Selectable = view.buttonEnabled
 	self._kind = view.buttonKind
 	self._enabled = view.buttonEnabled
 	self._fill = fill
-	self._title.Text = view.cardTitle
+	self._eyebrow.Text = if yard then "TRAINING  /  01" else "DEPLOYMENT  /  01"
+	self._title.Text = if yard then "PRACTICE RANGE" else view.cardTitle
 	self._sub.Text = view.cardSub
 	self._small.Text = view.cardSmall
 	self._lock.Visible = view.modeLocked and not view.spinner

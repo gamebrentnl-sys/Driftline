@@ -59,11 +59,11 @@ LobbyConfig.Idle = {
 
 LobbyConfig.Ui = {
 	PanelWidth = 400,
-	PlayWidth = 380,
-	CardHeight = 150,
-	ButtonHeight = 104,
-	TabHeight = 64,
-	TabMinWidth = 180,
+	PlayWidth = 460,
+	CardHeight = 176,
+	ButtonHeight = 108,
+	TabHeight = 72,
+	TabMinWidth = 190,
 	NarrowWidth = 1100,
 	CompactWidth = 760,
 	ChatFeed = 5,
