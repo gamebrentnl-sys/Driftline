@@ -383,7 +383,7 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 			y = math.max(y, minY + PLATE_HEIGHT)
 		end
 		if who then
-			if crown and y - 8 > crown then
+			if slot.key == "Centre" or (crown and y - 8 > crown) then
 				-- Dock beside the hair when the tabs leave too little headroom.
 				local width = root.AbsoluteSize.X / scale
 				local side = if slot.key == "Right" then -1 else 1
@@ -397,7 +397,7 @@ function NamePlates:update(slots: { any }, scale: number, root: GuiObject, minY:
 					math.max(PLATE_WIDTH / 2, width - PLATE_WIDTH / 2)
 				)
 			end
-			plate.frame.Position = UDim2.fromOffset(x, y - 8)
+			plate.frame.Position = UDim2.fromOffset(x, math.max(y - 8, (minY or 0) + 120))
 		else
 			plate.frame.Position = UDim2.fromOffset(x, y)
 		end

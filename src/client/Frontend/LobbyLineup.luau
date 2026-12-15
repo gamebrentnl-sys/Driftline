@@ -209,10 +209,6 @@ function LobbyLineup:update()
 end
 
 function LobbyLineup:step(dt: number)
-	local camera = workspace.CurrentCamera
-	if camera then
-		CoastStage.fit(self._deck, camera)
-	end
 	self._clock += dt
 	for _, key in SLOT_KEYS do
 		local preview = self._slots[key].preview
