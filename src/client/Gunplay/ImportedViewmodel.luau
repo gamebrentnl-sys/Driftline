@@ -195,7 +195,8 @@ function ImportedViewmodel.build(weaponId: string, weapon)
 		end
 		-- The baked Solar shells include the receiver and magazine geometry. Keep
 		-- the original moving parts and markers, but hide their duplicate surfaces.
-		if staticFinish
+		if
+			staticFinish
 			and (groupName == "Gun" or groupName == "Guard" or groupName == "Mag" or groupName == "Pump")
 			and lookName ~= "Finish"
 			and lookName ~= "Glow"
