@@ -68,6 +68,9 @@ PhotoCams.Sets = {
 			{ name = "yard_gate", eye = Vector3.new(0, 5.6, 130), target = Vector3.new(0, 3, 44) },
 			-- From the height tower over the lanes.
 			{ name = "yard_overview", eye = Vector3.new(-96, 31.5, 14), target = Vector3.new(30, 8, -300) },
+			-- Spec 13 comparison shot: from inside the armory shed looking downrange,
+			-- framed like concept image 6 (docs/specs/range-concept-match.md).
+			{ name = "ConceptCam", eye = Vector3.new(-44, 9, -206), target = Vector3.new(30, 16, -560) },
 		},
 	},
 } :: { Set }
